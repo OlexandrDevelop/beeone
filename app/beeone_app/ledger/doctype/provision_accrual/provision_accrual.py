@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Provision Accrual document, «Нарахування резервів» (BUH-218): structure, numbering, rights.
@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_last_day, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.ledger import enums as provisions_enums
 from beeone_app.ledger import provisions
@@ -115,7 +115,7 @@ def _reserve_balance(doc, account):
     return provisions.reserve_credit_balance(doc.organization, account, doc.posting_date, _exclude(doc))
 
 
-class ProvisionAccrual(HiveFirmDocument):
+class ProvisionAccrual(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

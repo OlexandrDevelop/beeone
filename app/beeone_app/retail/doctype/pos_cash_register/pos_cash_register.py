@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Cash Register: accumulation register of the cash in POS registers (ROZ-005). Rows are written only by posting documents."""

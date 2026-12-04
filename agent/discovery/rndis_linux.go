@@ -32,7 +32,7 @@ func EnsureRNDIS() (string, error) {
 		return "", errors.New("nmcli not found")
 	}
 	name := adapters[0]
-	conn := "HiveFirm MG " + name
+	conn := "BeeOne MG " + name
 	if exec.Command("nmcli", "-t", "connection", "show", conn).Run() != nil {
 		args := []string{"connection", "add", "type", "ethernet", "ifname", name, "con-name", conn,
 			"ipv4.method", "manual", "ipv4.addresses", HostAddress, "ipv4.never-default", "yes", "ipv6.method", "ignore"}

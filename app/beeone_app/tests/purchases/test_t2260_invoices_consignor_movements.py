@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2260: movements of Sales Invoice for Payment, Supplier Invoice for Payment and Consignor Report.
@@ -11,7 +11,7 @@ declared through beeone_app/core/registration.py (`DOCUMENTS`).
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 SALES_INVOICE = "Sales Invoice for Payment"
 SUPPLIER_INVOICE = "Supplier Invoice for Payment"
@@ -56,7 +56,7 @@ def _prepare():
     registration.ensure_all()
 
 
-class TestRegistration(HiveFirmTestCase):
+class TestRegistration(BeeOneTestCase):
     def test_registration_declares_documents(self):
         from frappe.beeone.registers import meta
 
@@ -79,7 +79,7 @@ class TestRegistration(HiveFirmTestCase):
         )
 
 
-class TestSalesInvoiceMovements(HiveFirmTestCase):
+class TestSalesInvoiceMovements(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         _prepare()
@@ -98,7 +98,7 @@ class TestSalesInvoiceMovements(HiveFirmTestCase):
         self.assertEqual(_rows(doc, "Invoices for Payment Register"), [])
 
 
-class TestSupplierInvoiceMovements(HiveFirmTestCase):
+class TestSupplierInvoiceMovements(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         _prepare()
@@ -160,7 +160,7 @@ class TestSupplierInvoiceMovements(HiveFirmTestCase):
         self.assertEqual(_rows(doc, "Payment Calendar"), [])
 
 
-class TestConsignorReportMovements(HiveFirmTestCase):
+class TestConsignorReportMovements(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         _prepare()

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2613: «Внесення», «Видача» і «Повернення» на касі з «Апаратний РРО MG» двофазно через програму каси (F-310);
@@ -21,7 +21,7 @@ from beeone_app.company.settings import clear_settings_cache
 from beeone_app.retail import shift_service
 from beeone_app.retail.fiscal.registry import reset_emulators, resolve_device
 from beeone_app.retail.page.pos_workplace import pos_workplace as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.money import post_cash_balance
 from beeone_app.tests.factories.retail import (
@@ -65,7 +65,7 @@ def refused(task, kind):
     return envelope(task, {kind: [], "err": [{"e": "x25"}]}, ok=False)
 
 
-class TestT2613MGCashAndReturn(HiveFirmTestCase):
+class TestT2613MGCashAndReturn(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

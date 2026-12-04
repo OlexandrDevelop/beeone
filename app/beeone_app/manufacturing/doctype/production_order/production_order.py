@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Production Order document (VYR-006): structure and numbering.
@@ -8,13 +8,13 @@ Register movements: production_order_movements.py (T-2262). Calculation and stat
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ЗВ"
 
 
-class ProductionOrder(HiveFirmDocument):
+class ProductionOrder(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

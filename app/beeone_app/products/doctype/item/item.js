@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Форма «Номенклатура»: у заголовку назва (без ID), над полями — огляд товару: фото з галереєю, шлях групи, ознаки

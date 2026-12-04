@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Currency Rate Import: parameters of the rates download from NBU (KOM-019); the algorithm is KOM-053."""

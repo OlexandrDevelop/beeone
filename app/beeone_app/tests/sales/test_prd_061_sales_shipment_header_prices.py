@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-061: Sales Shipment — behaviour of the header: warehouse, department, prices, currency, VAT, discounts, totals.
@@ -30,7 +30,7 @@ import frappe
 
 from beeone_app.core import api, forms
 from beeone_app.tests import forms as test_forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.company import make_organization
 
@@ -184,7 +184,7 @@ def _money(value):
     return round(float(value or 0), 2)
 
 
-class TestPrd061SalesShipmentHeaderPrices(HiveFirmTestCase):
+class TestPrd061SalesShipmentHeaderPrices(BeeOneTestCase):
     # ---------------------------------------------------------------- on create
 
     def test_default_warehouse_from_user_then_constant(self):

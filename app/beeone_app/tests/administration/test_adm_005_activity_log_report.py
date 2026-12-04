@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,16 +8,16 @@ from pathlib import Path
 import unittest
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 
-class TestAdm005ActivityLogReport(HiveFirmTestCase):
+class TestAdm005ActivityLogReport(BeeOneTestCase):
     """Structure tests for ADM-005: the administration Activity Log Report."""
 
     def _app_root(self) -> Path:

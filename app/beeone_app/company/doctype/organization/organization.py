@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import formatdate, getdate, nowdate, today, validate_email_address
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.company.utils import first_document_date, is_used, next_code, used_in
 
 LEGAL_ENTITY = "legal_entity"
@@ -156,7 +156,7 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
 # documents of the organization and do not lock its kind
 OWN_RECORDS = ("Accounting Policy", "Cash Box", "Responsible Person")
 
-class Organization(HiveFirmCatalog):
+class Organization(BeeOneCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
         self.name = self.code

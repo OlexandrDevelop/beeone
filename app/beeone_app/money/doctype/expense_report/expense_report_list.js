@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Expense Report list (GRO-195): columns date, number, advance holder, spent, balance; filters by period and

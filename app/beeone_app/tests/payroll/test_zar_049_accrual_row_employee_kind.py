@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAR-049: Payroll Accrual — table «Нарахування»: employee, earning kind, expense analytics.
@@ -36,7 +36,7 @@ import frappe
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.core import api
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 KIND = "Earning Deduction Kind"
@@ -119,7 +119,7 @@ def _save(organization, rows):
     return doc
 
 
-class TestZar049AccrualRowEmployeeKind(HiveFirmTestCase):
+class TestZar049AccrualRowEmployeeKind(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

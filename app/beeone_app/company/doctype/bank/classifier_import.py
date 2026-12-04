@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bank: loading of the NBU bank classifier (JSON/CSV) (KOM-040).
@@ -103,7 +103,7 @@ def parse(content: bytes, fmt: str, mapping=None) -> list[dict]:
 
 def fetch_nbu(url=None) -> bytes:
     """Downloads the open data file of the NBU; the URL comes from the module constant."""
-    request = urllib.request.Request(url or NBU_URL, headers={"User-Agent": "HiveFirm"})
+    request = urllib.request.Request(url or NBU_URL, headers={"User-Agent": "BeeOne"})
     with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT) as response:  # noqa: S310
         return response.read()
 

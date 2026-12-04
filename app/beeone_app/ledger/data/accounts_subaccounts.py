@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Субрахунки другого порядку, як у плані рахунків 1С (T-2557, користувач 2026-11-26).

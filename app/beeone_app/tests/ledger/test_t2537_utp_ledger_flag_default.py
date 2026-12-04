@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2537: «Відображати в бухобліку» перенесеного з 1С документа.
@@ -14,7 +14,7 @@ from unittest import mock
 import frappe
 
 from beeone_app.migration.utp import documents, management
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 TAX_INVOICE = {"_type": "Документ.НалоговаяНакладная", "Ссылка": {"ref": "ti-1"}, "Дата": "2025-03-04T10:00:00",
     "Номер": "000000001", "Проведен": True}
@@ -31,7 +31,7 @@ def _ctx(records=(), mapped=None):
     )
 
 
-class TestUtpLedgerFlagDefault(HiveFirmTestCase):
+class TestUtpLedgerFlagDefault(BeeOneTestCase):
     def test_header_without_attribute_reflects_in_ledger(self):
         for r, expected in ((TAX_INVOICE, 1), (EXPLICIT_TRUE, 1), (EXPLICIT_FALSE, 0)):
             vals = documents.header(_ctx(), r, warehouse_field=None, department=False)

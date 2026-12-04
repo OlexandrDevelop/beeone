@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Supplier Invoice for Payment: «При зміні» of the order, the due date and the rows (ZAK-009).

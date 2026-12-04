@@ -3,7 +3,7 @@
 import frappe
 
 from beeone_app.products.doctype.serial_number.serial_number import on_doctype_update
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.products import (
     make_item,
     make_item_batch,
@@ -12,7 +12,7 @@ from beeone_app.tests.factories.products import (
 )
 
 
-class TestSerialNumberMigration(HiveFirmTestCase):
+class TestSerialNumberMigration(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

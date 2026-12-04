@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Item Category catalog controller according to docs/номенклатура/категорії-номенклатури.md."""
@@ -7,10 +7,10 @@ import frappe
 from frappe import _
 from frappe.model.delete_doc import get_dynamic_linked_docs, get_linked_docs
 from frappe.model.naming import getseries
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class ItemCategory(HiveFirmCatalog):
+class ItemCategory(BeeOneCatalog):
     """Catalog for Item Category (NOM-010)."""
 
     def get_title(self):

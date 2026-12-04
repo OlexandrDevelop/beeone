@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-003: Acquiring Terminal («Еквайрингові договори») — structure.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Acquiring Terminal"
 ACCOUNTANT = "Бухгалтер-обліковець"
@@ -54,7 +54,7 @@ def _is_set(value):
     return bool(int(value or 0))
 
 
-class TestGro003AcquiringTerminalStructure(HiveFirmTestCase):
+class TestGro003AcquiringTerminalStructure(BeeOneTestCase):
     # -- structure ---------------------------------------------------------------------------
 
     def test_doctype_fields(self):
@@ -126,11 +126,11 @@ class TestGro003AcquiringTerminalStructure(HiveFirmTestCase):
             module = importlib.import_module("beeone_app.money.doctype.acquiring_terminal.acquiring_terminal")
         except ImportError as exc:
             raise AssertionError("Controller module acquiring_terminal is missing") from exc
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         controller = getattr(module, "AcquiringTerminal", None)
         self.assertIsNotNone(controller, "class AcquiringTerminal is missing")
-        self.assertTrue(issubclass(controller, HiveFirmCatalog))
+        self.assertTrue(issubclass(controller, BeeOneCatalog))
         self.assertEqual(frappe.get_meta(DOCTYPE).get_field("code").fieldtype, "Data")
 
     def test_search_and_title_fields(self):

@@ -15,7 +15,7 @@ from beeone_app.payroll.report.earnings_deductions_analysis.earnings_deductions_
 from beeone_app.payroll.report.personnel_settlements.personnel_settlements import (
     execute as settlements,
 )
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_business_unit, make_organization
 from beeone_app.tests.factories.inventory import put_record
 from beeone_app.tests.factories.ledger import make_ledger_policy
@@ -26,7 +26,7 @@ from beeone_app.tests.factories.payroll import (
 )
 
 
-class TestPersonnelReports(HiveFirmTestCase):
+class TestPersonnelReports(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization().name

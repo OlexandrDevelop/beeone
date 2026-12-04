@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Purchase Receipt document (ZAK-027): structure, numbering, checks, totals and register movements.
@@ -13,7 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.purchases import pricing
 
@@ -106,7 +106,7 @@ def ensure_packaging_registers():
     ensure_document_movements("Purchase Receipt", current + [PACKAGING_REGISTER])
 
 
-class PurchaseReceipt(HiveFirmDocument):
+class PurchaseReceipt(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Timesheet: behaviour of the header (ZAR-038) and of the columns of the table «Дні» (ZAR-039).

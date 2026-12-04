@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Sales Invoice for Payment: save checks of the header — rate, discount card, bank account, dates, totals (PRD-041).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Purpose of a payment order by the algorithm А1 and the length limit of the bank exchange format (GRO-204).

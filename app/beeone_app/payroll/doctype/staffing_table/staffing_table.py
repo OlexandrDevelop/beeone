@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Штатний розпис» (T-2595, as «Утверждение штатного расписания» of BAS ЗУП): the staff units and the salaries of the
@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_months, flt, formatdate, get_first_day, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Staffing Table"
@@ -18,7 +18,7 @@ DEFAULT_PREFIX = "ШР"
 HEADER_LABELS = {"organization": "Організація", "effective_date": "Діє з"}
 
 
-class StaffingTable(HiveFirmDocument):
+class StaffingTable(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

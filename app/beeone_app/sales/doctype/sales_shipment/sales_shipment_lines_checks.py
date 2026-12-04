@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Sales Shipment: server checks of the calculating columns of the «Запаси» table on save (PRD-063).

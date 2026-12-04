@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Receipt fiscalization (ROZ-080, А4): payload, `sell` of the provider, status and posting.

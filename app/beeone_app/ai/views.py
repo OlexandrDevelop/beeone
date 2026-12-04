@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Read-only analytical PostgreSQL views and SQL security guard for the HiveFirm AI assistant."""
+"""Read-only analytical PostgreSQL views and SQL security guard for the BeeOne AI assistant."""
 
 import frappe
 from frappe import _
@@ -334,7 +334,7 @@ def views():
 
 
 def ensure_views():
-	"""Create or replace all HiveFirm AI PostgreSQL views idempotently."""
+	"""Create or replace all BeeOne AI PostgreSQL views idempotently."""
 	if frappe.db.db_type != "postgres":
 		return
 	for v in VIEW_DEFS:

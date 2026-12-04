@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Dividend Accrual document, «Нарахування дивідендів» (BUH-231, BUH-232, BUH-233): structure, numbering, rights, rates, sums, checks, profit control (A2), cancellation.
@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ДВ"
@@ -227,7 +227,7 @@ def management_entries(doc):
     return rows
 
 
-class DividendAccrual(HiveFirmDocument):
+class DividendAccrual(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

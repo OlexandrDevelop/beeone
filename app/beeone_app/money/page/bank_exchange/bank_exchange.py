@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bank Exchange page: the form of Bank Exchange Run (GRO-009). Available only when the option `use_bank_exchange` is on."""

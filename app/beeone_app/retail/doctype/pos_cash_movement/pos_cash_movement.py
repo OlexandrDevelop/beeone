@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Cash Movement (ROZ-008): service deposit / withdrawal of a POS register, structure, numbering, rights.
@@ -9,14 +9,14 @@ Checks, fiscalization, movements and the automatic collection documents belong t
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.retail.doctype.pos_cash_movement import pos_cash_movement_movements
 
 DEFAULT_PREFIX = "СВ"
 
 
-class POSCashMovement(HiveFirmDocument):
+class POSCashMovement(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

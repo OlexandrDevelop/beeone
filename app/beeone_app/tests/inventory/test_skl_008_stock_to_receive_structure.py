@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for SKL-008: Register «Stock To Receive» (Accumulation: Balance) — structure, rights, helper.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Stock To Receive"
 APP = Path(__file__).resolve().parents[2]
@@ -62,7 +62,7 @@ def _receipt():
     return make_purchase_receipt().name
 
 
-class TestSkl008StockToReceiveStructure(HiveFirmTestCase):
+class TestSkl008StockToReceiveStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles, warehouses=()):
         """Session user with the roles and a User Permission on each warehouse."""

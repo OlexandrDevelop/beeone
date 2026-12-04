@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Order: movements of the register «Customer Orders Register» (PRD-031) and the check of the shipped quantity.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """DPS XML export: versioned XSD registry, DECLAR assembly, XSD validation (ZVT-028).
@@ -27,7 +27,7 @@ except (ImportError, ModuleNotFoundError):
 
 ENCODING = "windows-1251"
 XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
-SOFTWARE_NAME = "HiveFirm"
+SOFTWARE_NAME = "BeeOne"
 
 # C_DOC_TYPE: 0 reporting, 1 new reporting, 2 refining.
 DOC_TYPES = (0, 1, 2)

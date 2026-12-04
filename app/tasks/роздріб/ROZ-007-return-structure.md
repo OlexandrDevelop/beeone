@@ -16,7 +16,7 @@ tests: beeone_app/tests/retail/test_roz_007_pos_return_structure.py
 Існує документ `POS Return` (повернення по чеку) з полями шапки й ТЧ «Запаси», «Серійні номери», «Повернення коштів».
 
 ## Що зробити
-1. DocType `POS Return` (клас від `HiveFirmDocument`, submittable, `deletion_mark`). Нумерація: префікс `ЧП`, у межах каси й року. Один вид операції.
+1. DocType `POS Return` (клас від `BeeOneDocument`, submittable, `deletion_mark`). Нумерація: префікс `ЧП`, у межах каси й року. Один вид операції.
 2. Поля шапки: `posting_date`, `posting_time` (reqd); `receipt_uid` Data(36) reqd, read_only, unique; `receipt` Link `POS Receipt` reqd; `organization` Link `Organization` reqd; `pos_register` Link `POS Register` reqd; `shift` Link `POS Shift` reqd; `warehouse` Link `Business Unit` reqd; `cashier` Link `User` reqd; `reason` Data(250) reqd; `receipt_status` Select (`RECEIPT_STATUS`) reqd, default `draft`; `counterparty` Link `Counterparty` reqd; `contract` Link `Counterparty Contract` reqd; `currency` Link `Currency` reqd; `fiscal_code` Data(40); `fiscal_datetime` Datetime; `fiscal_qr` Data(250); `fiscal_mode` Select (`FISCAL_MODE`) reqd, default `online`; `provider_message` Text; `document_amount`, `vat_amount` Currency(15,2); `retail_report` Data(140) (стане Link у ROZ-009); `comment` Text.
 3. ТЧ `inventory` (`POS Return Item`): `receipt_row` Int reqd; `item` Link `Item` reqd; `item_variant`; `batch`; `qty` Float(15,3) reqd; `uom` Link `UOM` reqd; `conversion_factor` Float; `price`, `amount`, `vat_amount`, `total` Currency(15,2) reqd; `vat_rate` Link `VAT Rate` reqd; `restock` Check, default 1.
 4. ТЧ `serial_numbers` (`POS Return Serial`): `inventory_row` Int reqd; `serial_number` Link `Serial Number` reqd.

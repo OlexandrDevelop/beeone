@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Business Line catalog."""
@@ -10,10 +10,10 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
     _ = lambda msg, *args, **kwargs: msg
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class BusinessLine(HiveFirmCatalog):
+class BusinessLine(BeeOneCatalog):
     """Business Line — a flat finance catalog."""
 
     def autoname(self):

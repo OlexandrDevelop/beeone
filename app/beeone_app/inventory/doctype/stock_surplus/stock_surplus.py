@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Stock Surplus document, «Оприбуткування запасів» (SKL-028): structure, numbering, rights.
@@ -11,7 +11,7 @@ import frappe
 from frappe.beeone.registers import posting
 from frappe.utils import flt, getdate, nowdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ОП"
@@ -29,7 +29,7 @@ PERIOD_MESSAGE = "Дата документа в закритому період
 EPSILON = 1e-9
 
 
-class StockSurplus(HiveFirmDocument):
+class StockSurplus(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

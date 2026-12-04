@@ -1,7 +1,7 @@
 // Package hf calls the server methods of the cash program (ROZ-306, beeone_app.retail.agent.*).
 //
 // Contract (tasks/роздріб/ROZ-306): pairing_token → pair(token, agent_id, version, os, host) returns
-// {agent_id, key}; afterwards the headers X-HiveFirm-Agent-ID / X-HiveFirm-Agent-Key authenticate the
+// {agent_id, key}; afterwards the headers X-BeeOne-Agent-ID / X-BeeOne-Agent-Key authenticate the
 // program for heartbeat, register_device, update_device, write and nothing else.
 package hf
 
@@ -26,7 +26,7 @@ type APIError struct {
 }
 
 func (e *APIError) Error() string {
-	return fmt.Sprintf("HiveFirm %d %s: %s", e.Status, e.Type, e.Message)
+	return fmt.Sprintf("BeeOne %d %s: %s", e.Status, e.Type, e.Message)
 }
 
 // Offline tells whether the error means «the server is not reachable» (retry later).
@@ -38,7 +38,7 @@ func Offline(err error) bool {
 	return err != nil
 }
 
-// Client of one HiveFirm site.
+// Client of one BeeOne site.
 type Client struct {
 	Site    string
 	AgentID string
@@ -60,8 +60,8 @@ func (c *Client) call(ctx context.Context, method string, args map[string]any, a
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	if auth {
-		req.Header.Set("X-HiveFirm-Agent-ID", c.AgentID)
-		req.Header.Set("X-HiveFirm-Agent-Key", c.Key)
+		req.Header.Set("X-BeeOne-Agent-ID", c.AgentID)
+		req.Header.Set("X-BeeOne-Agent-Key", c.Key)
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
@@ -121,7 +121,7 @@ func (c *Client) Pair(ctx context.Context, token, version, osName, host string) 
 		Key     string `json:"key"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil || out.Key == "" {
-		return "", errors.New("HiveFirm: pair returned no key")
+		return "", errors.New("BeeOne: pair returned no key")
 	}
 	c.Key = out.Key
 	return out.Key, nil

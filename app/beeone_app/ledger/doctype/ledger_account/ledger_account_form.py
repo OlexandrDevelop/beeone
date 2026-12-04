@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-024: Ledger Account «Код» / «Батьківський рахунок» behaviour (docs/бухоблік/план-рахунків.md)."""

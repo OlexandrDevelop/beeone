@@ -4,7 +4,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.payroll.page.payroll_workplace import payroll_workplace as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _worker(organization, hire="2026-01-01", dismissal=None):
@@ -27,7 +27,7 @@ def _worker(organization, hire="2026-01-01", dismissal=None):
     return employee
 
 
-class TestPayrollWorkplace(HiveFirmTestCase):
+class TestPayrollWorkplace(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.addCleanup(clear_settings_cache)

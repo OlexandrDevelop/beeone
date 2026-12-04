@@ -10,7 +10,7 @@ import (
 	"sync"
 )
 
-// Config is config.json in %LOCALAPPDATA%\HiveFirm\Medoc.
+// Config is config.json in %LOCALAPPDATA%\BeeOne\Medoc.
 type Config struct {
 	AllowedOrigins []string `json:"allowed_origins"`
 	DeniedOrigins  []string `json:"denied_origins"`

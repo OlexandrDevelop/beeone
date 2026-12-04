@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Management entries of the cash documents: УП-ПКО-1…5 (Cash Receipt) and УП-ВКО-1…6 (Cash Payment), FIN-04-1.

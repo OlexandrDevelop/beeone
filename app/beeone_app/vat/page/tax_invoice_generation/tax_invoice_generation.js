@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 const TIG_METHOD = "beeone_app.vat.page.tax_invoice_generation.tax_invoice_generation.";

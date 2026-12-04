@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Warehouse Issue Order list (SKL-074): columns number, date, warehouse, basis, counterparty, responsible;

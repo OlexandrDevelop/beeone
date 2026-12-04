@@ -1,9 +1,9 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Медове стикування» (docs/звітність/медове-стикування.md, tax_reporting/medoc_docking.py).
 
-The payload of a posted tax invoice and of an adjustment for HiveFirm Конектор: the blank of M.E.Doc from the XML of
+The payload of a posted tax invoice and of an adjustment for BeeOne Конектор: the blank of M.E.Doc from the XML of
 ДПС, PDate, the stable ExDocID and the fields of the header, of TAB1 and of the totals as «Медова стиковка» 6.58
 fills them (`Формирование_НН`, `Формирование_Дод2`); a document that cannot go is an error of the list, not of the
 whole push; the answers of the connector become the states and the records of the log; the page lists the documents

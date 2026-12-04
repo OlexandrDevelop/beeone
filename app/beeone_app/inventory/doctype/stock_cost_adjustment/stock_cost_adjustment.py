@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Stock Cost Adjustment document, «Коригування вартості партій» (user 2026-11-25, as
@@ -14,7 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import frappe
 from frappe import _
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "КВП"
@@ -45,7 +45,7 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
-class StockCostAdjustment(HiveFirmDocument):
+class StockCostAdjustment(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

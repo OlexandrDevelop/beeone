@@ -5,7 +5,7 @@ import json
 import frappe
 
 from beeone_app.tax_reporting import medoc_export, xml_export
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization, make_responsible_person
 from beeone_app.tests.factories.ledger import make_ledger_account, make_ledger_entry
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting
@@ -25,7 +25,7 @@ def row(code, value):
     return frappe._dict({"row_code": code, "value": value, "text_value": None})
 
 
-class TestXmlMissingForms(HiveFirmTestCase):
+class TestXmlMissingForms(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization(legal_address="01001 місто Київ, вул. Хрещатик 1").name

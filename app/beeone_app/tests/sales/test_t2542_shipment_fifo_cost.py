@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2542: the shipment writes the cost of sales at posting — FIFO of the receipt layers with the delivery allocated to the
@@ -14,7 +14,7 @@ import frappe
 from frappe.beeone.registers.posting import Moment
 
 from beeone_app.finance.month_closing import account
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.closing import _enable_accounting, ensure_closing_data, make_month_closing_doc
 
 
@@ -27,7 +27,7 @@ def _receipt(organization, warehouse, item, day, qty, amount, key):
     return put_record("Stock", "receipt", moment=moment, amount=amount, **dims)
 
 
-class TestShipmentFifoCost(HiveFirmTestCase):
+class TestShipmentFifoCost(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

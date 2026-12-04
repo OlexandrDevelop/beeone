@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Stock Transfer: behaviour of the header — creation, copy, kind, warehouses, department, expense item, date, totals (SKL-045)

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Cash Payment: behaviour of the header — creation, copy, date, kind, organization, cash box, currency, rate (GRO-120),

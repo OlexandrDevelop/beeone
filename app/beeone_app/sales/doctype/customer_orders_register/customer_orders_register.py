@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Orders Register: quantities ordered by customers and not yet shipped (PRD-003). Rows are written only by posting documents."""

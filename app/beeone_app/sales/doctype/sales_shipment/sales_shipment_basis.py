@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Sales Shipment: fill by the Customer Order (A6), command «Заповнити за замовленням», create from an Event (PRD-071).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of № 1-ціни (пром) (місячна) «Звіт про ціни виробників промислової продукції» for Держстат through the
@@ -10,7 +10,7 @@ with two decimals), `G6S` the code of the reason of the change, `G7` the cost of
 the previous year (September). T1 is Розділ 1 (sold in Ukraine), T2 — Розділ 2 (sold abroad).
 
 The rows are those of the appendix «ЦП» of the report (forms/prices_industry: the own products sold in the month), all
-in Розділ 1 as on the printed form. HiveFirm keeps neither the code by НПП (the list of products-representatives is
+in Розділ 1 as on the printed form. BeeOne keeps neither the code by НПП (the list of products-representatives is
 given to the respondent by Держстат) nor the reason of a change of the price: the respondent adds them in M.E.Doc /
 the cabinet. A month without sales of own products is a «нульовий» report (ZERO_ZVIT).
 """

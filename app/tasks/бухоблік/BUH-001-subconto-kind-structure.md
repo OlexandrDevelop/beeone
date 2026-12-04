@@ -17,7 +17,7 @@ tests: beeone_app/tests/ledger/test_buh_001_subconto_kind_structure.py
 ## Що зробити
 1. DocType `Subconto Kind` (модуль Ledger, не submittable; ім'я запису = код, вводиться користувачем: `autoname = "prompt"`): поля `kind_name` (Data 100, обов'язкове, унікальне), `reference_doctype` (Link на DocType; обов'язкове лише коли `is_dynamic` = 0), `is_dynamic` (Check, 0), `allowed_doctypes` (Small Text; обов'язкове лише коли `is_dynamic` = 1), `is_predefined` (Check, hidden), `deletion_mark` (Check, hidden).
 2. Ім'я запису (`name`) = код, Data(40), `title_field = kind_name`, пошук за кодом і найменуванням (`search_fields = "name,kind_name"`). Ієрархії і власника немає.
-3. Клас `SubcontoKind(HiveFirmCatalog)`; предвизначеність — через `is_predefined` (заборона зміни `reference_doctype`, `is_dynamic` і видалення — задача BUH-020).
+3. Клас `SubcontoKind(BeeOneCatalog)`; предвизначеність — через `is_predefined` (заборона зміни `reference_doctype`, `is_dynamic` і видалення — задача BUH-020).
 4. Форма списку: колонки «Код», «Найменування», «Тип значення», «Динамічний»; сортування за `kind_name`. Форма вибору: «Найменування», «Тип значення».
 5. Права: читання — ролі з доступом до бухобліку (Accounts User, Бухгалтер, Адміністратор); створення, зміна — Бухгалтер, Адміністратор; видалення — Адміністратор.
 6. `platform.py` модуля `ledger`: `DESK = {"ledger": ["Subconto Kind"]}`. Фабрика `make_subconto_kind(**values)` у `beeone_app/tests/factories/ledger.py` (унікальний код через `make_tag()`).

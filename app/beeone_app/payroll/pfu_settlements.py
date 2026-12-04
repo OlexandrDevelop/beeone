@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Settlements with the Pension Fund for the sick leaves (T-2596): the reimbursement received by the bank, the state of

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Acceptance tests for FND-005 choice filters and server-side validation."""
@@ -15,11 +15,11 @@ except (ImportError, ModuleNotFoundError):
         pass
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
-    HiveFirmTestCase = None
+    BeeOneTestCase = None
 
-_BaseClass = HiveFirmTestCase or FrappeTestCase
+_BaseClass = BeeOneTestCase or FrappeTestCase
 
 
 class TestFnd005Choice(_BaseClass):

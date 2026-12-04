@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the subsystem «майно»: ПОМ-1…ПОМ-3, СМ-1…СМ-3 (T-2267). НА-1 is registered by the Depreciation module.

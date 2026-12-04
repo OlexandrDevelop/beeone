@@ -1,8 +1,8 @@
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestOperationStructure(HiveFirmTestCase):
+class TestOperationStructure(BeeOneTestCase):
     def test_operation_fields(self):
         meta = frappe.get_meta("Operation")
 

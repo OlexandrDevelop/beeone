@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Predefined Report Kinds (ZVT-031).
@@ -165,7 +165,7 @@ PREDEFINED: list[dict] = [
         "periodicity": "quarter", "deadline_days": 8, "payment_days": None,
         "generator": "beeone_app.tax_reporting.statistics.labour", "signer_role": "Керівник",
     },
-    # the reports of the user's 1С that HiveFirm did not have (2026-11-24, tax_reporting/forms, catalog.py)
+    # the reports of the user's 1С that BeeOne did not have (2026-11-24, tax_reporting/forms, catalog.py)
     {
         "code": "fin_cash_flow",
         "title": "Звіт про рух грошових коштів (за прямим методом), форма № 3",

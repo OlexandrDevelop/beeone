@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""«Медове стикування» (docs/звітність/медове-стикування.md): the documents for HiveFirm Конектор, which puts them
+"""«Медове стикування» (docs/звітність/медове-стикування.md): the documents for BeeOne Конектор, which puts them
 into M.E.Doc on the user's computer through the COM object `MEDOC.ZApplication`, as «Медова стиковка» of 1С/BAF.
 
 The server never reaches M.E.Doc: the page takes the payloads here and posts them to the connector on
@@ -30,7 +30,8 @@ from beeone_app.tax_reporting.medoc_export import ADJUSTMENT, INVOICE, REPORT, M
 
 STATE = "MEDoc Document State"
 PORT = 47321
-CONNECTOR_VERSION = "1.1.0"
+# версія конектора — версія продукту BeeOne (T-2728): конектор збирається з того самого репозиторію
+CONNECTOR_VERSION = __import__("beeone_app").__version__
 
 # GetSendSTTByExDocID / GetDocStatus of M.E.Doc, the texts of «Медова стиковка»
 SEND_STATUSES = {
@@ -270,7 +271,7 @@ TRANSFERABLE = (INVOICE, ADJUSTMENT, REPORT)
 
 
 def payloads_of(doctype, name, universal=False):
-    """The documents of M.E.Doc of one document of HiveFirm: one, or a report with its appendices; `universal` — as
+    """The documents of M.E.Doc of one document of BeeOne: one, or a report with its appendices; `universal` — as
     «Універсальний документ» with the PDF of the print form (medoc_universal)."""
     if universal:
         from beeone_app.tax_reporting import medoc_universal
@@ -347,7 +348,7 @@ def _apply(state, result):
 
 @frappe.whitelist(methods=["POST"])
 def save_results(results):
-    """The answer of /v1/push: a state per transferred document of HiveFirm and a record of «MEDoc Export Log».
+    """The answer of /v1/push: a state per transferred document of BeeOne and a record of «MEDoc Export Log».
     A report with its appendices is transferred when all its documents are; its state keeps the main document."""
     results = frappe.parse_json(results) if isinstance(results, str) else results
     grouped = {}

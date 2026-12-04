@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Commands of the document (T-2558, кадрове-переміщення.md «Форми»): «Планові нарахування» — the records the posted

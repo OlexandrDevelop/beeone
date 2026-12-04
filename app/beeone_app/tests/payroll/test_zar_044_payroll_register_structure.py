@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ZAR-044: Register «Payroll Register» (Accumulation: Turnover) — structure and rights.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Payroll Register"
 APP = Path(__file__).resolve().parents[2]
@@ -76,7 +76,7 @@ def _employee():
     return make_employee()
 
 
-class TestZar044PayrollRegisterStructure(HiveFirmTestCase):
+class TestZar044PayrollRegisterStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

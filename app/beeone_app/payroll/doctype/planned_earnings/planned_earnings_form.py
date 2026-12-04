@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Form behavior of the Planned Earnings record (ZAR-035): period, employee, earning kind, «Діє».

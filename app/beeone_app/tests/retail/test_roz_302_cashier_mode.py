@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ROZ-302: cashier mode — the setting pos_only, the guard of the server, the boot flag, the automatic setup.
@@ -14,7 +14,7 @@ import frappe
 
 from beeone_app.company.settings import get_setting
 from beeone_app.retail import kiosk
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.retail import make_pos_register
 
@@ -29,7 +29,7 @@ def _settings(**values):
     return old
 
 
-class TestRoz302CashierMode(HiveFirmTestCase):
+class TestRoz302CashierMode(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

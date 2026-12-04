@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2576: the state of the claim to the Pension Fund of the sick leaves posted before it existed (лікарняний.md, А8).

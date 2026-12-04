@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Packaging Return list (VZR-038): columns date, number, kind, counterparty, amount (docs/взаєморозрахунки/повернення-тари.md,

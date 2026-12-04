@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Individual catalog (ZAR-002).
@@ -16,7 +16,7 @@ from frappe import _
 from frappe.model.naming import getseries
 from frappe.utils import getdate, nowdate
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
 NAME_RE = re.compile(r"^(?:[^\W\d_]|['’ʼ`\-]|\s)+$")
@@ -73,7 +73,7 @@ def compose_full_name(*parts):
     return " ".join(p.strip() for p in parts if p and p.strip())
 
 
-class Individual(HiveFirmCatalog):
+class Individual(BeeOneCatalog):
     """Individual (person) directory entry."""
 
     def autoname(self):

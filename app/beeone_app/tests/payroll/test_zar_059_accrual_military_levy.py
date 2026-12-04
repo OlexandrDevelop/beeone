@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ZAR-059: Payroll Accrual — A6 «Військовий збір» (base, 5 % rate, no PSP, cumulative total).
@@ -26,7 +26,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 D = Decimal
@@ -75,7 +75,7 @@ def _post(organization, employee, kind, record_kind, amount, period="2026-03-01"
     )
 
 
-class TestZar059AccrualMilitaryLevy(HiveFirmTestCase):
+class TestZar059AccrualMilitaryLevy(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

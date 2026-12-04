@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-158 checks of the financial statement F1 «Баланс» (docs/бухоблік/звіт-ф1-баланс.md › Перевірка правильності).

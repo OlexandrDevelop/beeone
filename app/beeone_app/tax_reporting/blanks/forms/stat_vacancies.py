@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """3-ПН «Інформація про попит на робочу силу (вакансії)» (наказ Мінекономіки № 1418 від 12.04.2022 / у редакції 2022)

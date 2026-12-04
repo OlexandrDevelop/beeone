@@ -1,4 +1,4 @@
-"""Single DocType with the constants and functional options of HiveFirm (KOM-010, KOM-101)."""
+"""Single DocType with the constants and functional options of BeeOne (KOM-010, KOM-101)."""
 
 import frappe
 from frappe import _

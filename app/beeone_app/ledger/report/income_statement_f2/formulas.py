@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-163: formula engine of the «Income Statement F2» — net turnovers ЧК/ЧД without closing entries.

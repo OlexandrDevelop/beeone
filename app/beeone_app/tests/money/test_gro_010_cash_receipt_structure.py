@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-010: Cash Receipt (Надходження в касу, ПКО), its table «Розшифровка платежу» and Cash Limit — structure.
@@ -28,8 +28,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Cash Receipt"
 CHILD = "Cash Receipt Payment Detail"
@@ -153,7 +153,7 @@ def make_cash_limit(**values):
     return factory(**values)
 
 
-class TestGro010CashReceiptStructure(HiveFirmTestCase):
+class TestGro010CashReceiptStructure(BeeOneTestCase):
     """Structure contract for the Cash Receipt document and the Cash Limit register (GRO-010)."""
 
     def setUp(self):
@@ -316,7 +316,7 @@ class TestGro010CashReceiptStructure(HiveFirmTestCase):
         self.assertEqual(int(meta.is_submittable or 0), 1)
         self.assertFalse(meta.istable)
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.CashReceipt, HiveFirmDocument))
+        self.assertTrue(issubclass(module.CashReceipt, BeeOneDocument))
         field = _fields()["deletion_mark"]
         self.assertEqual(field.fieldtype, "Check")
         self.assertFalse(int(field.default or 0))

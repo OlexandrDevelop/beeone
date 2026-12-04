@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the profit tax declaration (J0100129 + РІ J0111829), the single tax declarations of a legal entity
@@ -10,7 +10,7 @@ import frappe
 
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.data import report_kinds
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_economic_activity, make_organization, make_responsible_person
 from beeone_app.tests.factories.payroll import make_employee, make_individual
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting, make_tax_parameter
@@ -43,7 +43,7 @@ def parameter(name, value, on):
             make_tax_parameter(parameter=name, value=value, valid_from=on)
 
 
-class TestXmlProfit(HiveFirmTestCase):
+class TestXmlProfit(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.kved = self.make_kved()

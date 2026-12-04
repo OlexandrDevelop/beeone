@@ -6,7 +6,7 @@ Real PostgreSQL posting, rollback and additive migration; no posting mocks.
 import frappe
 from frappe.utils import getdate, nowdate
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_bank_account
 from beeone_app.tests.factories.ledger import make_ledger_policy, make_ledger_entry
 from beeone_app.tests.factories.money import make_cash_payment, make_bank_payment, post_cash_balance, make_cash_flow_item
@@ -19,7 +19,7 @@ from beeone_app.payroll.report.depositors.depositors import data
 from beeone_app.payroll.settlements import debt_for
 
 
-class TestDeposits(HiveFirmTestCase):
+class TestDeposits(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

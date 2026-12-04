@@ -1,4 +1,4 @@
-"""Довідники УТП → HiveFirm. Порядок функцій у LOADERS — порядок залежностей."""
+"""Довідники УТП → BeeOne. Порядок функцій у LOADERS — порядок залежностей."""
 
 import frappe
 
@@ -126,7 +126,7 @@ def contact_rows(ctx, ref, owner_type, owner):
 
 def save_contacts(ctx, ref, owner_type, owner):
 	if ctx.skip_children:
-		return  # обмін з 1С: запис змінено в HiveFirm — контакти теж не чіпаємо
+		return  # обмін з 1С: запис змінено в BeeOne — контакти теж не чіпаємо
 	frappe.db.delete("Contact Info", {"owner_type": owner_type, "owner": owner})
 	for row in contact_rows(ctx, ref, owner_type, owner):
 		frappe.get_doc({"doctype": "Contact Info", **row}).insert(ignore_permissions=True)
@@ -210,7 +210,7 @@ def business_units(ctx):
 			"parent_business_unit": ctx.ref(r.get("Родитель"), "Business Unit"),
 			"deletion_mark": 0}
 		if not r.get("ЭтоГруппа"):
-			vals["unit_type"] = "warehouse"  # роздріб у HiveFirm вимкнено; склади УТП ведуться як оптові
+			vals["unit_type"] = "warehouse"  # роздріб у BeeOne вимкнено; склади УТП ведуться як оптові
 		upsert(ctx, r["Ссылка"], "Business Unit", vals, name=vals["code"])
 	each(ctx, "Справочник.Склады", warehouse)
 
@@ -506,7 +506,7 @@ def item_uoms(ctx):
 			raise ValueError("номенклатура не завантажена")
 		uom = ctx.ref(r.get("ЕдиницаПоКлассификатору"), "UOM") or frappe.db.get_value("Item", item, "stock_uom")
 		if uom == frappe.db.get_value("Item", item, "stock_uom") and abs(num(r.get("Коэффициент")) - 1) < 1e-9:
-			ctx.map.set(r["Ссылка"], "UOM", uom)  # базова одиниця: у HiveFirm це сама UOM, а не Item UOM
+			ctx.map.set(r["Ссылка"], "UOM", uom)  # базова одиниця: у BeeOne це сама UOM, а не Item UOM
 			return
 		vals = {"uom_code": safe_code(r["Код"]), "item": item, "uom": uom, "conversion_factor": num(r.get("Коэффициент")) or 1,
 			"uom_name": text(r["Наименование"], 140), "weight": num(r.get("Вес")) or None, "volume": num(r.get("Объем")) or None,

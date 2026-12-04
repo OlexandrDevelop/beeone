@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Secrets of Fiscal Device Setting: encryption, mask, no return in API and logs (ROZ-023).
@@ -25,7 +25,7 @@ import frappe
 from frappe.beeone import providers
 from frappe.beeone.providers.fiscal import FiscalEmulator
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.retail import make_fiscal_device_setting
 
@@ -49,7 +49,7 @@ def _secrets():
     return {"key": f"LK-SECRET-{tag}", "password": f"pw-{tag}-hunter", "login": f"cashier-{tag}"}
 
 
-class TestRoz023FdSecrets(HiveFirmTestCase):
+class TestRoz023FdSecrets(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         for role in ("Керівник", "Касир", "Бухгалтер-обліковець"):

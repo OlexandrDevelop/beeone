@@ -1,10 +1,10 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Document numbers by docs/компанія/нумерація.md.
 
 The platform stem puts the four-digit year of `Yearly` before the counter and compares the
-platform spelling of the reset period; HiveFirm stores `never`/`yearly`/`monthly` and puts the
+platform spelling of the reset period; BeeOne stores `never`/`yearly`/`monthly` and puts the
 two-digit year (`YY`) or year and month (`YYMM`) into the number, so that the globally unique
 `name` does not repeat after a reset: `ТД-26-00000125`.
 """

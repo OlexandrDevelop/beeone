@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Return: fill the «Запаси» table by the base shipment — algorithm А9 (PRD-112).

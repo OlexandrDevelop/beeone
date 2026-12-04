@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KOM-041: command «Створити контрагента банку» (docs/компанія/банки.md, поле «Контрагент банку»)."""

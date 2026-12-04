@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """A6 «Військовий збір»: base, rate and amount of the military levy of an employee (ZAR-059).

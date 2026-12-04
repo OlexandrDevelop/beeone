@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -8,9 +8,9 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.counterparties import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make
 
 DOCTYPE = "Contact Person"
@@ -26,7 +26,7 @@ def make_contact_person(*args, **kwargs):
     return factory(*args, **kwargs)
 
 
-class TestKnt030ContactPersonStructure(HiveFirmTestCase):
+class TestKnt030ContactPersonStructure(BeeOneTestCase):
     """Contract tests for the Contact Person catalog (KNT-030)."""
 
     def _load_doctype(self):
@@ -90,7 +90,7 @@ class TestKnt030ContactPersonStructure(HiveFirmTestCase):
         module = importlib.import_module(
             "beeone_app.counterparties.doctype.contact_person.contact_person"
         )
-        self.assertTrue(issubclass(module.ContactPerson, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.ContactPerson, BeeOneCatalog))
         self.assertEqual(meta.get("title_field"), "contact_name")
         search = [s.strip() for s in (meta.get("search_fields") or "").split(",")]
         for name in ("contact_name", "position", "main_phone", "main_email"):

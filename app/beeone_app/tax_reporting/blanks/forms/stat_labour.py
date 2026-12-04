@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """1-ПВ (квартальна) «Звіт з праці» (наказ Держстату у редакції 2024) on the blank of 1С (ПоТруду «ФормаОтчета2024Кв»).
@@ -12,7 +12,7 @@ The lines are counted from the staff data of the quarter:
   hourly, piecework), 5030 — the additional one (the rest of the kinds of the wage fund), 5051 — the indexation,
   5090 — the pay for the time not worked (the vacation pay); thousands with one decimal;
 - IV. 7010 — the women (average number, wage fund), 7030 — the external part-timers, 7040 — the civil-law contractors.
-The man-hours are from the posted timesheets; the lines HiveFirm has no data for (II, V) stay empty.
+The man-hours are from the posted timesheets; the lines BeeOne has no data for (II, V) stay empty.
 """
 
 import frappe

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -8,11 +8,11 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.catalog import BeeOneCatalog
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestFin008BusinessLineStructure(HiveFirmTestCase):
+class TestFin008BusinessLineStructure(BeeOneTestCase):
     """Contract tests for the FIN-008 Business Line catalog."""
 
     def _load_doctype(self):
@@ -67,7 +67,7 @@ class TestFin008BusinessLineStructure(HiveFirmTestCase):
         module = importlib.import_module(
             "beeone_app.finance.doctype.business_line.business_line"
         )
-        self.assertTrue(issubclass(module.BusinessLine, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.BusinessLine, BeeOneCatalog))
 
     def test_accountant_full_rights(self):
         with self.as_user(["Бухгалтер-обліковець"]):

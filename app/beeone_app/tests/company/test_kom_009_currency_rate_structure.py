@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for KOM-009: Currency Rate (independent periodic information register), per docs/компанія/курси-валют.md."""
@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Currency Rate"
 READ_ROLES = ["Касир", "Комірник", "Менеджер з продажу", "Закупівельник", "Бухгалтер-обліковець", "Керівник", "Адміністратор"]
@@ -17,7 +17,7 @@ WRITE_ROLES = ["Бухгалтер-обліковець", "Керівник", "�
 PERM_ERRORS = (frappe.PermissionError, PermissionError)
 
 
-class TestKom009CurrencyRateStructure(HiveFirmTestCase):
+class TestKom009CurrencyRateStructure(BeeOneTestCase):
     """Register, field, index, slice, permission, desk, factory and translation contracts of Currency Rate."""
 
     # ------------------------------------------------------------------ helpers

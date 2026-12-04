@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Lease Agreement form commands (MAI-018): «Отримати майно», «Повернути майно» (operating lease in the state

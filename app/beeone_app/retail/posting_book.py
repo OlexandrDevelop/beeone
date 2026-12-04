@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Receipt: movements of the register «Книга обліку доходів і витрат» (Tax Book Entry) (ROZ-086).

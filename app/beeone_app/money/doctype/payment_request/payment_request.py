@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Payment Request document, «Заявка на витрачання коштів» (GRO-017): structure, numbering, rights.
@@ -12,7 +12,7 @@ import frappe
 from frappe.beeone import numbering as platform_numbering
 from frappe.beeone.registers import posting
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.money.platform import STATUS_MACHINES
 
@@ -166,7 +166,7 @@ def set_state_system(name, new_state):
     frappe.db.set_value(DOCTYPE, name, "approval_state", new_state)
 
 
-class PaymentRequest(HiveFirmDocument):
+class PaymentRequest(BeeOneDocument):
     def autoname(self):
         if platform_numbering.get_setting_for(self):
             self.name = name_for(self, DEFAULT_PREFIX)
@@ -186,7 +186,7 @@ class PaymentRequest(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def check_permission(self, permtype="write", *args, **kwargs):
-        """A posted document is not deleted; the platform text is replaced with the HiveFirm one."""
+        """A posted document is not deleted; the platform text is replaced with the BeeOne one."""
         if permtype == "delete" and self.docstatus == 1:
             frappe.throw(MESSAGE_POSTED)
         return super().check_permission(permtype, *args, **kwargs)

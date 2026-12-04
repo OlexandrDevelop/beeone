@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -6,12 +6,12 @@ from pathlib import Path
 import unittest
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 try:
@@ -80,7 +80,7 @@ EXPECTED_LABELS = {
 }
 
 
-class TestSkl001Enums(HiveFirmTestCase):
+class TestSkl001Enums(BeeOneTestCase):
     """Червоні тести для SKL-001: Перерахування складу — види операцій переміщення, списання, комісія."""
 
     def _require_enums(self):

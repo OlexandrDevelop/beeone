@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Ф5 «Примітки до річної фінансової звітності» (1С: РегламентированныйОтчетФорма5) — the sections HiveFirm has the
+"""Ф5 «Примітки до річної фінансової звітності» (1С: РегламентированныйОтчетФорма5) — the sections BeeOne has the
 data of: I «Нематеріальні активи», II «Основні засоби» (the cost, the wear, received, disposed, accrued for the year),
 VIII «Запаси» (the balances by the kinds of stock), IX «Дебіторська заборгованість». The other sections of the form
 (investments, contracts, biological assets…) are entered by hand. Thousands of hryvnias.

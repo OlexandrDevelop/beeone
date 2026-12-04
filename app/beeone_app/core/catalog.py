@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""HiveFirmCatalog: base document class for catalogs.
+"""BeeOneCatalog: base document class for catalogs.
 
 Enforces:
 - Protection of predefined catalog elements: cannot set deletion_mark, cannot change predefined_field value.
@@ -13,8 +13,8 @@ from frappe import _
 from frappe.model.document import Document
 
 
-class HiveFirmCatalog(Document):
-    """Base class for HiveFirm catalog doctypes."""
+class BeeOneCatalog(Document):
+    """Base class for BeeOne catalog doctypes."""
 
     def validate(self):
         if hasattr(super(), "validate"):

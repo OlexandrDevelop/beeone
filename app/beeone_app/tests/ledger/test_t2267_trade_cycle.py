@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC4: the trial balance after the trade cycle — receipt → payment → sale → payment → tax invoice.
@@ -20,7 +20,7 @@ from decimal import Decimal
 import frappe
 
 from beeone_app.ledger import queries
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.company import (
     make_accounting_policy,
@@ -48,7 +48,7 @@ def _d(value) -> Decimal:
     return Decimal(str(value or 0))
 
 
-class TestTradeCycleBalance(HiveFirmTestCase):
+class TestTradeCycleBalance(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.currency = make_currency("UAH").name

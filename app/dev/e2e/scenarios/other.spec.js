@@ -158,7 +158,7 @@ test("CRM-02 Розсилка, відмова від розсилок", async ({
 		const r = await refs(api);
 		const owner = (await Z.make_staff(api, tag, { salary: 0 })).employee;
 		// канал SMS у тестовому режимі: нічого не надсилається (канал e-mail потребує досяжного SMTP-сервера)
-		const channel = await admin.insert({ doctype: "Mailing Channel Setting", title: `СМС ${tag}`, organization: r.organization, channel: "sms", test_mode: 1, gateway_provider: "e2e", api_key: "e2e-test-key", api_url: "https://sms.e2e.invalid/api", default_sender: "HiveFirm", batch_size: 50, batch_pause: 1 });
+		const channel = await admin.insert({ doctype: "Mailing Channel Setting", title: `СМС ${tag}`, organization: r.organization, channel: "sms", test_mode: 1, gateway_provider: "e2e", api_key: "e2e-test-key", api_url: "https://sms.e2e.invalid/api", default_sender: "BeeOne", batch_size: 50, batch_pause: 1 });
 		const digits = String(Math.floor(Math.random() * 9e7) + 1e7);
 		const phone = `+38050${digits.slice(0, 7)}`;
 		const typed = `050-${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5, 7)}`;
@@ -193,7 +193,7 @@ test("CRM-02 Розсилка, відмова від розсилок", async ({
 			}
 			mailing = await api.insert({
 				doctype: "Campaign Mailing", title: `Акція ${tag}`, posting_date: "2026-11-20", posting_time: "10:00:00", channel: "sms", channel_setting: channel.name, organization: r.organization, responsible: owner.name, state: "draft",
-				audience_kind: "manual", body_text: "Знижка 10 % до кінця тижня", sender_name: "HiveFirm", recipients,
+				audience_kind: "manual", body_text: "Знижка 10 % до кінця тижня", sender_name: "BeeOne", recipients,
 			});
 			expect(mailing).toMatchObject({ state: "draft", audience_kind: "manual", channel: "sms" });
 			expect(mailing.recipients, "два адресати в ТЧ").toHaveLength(2);

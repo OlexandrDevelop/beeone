@@ -6,7 +6,7 @@ import json
 import frappe
 
 from beeone_app.inventory import picker_api
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.company import make_business_unit, make_currency, make_organization
 from beeone_app.tests.factories.inventory import put_bin_stock, put_stock
@@ -14,7 +14,7 @@ from beeone_app.tests.factories.pricing import make_counterparty_item_price, mak
 from beeone_app.tests.factories.products import make_item
 
 
-class TestPickerApi(HiveFirmTestCase):
+class TestPickerApi(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization().name

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Depreciation: behavior of the table «Майно» and the algorithms А1-А2 (MAI-011).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the «Звіт щодо ЄСВ» (`ssc_report`): Д1 is an appendix of the Податковий розрахунок (J0510110 /

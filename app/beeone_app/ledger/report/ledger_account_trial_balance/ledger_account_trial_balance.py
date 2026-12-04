@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-013, BUH-144, BUH-145, BUH-146, BUH-147: «Ledger Account Trial Balance» (ОСВ по рахунку).

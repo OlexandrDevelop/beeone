@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Stock Count: behaviour of the header — creation, copy, organization, warehouse, date, count period, totals (SKL-021).

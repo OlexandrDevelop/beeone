@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import frappe
 
 from beeone_app.patches import t1015_lead_source_contract
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.crm import make_lead_source
 
 
-class TestLeadSourceContract(HiveFirmTestCase):
+class TestLeadSourceContract(BeeOneTestCase):
     def test_auto_code_generation(self):
         tag = frappe.generate_hash(length=6)
         s1 = make_lead_source(title=f"LS Auto 1 {tag}")

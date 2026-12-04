@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Fiscal Device Setting (ROZ-024): commands "Check Connection" and "X-Report"; the logic is server-side.

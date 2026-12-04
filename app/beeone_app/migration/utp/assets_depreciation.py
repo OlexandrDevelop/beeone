@@ -1,9 +1,9 @@
-"""Одноразово: параметри амортизації й накопичений знос майна як у 1С (перед першим закриттям місяця в HiveFirm).
+"""Одноразово: параметри амортизації й накопичений знос майна як у 1С (перед першим закриттям місяця в BeeOne).
 
 Перенесення «Ввод в эксплуатацию ОС» (`stock_fifo.commission_assets`) узяло метод зі «Справочник.ОсновныеСредства»
 («Лінійний», 60 міс.) замість методу документа 1С: малоцінні активи (рахунок 1121) у 1С зношено на 100 % самим
-документом введення (Дт 9х Кт 1321), а «Стан майна» HiveFirm не мав ані цього зносу, ані щомісячної амортизації
-закриттів місяця 1С (Дт 92/93 Кт 131). Перше закриття HiveFirm нарахувало б їх удруге.
+документом введення (Дт 9х Кт 1321), а «Стан майна» BeeOne не мав ані цього зносу, ані щомісячної амортизації
+закриттів місяця 1С (Дт 92/93 Кт 131). Перше закриття BeeOne нарахувало б їх удруге.
 
 1. Метод і строк — з документа введення 1С (`_100` → «100 % у першому місяці», «Прямолинейный» → лінійний), група
    майна — за рахунком обліку (1121 → «Малоцінні»: знос на 132), стаття витрат — за «Способами отражения расходов по
@@ -35,7 +35,7 @@ DEPRECIATION_ACCOUNTS = ("131", "1321")
 # the way of 1С → the ledger account of the expense
 WAY_ACCOUNTS = {"збут": "93", "адмін": "92"}
 SALES_ITEM_TITLE = "Амортизація (збут)"
-COMMENT = "З 1С: амортизація до першого закриття місяця в HiveFirm"
+COMMENT = "З 1С: амортизація до першого закриття місяця в BeeOne"
 
 
 def _value(v):
@@ -144,7 +144,7 @@ def _history(organization) -> dict:
 
 
 def _closed_until(organization):
-    """The last month closed in the ledger before the run (the closings of 1С): later months are closed by HiveFirm."""
+    """The last month closed in the ledger before the run (the closings of 1С): later months are closed by BeeOne."""
     month = frappe.db.sql(
         """select max(period) from `tabLedger Period Closing` where organization = %s and docstatus = 1""", organization
     )[0][0]
@@ -161,7 +161,7 @@ def _credit_asset(entry):
 
 def load_history(organization, dry) -> list:
     """A document per month of 1С. A month after the last closing of 1С (the 100 % of a low-value asset commissioned in a
-    month HiveFirm closes) gets also the rows of the other assets, as the closing would calculate them: one document per
+    month BeeOne closes) gets also the rows of the other assets, as the closing would calculate them: one document per
     month; the rows of 1С write no entry, the calculated ones write НА-1."""
     from beeone_app.assets.doctype.depreciation import depreciation as module
     from beeone_app.ledger.postings import engine

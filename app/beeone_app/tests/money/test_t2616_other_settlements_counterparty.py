@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2616: the kind «Інші розрахунки з контрагентами» (`other_settlements`) keeps `counterparty` at save, and the posted
@@ -12,13 +12,13 @@ Real PostgreSQL documents: insert (validate → clear_foreign_fields), submit, t
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 ACCOUNT = "6851"  # 685 is a group; its subaccount in UAH (T-2557)
 AMOUNT = 900
 
 
-class TestOtherSettlementsCounterparty(HiveFirmTestCase):
+class TestOtherSettlementsCounterparty(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The annual vacation days of an employee (T-2560): earned, used, compensated, the balance; the compensation of the

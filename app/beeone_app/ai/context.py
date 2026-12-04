@@ -1,12 +1,12 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""What the AI assistant should know about the user's situation and HiveFirm data map (hook beeone_ai_context)."""
+"""What the AI assistant should know about the user's situation and BeeOne data map (hook beeone_ai_context)."""
 
 import frappe
 
 DATA_MAP = (
-	"HiveFirm analytics map for query_data (PostgreSQL). Prefer a ready tool (counterparty_balances, stock_balance, stock_movements, "
+	"BeeOne analytics map for query_data (PostgreSQL). Prefer a ready tool (counterparty_balances, stock_balance, stock_movements, "
 	"slow_moving_stock, check_*) when it answers the question; else query a view; tables are the last resort.\n"
 	"- Views and their columns:\n"
 	"  v_hf_debt_aging(kind 'customer'|'supplier', organization, counterparty, counterparty_name, debt, advance, net_debt, "

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: НР-9 (Надходження на рахунок / Відшкодування від ПФУ) — posting → Дт / Кт, amounts, subconto; the check off → none.

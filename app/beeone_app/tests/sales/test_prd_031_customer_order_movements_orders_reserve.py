@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-031: Customer Order — movements of the registers «Customer Orders Register» and «Stock» (reserve), closing.
@@ -25,7 +25,7 @@ Deferred without stubs: nothing; the payment calendar and the resource load regi
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Customer Order"
 ORDERS = "Customer Orders Register"
@@ -95,7 +95,7 @@ def _messages():
     return "\n".join(str(entry) for entry in (frappe.local.message_log or []))
 
 
-class TestPrd031CustomerOrderMovementsOrdersReserve(HiveFirmTestCase):
+class TestPrd031CustomerOrderMovementsOrdersReserve(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.tests.factories.company import make_business_unit, make_organization

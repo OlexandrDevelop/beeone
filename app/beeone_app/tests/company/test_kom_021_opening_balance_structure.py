@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Opening Balance Entry"
 SUBSECTION = "Введення початкових залишків"
@@ -59,7 +59,7 @@ SETTLEMENT_COLUMNS = {
 }
 
 
-class TestKom021OpeningBalanceStructure(HiveFirmTestCase):
+class TestKom021OpeningBalanceStructure(BeeOneTestCase):
     """Structure, permission, desk and factory contracts for KOM-021: Opening Balance Entry, per docs/компанія/введення-початкових-залишків.md."""
 
     # ------------------------------------------------------------------ helpers
@@ -185,11 +185,11 @@ class TestKom021OpeningBalanceStructure(HiveFirmTestCase):
             mod = importlib.import_module("beeone_app.company.doctype.opening_balance_entry.opening_balance_entry")
         except ImportError as exc:
             self.fail(f"Opening Balance Entry controller module is missing: {exc}")
-        from beeone_app.core.document import HiveFirmDocument
+        from beeone_app.core.document import BeeOneDocument
 
         cls = getattr(mod, "OpeningBalanceEntry", None)
         self.assertIsNotNone(cls, "Class OpeningBalanceEntry is missing")
-        self.assertTrue(issubclass(cls, HiveFirmDocument))
+        self.assertTrue(issubclass(cls, BeeOneDocument))
 
     def test_owner_is_standard_field(self):
         """owner — стандартне поле Frappe «Автор»; окремого поля owner у структурі немає."""

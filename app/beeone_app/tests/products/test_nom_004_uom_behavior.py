@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -37,11 +37,11 @@ from pathlib import Path
 import frappe
 from beeone_app.core import api, forms
 from beeone_app.tests import forms as test_forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 
-class TestNom004UOMBehavior(HiveFirmTestCase):
+class TestNom004UOMBehavior(BeeOneTestCase):
     """Specification and contract tests for UOM form behavior (NOM-004)."""
 
     module = "Products"

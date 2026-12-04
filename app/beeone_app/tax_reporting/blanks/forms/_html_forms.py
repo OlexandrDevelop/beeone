@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""The forms 1С has no blank of, drawn by HiveFirm in the style of the blanks (A4, Arial 7–9 pt, bordered tables): the
+"""The forms 1С has no blank of, drawn by BeeOne in the style of the blanks (A4, Arial 7–9 pt, bordered tables): the
 head of the form as approved, the requisites of the payer, the lines / the table of the report, the signatures.
 
 - звіт РРО (internal, not filed);

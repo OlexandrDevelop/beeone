@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Контролер DocType «Lead Stage» (CRM-002)."""
@@ -10,10 +10,10 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
     _ = lambda msg, *args, **kwargs: msg
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class LeadStage(HiveFirmCatalog):
+class LeadStage(BeeOneCatalog):
     """DocType Lead Stage — етапи воронки продажів."""
 
     def autoname(self):

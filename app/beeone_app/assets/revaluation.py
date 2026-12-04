@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Asset Revaluation calculation (MAI-057): A1 recalculation of the cost and the wear, A2 split of the result.

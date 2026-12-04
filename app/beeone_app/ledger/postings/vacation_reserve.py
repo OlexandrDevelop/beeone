@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the vacation reserve in payroll: РЕЗ-6…РЕЗ-8 (BUH-264).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Sales Invoice for Payment: «При створенні», «При копіюванні», «При зміні», choices and save checks of the header —

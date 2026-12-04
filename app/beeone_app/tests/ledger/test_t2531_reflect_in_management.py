@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2531: «Відображати в управлінському обліку» (`reflect_in_management`).
@@ -19,7 +19,7 @@ from frappe.beeone.registers import meta as reg_meta
 from beeone_app.core import movements_check
 from beeone_app.core.document import kept_without_management
 from beeone_app.migration.utp import management
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import (
     make_accounting_policy,
     make_business_unit,
@@ -38,7 +38,7 @@ def _d(value) -> Decimal:
     return Decimal(str(value or 0))
 
 
-class TestReflectInManagement(HiveFirmTestCase):
+class TestReflectInManagement(BeeOneTestCase):
     def setUp(self):
         """A VAT payer with a ledger, as in the trade cycle test of T-2267 (AC4)."""
         super().setUp()
@@ -190,7 +190,7 @@ class TestReflectInManagement(HiveFirmTestCase):
         self.assertIn(doc.name, movements_check.posted_without_movements([doc.doctype])[doc.doctype])
 
 
-class TestOnlyLedgerFlag(HiveFirmTestCase):
+class TestOnlyLedgerFlag(BeeOneTestCase):
     """T-2535 (А1б п. 6): a document with entries and no management register (Vacation Reserve Inventory) has only
     «Відображати в бухобліку»: posted with it, it writes its entries; with it off it is not posted."""
 

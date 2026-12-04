@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Mode `refresh_status` of the bank exchange (GRO-285). Source of truth: docs/гроші/обмін-з-банком.md, "Режими", "Алгоритм вивантаження" п. 4.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Secrets of Fiscal Device Setting (ROZ-023): server-only access, masking of texts and dicts.

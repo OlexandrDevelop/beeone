@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the subsystem «виробництво»: ВР-1…ВР-4, РЗ-1 (T-2267).

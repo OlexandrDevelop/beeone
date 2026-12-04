@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ROZ-304: the payment of the cashier workplace — cash with change, cash + card, the checks of «Пробити», postponed
@@ -17,7 +17,7 @@ from frappe.beeone.registers.posting import Moment
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.retail.fiscal.registry import reset_emulators, resolve_device
 from beeone_app.retail.page.pos_workplace import pos_workplace as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.inventory import put_bin_stock, put_stock
 from beeone_app.tests.factories.money import make_acquiring_terminal
@@ -29,7 +29,7 @@ TAX = [{"Id": 3, "Prc": 20, "Extra": 0}, {"Id": 5, "Prc": 0, "Extra": 0}]
 PAY = [{"id": 1, "Name": "Готівка", "Param": 35}, {"id": 4, "Name": "Картка", "Param": 17}]
 
 
-class TestRoz304RmkPayment(HiveFirmTestCase):
+class TestRoz304RmkPayment(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")
@@ -201,7 +201,7 @@ class TestRoz304RmkPayment(HiveFirmTestCase):
         task = sent["task"]
         self.assertEqual((task["provider"], task["operation"], task["path"]), ("mg_helpmicro", "sell", "/cgi/chk"))
         rows = task["body"]["F"]
-        self.assertIn({"C": {"cm": f"HiveFirm: {receipt['name']}"}}, rows)
+        self.assertIn({"C": {"cm": f"BeeOne: {receipt['name']}"}}, rows)
         self.assertEqual([r["S"]["price"] for r in rows if "S" in r], [87.40])
         self.assertEqual([r["P"]["sum"] for r in rows if "P" in r], [87.40])
         self.assertEqual(self.receipt(receipt["name"]).docstatus, 0)

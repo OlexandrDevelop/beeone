@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: РЕЗ-1…5 (нарахування резервів), РЕЗ-6 (відпускні за рахунок резерву), РЕЗ-7…8 (інвентаризація резерву

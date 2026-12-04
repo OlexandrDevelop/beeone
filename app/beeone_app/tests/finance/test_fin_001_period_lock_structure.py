@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """FIN-001: Period Lock structure.
@@ -15,8 +15,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.catalog import BeeOneCatalog
+from beeone_app.tests.base import BeeOneTestCase
 
 FINANCE = Path(__file__).resolve().parents[2] / "finance"
 
@@ -28,7 +28,7 @@ def _load(folder):
         return json.load(stream)
 
 
-class TestFin001PeriodLockStructure(HiveFirmTestCase):
+class TestFin001PeriodLockStructure(BeeOneTestCase):
     def test_doctype_files_in_finance_module(self):
         for doctype, folder in (("Period Lock", "period_lock"), ("Period Lock Role", "period_lock_role")):
             with self.subTest(doctype=doctype):
@@ -39,7 +39,7 @@ class TestFin001PeriodLockStructure(HiveFirmTestCase):
 
     def test_controller_class(self):
         module = importlib.import_module("beeone_app.finance.doctype.period_lock.period_lock")
-        self.assertTrue(issubclass(module.PeriodLock, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.PeriodLock, BeeOneCatalog))
 
     def test_doctype_exists_with_fields(self):
         meta = frappe.get_meta("Period Lock")

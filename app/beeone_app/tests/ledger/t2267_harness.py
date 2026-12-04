@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Harness of the per-document posting tests of T-2267 (AC3).
@@ -119,9 +119,9 @@ def _organization(vat_payer: int) -> str:
 
 
 def posting_case_class():
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 
-    class PostingCase(HiveFirmTestCase):
+    class PostingCase(BeeOneTestCase):
         """A VAT payer and a non-payer with a ledger, a supplier and a customer with their contracts, a stock item."""
 
         def setUp(self):

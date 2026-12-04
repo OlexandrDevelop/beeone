@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for SKL-012: control of negative balances of the register «Stock».
@@ -13,7 +13,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import flt
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 REGISTRAR = "HF Test Stock Out"
@@ -88,9 +88,9 @@ def _ensure_registrar():
 
 
 def _bind_controller():
-    from beeone_app.core.document import HiveFirmDocument
+    from beeone_app.core.document import BeeOneDocument
 
-    class _StockOut(HiveFirmDocument):
+    class _StockOut(BeeOneDocument):
         def make_movements(self):
             rows = []
             for row in self.rows:
@@ -157,7 +157,7 @@ def _set_constant(value):
     make_beeone_settings(**values)
 
 
-class TestSkl012StockNegativeControl(HiveFirmTestCase):
+class TestSkl012StockNegativeControl(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

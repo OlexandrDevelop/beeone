@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for BUH-004: Register «Ledger Entry» (kind Accounting) and its indexes.
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 ENTRY_JSON = Path(__file__).resolve().parents[2] / "ledger" / "doctype" / "ledger_entry" / "ledger_entry.json"
@@ -45,7 +45,7 @@ def _account(code):
     return make_ledger_account(code=code)
 
 
-class TestBuh004LedgerEntryStructure(HiveFirmTestCase):
+class TestBuh004LedgerEntryStructure(BeeOneTestCase):
     def _register(self):
         from beeone_app.ledger.chart import ensure_chart_of_accounts
         ensure_chart_of_accounts()

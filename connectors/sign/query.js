@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 //
 // HTTP for jkurwa (the time stamps, OCSP, CMP of the ЦСК): query(method, url, headers, payload, cb(body, status)).

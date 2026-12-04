@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Графік відпусток» (T-2560): the plan of the annual vacations of a year; not posted, saved and printed.

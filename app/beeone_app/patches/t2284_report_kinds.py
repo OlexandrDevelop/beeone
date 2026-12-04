@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Report Kind «Орган подання» and the statistical kinds on an existing site (ZVT-031, T-2284).

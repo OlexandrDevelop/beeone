@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for PDV-002: Register «VAT First Event» (Accumulation: Balance) — structure and rights.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "VAT First Event"
 APP = Path(__file__).resolve().parents[2]
@@ -82,7 +82,7 @@ def _options(fieldname):
     return [o for o in str(_fields()[fieldname].get("options") or "").split("\n") if o]
 
 
-class TestPdv002VatFirstEventStructure(HiveFirmTestCase):
+class TestPdv002VatFirstEventStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

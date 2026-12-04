@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2336 (layer 2): the DATA of the reports over the reference set of posted documents.
@@ -85,7 +85,7 @@ from frappe.beeone.registers.query import balance as register_balance
 from frappe.beeone.registers.query import turnover as register_turnover_api
 
 from beeone_app.ledger import queries
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.reports import reference_dataset as rd
 
 TO = "2026-11-30"
@@ -96,7 +96,7 @@ def d(value) -> Decimal:
     return Decimal(str(value or 0)).quantize(Decimal("0.01"))
 
 
-class ReportsDataCase(HiveFirmTestCase):
+class ReportsDataCase(BeeOneTestCase):
     """One build of the reference set for the whole class; the tests only read, so nothing is rolled back between them."""
 
     ds = None

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The excise tax declaration on its blank (1С ДекларацияАкцизногоНалога «ФормаОтчета2023», the declaration of a retail

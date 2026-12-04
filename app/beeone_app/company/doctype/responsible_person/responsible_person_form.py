@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KOM-152: Responsible Person form — filling of a new record and a copy: organization, kind, date, title, visibility.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Economic Activity (КВЕД): loading of the ДК 009:2010 classifier from a file (KOM-044).

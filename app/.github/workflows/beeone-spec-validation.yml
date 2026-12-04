@@ -1,4 +1,4 @@
-name: HiveFirm docs/tasks alignment
+name: BeeOne docs/tasks alignment
 
 on:
   pull_request:

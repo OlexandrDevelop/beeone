@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print form «Довідка-розрахунок закриття періоду» (`closing_statement`) of Ledger Period Closing (BUH-119).

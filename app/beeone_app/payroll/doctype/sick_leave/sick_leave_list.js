@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Імпорт ЕЛН з ПФУ» (T-2594, docs/зарплата/лікарняний.md): export.xml of the PFU portal → draft sick leaves.

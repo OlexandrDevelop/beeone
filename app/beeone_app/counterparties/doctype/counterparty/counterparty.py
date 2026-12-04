@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Counterparty catalog."""
@@ -6,7 +6,7 @@
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.counterparties import roles, usage
 from beeone_app.counterparties.access import allowed_access_groups, can_change_access_group
 from beeone_app.counterparties.codes import check_codes, code_warnings, own_organization_of
@@ -14,7 +14,7 @@ from beeone_app.counterparties.contact_info import delete_contact_info, save_own
 from beeone_app.counterparties.doctype.counterparty.counterparty_form import is_dismissed
 
 
-class Counterparty(HiveFirmCatalog):
+class Counterparty(BeeOneCatalog):
     """Hierarchical catalog of counterparties (groups and elements)."""
 
     @property

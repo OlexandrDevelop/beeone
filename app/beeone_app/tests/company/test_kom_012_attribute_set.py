@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -6,12 +6,12 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 PERMISSION_ERRORS = (frappe.PermissionError, PermissionError)
 
 
-class TestKom012AttributeSet(HiveFirmTestCase):
+class TestKom012AttributeSet(BeeOneTestCase):
     """Structure, permission, and factory contracts for KOM-012: Additional Attribute (набір реквізитів)."""
 
     def _json_path(self, folder: str) -> Path:
@@ -53,7 +53,7 @@ class TestKom012AttributeSet(HiveFirmTestCase):
         return data
 
     def test_class_is_catalog(self):
-        """Additional Attribute: модуль Company, наслідує HiveFirmCatalog, без ієрархії, title_field=title, пошук code,title."""
+        """Additional Attribute: модуль Company, наслідує BeeOneCatalog, без ієрархії, title_field=title, пошук code,title."""
         data = self._doctype_json()
         self.assertEqual(data.get("name"), "Additional Attribute")
         self.assertEqual(str(data.get("module")).strip().lower(), "company")
@@ -66,9 +66,9 @@ class TestKom012AttributeSet(HiveFirmTestCase):
         mod = importlib.import_module("beeone_app.company.doctype.additional_attribute.additional_attribute")
         controller_cls = getattr(mod, "AdditionalAttribute", None)
         self.assertIsNotNone(controller_cls, "Class AdditionalAttribute is missing")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
-        self.assertTrue(issubclass(controller_cls, HiveFirmCatalog))
+        self.assertTrue(issubclass(controller_cls, BeeOneCatalog))
 
     def test_doctype_fields(self):
         """Є поля code, title, scope, comment, disabled, deletion_mark, predefined і ТЧ attributes з колонками."""

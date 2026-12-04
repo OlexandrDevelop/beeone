@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-076: Sales Shipment list data (docs/продажі/видаткова-накладна.md, «Статуси», «Форми › Форма списку», «Права»).

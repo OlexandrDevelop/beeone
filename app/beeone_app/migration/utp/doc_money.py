@@ -1,7 +1,7 @@
 """Гроші й розрахунки: ПКО/РКО → Cash Receipt/Payment, платіжні доручення → Bank Receipt/Payment, переказ між рахунками →
 Cash Transfer, коригування боргу, акти звірки, авансові звіти, заявки.
 
-Операції УТП «прочие» (видача з каси, інше списання з рахунку: адмінвитрати, податки, кредити) у HiveFirm — вид «Інше»
+Операції УТП «прочие» (видача з каси, інше списання з рахунку: адмінвитрати, податки, кредити) у BeeOne — вид «Інше»
 зі статтею «Інші доходи» / «Інші витрати»: на розрахунки з контрагентами вони в УТП теж не впливали.
 """
 
@@ -50,7 +50,7 @@ def money_header(ctx, r):
 
 
 def order_fits(doctype, name, counterparty, contract, receipt):
-	"""Замовлення 1С, яке HiveFirm прийме в розшифровці: проведене, того самого контрагента й договору, а в надходженні
+	"""Замовлення 1С, яке BeeOne прийме в розшифровці: проведене, того самого контрагента й договору, а в надходженні
 	ще й не завершене (`_check_row_order` надходжень). В УТП оплата могла посилатися на непроведене замовлення, на
 	замовлення іншого контрагента або виконане; тоді рядок лишається без замовлення (сальдо контрагента те саме)."""
 	v = frappe.db.get_value(doctype, name, ["docstatus", "order_state", "counterparty", "contract"], as_dict=True)
@@ -101,7 +101,7 @@ def details(ctx, r, vals, contract_kind, order_types, receipt=False):
 			if name:
 				x["settlement_document_type"], x["settlement_document"] = SETTLEMENT_DOCS[sdoc["type"]], name
 		mode = frappe.db.get_value("Counterparty Contract", contract, "settlement_mode")
-		# документ розрахунків не передається: HiveFirm перевіряє його залишок боргу, а порядок і суми оплат 1С
+		# документ розрахунків не передається: BeeOne перевіряє його залишок боргу, а порядок і суми оплат 1С
 		# не завжди з ним сходяться; за договором «за документами» оплата лягає авансом, сальдо контрагента те саме
 		x.pop("settlement_document_type", None), x.pop("settlement_document", None)
 		x["settlement_type"] = "advance" if mode == "by_documents" else "debt"
@@ -271,7 +271,7 @@ def debt_correction(ctx, r):
 	постачальником «−» гасить наш аванс постачальнику, «+» — наш борг. Так сальдо кожного контрагента збігається з 1С.
 	"""
 	org = ctx.ref(r.get("Организация"), "Organization")
-	per_cp = {}  # контрагент → (рядки покупця, рядки постачальника): у взаємозаліку HiveFirm договори одного контрагента
+	per_cp = {}  # контрагент → (рядки покупця, рядки постачальника): у взаємозаліку BeeOne договори одного контрагента
 	for m in _settlement_moves(ctx).get(r["Ссылка"]["ref"], []):
 		cp = ctx.ref(m.get("Контрагент"), "Counterparty")
 		contract = ctx.ref(m.get("ДоговорКонтрагента"), "Counterparty Contract")
@@ -387,7 +387,7 @@ def reconciliation_act(ctx, r):
 	for row in r.get("ПоДаннымОрганизации") or []:
 		hit = ctx.map.target(row.get("Документ")) if not empty(row.get("Документ")) else None
 		if not hit:
-			# a document of 1С that is not in HiveFirm (not posted in 1С): the row keeps its text, the act names it
+			# a document of 1С that is not in BeeOne (not posted in 1С): the row keeps its text, the act names it
 			unlinked.append(text(row.get("Представление")))
 			continue
 		ours.append({"operation_date": date(row.get("Дата")) or date(r["Дата"]),
@@ -407,7 +407,7 @@ def reconciliation_act(ctx, r):
 		"state": ("agreed" if abs(difference) < 0.005 else "disputed") if r.get("Проведен") else "draft",
 		"our_opening": opening, "their_closing": round(difference - our_closing, 2),
 		"comment": "\n".join(filter(None, [text(r.get("Комментарий")) or f"З 1С: Акт сверки № {text(r.get('Номер'))}",
-			("Рядки з документами, яких немає в HiveFirm: " + "; ".join(unlinked)) if unlinked else ""])),
+			("Рядки з документами, яких немає в BeeOne: " + "; ".join(unlinked)) if unlinked else ""])),
 		"our_records": ours, "their_records": theirs})]
 
 

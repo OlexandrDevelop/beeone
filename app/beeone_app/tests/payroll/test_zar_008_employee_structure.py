@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DOCTYPE = "Employee"
@@ -81,7 +81,7 @@ def _session_user(roles, user_permissions=()):
         frappe.set_user(previous)
 
 
-class TestZar008EmployeeStructure(HiveFirmTestCase):
+class TestZar008EmployeeStructure(BeeOneTestCase):
     """Contract tests for DocType Employee structure (ZAR-008)."""
 
     def _assert_exists(self):
@@ -205,7 +205,7 @@ class TestZar008EmployeeStructure(HiveFirmTestCase):
                     frappe.get_doc(data).insert(ignore_permissions=True)
 
     def test_catalog_properties(self):
-        """HiveFirmCatalog, module Payroll, no hierarchy, the only table part «Спеціальний стаж», deletion_mark present."""
+        """BeeOneCatalog, module Payroll, no hierarchy, the only table part «Спеціальний стаж», deletion_mark present."""
         self._assert_exists()
         meta = _meta()
         self.assertEqual(meta.module, "Payroll")
@@ -220,9 +220,9 @@ class TestZar008EmployeeStructure(HiveFirmTestCase):
         )
         self.assertIn("deletion_mark", _fields())
         module = importlib.import_module("beeone_app.payroll.doctype.employee.employee")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
-        self.assertTrue(issubclass(module.Employee, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.Employee, BeeOneCatalog))
 
     def test_form_tabs(self):
         """The form has the four tabs of the docs (labels translated to Ukrainian)."""

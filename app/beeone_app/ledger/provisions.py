@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Provision calculations: A1 «Сумнівні борги» (BUH-219), A2 «Відпустки» and A3 «Гарантії» (BUH-226) of the document

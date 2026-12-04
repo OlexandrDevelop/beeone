@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Supplier Invoice for Payment document (ZAK-009): structure and numbering.
@@ -9,13 +9,13 @@ The payment calendar movement is in supplier_invoice_for_payment_movements.py (d
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "РП"
 
 
-class SupplierInvoiceforPayment(HiveFirmDocument):
+class SupplierInvoiceforPayment(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

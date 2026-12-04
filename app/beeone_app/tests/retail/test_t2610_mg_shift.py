@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2610 (F-306): «Відкрити зміну», X-звіт і Z-звіт на касі з «Апаратний РРО MG» двофазно через програму каси.
@@ -18,7 +18,7 @@ from beeone_app.company.settings import clear_settings_cache
 from beeone_app.retail import shift_service
 from beeone_app.retail.fiscal.registry import reset_emulators
 from beeone_app.retail.page.pos_workplace import pos_workplace as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.retail import (
     make_fiscal_device_setting,
@@ -39,7 +39,7 @@ def envelope(task, body=None, **extra):
             "body": {"FskMode": 1, "err": [], "currZ": 7} if body is None else body, **extra}
 
 
-class TestT2610MGShift(HiveFirmTestCase):
+class TestT2610MGShift(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

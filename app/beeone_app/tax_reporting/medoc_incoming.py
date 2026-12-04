@@ -1,11 +1,11 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Медове стикування», the incoming documents (docs/звітність/медове-стикування.md, «Вхідні документи»): the
-documents the suppliers sent to the organization in M.E.Doc become DRAFTS of HiveFirm, as
+documents the suppliers sent to the organization in M.E.Doc become DRAFTS of BeeOne, as
 `ОбработкаВнешнегоСобытияМедка` of «Медова стиковка» 6.58 makes them in 1С/BAF.
 
-The page reads the registry of M.E.Doc through HiveFirm Конектор (`/v1/incoming`) and posts its rows here
+The page reads the registry of M.E.Doc through BeeOne Конектор (`/v1/incoming`) and posts its rows here
 (`incoming_list`); for the chosen rows it reads every document (`/v1/read`: the fields of the blank, the tables and the
 XML of ДПС) and posts them to `import_documents`:
 
@@ -51,16 +51,16 @@ DOC_TYPE_TITLES = {10106: "Інший документ", 10108: "Довірен�
 # the blanks `ОбработкаВнешнегоСобытияМедка` reads with the fields of §3–§5 (NUM, DOCDATE, FIRM_*, SIDE_EDRPOU_K,
 # DOCSUM, SUMPDV, TAB1_NOMENKLATURA_NAME, TAB1_A3, TAB1_A5, TAB1_A6 …)
 PRIMARY_BLANKS = ((("1С82ВН", "1С77ВН"), SHIPMENT), (("1С82АВР", "1САКТ", "1С77АВР"), ACT), (("1С82РАХ",), PAYMENT_INVOICE))
-# the blanks M.E.Doc knows and HiveFirm does not import: (prefix, the kind, the reason)
+# the blanks M.E.Doc knows and BeeOne does not import: (prefix, the kind, the reason)
 NOT_IMPORTED = (
-    (("1С82АЗ", "1С83АЗ"), OTHER, "Акт звірки — лише для перегляду в M.E.Doc: звірка в HiveFirm формується з обліку"),
+    (("1С82АЗ", "1С83АЗ"), OTHER, "Акт звірки — лише для перегляду в M.E.Doc: звірка в BeeOne формується з обліку"),
     (("102_1", "102_2", "102"), OTHER, "Повернення постачальнику від контрагента не завантажується"),
     (("101",), OTHER, "Повернення від покупця не завантажується"),
     (("JAC_VN", "USV"), SHIPMENT, "Бланк {0} має власні поля, він не завантажується"),
 )
 RATE_CODES = {"20": 20, "7": 7, "14": 14, "901": 0, "902": 0}
 EXEMPT_CODE = "903"
-# КСПОВО (4 digits, the column G105_2S of ДПС) → the codes of UOM of HiveFirm (3 digits)
+# КСПОВО (4 digits, the column G105_2S of ДПС) → the codes of UOM of BeeOne (3 digits)
 KSPOVO_TO_UOM = {"2009": "796", "0301": "166", "0303": "163", "0306": "168", "0138": "112", "0101": "006"}
 
 
@@ -163,12 +163,12 @@ def classify(fields, char_code=None):
         out.update(kind=kind, reason=reason.format(char))
     elif char:
         # a blank of its own (a custom template of the supplier): the fields are not the ones of §3–§5
-        out["reason"] = "Бланк {0} не завантажується в HiveFirm".format(char)
+        out["reason"] = "Бланк {0} не завантажується в BeeOne".format(char)
         out["importable"] = out["kind"] in (TAX_INVOICE, ADJUSTMENT)
     elif out["kind"] in TARGETS:
         out["importable"] = True
     else:
-        out["reason"] = "{0} не завантажується в HiveFirm".format(DOC_TYPE_TITLES.get(doc_type, "Документ"))
+        out["reason"] = "{0} не завантажується в BeeOne".format(DOC_TYPE_TITLES.get(doc_type, "Документ"))
     if out["importable"]:
         out["reason"] = None
     return out
@@ -812,7 +812,7 @@ def import_one(org, entry, options):
         raise IncomingError(_("Документ уже завантажено: {0} {1}").format(_(done["doctype"]), done["name"]))
     info = classify(fields, data.get("char_code"))
     if not info["importable"]:
-        raise IncomingError(_(info["reason"] or "Документ не завантажується в HiveFirm"))
+        raise IncomingError(_(info["reason"] or "Документ не завантажується в BeeOne"))
     if info["kind"] in (TAX_INVOICE, ADJUSTMENT):
         doc, notes = import_tax_document(org, card, fields, data, info, options)
     else:

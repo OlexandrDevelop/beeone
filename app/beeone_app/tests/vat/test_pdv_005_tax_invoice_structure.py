@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for PDV-005: document «Tax Invoice» (Податкова накладна) — structure and rights.
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Tax Invoice"
 ITEM = "Tax Invoice Item"
@@ -114,7 +114,7 @@ def _copy(source):
     return copy(source)
 
 
-class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
+class TestPdv005TaxInvoiceStructure(BeeOneTestCase):
     # ------------------------------------------------------------------ header
 
     def test_invoice_header_all_identifiers(self):
@@ -403,13 +403,13 @@ class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
     # ------------------------------------------------------------------ platform
 
     def test_invoice_doc_status_platform(self):
-        from beeone_app.core.document import HiveFirmDocument
+        from beeone_app.core.document import BeeOneDocument
 
         data = _load(DOCTYPE)
         self.assertEqual(int(data.get("is_submittable") or 0), 1)
         self.assertEqual(frappe.get_meta(DOCTYPE).is_submittable, 1)
         module = importlib.import_module("beeone_app.vat.doctype.tax_invoice.tax_invoice")
-        self.assertTrue(issubclass(module.TaxInvoice, HiveFirmDocument))
+        self.assertTrue(issubclass(module.TaxInvoice, BeeOneDocument))
         importlib.import_module("beeone_app.vat.doctype.tax_invoice_item.tax_invoice_item")
         importlib.import_module("beeone_app.vat.doctype.tax_invoice_base.tax_invoice_base")
         platform = importlib.import_module("beeone_app.vat.platform")

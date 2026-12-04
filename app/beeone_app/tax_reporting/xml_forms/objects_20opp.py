@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 """XML serializer for the 20-ОПП notice (J1312006)."""
 
 import json

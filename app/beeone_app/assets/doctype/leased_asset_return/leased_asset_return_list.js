@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Leased Asset Return list (MAI-065): date, number, contract, lessor, amount; standard states by the document status

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Надсилання розрахункових листків» (T-2592): the journal of the payslips sent by e-mail — to whom, when, the error.

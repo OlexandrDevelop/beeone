@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Timesheet document (ZAR-037): structure, numbering and rights only.
@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ТБ"
@@ -71,7 +71,7 @@ def check_no_posted_accrual(doc):
 register_cancel_check(check_no_posted_accrual)
 
 
-class Timesheet(HiveFirmDocument):
+class Timesheet(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

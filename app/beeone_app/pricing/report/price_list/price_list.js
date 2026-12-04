@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // The filters are those of price_list.json; the form fills the price types (docs/ціноутворення/прайс-лист.md

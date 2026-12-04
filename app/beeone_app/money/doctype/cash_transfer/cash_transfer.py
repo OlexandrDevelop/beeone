@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Cash Transfer document, «Переміщення коштів» (GRO-018): structure, numbering, rights.
@@ -9,13 +9,13 @@ Field behaviour, checks, movements and states are added by GRO-245…GRO-253; th
 import frappe
 from frappe import _
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ПК"
 
 
-class CashTransfer(HiveFirmDocument):
+class CashTransfer(BeeOneDocument):
     def autoname(self):
         # default rule: ПК-2026-00001, the counter restarts every year
         self.name = name_for(self, DEFAULT_PREFIX)

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The VAT return on its blank (наказ МФУ № 21 у редакції наказу № 400 від 09.08.2024; the form ДекларацияНДС

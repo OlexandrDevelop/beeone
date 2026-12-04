@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Budget: periods of the lines (А1) and totals (docs/бюджетування/бюджет.md, «Підсумки документа»)."""

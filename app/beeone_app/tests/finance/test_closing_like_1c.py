@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The month closing on the data of 1С (docs/фінанси/закриття-місяця.md, docs/бухоблік/закриття-періоду.md).
@@ -12,11 +12,11 @@
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.closing import MONTH, ensure_closing_data, make_june_sale, make_month_closing_doc
 
 
-class TestClosingLike1C(HiveFirmTestCase):
+class TestClosingLike1C(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

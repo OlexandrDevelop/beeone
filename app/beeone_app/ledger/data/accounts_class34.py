@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Предвизначені рахунки класів 3–4 (docs/бухоблік/план-рахунків.md).

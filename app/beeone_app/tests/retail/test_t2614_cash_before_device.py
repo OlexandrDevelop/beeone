@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2614: «Видача» і повернення готівкою понад залишок каси РРО (а «Внесення» понад залишок каси організації)
@@ -19,7 +19,7 @@ from beeone_app.company.settings import clear_settings_cache
 from beeone_app.retail.fiscal import registry
 from beeone_app.retail.fiscal.registry import reset_emulators
 from beeone_app.retail.page.pos_workplace import pos_workplace as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.money import post_cash_balance
 from beeone_app.tests.factories.retail import (
@@ -41,7 +41,7 @@ def no_device():
     return mock.patch.object(registry, "resolve_device", side_effect=AssertionError("the device was called"))
 
 
-class TestT2614CashBeforeDevice(HiveFirmTestCase):
+class TestT2614CashBeforeDevice(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

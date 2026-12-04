@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Leased Asset Receipt document, «Отримання майна в оренду» (MAI-019, MAI-020).
@@ -14,7 +14,7 @@ from frappe.beeone.registers import posting
 from frappe.utils import flt, formatdate, get_first_day, getdate
 
 from beeone_app.assets import lease_state
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Leased Asset Receipt"
@@ -41,7 +41,7 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
-class LeasedAssetReceipt(HiveFirmDocument):
+class LeasedAssetReceipt(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

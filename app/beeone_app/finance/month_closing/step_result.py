@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Month closing step «Фінансовий результат» (А7): the register «Фінансовий результат» and the entries УП-ЗМ-5…7.

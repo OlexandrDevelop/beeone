@@ -1,8 +1,8 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Ф5 «Примітки до річної фінансової звітності» on the blank of 1С (fin_notes, the sheets of the sections I–XV) — every
-section HiveFirm has the data of, counted from the ledger for the year (whole thousands):
+section BeeOne has the data of, counted from the ledger for the year (whole thousands):
 
 - I «Нематеріальні активи» and II «Основні засоби» by the groups of the form (the subaccounts 121…127, 100…117):
   the cost and the wear at the start, received, disposed (the cost and its wear), the amortization of the year, at the
@@ -13,7 +13,7 @@ section HiveFirm has the data of, counted from the ledger for the year (whole th
 - VII «Забезпечення і резерви» (47x, 38: start, made, used, reversed to 719, end), VIII «Запаси» (the balances of 20…28),
   IX «Дебіторська заборгованість» (36, 37 at the end; the bad debts written off, the shortages and losses), the profit tax
   (981, the deferred tax assets 17 and liabilities 54), XIII the amortization of the year.
-The investments (14), the construction contracts, the biological assets (XIV, XV) — no data in HiveFirm: empty.
+The investments (14), the construction contracts, the biological assets (XIV, XV) — no data in BeeOne: empty.
 """
 
 from frappe.utils import add_days, getdate

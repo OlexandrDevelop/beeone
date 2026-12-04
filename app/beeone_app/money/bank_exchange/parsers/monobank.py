@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Monobank API statement parser (GRO-285). Source of truth: docs/гроші/обмін-з-банком.md, "Період з/по", "Налаштування обміну рахунку".

@@ -6,12 +6,12 @@ Source of truth: docs/зарплата/лікарняний.md, «Заява-р�
 import frappe
 
 from beeone_app.company.settings import clear_settings_cache
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "beeone_app.payroll.report.sick_leave_pfu_register.sick_leave_pfu_register"
 
 
-class TestPfuClaim(HiveFirmTestCase):
+class TestPfuClaim(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import get_setting

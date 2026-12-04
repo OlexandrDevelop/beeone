@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print forms of Hire Transfer Dismissal: orders П-1, П-5, П-4 (ZAR-028).

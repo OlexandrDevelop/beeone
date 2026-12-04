@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Movements of «Розрахунки з бюджетом» (Budget Settlement) written by Regulated Report and SSC Self Calculation (T-2263).

@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Additional Attribute (Додаткові реквізити і відомості, набори) catalog (KOM-012)."""
 
 import frappe
 from frappe import _
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class AdditionalAttribute(HiveFirmCatalog):
+class AdditionalAttribute(BeeOneCatalog):
     """Set of additional attributes with its own attribute table."""
 
     def autoname(self):

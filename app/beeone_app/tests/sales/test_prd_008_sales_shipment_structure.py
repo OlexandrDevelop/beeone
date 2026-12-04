@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-008: Sales Shipment (Видаткова накладна) structure.
@@ -30,8 +30,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Sales Shipment"
 SALES = Path(__file__).resolve().parents[2] / "sales"
@@ -165,7 +165,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
+class TestPrd008SalesShipmentStructure(BeeOneTestCase):
     """Structure contract for the Sales Shipment document (PRD-008)."""
 
     def test_header_fields_and_types(self):
@@ -352,7 +352,7 @@ class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
 
     def test_class_is_beeone_document(self):
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.SalesShipment, HiveFirmDocument))
+        self.assertTrue(issubclass(module.SalesShipment, BeeOneDocument))
         meta = _header()
         self.assertEqual(int(meta.get("is_submittable") or 0), 1)
         self.assertEqual(meta.get("autoname"), "numbering")

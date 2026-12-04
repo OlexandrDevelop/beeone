@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Stock Count form (SKL-04): the command «Заповнити за обліком» (А19) of the tab «Запаси»; the behaviour of the fields is on the server.

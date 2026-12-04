@@ -1,4 +1,4 @@
-"""The regulated reports of the user's 1С that HiveFirm did not have (tax_reporting/forms, 2026-11-24): the catalog of
+"""The regulated reports of the user's 1С that BeeOne did not have (tax_reporting/forms, 2026-11-24): the catalog of
 «Усі звіти», the kinds and their generators (Ф3, Ф4, 10-ПОІ norm), the creation of a report for any period."""
 
 import frappe
@@ -6,12 +6,12 @@ import frappe
 from beeone_app.tax_reporting.data import report_kinds
 from beeone_app.tax_reporting.forms import cash_flow, equity, staff
 from beeone_app.tax_reporting.forms.catalog import CATALOG, GROUPS
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.ledger import make_ledger_entry
 
 
-class TestCatalog(HiveFirmTestCase):
+class TestCatalog(BeeOneTestCase):
     def test_every_report_of_1c_has_a_place(self):
         sources = [row[2] for row in CATALOG if row[2]]
         self.assertEqual(len(sources), 36, "the 36 reports of Справочник.РегламентированныеОтчеты")
@@ -40,7 +40,7 @@ class TestCatalog(HiveFirmTestCase):
         self.assertEqual((cash["count"], cash["periodicity"]), (0, "year"))
 
 
-class TestCashFlowAndEquity(HiveFirmTestCase):
+class TestCashFlowAndEquity(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization().name
@@ -67,6 +67,6 @@ class TestCashFlowAndEquity(HiveFirmTestCase):
         self.assertEqual(m["4290"]["total"], 0)
 
 
-class TestStaffForms(HiveFirmTestCase):
+class TestStaffForms(BeeOneTestCase):
     def test_norm_of_the_work_places(self):
         self.assertEqual([staff.norm_places(n) for n in (5, 8, 25, 26, 100)], [0, 1, 1, 1, 4])

@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Tests for Vehicle code prefix and migration (T-2306)."""
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.patches.t2306_vehicle_code_prefix import execute as run_patch
 
 
-class TestVehicleCodePrefix(HiveFirmTestCase):
+class TestVehicleCodePrefix(BeeOneTestCase):
     def test_vehicle_autoname_prefix(self):
         doc = frappe.get_doc({
             "doctype": "Vehicle",

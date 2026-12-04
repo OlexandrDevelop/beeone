@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for the Piecework Order document structure (ROB-008).
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _factory():
@@ -24,7 +24,7 @@ def _factory():
     return make_piecework_order
 
 
-class TestPieceworkOrderStructure(HiveFirmTestCase):
+class TestPieceworkOrderStructure(BeeOneTestCase):
     def test_piecework_submittable(self):
         """Піддокумент: Piecework Order існує, проводиться, модуль Services."""
         self.assertTrue(frappe.db.exists("DocType", "Piecework Order"), "DocType 'Piecework Order' must exist")

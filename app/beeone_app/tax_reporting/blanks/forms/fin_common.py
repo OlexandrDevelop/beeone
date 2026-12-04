@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Shared helpers of the blanks of the financial statements (Ф1, Ф2, Ф3, Ф4, Ф5 — the forms of 1С,

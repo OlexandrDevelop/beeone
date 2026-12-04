@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Fiscal Device Setting (ROZ-002): connection settings of a fiscal device / PRRO.
@@ -18,7 +18,7 @@ from frappe.beeone.providers.fiscal import Z_KEYS, FiscalError, FiscalOffline
 from frappe.utils import getdate, now_datetime, today
 from frappe.utils.password import get_decrypted_password
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.core.choice import choice
 from beeone_app.retail.doctype.fiscal_device_setting.fiscal_device_setting_form import PROVIDER_LABELS, _offline_limit_hours
 from beeone_app.retail.doctype.pos_shift.pos_shift import _shift_max_hours
@@ -113,7 +113,7 @@ def get_link_title(doctype, name=None):
     return f"{row.title} ({label})" if label else row.title
 
 
-class FiscalDeviceSetting(HiveFirmCatalog):
+class FiscalDeviceSetting(BeeOneCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype, digits=9)
         self.name = self.code

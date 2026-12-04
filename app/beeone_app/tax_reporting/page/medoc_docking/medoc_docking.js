@@ -1,8 +1,8 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
-// «Медове стикування» (docs/звітність/медове-стикування.md): «Медова стиковка» of 1С in HiveFirm. The state of
-// HiveFirm Конектор and of M.E.Doc; the tabs «Первинні документи», «Податкові документи», «Звітність»,
+// «Медове стикування» (docs/звітність/медове-стикування.md): «Медова стиковка» of 1С in BeeOne. The state of
+// BeeOne Конектор and of M.E.Doc; the tabs «Первинні документи», «Податкові документи», «Звітність»,
 // «Налаштування»; the organization, the period, the counterparty and the kind; the table with the marks, the sums and
 // the statuses of M.E.Doc; «Передати в M.E.Doc» (beeone_app.medoc.transfer: the transfer window, the forms of the
 // reports learned on the way), «Оновити статуси», «Відкрити в M.E.Doc», «Зберегти XML».
@@ -74,7 +74,7 @@ const init_medoc_docking = function (wrapper) {
 	$(page.body).html(`<div class="md">
 		<div class="md-hero">
 			<div class="md-brand"><div class="md-logo">${ICONS.honey}</div>
-				<div><h2>${__("Медове стикування")}</h2><p>${__("Документи HiveFirm у M.E.Doc в один клік — як «Медова стиковка» з 1С")}</p></div></div>
+				<div><h2>${__("Медове стикування")}</h2><p>${__("Документи BeeOne у M.E.Doc в один клік — як «Медова стиковка» з 1С")}</p></div></div>
 			<div class="md-conn"><div class="md-conn-dot md-pulse">${ICONS.plug}</div>
 				<div class="md-conn-text"><div class="md-conn-title">${__("Перевіряю конектор…")}</div><div class="md-conn-sub">&nbsp;</div></div>
 				<div class="md-conn-acts">
@@ -262,7 +262,7 @@ const init_medoc_docking = function (wrapper) {
 		return '<span class="sub">—</span>';
 	}
 
-	// ---------------------------------------------------------------- «Вхідні документи»: M.E.Doc → HiveFirm
+	// ---------------------------------------------------------------- «Вхідні документи»: M.E.Doc → BeeOne
 	function load_incoming() {
 		state.incoming_error = null;
 		return beeone_app.medoc.connector("/v1/incoming", { date_from: from.get_value(), date_to: to.get_value(), doc_type: -1, move: -1 }, 120000)
@@ -284,7 +284,7 @@ const init_medoc_docking = function (wrapper) {
 		{ id: "vat", title: __("ПДВ"), cls: "r", html: (r) => (r.vat != null ? money(r.vat) : "") },
 		{ id: "total", title: __("Сума"), cls: "r", html: (r) => (r.total != null ? `<b>${money(r.total)}</b>` : "") },
 		{ id: "status_text", title: __("M.E.Doc"), html: (r) => (r.status_text ? `<span class="md-pill info">${esc(r.status_text)}</span>` : "") },
-		{ id: "imported", title: __("HiveFirm"), html: (r) => r.imported
+		{ id: "imported", title: __("BeeOne"), html: (r) => r.imported
 			? `<a class="md-pill ok" href="/app/${frappe.router.slug(r.imported.doctype)}/${encodeURIComponent(r.imported.name)}">${esc(__(r.imported.doctype))} ${esc(r.imported.name)}</a>`
 			: r.importable ? `<span class="md-pill none">${__("Не завантажено")}</span>` : `<span class="md-pill" title="${esc(r.reason || "")}">${__("Лише в M.E.Doc")}</span>` },
 	];
@@ -298,13 +298,13 @@ const init_medoc_docking = function (wrapper) {
 		const ready = all.filter((r) => r.importable && !r.imported).length;
 		const sum = (list, f) => list.reduce((x, r) => x + (r[f] || 0), 0);
 		const err = state.incoming_error;
-		$body.html(`<div class="md-note">${ICONS.info}<div>${__("Документи, що надійшли вам у M.E.Doc від постачальників (ПН, РК, накладні, акти, рахунки), завантажуються в HiveFirm чернетками: перевірте і проведіть. Контрагентів і номенклатуру, яких немає, HiveFirm може створити сам.")}</div></div>
+		$body.html(`<div class="md-note">${ICONS.info}<div>${__("Документи, що надійшли вам у M.E.Doc від постачальників (ПН, РК, накладні, акти, рахунки), завантажуються в BeeOne чернетками: перевірте і проведіть. Контрагентів і номенклатуру, яких немає, BeeOne може створити сам.")}</div></div>
 			${err ? `<div class="md-note honey">${ICONS.alert}<div>${err.error === "no_connector" ? __("Конектор не відповідає: вхідні документи читаються з M.E.Doc на цьому комп'ютері.") : esc(err.message || err.error)}</div></div>` : ""}
 			<div class="md-kpis">
 				<div class="md-kpi"><div class="l">${__("Вхідних за період")}</div><div class="v">${all.length}</div><div class="s">${esc(date(from.get_value()))} — ${esc(date(to.get_value()))}</div></div>
 				<div class="md-kpi acc"><div class="l">${__("Обрано")}</div><div class="v">${checked.length}</div><div class="s">${__("на суму {0}", [money(sum(checked, "total"))])}</div></div>
-				<div class="md-kpi honey"><div class="l">${__("Можна завантажити")}</div><div class="v">${ready}</div><div class="s">${__("ще не в HiveFirm")}</div></div>
-				<div class="md-kpi ok"><div class="l">${__("Уже в HiveFirm")}</div><div class="v">${imported}</div><div class="s">${__("чернетки або проведені")}</div></div>
+				<div class="md-kpi honey"><div class="l">${__("Можна завантажити")}</div><div class="v">${ready}</div><div class="s">${__("ще не в BeeOne")}</div></div>
+				<div class="md-kpi ok"><div class="l">${__("Уже в BeeOne")}</div><div class="v">${imported}</div><div class="s">${__("чернетки або проведені")}</div></div>
 			</div>
 			<div class="md-toolbar">
 				<div class="md-seg">${[["all", __("Усі"), all.length], ["new", __("Не завантажені"), ready], ["sent", __("Завантажені"), imported]]
@@ -328,7 +328,7 @@ const init_medoc_docking = function (wrapper) {
 					<label class="md-switch"><input type="checkbox" class="md-cp" ${prefs.create_parties ? "checked" : ""}><i></i>${__("Створювати контрагентів")}</label>
 					<label class="md-switch"><input type="checkbox" class="md-ci" ${prefs.create_items ? "checked" : ""}><i></i>${__("Створювати номенклатуру")}</label>
 				</div>
-				<button class="md-btn primary md-import" ${checked.length ? "" : "disabled"}>${ICONS.file}${checked.length ? __("Завантажити в HiveFirm ({0})", [checked.length]) : __("Завантажити в HiveFirm")}</button>
+				<button class="md-btn primary md-import" ${checked.length ? "" : "disabled"}>${ICONS.file}${checked.length ? __("Завантажити в BeeOne ({0})", [checked.length]) : __("Завантажити в BeeOne")}</button>
 			</div>`);
 		const $t = $body.find(".md-t");
 		const toggle = (r) => {
@@ -357,7 +357,7 @@ const init_medoc_docking = function (wrapper) {
 		$body.find(".md-import").on("click", () => import_incoming(all.filter((r) => state.checked.has(key(r)))));
 	}
 
-	// one document at a time: /v1/read in M.E.Doc → import_documents in HiveFirm, in the transfer window
+	// one document at a time: /v1/read in M.E.Doc → import_documents in BeeOne, in the transfer window
 	function import_incoming(rows) {
 		if (!rows.length) return;
 		const titles = rows.map((r) => `${__(r.kind)} № ${r.number} · ${r.party || r.edrpou || ""}`);
@@ -370,7 +370,7 @@ const init_medoc_docking = function (wrapper) {
 			ui.text(__("Завантажую {0} з {1}…", [i + 1, rows.length]));
 			return beeone_app.medoc.connector("/v1/read", { card_code: cint(r.card_code) }, 120000).then((data) => {
 				if (!data.ok) throw new Error(data.message || data.error);
-				ui.set(i, "busy", __("створюю в HiveFirm…"));
+				ui.set(i, "busy", __("створюю в BeeOne…"));
 				return frappe.xcall(INCOMING + "import_documents", { organization: org.get_value(),
 					documents: [{ card_code: r.card_code, row: r.row || r, data }],
 					create_counterparties: prefs.create_parties ? 1 : 0, create_items: prefs.create_items ? 1 : 0 });
@@ -382,7 +382,7 @@ const init_medoc_docking = function (wrapper) {
 				.then(() => ui.bar(++done, rows.length));
 		}), Promise.resolve()).then(() => {
 			ui.finish(failed ? __("Завантажено {0} з {1}; з помилками: {2}", [rows.length - failed, rows.length, failed])
-				: __("Усі документи завантажено в HiveFirm чернетками ({0})", [rows.length]), !failed);
+				: __("Усі документи завантажено в BeeOne чернетками ({0})", [rows.length]), !failed);
 			state.checked = new Set();
 			reload();
 		});
@@ -537,7 +537,7 @@ const init_medoc_docking = function (wrapper) {
 		const s = state.settings;
 		const i = state.info || {};
 		$body.html(`<div class="md-grid2">
-			<div class="md-panel"><h4>${ICONS.plug}${__("HiveFirm Конектор")}</h4>
+			<div class="md-panel"><h4>${ICONS.plug}${__("BeeOne Конектор")}</h4>
 				<p>${__("Невелика програма на комп'ютері з M.E.Doc: сайт передає їй документи, а вона — у M.E.Doc через його COM, як «Медова стиковка» з 1С.")}</p>
 				<ol class="md-steps">
 					<li><b>${__("Завантажте")}</b> ${__("конектор для свого M.E.Doc:")}<div class="md-dl" style="margin-top: 6px;">
@@ -550,7 +550,7 @@ const init_medoc_docking = function (wrapper) {
 					<dt>${__("Конектор")}</dt><dd>${state.info ? esc(i.connector) : `<span class="md-pill bad">${__("не відповідає")}</span>`}</dd>
 					<dt>${__("M.E.Doc")}</dt><dd>${state.info ? (i.running ? esc(i.medoc) : __("не запущено")) : "—"}</dd>
 					<dt>${__("Підприємство в M.E.Doc")}</dt><dd>${state.info && i.edrpou ? __("ЄДРПОУ {0}", [esc(i.edrpou)]) : "—"}</dd>
-					<dt>${__("Журнал")}</dt><dd class="md-muted">%LOCALAPPDATA%\\HiveFirm\\Medoc\\connector.log</dd>
+					<dt>${__("Журнал")}</dt><dd class="md-muted">%LOCALAPPDATA%\\BeeOne\\Medoc\\connector.log</dd>
 				</dl>
 				<div style="margin-top: 12px;"><button class="md-btn md-recheck2">${ICONS.refresh}${__("Перевірити підключення")}</button></div>
 			</div>

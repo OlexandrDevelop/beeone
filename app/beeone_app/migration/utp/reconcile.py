@@ -1,4 +1,4 @@
-"""Звірка після перенесення: кінцеві залишки регістрів 1С УТП (з рухів пакета) проти регістрів HiveFirm.
+"""Звірка після перенесення: кінцеві залишки регістрів 1С УТП (з рухів пакета) проти регістрів BeeOne.
 
 bench --site <site> execute beeone_app.migration.utp.reconcile.run --kwargs "{'path': '/home/frappe/utp-dump'}"
 Звіт: <path>-reconcile.txt (розбіжності більші за поріг, найбільші зверху).
@@ -28,7 +28,7 @@ def onec_balances(ctx, register, keys, resource):
 
 
 def hf_balances(doctype, keys, resource, where=""):
-	"""Balance by `keys`: the plain sum of `resource`. Every HiveFirm register stores an expense with the minus sign
+	"""Balance by `keys`: the plain sum of `resource`. Every BeeOne register stores an expense with the minus sign
 	(docs/05-платформа.md «Знак видатку»), the same as `frappe.beeone.registers.query.balance`."""
 	table = f'"tab{doctype}"'
 	cols = ", ".join(keys)
@@ -44,9 +44,9 @@ def compare(title, onec, hf, label, tolerance):
 	for k in set(onec) | set(hf):
 		a, b = onec.get(k, 0.0), hf.get(k, 0.0)
 		if abs(a - b) > tolerance:
-			lines.append((abs(a - b), f"{label(k)}: 1С {a:,.2f} / HiveFirm {b:,.2f} / різниця {b - a:,.2f}"))
+			lines.append((abs(a - b), f"{label(k)}: 1С {a:,.2f} / BeeOne {b:,.2f} / різниця {b - a:,.2f}"))
 	lines.sort(reverse=True)
-	head = f"== {title}: позицій {len(set(onec) | set(hf))}, розбіжностей {len(lines)}; разом 1С {sum(onec.values()):,.2f}, HiveFirm {sum(hf.values()):,.2f}"
+	head = f"== {title}: позицій {len(set(onec) | set(hf))}, розбіжностей {len(lines)}; разом 1С {sum(onec.values()):,.2f}, BeeOne {sum(hf.values()):,.2f}"
 	return [head] + [x[1] for x in lines[:300]]
 
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-260: predefined Cash Flow Items and cash_flow_item_* constants.
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Cash Flow Item"
 
@@ -61,7 +61,7 @@ def _by_id():
     return {r.predefined_id: r for r in _rows()}
 
 
-class TestGro260CashFlowItemsData(HiveFirmTestCase):
+class TestGro260CashFlowItemsData(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         _run_install_patch()

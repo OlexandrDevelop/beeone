@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Order, kind «Замовлення-наряд»: checks of the work interval, the default performer and the «Роботи і послуги» rows (PRD-028).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bank Exchange Run: behaviour of the processing parameters — mode, organization, bank account, format, rule,

@@ -4,10 +4,10 @@ import re
 
 from beeone_app.tax_reporting.data.report_kinds import BY_CODE
 from beeone_app.tax_reporting.forms.objects_20opp import object_types
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestT2570ReportContracts(HiveFirmTestCase):
+class TestT2570ReportContracts(BeeOneTestCase):
     def test_object_types_come_from_current_dps_directory(self):
         rows = object_types(page_len=100000)
         self.assertTrue(rows)

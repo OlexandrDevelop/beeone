@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Counterparty Item Price: periodic information register of counterparty item prices (CIN-005). Rows are written only by the registrar document."""

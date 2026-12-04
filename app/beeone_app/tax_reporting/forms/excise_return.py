@@ -1,9 +1,9 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Декларація акцизного податку (1С: РегламентированныйОтчетДекларацияАкцизногоНалога).
 
-HiveFirm keeps no excise goods records: the lines of the declaration are entered by hand (a manual value stays on
+BeeOne keeps no excise goods records: the lines of the declaration are entered by hand (a manual value stays on
 refill); the tax to pay is the sum of Д1 and Д2. For the payers of the excise tax only.
 """
 
@@ -26,4 +26,4 @@ def execute(filters=None):
 
 def run_controls(filters):
     return [c.check("АП-1", "Показники введено вручну", False,
-                    "Облік підакцизних товарів у HiveFirm не ведеться: введіть рядки декларації", warning=True)]
+                    "Облік підакцизних товарів у BeeOne не ведеться: введіть рядки декларації", warning=True)]

@@ -3,7 +3,7 @@ name = "beeone_app"
 authors = [
     { name = "BeeOne", email = "dev@beeone.tech"}
 ]
-description = "HiveFirm ERP on BeeOne"
+description = "BeeOne ERP on BeeOne"
 requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]

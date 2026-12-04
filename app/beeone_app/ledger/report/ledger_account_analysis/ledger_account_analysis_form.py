@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-236: behaviour of the «Account» parameter of the report «Ledger Account Analysis» (docs/бухоблік/звіт-аналіз-рахунку.md)."""

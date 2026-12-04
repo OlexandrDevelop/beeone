@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules for Sales Shipment: cost of sales, commission, processing, fixed assets — ВН-4…ВН-8 (BUH-212).

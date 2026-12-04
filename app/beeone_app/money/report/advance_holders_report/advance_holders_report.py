@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""GRO-354: Advance Holders Report (1C: «Расчеты с подотчетниками»; HiveBooks ua_accountable_persons_report).
+"""GRO-354: Advance Holders Report (1C: «Расчеты с подотчетниками»; ua_accounting ua_accountable_persons_report).
 
 Source of truth: docs/гроші/звіт-підзвітні-особи.md. Reads the «Advance Holder Settlements» register
 (amount_currency; + is the debt of the advance holder, − is an overspend). Rows: advance holder → currency →

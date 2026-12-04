@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Header field behaviour of the Organization form (KOM-060).
@@ -21,7 +21,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.core import api, forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.company import make_edrpou, make_organization, make_user
 from beeone_app.tests.forms import change, copy, new
@@ -64,7 +64,7 @@ def _change_kind(doc, kind, confirm=True):
     return None
 
 
-class TestKom060OrganizationForm(HiveFirmTestCase):
+class TestKom060OrganizationForm(BeeOneTestCase):
     # ------------------------------------------------------------------ create
 
     def test_on_create_defaults(self):

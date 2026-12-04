@@ -1,11 +1,11 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.finance import make_management_account
 
 INCOME_IDS = {
@@ -59,7 +59,7 @@ ELEMENTS = [
 ]
 
 
-class TestFin530PredefinedItems(HiveFirmTestCase):
+class TestFin530PredefinedItems(BeeOneTestCase):
     """Contract tests for FIN-530: 22 predefined Income Expense Items."""
 
     def setUp(self):

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Landed Cost: «При зміні» of the rows «Витрати», totals and the allocation А13 (ZAK-008).

@@ -3,7 +3,7 @@
 import frappe
 
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.payroll import make_employee, make_employee_history, make_position
 
 TITLE = "Менеджер з продажу"
@@ -24,7 +24,7 @@ def _mark(position):
     return list(frappe.local.message_log)
 
 
-class TestPositionBehavior(HiveFirmTestCase):
+class TestPositionBehavior(BeeOneTestCase):
     def test_code_assigned_on_first_save(self):
         doc = frappe.get_doc({"doctype": "Position", "title": TITLE})
         self.assertFalse(doc.code)

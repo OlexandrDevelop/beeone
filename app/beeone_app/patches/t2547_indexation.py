@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2547: the indexation of the salary — the kind «Індексація зарплати» gets the method «Індексація» (taxable, in the

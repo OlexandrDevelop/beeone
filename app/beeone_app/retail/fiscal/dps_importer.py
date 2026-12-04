@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ReceiptImporter of the DPS software cash register, PRRO (ROZ-036): receipts and Z reports into the neutral form.

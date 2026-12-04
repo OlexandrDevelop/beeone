@@ -1,4 +1,4 @@
-# Браузерні тести HiveFirm (e2e)
+# Браузерні тести BeeOne (e2e)
 
 Виконувані сценарії з переліку [docs/тестування/сценарії-e2e.md](../../docs/тестування/сценарії-e2e.md):
 `@playwright/test` (Node) і Chromium в образі `mcr.microsoft.com/playwright:v1.57.0-noble`; пакети кешуються в
@@ -34,7 +34,7 @@ dev/stack.sh release "$PWD"        # перед передачею задачі
 |---|---|
 | HTML-звіт (кроки, вкладення, trace) | `OUT/report/index.html` |
 | JUnit / JSON | `OUT/junit.xml`, `OUT/results.json` |
-| знімок: SHA HiveFirm і beeone, BUG-id і їхній результат | `OUT/snapshot.json` (SHA — і в заголовку HTML-звіту) |
+| знімок: SHA BeeOne і beeone, BUG-id і їхній результат | `OUT/snapshot.json` (SHA — і в заголовку HTML-звіту) |
 | скриншот тесту з позначкою BUG | `OUT/results/<тест>/bug-screenshot.png` |
 | скриншот, trace і `error-context.md` упалого тесту | `OUT/results/<тест>/` |
 
@@ -66,7 +66,7 @@ dev/e2e/
   crawl.cjs              обхід меню (UI-003/UI-008/UI-014 для всіх сторінок; окремий інструмент)
   lib/fixtures.js        test, expect: фікстури api, admin, desk, page (увійшов), js_errors (UI-014), tag
   lib/desk.js            дії в оболонці: меню, вікна, форма, таблична частина, проведення, звіт, англійські слова
-  lib/snapshot-reporter.js  OUT/snapshot.json: SHA HiveFirm і beeone, BUG-id прогону
+  lib/snapshot-reporter.js  OUT/snapshot.json: SHA BeeOne і beeone, BUG-id прогону
   lib/api.js             REST-клієнт /api/resource, /api/method; make_tag()
   lib/data.js            DATA, refs(), make_counterparty/…/make_customer_order — тестові дані через API
   lib/sales.js           розділ 4 «Продажі»: документи продажу через API, рухи й залишки регістрів, команди форми
@@ -151,11 +151,11 @@ test("PRD-01 Замовлення покупця: ціни, ПДВ, суми, п
 `docs/тестування/дефекти/<ID-сценарію>-<n>.md` (наприклад `PRD-03-1.md`; `n` — наступний вільний номер для сценарію,
 спільного лічильника немає, тож паралельні задачі не конфліктують). Шаблон — `docs/тестування/дефекти/_шаблон.md`.
 
-Frontmatter: `id`, `scenario`, `title`, `status` (`open` | `fixed` | `wontfix`), `found` (дата ISO), `found_in` (SHA HiveFirm),
+Frontmatter: `id`, `scenario`, `title`, `status` (`open` | `fixed` | `wontfix`), `found` (дата ISO), `found_in` (SHA BeeOne),
 `beeone` (SHA beeone на стеку), `fixed_in` (порожньо, поки `open`), `doc` (`docs/…:рядок` — що каже специфікація),
 `task` (T-id, коли дефект узято в роботу). Тіло: кроки відтворення, очікувано за docs, фактично, докази зі звіту прогону.
 
-Знімок прогону: `run.sh test` бере SHA HiveFirm (HEAD worktree, лізнутого стеком) і beeone (HEAD `apps/frappe` у
+Знімок прогону: `run.sh test` бере SHA BeeOne (HEAD worktree, лізнутого стеком) і beeone (HEAD `apps/frappe` у
 контейнері стеку; `+змінено` — є незакомічені зміни), показує їх у заголовку HTML-звіту і пише в `OUT/snapshot.json`
 разом зі списком BUG-id прогону та результатом кожного («відтворено» / «не відтворено — тест пройшов»). Тест із позначкою
 BUG зберігає `OUT/results/<тест>/bug-screenshot.png`.
@@ -169,7 +169,7 @@ BUG зберігає `OUT/results/<тест>/bug-screenshot.png`.
    йти далі — `expect.soft(…)`; кілька дефектів одного тесту — кілька викликів `test.fail(true, "BUG …")`.
 2. **У роботі.** Задача, що виправляє дефект, пише свій T-id у `task`.
 3. **Виправлено.** Playwright повідомляє «expected to fail, but passed», у знімку — «не відтворено — тест пройшов».
-   Тоді: `status: fixed`, `fixed_in: <SHA HiveFirm цього прогону>`, позначку `test.fail(true, "BUG <id>")` прибрати
+   Тоді: `status: fixed`, `fixed_in: <SHA BeeOne цього прогону>`, позначку `test.fail(true, "BUG <id>")` прибрати
    (файл лишається як історія). Рішення не виправляти — `status: wontfix` і причина в тілі; позначку теж прибрати.
 
 Зведена таблиця (індекс генерується з файлів, не комітиться):

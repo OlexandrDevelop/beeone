@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Return (ROZ-007): return by a receipt, structure, numbering and rights.
@@ -14,7 +14,7 @@ import uuid
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.retail.doctype.pos_receipt.pos_receipt import _own_registers, _own_registers_only
 from beeone_app.retail.doctype.pos_return import pos_return_movements
@@ -39,7 +39,7 @@ def permission_query_conditions(user=None):
     return "`tabPOS Return`.`pos_register` in ({})".format(", ".join(frappe.db.escape(r) for r in registers))
 
 
-class POSReturn(HiveFirmDocument):
+class POSReturn(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

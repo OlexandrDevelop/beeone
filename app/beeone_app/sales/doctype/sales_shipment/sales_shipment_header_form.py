@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Sales Shipment: «При створенні», «При копіюванні», «При зміні» and choices of the header — number, date, operation

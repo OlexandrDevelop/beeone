@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Консолідована фінансова звітність групи (НП(С)БО 2 / МСФЗ 10): Ф1-к «Консолідований баланс», Ф2-к «Консолідований

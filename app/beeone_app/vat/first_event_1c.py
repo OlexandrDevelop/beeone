@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Перша подія з ПДВ як у 1С УТП (T-2717, docs/пдв/перша-подія-1С.md): що з ПДВ документа — перша подія.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of Bank Receipt and Card Payment: НР-1…НР-8, ПК-1, ПК-2 (T-2267).

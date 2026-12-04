@@ -1,8 +1,8 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2557: the subaccounts of the second order as in 1C (1121, 3721, 6411…6416, 6431…6435, 6441…6443, 6851…, 731…733);
-the entries of HiveFirm on their parents move to the subaccounts. The entries of 1C go to the subaccounts of 1C by
+the entries of BeeOne on their parents move to the subaccounts. The entries of 1C go to the subaccounts of 1C by
 `beeone_app.migration.utp.ledger_import.split_subaccounts` (it needs the 1C dump)."""
 
 import frappe

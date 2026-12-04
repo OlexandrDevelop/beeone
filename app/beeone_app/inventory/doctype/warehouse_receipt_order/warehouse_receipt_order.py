@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Warehouse Receipt Order document, «Прибутковий ордер на склад» (SKL-059): structure, numbering, rights.
@@ -15,7 +15,7 @@ from frappe import _
 from frappe.beeone.registers import posting
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ПО"
@@ -29,7 +29,7 @@ EPSILON = 1e-9
 BASIS_DOCUMENT_TYPES = ("Purchase Receipt", "Stock Transfer", "Customer Return", "Stock Surplus")
 
 
-class WarehouseReceiptOrder(HiveFirmDocument):
+class WarehouseReceiptOrder(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

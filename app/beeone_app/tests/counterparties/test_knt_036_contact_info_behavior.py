@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KNT-036: behavior of the Contact Info row (kind, type, line number, address and
@@ -22,7 +22,7 @@ import frappe
 
 from beeone_app.core import api, forms
 from beeone_app.tests import forms as test_forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.counterparties import make_contact_info, make_counterparty
 
 PURE = "beeone_app.counterparties.contact_info"
@@ -64,7 +64,7 @@ def phone_row(**values):
     return frappe._dict(base)
 
 
-class TestKnt036ContactInfoBehavior(HiveFirmTestCase):
+class TestKnt036ContactInfoBehavior(BeeOneTestCase):
     """Contract tests for Contact Info field behavior (KNT-036)."""
 
     # ---------------------------------------------------------------- default kind

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Piecework Order document (ROB-008): structure, numbering, checks, totals.
@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ВН"
@@ -35,7 +35,7 @@ def ensure_movement_registers():
     ensure_document_movements("Piecework Order", wanted)
 
 
-class PieceworkOrder(HiveFirmDocument):
+class PieceworkOrder(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

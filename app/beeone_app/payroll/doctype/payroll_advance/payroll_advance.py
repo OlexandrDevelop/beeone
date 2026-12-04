@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Payroll Advance document, «Розрахунок авансу» (user 2026-11-25, as the preliminary calculation of
@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "АВ"
@@ -124,7 +124,7 @@ def advance_employees(doc):
     return result
 
 
-class PayrollAdvance(HiveFirmDocument):
+class PayrollAdvance(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

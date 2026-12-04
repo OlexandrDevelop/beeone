@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAR-050: Payroll Accrual — table «Нарахування»: quantity, rate, amount, «Вручну змінено».
@@ -30,7 +30,7 @@ import frappe
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.core import forms
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 ITEM = "Payroll Accrual Item"
@@ -111,7 +111,7 @@ class _SessionUser:
         frappe.set_user(self.previous)
 
 
-class TestZar050AccrualRowAmounts(HiveFirmTestCase):
+class TestZar050AccrualRowAmounts(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

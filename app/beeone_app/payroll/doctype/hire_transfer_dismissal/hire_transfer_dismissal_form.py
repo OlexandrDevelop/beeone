@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Hire Transfer Dismissal: behaviour of the header (ZAR-021) and of the rows employee / effective date (ZAR-022).

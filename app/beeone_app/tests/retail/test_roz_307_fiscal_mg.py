@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 """ROZ-307: manufacturer's JSON + the approved prepare/accept contract."""
 
@@ -21,7 +21,7 @@ from beeone_app.retail.fiscal.mg_helpmicro import (
     receipt_json,
 )
 from beeone_app.retail.fiscal.registry import resolve_device
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.retail import (
     make_fiscal_device_setting,
     make_pos_receipt,
@@ -63,7 +63,7 @@ def payload():
     }
 
 
-class TestRoz307MG(HiveFirmTestCase):
+class TestRoz307MG(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")
@@ -176,7 +176,7 @@ class TestRoz307MG(HiveFirmTestCase):
         self.assertEqual(
             rows,
             [
-                {"C": {"cm": "HiveFirm: ЧК-307"}},
+                {"C": {"cm": "BeeOne: ЧК-307"}},
                 {"C": {"cm": "Касир: Касир"}},
                 {
                     "S": {

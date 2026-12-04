@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 """ROZ-306 contract, including the schema prerequisite transferred from ROZ-307.1.
 
@@ -20,7 +20,7 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from beeone_app.retail import agent, enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.retail import (
     make_fiscal_device_setting,
@@ -29,7 +29,7 @@ from beeone_app.tests.factories.retail import (
 )
 
 
-class TestRoz306PosAgent(HiveFirmTestCase):
+class TestRoz306PosAgent(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")
@@ -62,7 +62,7 @@ class TestRoz306PosAgent(HiveFirmTestCase):
     @contextmanager
     def headers(self, pair, key=None):
         previous = getattr(frappe.local, "request", None)
-        frappe.local.request = Request(EnvironBuilder(headers={"X-HiveFirm-Agent-ID": pair["agent_id"], "X-HiveFirm-Agent-Key": key or pair["key"]}).get_environ())
+        frappe.local.request = Request(EnvironBuilder(headers={"X-BeeOne-Agent-ID": pair["agent_id"], "X-BeeOne-Agent-Key": key or pair["key"]}).get_environ())
         try:
             yield
         finally:
@@ -236,7 +236,7 @@ class TestRoz306PosAgent(HiveFirmTestCase):
         count = frappe.db.count("POS Event Log", {"event": "agent.auth", "message": agent.INVALID_KEY})
         response = requests.post(
             "http://127.0.0.1:8000/api/method/beeone_app.retail.agent.heartbeat",
-            headers={"Host": frappe.local.site, "X-HiveFirm-Agent-ID": marker, "X-HiveFirm-Agent-Key": "never-log-this-key"},
+            headers={"Host": frappe.local.site, "X-BeeOne-Agent-ID": marker, "X-BeeOne-Agent-Key": "never-log-this-key"},
             data={"version": "1"}, timeout=10,
         )
         self.assertEqual(response.status_code, 401, response.text)

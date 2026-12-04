@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for VZR-002: Register «Customer Settlements» (Accumulation: Balance) — structure and rights.
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Customer Settlements"
 APP = Path(__file__).resolve().parents[2]
@@ -92,7 +92,7 @@ def _balance(**dims):
     return balance(REGISTER, **dims)
 
 
-class TestVzr002CustomerSettlementsStructure(HiveFirmTestCase):
+class TestVzr002CustomerSettlementsStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

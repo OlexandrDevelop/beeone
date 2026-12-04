@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """VAT First Event: accumulation register of the first events that have not been covered by a tax invoice yet (PDV-002). Rows are written only by posting documents."""

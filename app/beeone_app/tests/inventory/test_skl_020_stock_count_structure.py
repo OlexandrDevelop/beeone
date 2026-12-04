@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """SKL-020: Stock Count (Інвентаризація запасів) structure.
@@ -20,8 +20,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Stock Count"
 CHILD = "Stock Count Item"
@@ -94,7 +94,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestSkl020StockCountStructure(HiveFirmTestCase):
+class TestSkl020StockCountStructure(BeeOneTestCase):
     def _user(self, roles, warehouses=(), organizations=()):
         """Create a user with the roles and User Permissions; the caller activates it with frappe.set_user."""
         from beeone_app.tests.factories.company import make_user
@@ -129,7 +129,7 @@ class TestSkl020StockCountStructure(HiveFirmTestCase):
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE))
         self.assertEqual(frappe.get_meta(DOCTYPE).is_submittable, 1)
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.StockCount, HiveFirmDocument))
+        self.assertTrue(issubclass(module.StockCount, BeeOneDocument))
         self.assertIsNotNone(frappe.get_meta(DOCTYPE).get_field("deletion_mark"))
         importlib.import_module("beeone_app.inventory.doctype.stock_count_item.stock_count_item")
 

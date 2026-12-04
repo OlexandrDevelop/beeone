@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Account lookup A2 of «Рахунки обліку»: key chain, parent objects, currency account (BUH-046)."""

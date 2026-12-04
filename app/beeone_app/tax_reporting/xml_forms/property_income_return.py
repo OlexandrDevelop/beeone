@@ -1,11 +1,11 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the declaration on the property status and incomes of an individual entrepreneur on the general system:
 F0100215 with the appendix Ф2 F0121415 (наказ МФУ № 859 у ред. № 119 від 26.02.2025; СКЗ: v15 for the periods from
 01.01.2025, no end date). The period is the year (PERIOD_TYPE 5).
 
-The values are those of the form HiveFirm prints (blanks/forms/_official_forms.property_income, `_declaration_values`):
+The values are those of the form BeeOne prints (blanks/forms/_official_forms.property_income, `_declaration_values`):
 the declaration — line 10 (the total, its columns 3, 6, 7), 10.11 (the net taxable income of the entrepreneur from Ф2),
 10.13 (other incomes), 12 (the total annual income), 13 (the PIT liability), 20.1 (PIT to pay), 21.1 (the military levy
 to pay); Ф2 — section I (one row of the main KVED: income, other expenses, the net income, and the row «УСЬОГО»),

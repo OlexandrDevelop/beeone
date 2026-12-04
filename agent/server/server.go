@@ -1,7 +1,7 @@
 // Package server is the local HTTP interface of the cash program for the page of the cashier workplace.
 //
 // Source: docs/роздріб/програма-каси.md «Зв'язок зі сторінкою РМК»: only 127.0.0.1, port 17917 (when busy
-// 17918…17927); CORS only for the HiveFirm site the program is paired with, and
+// 17918…17927); CORS only for the BeeOne site the program is paired with, and
 // Access-Control-Allow-Private-Network: true; HTTP JSON POST /v1/<command> and the event channel
 // WebSocket /v1/events; commands without a valid session key are refused.
 package server
@@ -29,7 +29,7 @@ const (
 )
 
 // SessionHeader carries the session key of the page.
-const SessionHeader = "X-HiveFirm-Session"
+const SessionHeader = "X-BeeOne-Session"
 
 // Server is the HTTP interface.
 type Server struct {
@@ -129,7 +129,7 @@ func (s *Server) cors(w http.ResponseWriter, origin string) {
 	h.Set("Access-Control-Allow-Origin", origin)
 	h.Set("Vary", "Origin")
 	h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-	h.Set("Access-Control-Allow-Headers", "Content-Type, "+SessionHeader+", X-HiveFirm-Server-Version")
+	h.Set("Access-Control-Allow-Headers", "Content-Type, "+SessionHeader+", X-BeeOne-Server-Version")
 	h.Set("Access-Control-Allow-Private-Network", "true")
 	h.Set("Access-Control-Max-Age", "600")
 }
@@ -159,7 +159,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	if v := r.Header.Get("X-HiveFirm-Server-Version"); v != "" {
+	if v := r.Header.Get("X-BeeOne-Server-Version"); v != "" {
 		s.Core.NoteServerVersion(v)
 	}
 	path := r.URL.Path

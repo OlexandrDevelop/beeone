@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 import unittest
 
-# Ensure HiveFirm repository root is in sys.path
+# Ensure BeeOne repository root is in sys.path
 _repo_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
@@ -19,16 +19,16 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 
-class TestGro002CashFlowItemStructure(HiveFirmTestCase):
+class TestGro002CashFlowItemStructure(BeeOneTestCase):
     """Червоні тести для GRO-002: Статті руху грошових коштів — структура: DocType Cash Flow Item."""
 
     def _get_app_root(self) -> Path:
@@ -317,7 +317,7 @@ class TestGro002CashFlowItemStructure(HiveFirmTestCase):
     # 5. test_class_and_no_child_tables (Вимога 1, AC1)
     # -------------------------------------------------------------------------
     def test_class_and_no_child_tables(self):
-        """Клас CashFlowItem наслідує HiveFirmCatalog, табличних частин немає, не submittable."""
+        """Клас CashFlowItem наслідує BeeOneCatalog, табличних частин немає, не submittable."""
         data = self._require_doctype_json()
 
         self.assertFalse(
@@ -342,15 +342,15 @@ class TestGro002CashFlowItemStructure(HiveFirmTestCase):
         )
 
         try:
-            from beeone_app.core.catalog import HiveFirmCatalog
-            is_catalog_subclass = issubclass(controller_cls, HiveFirmCatalog)
+            from beeone_app.core.catalog import BeeOneCatalog
+            is_catalog_subclass = issubclass(controller_cls, BeeOneCatalog)
         except (ImportError, ModuleNotFoundError):
             base_names = [base.__name__ for base in controller_cls.__mro__]
-            is_catalog_subclass = "HiveFirmCatalog" in base_names
+            is_catalog_subclass = "BeeOneCatalog" in base_names
 
         self.assertTrue(
             is_catalog_subclass,
-            "CashFlowItem must inherit from HiveFirmCatalog",
+            "CashFlowItem must inherit from BeeOneCatalog",
         )
 
     # -------------------------------------------------------------------------

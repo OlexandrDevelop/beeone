@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Commission Agent Report document (PRD-011): structure and numbering.
@@ -8,13 +8,13 @@ Totals calculation, checks, posting and register movements are added by later ta
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ЗК"
 
 
-class CommissionAgentReport(HiveFirmDocument):
+class CommissionAgentReport(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

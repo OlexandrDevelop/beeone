@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Income Expense Item hierarchical catalog (FIN-016)."""
@@ -6,7 +6,7 @@
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.finance.data.income_expense_items import EXPENSE_ELEMENTS
 
 
@@ -57,7 +57,7 @@ def is_used(name):
     return False
 
 
-class IncomeExpenseItem(HiveFirmCatalog):
+class IncomeExpenseItem(BeeOneCatalog):
     """Income and expense items: one tree catalog with an income/expense kind."""
 
     nsm_parent_field = "parent_item"

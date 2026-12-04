@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2536: Provision Accrual is saved and posted (F-282).
@@ -12,7 +12,7 @@ from decimal import Decimal
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_business_unit, make_organization
 from beeone_app.tests.factories.finance import make_income_expense_item
 from beeone_app.tests.factories.ledger import make_ledger_account, make_ledger_policy, make_provision_settings
@@ -20,7 +20,7 @@ from beeone_app.tests.factories.ledger import make_ledger_account, make_ledger_p
 DATE = "2026-10-31"
 
 
-class TestProvisionAccrualSave(HiveFirmTestCase):
+class TestProvisionAccrualSave(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.organization = make_organization().name

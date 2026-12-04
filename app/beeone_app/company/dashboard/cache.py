@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Cache of the Manager Dashboard widgets (docs/компанія/монітор-керівника.md, "Оформлення").

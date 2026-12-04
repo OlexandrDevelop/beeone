@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """SKL-058: Stock Reservation list data (columns, filters) and the document form meta (commands, totals).

@@ -15,10 +15,10 @@ func TestNewer(t *testing.T) {
 
 func TestTapeMatch(t *testing.T) {
 	tape := []map[string]any{
-		{"F": []any{map[string]any{"C": map[string]any{"cm": "HiveFirm: A"}}}, "no": 1.0},
-		{"F": []any{map[string]any{"C": map[string]any{"cm": "HiveFirm: B"}}}, "no": 2.0},
+		{"F": []any{map[string]any{"C": map[string]any{"cm": "BeeOne: A"}}}, "no": 1.0},
+		{"F": []any{map[string]any{"C": map[string]any{"cm": "BeeOne: B"}}}, "no": 2.0},
 	}
-	if tapeMatch(tape, "HiveFirm: B") == nil || tapeMatch(tape, "HiveFirm: A") != nil {
+	if tapeMatch(tape, "BeeOne: B") == nil || tapeMatch(tape, "BeeOne: A") != nil {
 		t.Fatal("only the last receipt counts")
 	}
 }

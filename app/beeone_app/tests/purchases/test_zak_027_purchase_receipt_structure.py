@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAK-027: Purchase Receipt (Прибуткова накладна) structure.
@@ -33,8 +33,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Purchase Receipt"
 CHILD = "Purchase Receipt Item"
@@ -124,7 +124,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestZak027PurchaseReceiptStructure(HiveFirmTestCase):
+class TestZak027PurchaseReceiptStructure(BeeOneTestCase):
     """Structure contract for the Purchase Receipt document (ZAK-027)."""
 
     def test_purchase_receipt_submittable(self):
@@ -140,7 +140,7 @@ class TestZak027PurchaseReceiptStructure(HiveFirmTestCase):
 
     def test_class_is_beeone_document(self):
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.PurchaseReceipt, HiveFirmDocument))
+        self.assertTrue(issubclass(module.PurchaseReceipt, BeeOneDocument))
         importlib.import_module(CHILD_CONTROLLER)
 
     def test_header_fields(self):

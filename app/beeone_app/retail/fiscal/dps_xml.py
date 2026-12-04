@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """XML documents of the DPS fiscal server for the PRRO (ROZ-035): CHECK (check01.xsd), ZREP (zrep01.xsd), TICKET.
@@ -28,7 +28,7 @@ CHECK_GOODS, CHECK_RETURN, SERVICE_DEPOSIT, SERVICE_ISSUE = 0, 1, 2, 4
 PAY_CASH, PAY_CARD = 0, 1
 PAY_NAMES = {PAY_CASH: "ГОТІВКА", PAY_CARD: "КАРТКА"}
 
-# the VAT letters of HiveFirm (mapping.VAT_GROUPS) -> the rate; «Г» (no VAT) has no tax row
+# the VAT letters of BeeOne (mapping.VAT_GROUPS) -> the rate; «Г» (no VAT) has no tax row
 VAT_RATES = {"А": 20, "Б": 7, "В": 0}
 VAT_TYPE, VAT_NAME = 0, "ПДВ"
 

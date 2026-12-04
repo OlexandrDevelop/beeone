@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-033: Customer Order — state machine: groups, allowed moves, roles, field locks, commands.
@@ -22,7 +22,7 @@ import importlib
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DOCTYPE = "Customer Order"
@@ -46,7 +46,7 @@ def _make_order(**values):
     return make_customer_order(**values)
 
 
-class TestPrd033CustomerOrderStatus(HiveFirmTestCase):
+class TestPrd033CustomerOrderStatus(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.sales.setup.customer_order_states import ensure_predefined_states

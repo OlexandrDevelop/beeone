@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -13,13 +13,13 @@ if str(_repo_root) not in sys.path:
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 JSON_PATH = APP_ROOT / "ledger" / "doctype" / "tax_kind" / "tax_kind.json"
 
 
-class TestBuh007TaxKindStructure(HiveFirmTestCase):
+class TestBuh007TaxKindStructure(BeeOneTestCase):
     """Контракт BUH-007 з tasks/бухоблік/BUH-007-tax-kind-structure.md і docs/бухоблік/податки-і-збори.md."""
 
     def _json(self) -> dict:
@@ -86,8 +86,8 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
         self.assertEqual(meta.get_field("account").options, "Ledger Account")
         self.assertEqual(meta.get_field("budget_code").length, 8)
         controller = importlib.import_module("beeone_app.ledger.doctype.tax_kind.tax_kind")
-        from beeone_app.core.catalog import HiveFirmCatalog
-        self.assertTrue(issubclass(controller.TaxKind, HiveFirmCatalog))
+        from beeone_app.core.catalog import BeeOneCatalog
+        self.assertTrue(issubclass(controller.TaxKind, BeeOneCatalog))
 
     def test_name_is_code(self):
         self._account_641()

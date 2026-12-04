@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Work Schedule catalog (ZAR-015, ZAR-016)."""
@@ -12,7 +12,7 @@ from frappe import _
 from frappe.model.naming import getseries
 from frappe.utils import getdate, to_timedelta
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 MAX_MONTH_HOURS = 744
 WEEK_TYPES = ("five_day", "six_day")
@@ -26,7 +26,7 @@ def _movable_holidays():
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-class WorkSchedule(HiveFirmCatalog):
+class WorkSchedule(BeeOneCatalog):
     """Work Schedule directory entry."""
 
     def autoname(self):

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ROZ-305: the commands of the cashier workplace — open the shift, X-report, close the shift with the counted cash,
@@ -21,7 +21,7 @@ from frappe.beeone.registers.posting import Moment
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.retail.fiscal.registry import reset_emulators
 from beeone_app.retail.page.pos_workplace import pos_workplace as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.inventory import put_bin_stock, put_stock
 from beeone_app.tests.factories.money import post_cash_balance
@@ -33,7 +33,7 @@ from beeone_app.tests.factories.retail import make_pos_register
 MANAGER_PIN = str(100000 + uuid4().int % 900000)
 
 
-class TestRoz305RmkCommands(HiveFirmTestCase):
+class TestRoz305RmkCommands(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

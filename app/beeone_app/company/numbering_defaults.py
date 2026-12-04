@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Initial numbering rules: default document prefixes (KOM-110, docs/компанія/константи.md)."""

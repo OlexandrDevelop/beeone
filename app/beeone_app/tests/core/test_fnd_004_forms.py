@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import inspect
@@ -20,11 +20,11 @@ except (ImportError, ModuleNotFoundError):
         pass
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
-    HiveFirmTestCase = None
+    BeeOneTestCase = None
 
-_BaseClass = HiveFirmTestCase if HiveFirmTestCase is not None else FrappeTestCase
+_BaseClass = BeeOneTestCase if BeeOneTestCase is not None else FrappeTestCase
 
 
 class TestFnd004Forms(_BaseClass):

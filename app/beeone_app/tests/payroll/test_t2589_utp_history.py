@@ -11,13 +11,13 @@ import frappe
 
 from beeone_app.migration.utp import payroll, payroll_history as migration
 from beeone_app.payroll import absences
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.payroll import (
     make_employee, make_employee_history, make_payroll_accrual, make_work_schedule,
 )
 
 
-class TestUTPHistory(HiveFirmTestCase):
+class TestUTPHistory(BeeOneTestCase):
     def context(self, employee, records=None, accrual=None):
         return SimpleNamespace(
             pkg=SimpleNamespace(records=lambda kind: iter(records or []) if kind == payroll.VACATION else iter([{"Ссылка": {"ref": "employee"}}])),

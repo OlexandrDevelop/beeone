@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Item Bundle controller according to docs/номенклатура/набори.md (NOM-019)."""
 
 import frappe
 from frappe import _
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class ItemBundle(HiveFirmCatalog):
+class ItemBundle(BeeOneCatalog):
     """Composition of a bundle item: one record per item of the «Набір» type."""
 
     def get_title(self):

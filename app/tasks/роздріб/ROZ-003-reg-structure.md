@@ -16,7 +16,7 @@ tests: beeone_app/tests/retail/test_roz_003_pos_register_structure.py
 Існує довідник `POS Register` (каса роздрібного магазину) з ТЧ «Касири» і правами ролей; решта задач каси додає поведінку й перевірки.
 
 ## Що зробити
-1. DocType `POS Register` (клас від `HiveFirmCatalog`; `autoname` — `code`; `title_field` = `title`; показ у формі вибору — «{title}», магазин, провайдер; пошук за `title`). Ієрархії, власника, предвизначених елементів немає.
+1. DocType `POS Register` (клас від `BeeOneCatalog`; `autoname` — `code`; `title_field` = `title`; показ у формі вибору — «{title}», магазин, провайдер; пошук за `title`). Ієрархії, власника, предвизначених елементів немає.
 2. Поля шапки: `code` Data(9) read_only; `title` Data(100) reqd; `organization` Link `Organization` reqd; `store` Link `Business Unit` reqd; `warehouse` Link `Business Unit` reqd; `fiscal_device` Link `Fiscal Device Setting` reqd; `cash_box` Link `Cash Box` reqd; `currency` Link `Currency` reqd, read_only; `price_type` Link `Price Type` reqd; `acquiring_contract` Link `Acquiring Terminal`; `retail_customer` Link `Counterparty` reqd; `retail_contract` Link `Counterparty Contract` reqd; `business_line` Link `Business Line` reqd; `allow_negative_stock` Check; `print_receipt` Check; `deletion_mark` Check; `disabled` Check hidden read_only (дзеркало `deletion_mark`, як у ROZ-002).
 3. ТЧ `cashiers` (дочірній DocType `POS Register Cashier`): `user` Link `User` reqd; `employee` Link `Employee`; `can_close_shift` Check; `can_refund` Check.
 4. Права: читання — «Касир», «Бухгалтер», «Керівник»; створення, зміна — «Адміністратор», «Керівник».

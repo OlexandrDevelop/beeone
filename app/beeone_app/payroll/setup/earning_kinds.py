@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Predefined Earning Deduction Kinds and their rates (ZAR-033); the rates of the earlier years are there for the history

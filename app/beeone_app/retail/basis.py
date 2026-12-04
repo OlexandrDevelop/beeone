@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Shift: create on the basis — Retail Sales Report Doc and POS Cash Movement (ROZ-059).

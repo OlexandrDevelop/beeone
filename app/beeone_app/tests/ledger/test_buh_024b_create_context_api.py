@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-024b: the real client passes the creation context through api.new_doc_defaults
@@ -10,13 +10,13 @@ from pathlib import Path
 import frappe
 
 from beeone_app.core import api
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.ledger import make_ledger_account
 
 FORMS_JS = Path(__file__).resolve().parents[2] / "public" / "js" / "beeone_forms.js"
 
 
-class TestBuh024bCreateContextApi(HiveFirmTestCase):
+class TestBuh024bCreateContextApi(BeeOneTestCase):
     def _chart(self):
         """28 and 281 of the chart seeded at install (BUH-031); made only when the database has none."""
         if not frappe.db.exists("Ledger Account", "28"):

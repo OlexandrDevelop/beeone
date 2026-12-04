@@ -10,7 +10,7 @@ from unittest import mock
 import frappe
 
 from beeone_app.payroll import absences
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 A = "beeone_app.payroll.absences"
 
@@ -20,7 +20,7 @@ def _whole_months(employee, start, end):
     return set(absences.days_between(start, end))
 
 
-class TestAbsences(HiveFirmTestCase):
+class TestAbsences(BeeOneTestCase):
     def _doc(self, doctype, **values):
         doc = frappe.get_doc({"doctype": doctype, "organization": "ORG", "employee": "EMP", **values})
         doc.name = None

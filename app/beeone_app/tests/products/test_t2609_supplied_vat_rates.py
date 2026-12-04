@@ -8,7 +8,7 @@ import frappe
 
 from beeone_app.patches.t2609_supplied_vat_rates import execute
 from beeone_app.products.doctype.vat_rate.vat_rate import ensure_supplied_rates
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 # «Предвизначені елементи»: identifier -> (name, kind, rate)
 DOCS = {
@@ -26,7 +26,7 @@ def _rate(name):
     return row and (row.vat_name, row.vat_kind, int(row.rate))
 
 
-class TestT2609SuppliedVatRates(HiveFirmTestCase):
+class TestT2609SuppliedVatRates(BeeOneTestCase):
     def test_install_hook_and_patch_are_registered(self):
         import beeone_app.hooks as hooks
         from pathlib import Path

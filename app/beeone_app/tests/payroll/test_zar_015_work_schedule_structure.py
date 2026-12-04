@@ -1,11 +1,11 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
 Structural and contract tests for Work Schedule catalog (ZAR-015).
 
 Acceptance criteria:
-- AC1: DocType Work Schedule створений у модулі payroll як HiveFirmCatalog з ТЧ weekdays (Work Schedule Weekday) та exceptions (Work Schedule Exception).
+- AC1: DocType Work Schedule створений у модулі payroll як BeeOneCatalog з ТЧ weekdays (Work Schedule Weekday) та exceptions (Work Schedule Exception).
 - AC2: Поля шапки й ТЧ відповідають специфікації (code, title, schedule_type, custom_month_hours, comment, deletion_mark).
 - AC3: Реалізовано фабрику make_work_schedule, права доступу та реєстрацію в DESK['Зарплата'].
 - AC4: Усі тести test_zar_015_work_schedule_structure.py проходять (кожен ≤ 20 с).
@@ -17,7 +17,7 @@ import importlib
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 from beeone_app.tests.factories import make_tag
 
 DOCTYPE = "Work Schedule"
@@ -29,7 +29,7 @@ def _meta(doctype_name: str = DOCTYPE):
     return frappe.get_meta(doctype_name)
 
 
-class TestZar015WorkScheduleStructure(HiveFirmTestCase):
+class TestZar015WorkScheduleStructure(BeeOneTestCase):
     """Specification and contract tests for DocType Work Schedule structure (ZAR-015)."""
 
     def test_doctype_fields(self):
@@ -127,7 +127,7 @@ class TestZar015WorkScheduleStructure(HiveFirmTestCase):
         self.assertFalse(bool(weekday_fields["end_time"].reqd), "end_time must not be required")
 
     def test_catalog_inheritance_and_properties(self):
-        """Work Schedule inherits from HiveFirmCatalog; child tables have istable=1."""
+        """Work Schedule inherits from BeeOneCatalog; child tables have istable=1."""
         meta = _meta(DOCTYPE)
         self.assertEqual(meta.module, "Payroll")
         self.assertFalse(meta.istable, f"{DOCTYPE} must not be a table")
@@ -137,10 +137,10 @@ class TestZar015WorkScheduleStructure(HiveFirmTestCase):
         # Check controller class inheritance
         controller_module = importlib.import_module("beeone_app.payroll.doctype.work_schedule.work_schedule")
         controller_cls = getattr(controller_module, "WorkSchedule")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
         self.assertTrue(
-            issubclass(controller_cls, HiveFirmCatalog),
-            "WorkSchedule must inherit from HiveFirmCatalog",
+            issubclass(controller_cls, BeeOneCatalog),
+            "WorkSchedule must inherit from BeeOneCatalog",
         )
 
         # Check child tables are marked as istable

@@ -38,7 +38,7 @@ class TestUOMStructure(FrappeTestCase):
     def test_base_class_and_title(self):
         from beeone_app.products.doctype.uom.uom import UOM
 
-        self.assertIn("HiveFirmCatalog", {base.__name__ for base in UOM.__mro__})
+        self.assertIn("BeeOneCatalog", {base.__name__ for base in UOM.__mro__})
         doc = frappe.get_doc({"doctype": "UOM", "uom_name": "кілограм", "symbol": "кг"})
         self.assertEqual(doc.get_title(), "кг")
 

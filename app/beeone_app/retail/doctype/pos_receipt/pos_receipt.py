@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Receipt (ROZ-006): retail receipt, structure, numbering and rights.
@@ -19,7 +19,7 @@ from frappe import _
 from frappe.beeone.registers import posting
 from frappe.utils import add_to_date, flt, get_datetime, getdate, now_datetime, nowdate, validate_email_address
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.forms import recalculate_totals
 from beeone_app.core.numbering import name_for
 from beeone_app.retail import amounts, posting_book, posting_cash, posting_sales, posting_stock, pricing_adapter, receipt_states, shift_service, stock_adapter
@@ -115,7 +115,7 @@ def permission_query_conditions(user=None):
     return "`tabPOS Receipt`.`pos_register` in ({})".format(", ".join(frappe.db.escape(r) for r in registers))
 
 
-class POSReceipt(HiveFirmDocument):
+class POSReceipt(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

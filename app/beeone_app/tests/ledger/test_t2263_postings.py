@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2263: posting of Ledger Operation, Regulated Report, SSC Self Calculation, Tax Invoice Adjustment.
@@ -16,7 +16,7 @@ from frappe.beeone.registers import meta
 from frappe.beeone.registers.record_set import RecordSet
 
 from beeone_app.core import registration
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.ledger import make_ledger_account, make_ledger_operation, make_ledger_policy
 from beeone_app.tests.factories.tax_reporting import make_regulated_report, make_report_kind
@@ -30,7 +30,7 @@ def rows_of(register, doc):
     return RecordSet(register, doc.doctype, doc.name).read()
 
 
-class TestRegistration(HiveFirmTestCase):
+class TestRegistration(BeeOneTestCase):
     def test_declared_in_registration(self):
         paths = registration.REGISTERS + registration.DOCUMENTS
         for path in (
@@ -51,7 +51,7 @@ class TestRegistration(HiveFirmTestCase):
         self.assertIn("Ledger Entry", meta.movement_registers("Ledger Operation"))
 
 
-class TestLedgerOperation(HiveFirmTestCase):
+class TestLedgerOperation(BeeOneTestCase):
     def test_rows_are_entries_and_cancel_deletes_them(self):
         organization = make_organization().name
         make_ledger_policy(organization=organization)
@@ -69,7 +69,7 @@ class TestLedgerOperation(HiveFirmTestCase):
         self.assertEqual([], rows_of("Ledger Entry", doc))
 
 
-class TestBudgetSettlementMovements(HiveFirmTestCase):
+class TestBudgetSettlementMovements(BeeOneTestCase):
     def report(self, code, status="filled", **values):
         kind = frappe.db.get_value("Report Kind", {"code": code}) or make_report_kind(code=code).name
         doc = make_regulated_report(report_kind=kind, status=status, amount_to_pay=values.pop("amount", 0), **values)
@@ -196,7 +196,7 @@ class TestTaxInvoiceAdjustmentMovements(unittest.TestCase):
         tia.check_before_unpost(adjustment(erpn_status="signed"))
 
 
-class TestTaxInvoiceAdjustmentPosting(HiveFirmTestCase):
+class TestTaxInvoiceAdjustmentPosting(BeeOneTestCase):
     """Real posting: VAT Liabilities turnover and the entry ПДВ-3 (Дт 643 Кт 641, storno for a decrease)."""
 
     def make(self):

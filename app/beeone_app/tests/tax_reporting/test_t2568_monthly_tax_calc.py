@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Tests for T-2568: monthly tax calculation for legal entities and quarterly F05 for FOP."""
@@ -12,7 +12,7 @@ from beeone_app.tax_reporting.blanks import values
 from beeone_app.tax_reporting.blanks.forms import tax_calc_pit as blank
 from beeone_app.tax_reporting.data import report_kinds
 from beeone_app.tax_reporting.report.unified_tax_calculation import unified_tax_calculation as utc
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization, make_responsible_person
 from beeone_app.tests.factories.payroll import make_employee, make_employee_history, make_individual, make_tax_id
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting
@@ -43,7 +43,7 @@ def _accrual(organization, employee, pay_period, amount, pit, levy, ssc):
     return doc
 
 
-class TestT2568MonthlyTaxCalc(HiveFirmTestCase):
+class TestT2568MonthlyTaxCalc(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         report_kinds.ensure_predefined()

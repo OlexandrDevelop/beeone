@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Sales Invoice for Payment: checks on posting — rows, currency of the contract, debt limit, closed period (PRD-044).

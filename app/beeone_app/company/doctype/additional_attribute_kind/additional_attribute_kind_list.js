@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Additional Attribute Kind list (KOM-144): columns code, title, scope, required; scope is a standard filter;

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules for Sales Shipment: revenue, advance offset, VAT, consignor goods — ВН-1, ВН-2, ВН-3, ВН-К1 (BUH-211).

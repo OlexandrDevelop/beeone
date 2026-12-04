@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Ф1 «Баланс» (повна форма): каталог рядків пасиву, коди 1400–1900

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Predefined Lead Stage elements «Новий», «Виграно», «Втрачено» (docs/crm/етапи-воронки.md)."""

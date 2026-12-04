@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Form behavior of Earning Deduction Kind (ZAR-031): defaults, class/method dependencies, copy."""

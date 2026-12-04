@@ -1,11 +1,11 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // The client of the cash program for the cashier workplace (docs/роздріб/програма-каси.md «Зв'язок зі сторінкою РМК»,
 // «Команди програми»; the program of ROZ-308 — agent/server/server.go). The program listens on 127.0.0.1:17917…17927:
 // the page takes the first port that answers `status`, pairs with a one-time key of the server
 // (beeone_app.retail.agent.pairing_token → POST /v1/pair) and sends every command with the session key of the answer
-// (header X-HiveFirm-Session). The session key is kept in the browser: a new pairing is a new record «Програма каси».
+// (header X-BeeOne-Session). The session key is kept in the browser: a new pairing is a new record «Програма каси».
 // Every call is an event of the journal of the cash desk (agent.probe, agent.pair, agent.http); the event channel
 // /v1/events gives the scans of COM scanners, the state of the device and the progress of printing.
 (() => {
@@ -82,9 +82,9 @@
 		headers(json) {
 			const out = {};
 			if (json) out["Content-Type"] = "application/json";
-			if (this.session) out["X-HiveFirm-Session"] = this.session;
+			if (this.session) out["X-BeeOne-Session"] = this.session;
 			const version = frappe.boot && frappe.boot.versions && frappe.boot.versions.beeone_app;
-			if (version) out["X-HiveFirm-Server-Version"] = String(version);
+			if (version) out["X-BeeOne-Server-Version"] = String(version);
 			return out;
 		}
 

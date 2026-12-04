@@ -3,10 +3,10 @@
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestStockCostAdjustment(HiveFirmTestCase):
+class TestStockCostAdjustment(BeeOneTestCase):
     def _doc(self, *rows):
         return frappe.get_doc({
             "doctype": "Stock Cost Adjustment", "organization": "ORG", "posting_date": "2026-03-15", "posting_time": "10:00:00",
@@ -28,7 +28,7 @@ class TestStockCostAdjustment(HiveFirmTestCase):
         self.assertEqual((rows[0]["warehouse"], rows[0]["qty"], rows[0]["amount"]), ("WH", 0, -17788.0))
 
 
-class TestCounterClaimsCreditor(HiveFirmTestCase):
+class TestCounterClaimsCreditor(BeeOneTestCase):
     def test_the_supplier_side_settles_the_creditor_card(self):
         from beeone_app.settlements.doctype.debt_offset.debt_offset_debts_form import side_party
 

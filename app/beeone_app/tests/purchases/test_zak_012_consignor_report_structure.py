@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAK-012: Consignor Report (Звіт комітенту) structure.
@@ -25,8 +25,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Consignor Report"
 CHILD = "Consignor Report Item"
@@ -111,7 +111,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestZak012ConsignorReportStructure(HiveFirmTestCase):
+class TestZak012ConsignorReportStructure(BeeOneTestCase):
     """Structure contract for the Consignor Report document (ZAK-012)."""
 
     def test_consignor_report_submittable(self):
@@ -126,7 +126,7 @@ class TestZak012ConsignorReportStructure(HiveFirmTestCase):
 
     def test_class_is_beeone_document(self):
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.ConsignorReport, HiveFirmDocument))
+        self.assertTrue(issubclass(module.ConsignorReport, BeeOneDocument))
         importlib.import_module(CHILD_CONTROLLER)
 
     def test_header_fields(self):

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Serial Numbers Stock: state and location of each serial number (SKL-011). Rows are written only by posting documents."""

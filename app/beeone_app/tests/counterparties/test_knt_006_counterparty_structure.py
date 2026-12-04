@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.catalog import BeeOneCatalog
+from beeone_app.tests.base import BeeOneTestCase
 
 PERM_ERRORS = (frappe.PermissionError, PermissionError)
 
@@ -30,7 +30,7 @@ def make_counterparty_group(**values):
     return _factory("make_counterparty_group")(**values)
 
 
-class TestKnt006CounterpartyStructure(HiveFirmTestCase):
+class TestKnt006CounterpartyStructure(BeeOneTestCase):
     """Contract tests for the Counterparty catalog (KNT-006)."""
 
     def _load_doctype(self):
@@ -88,7 +88,7 @@ class TestKnt006CounterpartyStructure(HiveFirmTestCase):
         module = importlib.import_module(
             "beeone_app.counterparties.doctype.counterparty.counterparty"
         )
-        self.assertTrue(issubclass(module.Counterparty, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.Counterparty, BeeOneCatalog))
         meta = self._load_doctype()
         fields = self._fields()
         self.assertIn("is_group", fields)

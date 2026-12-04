@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import frappe
 
 from beeone_app.patches import t1018_resource_kind_contract
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.services import make_resource_kind
 
 
-class TestResourceKindContract(HiveFirmTestCase):
+class TestResourceKindContract(BeeOneTestCase):
     def test_auto_code_generation(self):
         tag = frappe.generate_hash(length=6)
         k1 = make_resource_kind(title=f"RK Test Auto 1 {tag}")

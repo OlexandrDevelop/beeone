@@ -36,7 +36,7 @@ const (
 	MsgChoose       = "Знайдено кілька апаратів: виберіть апарат за заводським номером"
 	MsgWrongCreds   = "Неправильний номер або пароль оператора апарата"
 	MsgNoDrawer     = "Апарат не має процедури відкриття грошової скриньки"
-	MsgServer       = "Сервер HiveFirm недоступний"
+	MsgServer       = "Сервер BeeOne недоступний"
 	MsgPrintBlocked = "Друк неможливий: апарат не у фіскальному режимі або має помилку"
 )
 
@@ -147,7 +147,7 @@ func New(opt Options) (*Core, error) {
 
 // Versions is the «versions» field of the journal.
 func (c *Core) Versions() string {
-	return fmt.Sprintf("HiveFirm Kasa %s; %s/%s", c.Opt.Version, runtime.GOOS, runtime.GOARCH)
+	return fmt.Sprintf("BeeOne Kasa %s; %s/%s", c.Opt.Version, runtime.GOOS, runtime.GOARCH)
 }
 
 func (c *Core) server() *hf.Client {
@@ -400,7 +400,7 @@ type DiscoverResult struct {
 	Message             string              `json:"message,omitempty"`
 }
 
-// Discover runs А2 and registers the chosen device in HiveFirm.
+// Discover runs А2 and registers the chosen device in BeeOne.
 func (c *Core) Discover(ctx context.Context) DiscoverResult {
 	conf := c.Store.Get()
 	start := time.Now()
@@ -444,7 +444,7 @@ func (c *Core) Discover(ctx context.Context) DiscoverResult {
 	return out
 }
 
-// accept stores the working device locally and registers it in HiveFirm.
+// accept stores the working device locally and registers it in BeeOne.
 func (c *Core) accept(ctx context.Context, dev discovery.Device, password *string) {
 	prev := c.Store.Get().Device
 	c.Store.Update(func(conf *store.Config) {
@@ -666,7 +666,7 @@ func (c *Core) remember(taskID string, answer map[string]any) {
 	}
 }
 
-// firstComment is the comment C with the number of the HiveFirm document (the first C row).
+// firstComment is the comment C with the number of the BeeOne document (the first C row).
 func firstComment(body map[string]any, kind string) string {
 	rows, _ := body[kind].([]any)
 	for _, r := range rows {

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Item Bulk Edit page according to docs/номенклатура/групова-обробка.md (NOM-021)."""

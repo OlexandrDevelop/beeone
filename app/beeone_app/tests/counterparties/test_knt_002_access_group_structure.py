@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.catalog import BeeOneCatalog
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def make_counterparty_access_group(*args, **kwargs):
@@ -24,7 +24,7 @@ def make_counterparty_access_group(*args, **kwargs):
     return factory(*args, **kwargs)
 
 
-class TestKnt002AccessGroupStructure(HiveFirmTestCase):
+class TestKnt002AccessGroupStructure(BeeOneTestCase):
     """Contract tests for the Counterparty Access Group catalog."""
 
     def _load_doctype(self):
@@ -55,7 +55,7 @@ class TestKnt002AccessGroupStructure(HiveFirmTestCase):
         module = importlib.import_module(
             "beeone_app.counterparties.doctype.counterparty_access_group.counterparty_access_group"
         )
-        self.assertTrue(issubclass(module.CounterpartyAccessGroup, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.CounterpartyAccessGroup, BeeOneCatalog))
 
     def test_title_and_autoname(self):
         meta = self._load_doctype()

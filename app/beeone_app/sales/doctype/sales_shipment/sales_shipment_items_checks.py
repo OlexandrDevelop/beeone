@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Sales Shipment: save checks of the identity columns of the «Запаси» table — item, variant, batch, stock owner,

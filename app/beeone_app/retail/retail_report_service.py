@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Retail Sales Report Doc of a closed shift (docs/роздріб/звіт-про-роздрібні-продажі.md, А1; ROZ-155)."""

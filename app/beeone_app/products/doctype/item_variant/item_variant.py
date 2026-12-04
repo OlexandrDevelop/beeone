@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Item Variant controller according to docs/номенклатура/характеристики.md (NOM-015)."""
@@ -6,10 +6,10 @@
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class ItemVariant(HiveFirmCatalog):
+class ItemVariant(BeeOneCatalog):
     """Variant of an item (or of all items of a category) distinguished by attribute values."""
 
     def get_title(self):

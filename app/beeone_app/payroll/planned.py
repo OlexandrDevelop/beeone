@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Slices of the register Planned Earnings (ZAR-036): latest records on a date, salary on a date and history."""

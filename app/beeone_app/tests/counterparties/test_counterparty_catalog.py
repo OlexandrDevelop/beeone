@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Контрагенти» (counterparties/page/counterparty_catalog): the tree counts the counterparties of the subgroups, each side
@@ -7,13 +7,13 @@ of the settlements nets its debt with its advance, the flags filter, the card li
 import frappe
 
 from beeone_app.counterparties.page.counterparty_catalog import counterparty_catalog as cc
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.counterparties import make_counterparty, make_counterparty_contract
 from beeone_app.tests.factories.inventory import put_record
 
 
-class TestCounterpartyCatalog(HiveFirmTestCase):
+class TestCounterpartyCatalog(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

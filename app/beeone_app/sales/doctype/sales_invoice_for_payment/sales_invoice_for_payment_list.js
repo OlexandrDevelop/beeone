@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Sales Invoice for Payment list (PRD-049): indicator by the calculated status (PRD-046), quick filters

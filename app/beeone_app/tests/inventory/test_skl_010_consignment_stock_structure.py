@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for SKL-010: Register «Consignment Stock» (Accumulation: Balance) — structure, rights, helper.
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Consignment Stock"
 APP = Path(__file__).resolve().parents[2]
@@ -59,7 +59,7 @@ def _options(field):
     return [o for o in (field.get("options") or "").split("\n") if o]
 
 
-class TestSkl010ConsignmentStockStructure(HiveFirmTestCase):
+class TestSkl010ConsignmentStockStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles, **permissions):
         """Session user with the roles and User Permissions: allow DocType -> list of values."""

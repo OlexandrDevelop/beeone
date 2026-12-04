@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """VYR-006: Production Order (Замовлення на виробництво) structure.
@@ -32,8 +32,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Production Order"
 CHILD = "Production Order Item"
@@ -124,7 +124,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestVyr006ProductionOrderStructure(HiveFirmTestCase):
+class TestVyr006ProductionOrderStructure(BeeOneTestCase):
     """Structure contract for the Production Order document (VYR-006)."""
 
     # ---------- schema ----------
@@ -141,7 +141,7 @@ class TestVyr006ProductionOrderStructure(HiveFirmTestCase):
 
     def test_class_is_beeone_document(self):
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.ProductionOrder, HiveFirmDocument))
+        self.assertTrue(issubclass(module.ProductionOrder, BeeOneDocument))
         importlib.import_module(CHILD_CONTROLLER)
 
     def test_header_fields(self):

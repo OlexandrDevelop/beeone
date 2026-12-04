@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Toller Report document (VYR-017, VYR-018, VYR-019): structure, numbering, checks, movements.
@@ -17,7 +17,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ЗД"
@@ -65,7 +65,7 @@ def _money(value) -> float:
     return float(Decimal(value).quantize(MONEY, rounding=ROUND_HALF_UP))
 
 
-class TollerReport(HiveFirmDocument):
+class TollerReport(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

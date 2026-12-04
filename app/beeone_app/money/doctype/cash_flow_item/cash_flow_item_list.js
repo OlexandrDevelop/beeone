@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Cash Flow Item list (GRO-263): hierarchical (tree), columns title, direction («Вид руху»), cash_flow_activity;

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -13,12 +13,12 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests.utils import FrappeTestCase as HiveFirmTestCase
+        from frappe.tests.utils import FrappeTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 
@@ -34,7 +34,7 @@ def _ensure_role(role_name: str):
             doc.insert(ignore_permissions=True)
 
 
-class TestAdm007DeleteMarkedItems(HiveFirmTestCase):
+class TestAdm007DeleteMarkedItems(BeeOneTestCase):
     """Contract and structure tests for ADM-007: Delete Marked Items page.
 
     Source of truth: docs/адміністрування/видалення-позначених.md

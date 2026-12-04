@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Debt Adjustment document (VZR-006): structure, numbering, totals and movements (T-2259).
@@ -8,13 +8,13 @@ Movements: debt_adjustment_movements.py (docs/взаєморозрахунки/�
 
 from frappe.utils import formatdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "КБ"
 
 
-class DebtAdjustment(HiveFirmDocument):
+class DebtAdjustment(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

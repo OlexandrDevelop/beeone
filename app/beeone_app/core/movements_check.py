@@ -1,11 +1,11 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Data check «a posted document always has movements» (docs/бухоблік/проводки-документів.md, А1б).
 
 bench --site <site> execute beeone_app.core.movements_check.run
 
-Every posted document (docstatus = 1) of a submittable HiveFirm DocType that declares registers in Document Movements
+Every posted document (docstatus = 1) of a submittable BeeOne DocType that declares registers in Document Movements
 must have at least one row in one of them (the registers of the document, Ledger Entry included). DocTypes that declare
 no registers are the documents without movements (NO_MOVEMENTS of beeone_app/tests/test_movements_guard.py) and are not
 checked. The check only reads.

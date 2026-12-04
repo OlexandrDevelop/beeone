@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """КЕП on the server: the client of the signing service `beeone-sign` (services/sign, ДСТУ 4145 by jkurwa).

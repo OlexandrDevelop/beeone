@@ -128,7 +128,7 @@ totals keys; a filter the text keys cannot take (`like`, `<`, …) or a Link per
 restricting reads the movements as before. The monthly totals get index (dimensions…, period) for one key.
 Site config `beeone_register_totals_reads: 0` switches it off. Equality: `test_beeone_register_totals_read` (random
 movements of two years, every kind of date, grouping and filter, the rights) and 616 checks on a copy of a working
-HiveFirm site (every register, six dates, four groupings, four periods): no difference.
+BeeOne site (every register, six dates, four groupings, four periods): no difference.
 
 Measured on 2 000 000 movements, PostgreSQL 16, 500 items × 5 warehouses × 5 years (dense keys), median:
 
@@ -160,7 +160,7 @@ movements and the gain is 1.3–4×.
 - PostgreSQL keeps the table list in the client cache, as MariaDB does (`information_schema` was asked several times
   per posting).
 
-Load test of a copy of a working HiveFirm site (100 users, a think time of 3–8 s, 17 actions/s: lists, forms, catalogs,
+Load test of a copy of a working BeeOne site (100 users, a think time of 3–8 s, 17 actions/s: lists, forms, catalogs,
 search, 13 reports, «save and post» of sales shipments by 25 users over 32 items), 8 gunicorn workers × 4 threads on a
 shared 12-core host: lists 0.11 s / p99 0.5 s, forms 0.14 s / 0.7 s, reports 0.24 s / 1.0 s, catalogs 0.26 s / 1.5 s,
 posting 0.4–1.0 s median without errors (before: 81 of 192 postings failed, reports p99 3.7 s). The rest of the time
@@ -177,7 +177,7 @@ the rows of other transactions are not visible before their commit (READ COMMITT
 drops the pending rows with the movements. A register with negative control or a lock dimension may not defer (its
 current balance must be locked by the write). Test: `test_beeone_register_deferred_totals`.
 
-HiveFirm defers the customer and supplier settlements, income and expense, sales, purchases, VAT liabilities and
+BeeOne defers the customer and supplier settlements, income and expense, sales, purchases, VAT liabilities and
 credit. Load test on the copy of the working site, 120 sales shipments over 72 items: 30 users posting only (think
 time 1–3 s) 5.2 → 7.3 postings/s; 100 users of all roles: «save and post» 0.72 s median, p90 1.4 s, p99 3.3 s (before
 p99 20 s), lists 0.11 s / p99 0.6 s, forms 0.15 s / 0.8 s, reports 0.32 s / 1.9 s, no errors. What still queues is the

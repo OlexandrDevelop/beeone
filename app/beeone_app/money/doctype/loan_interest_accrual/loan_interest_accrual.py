@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Loan Interest Accrual document, «Нарахування відсотків за кредитами» (GRO-340): structure, numbering, rights.
@@ -15,7 +15,7 @@ from frappe.beeone.registers import posting
 from frappe.utils import flt, get_first_day, getdate
 
 from beeone_app.money.doctype.loan_interest_accrual import loan_interest_accrual_form as form
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Loan Interest Accrual"
@@ -54,7 +54,7 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
-class LoanInterestAccrual(HiveFirmDocument):
+class LoanInterestAccrual(BeeOneDocument):
     def autoname(self):
         # default rule: НВ-2026-00001, the counter restarts every year per organization
         self.name = name_for(self, DEFAULT_PREFIX)

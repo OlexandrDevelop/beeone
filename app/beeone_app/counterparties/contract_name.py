@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Algorithm A1 of the Counterparty Contract: the automatic name «Договір № {номер} від {дата}».

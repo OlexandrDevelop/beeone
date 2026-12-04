@@ -1,6 +1,6 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
-"""FND-010: the HiveFirm desk hooks follow the beeone contract (T-1327).
+"""FND-010: the BeeOne desk hooks follow the beeone contract (T-1327).
 
 beeone (frappe/beeone/shell.py) expects `beeone_sections` to return a list of section dicts
 and `beeone_role_desks` to return {role: {"sections": [...] | "*"}}.

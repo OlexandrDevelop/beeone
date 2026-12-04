@@ -11,7 +11,7 @@ from beeone_app.payroll.accrual_calc import recalc_deductions
 from beeone_app.payroll.accrual_fill import fill_accruals
 from beeone_app.payroll.calc.min_wage import KIND, month_minimum
 from beeone_app.payroll.setup.earning_kinds import MIN_WAGE_EXCLUDED, ensure_predefined_kinds
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_business_unit, make_organization
 from beeone_app.tests.factories.payroll import (
     add_accrual_row,
@@ -28,7 +28,7 @@ from beeone_app.tests.factories.tax_reporting import make_tax_parameter
 MIN_WAGE = 8647
 
 
-class TestMinWageTopup(HiveFirmTestCase):
+class TestMinWageTopup(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

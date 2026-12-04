@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Provider of the DPS software cash register, PRRO (ROZ-035): FiscalDevice over the API of the DPS fiscal server.

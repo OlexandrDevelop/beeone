@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Economic Activity (КВЕД) catalog."""
@@ -9,7 +9,7 @@ from frappe.query_builder import Order
 from frappe.query_builder.utils import DocType
 from frappe.utils.nestedset import rebuild_node
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
 def rebuild_kved_tree():
@@ -29,7 +29,7 @@ def rebuild_kved_tree():
         right = rebuild_node(doctype, root, right, parent_field)
 
 
-class EconomicActivity(HiveFirmCatalog):
+class EconomicActivity(BeeOneCatalog):
     """Hierarchical catalog of economic activities (ДК 009:2010)."""
 
     nsm_parent_field = "parent_kved"

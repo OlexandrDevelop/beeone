@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Processor Report: «При створенні», «При зміні», choices, visibility, the command «Заповнити залишками у переробника» (VYR-014).

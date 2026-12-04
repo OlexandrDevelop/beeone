@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Purchases Register: turnover of purchases by documents (ZAK-006). Rows are written only by posting documents."""

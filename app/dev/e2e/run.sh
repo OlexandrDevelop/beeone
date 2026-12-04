@@ -1,5 +1,5 @@
 #!/bin/bash
-# Браузерні тести HiveFirm (Playwright, Chromium у Docker).
+# Браузерні тести BeeOne (Playwright, Chromium у Docker).
 #   dev/e2e/run.sh test [ID…] [-- аргументи playwright]  сценарії dev/e2e/scenarios (фільтр за ID: UI-001 PRD-01)
 #   dev/e2e/run.sh prepare                               підготовка сайту: тестовий користувач і довідники
 #   dev/e2e/run.sh [crawl]                               обхід меню (crawl.cjs)
@@ -40,11 +40,11 @@ from_lease() {
 	export E2E_URL="http://localhost:$PORT"
 	export E2E_ADMIN_PASSWORD=${E2E_ADMIN_PASSWORD:-$(grep '^ADMIN_PASSWORD=' "$env" | cut -d= -f2)}
 	export E2E_USER=${E2E_USER:-e2e@beeone_app.test} E2E_PASSWORD=${E2E_PASSWORD:-E2e-Test-Pass-1}
-	# знімок прогону: HiveFirm — код worktree, лізнутого стеком; beeone — apps/frappe у контейнері стеку
+	# знімок прогону: BeeOne — код worktree, лізнутого стеком; beeone — apps/frappe у контейнері стеку
 	E2E_HIVEFIRM_SHA=${E2E_HIVEFIRM_SHA:-$(sha_of git -C "$REPO")}
 	E2E_BEEONE_SHA=${E2E_BEEONE_SHA:-$(sha_of docker exec -w /tmp "hf_$stack-frappe-1" git -C /home/frappe/data/frappe-bench/apps/frappe)}
 	export E2E_HIVEFIRM_SHA E2E_BEEONE_SHA
-	echo ">> пул-стек hf_$stack: $E2E_URL, HiveFirm $E2E_HIVEFIRM_SHA, beeone $E2E_BEEONE_SHA" >&2
+	echo ">> пул-стек hf_$stack: $E2E_URL, BeeOne $E2E_HIVEFIRM_SHA, beeone $E2E_BEEONE_SHA" >&2
 }
 
 # SHA коміту репозиторію (команда git з аргументами до репозиторію); «+змінено», якщо є незакомічені зміни

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Номенклатура» (products/page/item_catalog): the tree counts items of the subgroups, the list has no groups and no
@@ -7,7 +7,7 @@ disabled items, the operative balance and the stock accounts come side by side w
 import frappe
 
 from beeone_app.products.page.item_catalog import item_catalog as ic
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_business_unit, make_organization
 from beeone_app.tests.factories.inventory import put_record
 from beeone_app.tests.factories.ledger import make_ledger_entry
@@ -16,7 +16,7 @@ from beeone_app.tests.factories.products import make_item
 DATE = "2026-06-30"
 
 
-class TestItemCatalog(HiveFirmTestCase):
+class TestItemCatalog(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

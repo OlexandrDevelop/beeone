@@ -5,11 +5,11 @@ import os
 
 from beeone_app.tax_reporting.blanks import render, values
 from beeone_app.tax_reporting.data import report_kinds
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 
 
-class TestBlanks(HiveFirmTestCase):
+class TestBlanks(BeeOneTestCase):
     def test_every_blank_loads(self):
         names = [f[:-5] for f in os.listdir(render.HERE) if f.endswith(".json")]
         self.assertGreaterEqual(len(names), 15)
@@ -49,7 +49,7 @@ class TestBlanks(HiveFirmTestCase):
         self.assertIsNone(values.BLANKS.get("tax_calc_pit"))
 
 
-class TestVatBlank(HiveFirmTestCase):
+class TestVatBlank(BeeOneTestCase):
     def test_appendix_1_has_every_invoice_with_numbers_and_totals(self):
         import json
 

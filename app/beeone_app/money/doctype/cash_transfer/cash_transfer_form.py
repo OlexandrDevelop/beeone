@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Cash Transfer: behaviour of the header — creation, copy, date, organization, source/target kind, cash box,

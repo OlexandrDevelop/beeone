@@ -1,9 +1,9 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """10-ПОІ «Звіт про зайнятість і працевлаштування осіб з інвалідністю» (наказ Мінсоцполітики № 591 від 27.08.2020) on the
 blank of 1С (10ПИ «ФормаОтчета2020»): the respondent with its codes, the bank, and the lines 01–06 of the report; the
-line 02 is split by sex and by age (columns 2, 3, 8–13; the place of residence — columns 4–7 — HiveFirm does not keep).
+line 02 is split by sex and by age (columns 2, 3, 8–13; the place of residence — columns 4–7 — BeeOne does not keep).
 The appendix of the separate subdivisions (below the form) is not printed."""
 
 from frappe.utils import getdate

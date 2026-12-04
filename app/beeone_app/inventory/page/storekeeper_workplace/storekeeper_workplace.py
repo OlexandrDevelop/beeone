@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Робоче місце працівника складу» — копія обробки 1С користувача (docs/склад/робоче-місце-працівника-складу.md).
@@ -18,7 +18,7 @@ RECEIPT_STATUSES = ("goods_accepted", "goods_accepted_with_clarification", "good
 
 
 def storekeeper_warehouses():
-    """«Склади місця комірника» з налаштувань HiveFirm (1С: предвизначений список «СкладиМестоКладовщика»)."""
+    """«Склади місця комірника» з налаштувань BeeOne (1С: предвизначений список «СкладиМестоКладовщика»)."""
     rows = frappe.get_all(
         "Storekeeper Warehouse",
         filters={"parent": "BeeOne Settings", "parenttype": "BeeOne Settings"},

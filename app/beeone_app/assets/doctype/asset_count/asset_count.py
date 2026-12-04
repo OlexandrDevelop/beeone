@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Asset Count document, «Інвентаризація майна» (MAI-009): structure, numbering, rights.
@@ -10,13 +10,13 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ІМ"
 
 
-class AssetCount(HiveFirmDocument):
+class AssetCount(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

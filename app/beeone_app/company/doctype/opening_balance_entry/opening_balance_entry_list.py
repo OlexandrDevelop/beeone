@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KOM-217: Opening Balance Entry list form (docs/компанія/введення-початкових-залишків.md, «Форма списку»)."""

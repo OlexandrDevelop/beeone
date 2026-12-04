@@ -3,7 +3,7 @@ from decimal import Decimal
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.pricing import enums
 
 HUNDRED = Decimal("100")
@@ -13,7 +13,7 @@ def _dec(value) -> Decimal:
     return Decimal(str(value or 0))
 
 
-class DiscountCardType(HiveFirmCatalog):
+class DiscountCardType(BeeOneCatalog):
     def before_insert(self):
         # The code always comes from the counter; a copied or caller given value is replaced.
         self.code = getseries("HF-DCTYPE-", 9)

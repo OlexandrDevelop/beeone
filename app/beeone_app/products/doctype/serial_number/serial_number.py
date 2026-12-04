@@ -6,7 +6,7 @@ from frappe.model.naming import getseries
 from frappe.utils import getdate, nowdate
 
 from beeone_app.company.settings import is_enabled
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 CREATORS = {"Комірник", "Закупівельник", "Адміністратор", "System Manager"}
 
@@ -36,7 +36,7 @@ def on_doctype_update():
         ON "tabSerial Number" (item, COALESCE(item_variant, ''), serial_number)''')
 
 
-class SerialNumber(HiveFirmCatalog):
+class SerialNumber(BeeOneCatalog):
     def get_title(self):
         return self.serial_number or self.name or ""
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Work Kind catalog (ROB-004)."""
@@ -10,10 +10,10 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
     _ = lambda msg, *args, **kwargs: msg
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class WorkKind(HiveFirmCatalog):
+class WorkKind(BeeOneCatalog):
     """Hierarchical catalog of work kinds for employee time tracking."""
 
     def autoname(self):

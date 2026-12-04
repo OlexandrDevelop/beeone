@@ -1,7 +1,7 @@
-"""Паритет проводок з 1С (docs/бухоблік/паритет-проводок-1С.md): проводки, які HiveFirm робить при проведенні
+"""Паритет проводок з 1С (docs/бухоблік/паритет-проводок-1С.md): проводки, які BeeOne робить при проведенні
 перенесеного з 1С документа, проти проводок 1С цього документа.
 
-Рішення користувача 2026-12-03: HiveFirm повинна робити проводки, ідентичні 1С, по всіх документах. Перенесені
+Рішення користувача 2026-12-03: BeeOne повинна робити проводки, ідентичні 1С, по всіх документах. Перенесені
 документи несуть проводки 1С (Ledger Entry з реєстратором — документом), тож мірило — `engine.ledger_entries(doc)`
 (з субрахунками, як їх ставить запис проводок — `subaccounts.resolve_entry`) проти цих проводок. Лише читання: транзакція відкочується.
 
@@ -23,7 +23,7 @@ EQUAL = "збігається"
 SUBACCOUNT = "лише субрахунки"
 ACCOUNTS = "ті самі суми, інші рахунки"
 AMOUNTS = "різні суми"
-NO_HF = "HiveFirm не робить проводок"
+NO_HF = "BeeOne не робить проводок"
 NO_1C = "у 1С немає проводок"
 ERROR = "помилка розрахунку"
 NOT_LEDGER = "не відображається в бухобліку"
@@ -54,7 +54,7 @@ def only_subaccounts(hf, onec):
 
 
 def classify(hf, onec):
-	"""Категорія документа за агрегованими проводками HiveFirm і 1С."""
+	"""Категорія документа за агрегованими проводками BeeOne і 1С."""
 	if hf == onec:
 		return EQUAL
 	if not hf:
@@ -143,7 +143,7 @@ class _management_movements:
 
 
 def check_document(doctype, name):
-	"""(категорія, проводки HiveFirm, проводки 1С, повідомлення) одного документа; нічого не записує."""
+	"""(категорія, проводки BeeOne, проводки 1С, повідомлення) одного документа; нічого не записує."""
 	from beeone_app.ledger.postings import engine
 	from beeone_app.ledger.subaccounts import resolve_entry
 
@@ -244,7 +244,7 @@ def write_xlsx(result, rows, path):
 	wb = Workbook()
 	ws = wb.active
 	ws.title = "Підсумок"
-	ws.append([f"Паритет проводок HiveFirm з 1С, {result['created_at'][:16]}"])
+	ws.append([f"Паритет проводок BeeOne з 1С, {result['created_at'][:16]}"])
 	ws["A1"].font = Font(bold=True, size=13)
 	ws.append([])
 	head(ws, ["Вид документа", "Документів", NOT_LEDGER, "У бухобліку", *CATEGORIES, "% збігу"],
@@ -263,11 +263,11 @@ def write_xlsx(result, rows, path):
 	head(ws, ["Вид документа", "Є лише в", "Дт/Кт", "Документів", "Сума, грн"], [28, 12, 14, 12, 18])
 	for doctype, st in result["doctypes"].items():
 		for p in st["pairs"]:
-			ws.append([_(doctype), "HiveFirm" if p["side"] == "HF" else "1С", p["pair"], p["docs"], p["amount"]])
+			ws.append([_(doctype), "BeeOne" if p["side"] == "HF" else "1С", p["pair"], p["docs"], p["amount"]])
 			ws.cell(row=ws.max_row, column=5).number_format = "#,##0.00"
 
 	ws = wb.create_sheet("Документи")
-	head(ws, ["Вид документа", "Документ", "Дата", "Результат", "Сума HiveFirm", "Сума 1С", "Проводки HiveFirm", "Проводки 1С", "Помилка"],
+	head(ws, ["Вид документа", "Документ", "Дата", "Результат", "Сума BeeOne", "Сума 1С", "Проводки BeeOne", "Проводки 1С", "Помилка"],
 		[26, 18, 11, 24, 14, 14, 60, 60, 40])
 	for r in rows:
 		ws.append([_(r["doctype"]), r["name"], r["date"], r["category"], r["hf_total"], r["onec_total"], r["hf"], r["onec"], r["message"]])

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KOM-035: Currency list data and picker filters (docs/компанія/валюти.md, «Форми»)."""

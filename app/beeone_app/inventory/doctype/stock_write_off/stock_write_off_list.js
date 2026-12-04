@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Stock Write-off list (SKL-043): columns number, date, kind, warehouse, expense item, cost, responsible;

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Supplier Order document (ZAK-007): structure, numbering, checks, totals and register movements.
@@ -10,14 +10,14 @@ on the basis of a Customer Order (А5з) in supplier_order_basis.py, the movemen
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.purchases import pricing
 
 DEFAULT_PREFIX = "ЗП"
 
 
-class SupplierOrder(HiveFirmDocument):
+class SupplierOrder(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

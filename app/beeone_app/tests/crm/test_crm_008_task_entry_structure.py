@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -56,12 +56,12 @@ if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests.utils import FrappeTestCase as HiveFirmTestCase
+        from frappe.tests.utils import FrappeTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 try:
@@ -78,7 +78,7 @@ except (ImportError, ModuleNotFoundError):
         return "".join(random.choice(alphabet) for _ in range(n))
 
 
-class TestCrm008TaskEntryStructure(HiveFirmTestCase):
+class TestCrm008TaskEntryStructure(BeeOneTestCase):
     """Specification and contract tests for DocType Task Entry according to docs/crm/завдання.md."""
 
     module = "crm"

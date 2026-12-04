@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Lease Agreement list (MAI-018): title, kind, lessor, object, start, end, state; filters — organization, kind, «Діючі».

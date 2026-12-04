@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """A short shared cache of the heavy part of the catalogs «Номенклатура» and «Контрагенти».

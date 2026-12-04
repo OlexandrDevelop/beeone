@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Cash Flow Item catalog."""
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class CashFlowItem(HiveFirmCatalog):
+class CashFlowItem(BeeOneCatalog):
     """Hierarchical catalog of cash-flow items."""
 
     def validate(self):

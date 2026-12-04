@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Payroll Accrual document (ZAR-047): structure and numbering only.
@@ -9,7 +9,7 @@ Calculations, checks and movements are added by ZAR-048…ZAR-071; the checks on
 import frappe
 from frappe import _
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 from beeone_app.payroll.doctype.payroll_accrual.payroll_accrual_form import (
@@ -69,7 +69,7 @@ def _format_amount(value):
     return f"{frappe.utils.flt(value, 2):,.2f}".replace(",", " ").replace(".", ",")
 
 
-class PayrollAccrual(HiveFirmDocument):
+class PayrollAccrual(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
@@ -663,7 +663,7 @@ class PayrollAccrual(HiveFirmDocument):
 def _history():
     """The accruals of the 1С history (migration beeone_app.migration.utp.payroll): PIT, military levy and SSC were
     calculated by 1С (the tax on vacation pay in the month-end document, the rates of 2025), so they are taken as they
-    are and not compared with the calculation of HiveFirm."""
+    are and not compared with the calculation of BeeOne."""
     return bool(frappe.flags.get("in_migration_utp"))
 
 

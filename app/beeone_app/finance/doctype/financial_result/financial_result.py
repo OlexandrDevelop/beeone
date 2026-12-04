@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Financial Result: turnover register of profit and loss by business line and result group (FIN-014). Rows are written only by the Month Closing step."""

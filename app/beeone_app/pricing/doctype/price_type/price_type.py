@@ -3,13 +3,13 @@ from decimal import Decimal, InvalidOperation
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.pricing import enums
 
 MAX_DYNAMIC_CHAIN = 5
 
 
-class PriceType(HiveFirmCatalog):
+class PriceType(BeeOneCatalog):
     def before_insert(self):
         # A copied row gets its own code; the naming counter is transaction locked.
         self.code = getseries("HF-PRICE-", 9)

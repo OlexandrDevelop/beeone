@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Lease Interest Accrual list (MAI-067): date, number, agreement, schedule date, interest; states Draft → Posted → Cancelled.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Ledger Period Closing posting (docs/бухоблік/закриття-періоду.md, К0…К5, «Рухи по регістрах»): the steps write the
@@ -11,7 +11,7 @@ the management closing of June corrects the cost of the shipment to 60 (average 
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.closing import ensure_closing_data, MONTH, make_june_sale, make_month_closing_doc
 
 REGISTRAR = "Ledger Period Closing"
@@ -26,7 +26,7 @@ def _entries(closing, **filters):
     )
 
 
-class TestLedgerPeriodClosingPosting(HiveFirmTestCase):
+class TestLedgerPeriodClosingPosting(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

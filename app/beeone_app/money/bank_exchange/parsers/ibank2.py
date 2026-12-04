@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """iBank2 statement: the text 1C client-bank export (`1CClientBankExchange`), GRO-284.

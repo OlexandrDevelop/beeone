@@ -11,10 +11,10 @@ from pathlib import Path
 import frappe
 from frappe import _
 from pypika.functions import Lower
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class AccessProfile(HiveFirmCatalog):
+class AccessProfile(BeeOneCatalog):
     def before_validate(self):
         previous = self.get_doc_before_save()
         if not (frappe.flags.in_install or frappe.flags.in_patch):

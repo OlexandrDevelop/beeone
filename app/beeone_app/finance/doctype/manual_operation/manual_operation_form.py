@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Manual Operation: behaviour of the header (FIN-470) and of the «Проводки» columns №, Рахунок Дт/Кт, Субконто Дт/Кт 1–3, Зміст (FIN-471).

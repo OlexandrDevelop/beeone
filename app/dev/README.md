@@ -1,12 +1,12 @@
-# HiveFirm Dev Stack & Testing
+# BeeOne Dev Stack & Testing
 
-Тестовий стенд і запуск тестів для розробки HiveFirm на базі платформи BeeOne і PostgreSQL 16.
+Тестовий стенд і запуск тестів для розробки BeeOne на базі платформи BeeOne і PostgreSQL 16.
 
 ## Склад стенду
 - **PostgreSQL 16**: база даних для сайту `hf-test.localhost`.
 - **Redis (cache & queue)**: кешування та черги завдань.
 - **BeeOne (frappe)**: контейнер на базі образу frappe/bench з ядром `beeone-16` та встановленим у режимі розробки застосунком `beeone_app` (`pip install -e`).
-- **Сайт**: `hf-test.localhost`, створений через `bench new-site` і підготовлений встановленням `beeone_app`. Під час встановлення HiveFirm задає стандартну мову `uk`, не фіксуючи мову сайту в `beeone_language`.
+- **Сайт**: `hf-test.localhost`, створений через `bench new-site` і підготовлений встановленням `beeone_app`. Під час встановлення BeeOne задає стандартну мову `uk`, не фіксуючи мову сайту в `beeone_language`.
 
 ---
 
@@ -31,8 +31,8 @@ dev/test.sh beeone_app/tests/<...>/test_x.py          # тести йдуть н
 - Команди `use` і `reset` серіалізуються блокуванням `~/.config/hivefirm/dev.lock`: дві команди підряд не ламають сайт.
 - Ім'я стенду можна змінити змінною `HF_STACK` (за замовчуванням `dev`; проєкт `hf_<HF_STACK>`).
 - Знести постійний стенд: `dev/stack.sh down dev`.
-- `beeone` (ядро) береться з `BEEONE_SRC` під час створення стенду; `use` і `reset` підтягують ядро стенду вперед до гілки `beeone-16` (`HF_BEEONE_BRANCH`) з `BEEONE_REPO`, щоб пул-стенд не тестував HiveFirm на старому ядрі.
-- Тести (`HiveFirmTestCase`, хук `before_tests`) заповнюють порожні обовʼязкові константи BeeOne Settings (`beeone_app/tests/bootstrap.py`): після `reset` вони порожні.
+- `beeone` (ядро) береться з `BEEONE_SRC` під час створення стенду; `use` і `reset` підтягують ядро стенду вперед до гілки `beeone-16` (`HF_BEEONE_BRANCH`) з `BEEONE_REPO`, щоб пул-стенд не тестував BeeOne на старому ядрі.
+- Тести (`BeeOneTestCase`, хук `before_tests`) заповнюють порожні обовʼязкові константи BeeOne Settings (`beeone_app/tests/bootstrap.py`): після `reset` вони порожні.
 
 ### Порядок для задачі
 ```bash
@@ -87,7 +87,7 @@ dev/stack.sh up fnd002
 - запускає docker compose проєкт `hf_<ім'я>`;
 - очікує готовності веб-сервера `hf-test.localhost`.
 
-Під час першого запуску `dev/entrypoint.sh` ініціалізує bench, встановлює HiveFirm у режимі editable, створює сайт через `bench new-site`, встановлює на ньому застосунок `beeone_app`, вмикає `allow_tests` і `developer_mode`, задає адресу сайту та виконує міграції. Початкова мова `uk` задається хуком встановлення HiveFirm.
+Під час першого запуску `dev/entrypoint.sh` ініціалізує bench, встановлює BeeOne у режимі editable, створює сайт через `bench new-site`, встановлює на ньому застосунок `beeone_app`, вмикає `allow_tests` і `developer_mode`, задає адресу сайту та виконує міграції. Початкова мова `uk` задається хуком встановлення BeeOne.
 
 Щоб переглянути конфігурацію запущеного стенду:
 ```bash

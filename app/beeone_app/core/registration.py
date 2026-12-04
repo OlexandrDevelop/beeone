@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Registration of all registers and of the registers every document writes (Document Movements), on migrate.
@@ -153,4 +153,4 @@ def ensure_all():
         try:
             frappe.get_attr(path)()
         except Exception:
-            frappe.log_error(title=f"HiveFirm registration: {path}")
+            frappe.log_error(title=f"BeeOne registration: {path}")

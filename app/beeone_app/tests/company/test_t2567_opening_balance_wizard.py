@@ -8,10 +8,10 @@ from unittest import mock
 import frappe
 
 from beeone_app.company.page.opening_balance_wizard import opening_balance_wizard as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestOpeningBalanceWizard(HiveFirmTestCase):
+class TestOpeningBalanceWizard(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

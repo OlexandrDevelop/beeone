@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Operational and non-operational posting as in 1C:УНФ; unposting the way a cancel does it.
@@ -11,14 +11,14 @@ from frappe.beeone.registers.posting import toggle_deletion_mark, unpost_documen
 from frappe.utils import add_days, today
 
 from beeone_app.company.settings import clear_settings_cache
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_business_unit, make_organization
 from beeone_app.tests.factories.purchases import _order_row, make_purchase_receipt
 from beeone_app.tests.factories.sales import _order_line, make_customer_order, make_sales_shipment
 from beeone_app.tests.factories.products import make_item, make_vat_rate
 
 
-class TestOperationalPosting(HiveFirmTestCase):
+class TestOperationalPosting(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

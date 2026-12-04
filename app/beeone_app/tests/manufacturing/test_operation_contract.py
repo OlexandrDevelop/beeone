@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract and migration tests for VYR-003 Operation."""
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.manufacturing import make_operation
 from beeone_app.patches.t1012_operation_contract import execute
 
 
-class TestOperationContract(HiveFirmTestCase):
+class TestOperationContract(BeeOneTestCase):
     def test_non_negative_norm_and_rate(self):
         op = make_operation(title="Операція валідна", norm_hours=2.5, rate=180.0)
         self.assertEqual(float(op.norm_hours), 2.5)

@@ -1,4 +1,4 @@
-"""GRO-347 report structure, GRO-348 rows and columns: Loans Report (1C: ОСВ по рахунках 50, 60, 684; HiveBooks ua_loans_report).
+"""GRO-347 report structure, GRO-348 rows and columns: Loans Report (1C: ОСВ по рахунках 50, 60, 684; ua_accounting ua_loans_report).
 
 Source of truth: docs/гроші/звіт-кредити-і-позики.md, "Параметри і відбори". This module holds the
 filter contract, the defaults and the server checks; the rows, columns and UAH group totals (GRO-348) are below; variants, drill-down and

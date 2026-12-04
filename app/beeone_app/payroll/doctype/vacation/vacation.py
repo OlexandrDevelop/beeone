@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Vacation (T-2559): the kind, the dates and the vacation pay by the average pay (ПКМУ № 100) by months.
@@ -10,7 +10,7 @@ worked time and the Payroll Accrual read it (beeone_app.payroll.absences).
 import frappe
 from frappe import _
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.payroll import absences
 
@@ -25,7 +25,7 @@ def check_header(doc):
     absences.check_dates(doc)
 
 
-class Vacation(HiveFirmDocument):
+class Vacation(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

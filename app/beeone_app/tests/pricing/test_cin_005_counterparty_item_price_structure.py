@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for CIN-005: periodic information register «Counterparty Item Price» (Ціни номенклатури контрагентів).
@@ -27,7 +27,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Counterparty Item Price"
 PERM_ERRORS = (frappe.PermissionError, PermissionError)
@@ -35,7 +35,7 @@ READ_ROLES = ["Закупівельник", "Керівник", "Адмініс�
 WRITE_RIGHTS = ("write", "create", "delete")
 
 
-class TestCin005CounterpartyItemPriceStructure(HiveFirmTestCase):
+class TestCin005CounterpartyItemPriceStructure(BeeOneTestCase):
     # ------------------------------------------------------------------ helpers
 
     def _app_root(self) -> Path:

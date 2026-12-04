@@ -2522,7 +2522,7 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 			}
 		});
 
-		// beeone: the links a report keeps in its rows without a Link column (the group reports of HiveFirm:
+		// beeone: the links a report keeps in its rows without a Link column (the group reports of BeeOne:
 		// `item`, `drill_item`, `drill_warehouse` ...): a key that names a DocType the user can read, with the
 		// `drill_` prefix dropped, is a link too ("drill_item" → Item); its values are the names of the records
 		const readable = new Set(frappe.boot.user.can_read || []);

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 """XML serializer for the quarterly tax-benefits report (J0201406)."""
 
 import json

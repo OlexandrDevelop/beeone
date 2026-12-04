@@ -23,9 +23,9 @@ import (
 
 const (
 	runKeyPath = `Software\Microsoft\Windows\CurrentVersion\Run`
-	runValue   = "HiveFirmMedoc"
+	runValue   = "BeeOneMedoc"
 	exeName    = "beeone-medoc.exe"
-	title      = "HiveFirm Конектор"
+	title      = "BeeOne Конектор"
 
 	mbOK            = 0x00000000
 	mbYesNo         = 0x00000004
@@ -50,7 +50,7 @@ func AttachConsole() {
 	}
 }
 
-// DataDir is %LOCALAPPDATA%\HiveFirm\Medoc.
+// DataDir is %LOCALAPPDATA%\BeeOne\Medoc.
 func DataDir() (string, error) {
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
@@ -59,7 +59,7 @@ func DataDir() (string, error) {
 			return "", err
 		}
 	}
-	return filepath.Join(base, "HiveFirm", "Medoc"), nil
+	return filepath.Join(base, "BeeOne", "Medoc"), nil
 }
 
 func msgBox(text string, flags uint32) int32 {
@@ -154,7 +154,7 @@ func copyFile(src, dst string) error {
 	return out.Close()
 }
 
-// SetAutorun writes HKCU\...\Run\HiveFirmMedoc.
+// SetAutorun writes HKCU\...\Run\BeeOneMedoc.
 func SetAutorun(path string) error {
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, runKeyPath, registry.SET_VALUE)
 	if err != nil {

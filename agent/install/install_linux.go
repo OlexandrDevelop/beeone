@@ -15,7 +15,7 @@ const Unit = "beeone-kasa.service"
 // Target is where the program of the user lives (the AppImage or the binary).
 func Target() string {
 	if os.Getenv("APPIMAGE") != "" {
-		return filepath.Join(update.Home(), "HiveFirm-Kasa.AppImage")
+		return filepath.Join(update.Home(), "BeeOne-Kasa.AppImage")
 	}
 	return filepath.Join(update.Home(), "bin", update.BinaryName)
 }
@@ -40,7 +40,7 @@ func Run() error {
 		}
 	}
 	config, _ := os.UserConfigDir()
-	unit := fmt.Sprintf("[Unit]\nDescription=HiveFirm Kasa (програма каси)\nAfter=network-online.target\n\n[Service]\nExecStart=%q\nRestart=always\nRestartSec=3\n\n[Install]\nWantedBy=default.target\n", target)
+	unit := fmt.Sprintf("[Unit]\nDescription=BeeOne Kasa (програма каси)\nAfter=network-online.target\n\n[Service]\nExecStart=%q\nRestart=always\nRestartSec=3\n\n[Install]\nWantedBy=default.target\n", target)
 	unitPath := filepath.Join(config, "systemd", "user", Unit)
 	if err := os.MkdirAll(filepath.Dir(unitPath), 0o755); err != nil {
 		return err
@@ -53,7 +53,7 @@ func Run() error {
 		return nil
 	}
 	os.Remove(unitPath)
-	desktop := fmt.Sprintf("[Desktop Entry]\nType=Application\nName=HiveFirm Kasa\nExec=%q\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n", target)
+	desktop := fmt.Sprintf("[Desktop Entry]\nType=Application\nName=BeeOne Kasa\nExec=%q\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n", target)
 	auto := filepath.Join(config, "autostart", "beeone-kasa.desktop")
 	if err := os.MkdirAll(filepath.Dir(auto), 0o755); err != nil {
 		return err

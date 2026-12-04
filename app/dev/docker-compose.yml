@@ -1,4 +1,4 @@
-# HiveFirm dev stack: BeeOne + PostgreSQL 16 + Redis + HiveFirm app
+# BeeOne dev stack: BeeOne + PostgreSQL 16 + Redis + BeeOne app
 # Used by dev/stack.sh to run isolated test environments per task.
 # Compose project name: hf_<name> (via docker compose -p)
 # Two modes: per-task stacks (stack.sh up/down <name>) and one persistent
@@ -55,7 +55,7 @@ services:
       - ${BEEONE_SRC:?set BEEONE_SRC to the local beeone checkout}:/home/frappe/beeone_src:ro
       - ${BEEONE_SRC}:${BEEONE_SRC}:ro
       - ${BEEONE_REPO:-/home/dev/projects/beeone}:${BEEONE_REPO:-/home/dev/projects/beeone}:ro
-      - ${HIVEFIRM_SRC:?set HIVEFIRM_SRC to HiveFirm repo}:/home/frappe/beeone_src
+      - ${HIVEFIRM_SRC:?set HIVEFIRM_SRC to BeeOne repo}:/home/frappe/beeone_src
       # Persistent stack: all worktrees under one root, at the same absolute path
       # as on the host. For "up <name>" stacks this is the same dir (harmless).
       - ${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}:${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Movements of the asset documents: Asset Acquisition, Asset Transfer, Asset Disposal (MAI-005, MAI-007, MAI-008).

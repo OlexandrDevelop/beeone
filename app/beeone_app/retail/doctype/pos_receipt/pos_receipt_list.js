@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // POS Receipt list (ROZ-090): date, number, register, cashier, amount, status, fiscal code;

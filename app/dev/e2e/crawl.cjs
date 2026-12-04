@@ -1,4 +1,4 @@
-// UI-003 / UI-008 / UI-014: обхід усього інтерфейсу HiveFirm за меню оболонки.
+// UI-003 / UI-008 / UI-014: обхід усього інтерфейсу BeeOne за меню оболонки.
 // Для кожної команди меню (список, звіт, сторінка, налаштування) і для форми нового документа кожного списку:
 // відкриває сторінку, чекає, збирає помилки JS і консолі, невдалі запити до сервера, зависання (long tasks)
 // і англійські слова інтерфейсу. Результат: report.json + report.md і скриншоти проблемних сторінок у OUT.
@@ -19,7 +19,7 @@ const FREEZE_MS = +(process.env.FREEZE_MS || 3000); // сумарні long tasks
 // латинські слова, які не є перекладом інтерфейсу: абревіатури, бренди, одиниці, формати
 const ALLOWED = new Set(
 	("ID IBAN VIN PDF XML CSV XLSX HTML JSON URL API SQL UUID GUID QR SWIFT MFO МФО ПДВ OK Ok KB MB GB " +
-		"HiveFirm BeeOne Frappe Google Telegram Viber WhatsApp Excel CRM KPI FIFO LIFO USD EUR UAH PLN GBP " +
+		"BeeOne BeeOne Frappe Google Telegram Viber WhatsApp Excel CRM KPI FIFO LIFO USD EUR UAH PLN GBP " +
 		"e-mail E-mail email Email www http https Ctrl Shift Alt Enter Esc Tab").split(" ")
 );
 
@@ -171,7 +171,7 @@ async function closeWindows(page) {
 
 	fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(results, null, 1));
 	const failed = results.filter((r) => r.events.length || r.english.length);
-	const lines = [`# Обхід інтерфейсу HiveFirm`, ``, `Сторінок: ${results.length}, з проблемами: ${failed.length}`, ``];
+	const lines = [`# Обхід інтерфейсу BeeOne`, ``, `Сторінок: ${results.length}, з проблемами: ${failed.length}`, ``];
 	for (const r of failed) {
 		lines.push(`## ${r.section} › ${r.label}`, `Маршрут: \`${r.route.join("/")}\`${r.shot ? ` · скриншот: ${r.shot}` : ""}`);
 		for (const e of r.events) lines.push(`- **${e.kind}**: ${e.text}`);

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2717 (docs/пдв/перша-подія-1С.md): перша подія з ПДВ як у 1С — залишок угоди (договір; замовлення — лише в договорі

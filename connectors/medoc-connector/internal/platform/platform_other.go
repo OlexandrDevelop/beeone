@@ -14,13 +14,13 @@ import (
 	"beeone_app/medoc-connector/internal/medoc"
 )
 
-// DataDir is <user cache>/HiveFirm/Medoc.
+// DataDir is <user cache>/BeeOne/Medoc.
 func DataDir() (string, error) {
 	base, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(base, "HiveFirm", "Medoc"), nil
+	return filepath.Join(base, "BeeOne", "Medoc"), nil
 }
 
 // AttachConsole is a no-op outside Windows.

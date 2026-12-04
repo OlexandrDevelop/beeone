@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 """NOM-017 contract: docs/номенклатура/серійні-номери.md, not task fields.
 
@@ -16,7 +16,7 @@ from pathlib import Path
 import frappe
 from frappe.utils import add_days, nowdate
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.products import (
     make_item,
@@ -27,7 +27,7 @@ from beeone_app.tests.factories.products import (
 )
 
 
-class TestNom017SerialNumberStructure(HiveFirmTestCase):
+class TestNom017SerialNumberStructure(BeeOneTestCase):
     module = "Products"
 
     def setUp(self):

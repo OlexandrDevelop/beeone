@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Hire Transfer Dismissal document (ZAR-020): structure, numbering and rights.
@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "КП"
@@ -64,7 +64,7 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
-class HireTransferDismissal(HiveFirmDocument):
+class HireTransferDismissal(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

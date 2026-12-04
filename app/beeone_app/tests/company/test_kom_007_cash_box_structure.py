@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Cash Box"
 READ_ROLES = ["Касир", "Бухгалтер-обліковець", "Керівник", "Адміністратор"]
@@ -17,7 +17,7 @@ WRITE_ROLES = ["Бухгалтер-обліковець", "Керівник", "�
 SUBSECTION = "Каси, банківські рахунки, валюти"
 
 
-class TestKom007CashBoxStructure(HiveFirmTestCase):
+class TestKom007CashBoxStructure(BeeOneTestCase):
     """Structure, permission, desk and factory contracts for KOM-007: Cash Box, per docs/компанія/каси.md."""
 
     # ------------------------------------------------------------------ helpers
@@ -114,7 +114,7 @@ class TestKom007CashBoxStructure(HiveFirmTestCase):
                 self.assertFalse(bool(fields[name].get("reqd")), f"{name} must not be required")
 
     def test_title_search_fields_and_controller(self):
-        """title_field і search_fields — title; контролер — HiveFirmCatalog."""
+        """title_field і search_fields — title; контролер — BeeOneCatalog."""
         data = self._doctype_json()
         self.assertEqual(data.get("title_field"), "title")
         search = [s.strip() for s in (data.get("search_fields") or "").split(",") if s.strip()]
@@ -124,11 +124,11 @@ class TestKom007CashBoxStructure(HiveFirmTestCase):
             mod = importlib.import_module("beeone_app.company.doctype.cash_box.cash_box")
         except ImportError as exc:
             self.fail(f"Cash Box controller module is missing: {exc}")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         cls = getattr(mod, "CashBox", None)
         self.assertIsNotNone(cls, "Class CashBox is missing")
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
 
     def test_links(self):
         fields = self._fields()

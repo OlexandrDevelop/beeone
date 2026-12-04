@@ -9,7 +9,7 @@ import (
 
 // TaskName is the scheduled task created by the installer (elevated) that adds the address to the
 // RNDIS adapter: the program itself runs as the user and cannot change adapters.
-const TaskName = "HiveFirm Kasa RNDIS"
+const TaskName = "BeeOne Kasa RNDIS"
 
 // EnsureRNDIS starts the helper task of the installer when an RNDIS adapter is present.
 func EnsureRNDIS() (string, error) {

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Filter behaviour of the Payment Calendar Report form (GRO-318, FND-004, FND-005).

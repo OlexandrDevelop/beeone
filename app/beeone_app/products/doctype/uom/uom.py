@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the UOM catalog."""
@@ -6,11 +6,11 @@
 import frappe
 from frappe import _
 from frappe.query_builder.functions import Lower
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.products import uom_usage
 
 
-class UOM(HiveFirmCatalog):
+class UOM(BeeOneCatalog):
     """Unit of measure catalog (DK 011-96)."""
 
     def autoname(self):

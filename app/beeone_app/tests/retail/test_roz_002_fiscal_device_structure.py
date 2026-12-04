@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for DocType Fiscal Device Setting structure (ROZ-002).
@@ -21,7 +21,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.retail import enums
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 
 
 DOCTYPE = "Fiscal Device Setting"
@@ -59,7 +59,7 @@ def _options(field) -> list[str]:
     return [o.strip() for o in (field.options or "").splitlines() if o.strip()]
 
 
-class TestRoz002FiscalDeviceStructure(HiveFirmTestCase):
+class TestRoz002FiscalDeviceStructure(BeeOneTestCase):
     """Fiscal Device Setting: structure, secrets, rights, factory, desk."""
 
     def _app_root(self) -> Path:
@@ -158,7 +158,7 @@ class TestRoz002FiscalDeviceStructure(HiveFirmTestCase):
                          "only the administrator reads api_url")
 
     def test_controller_class(self):
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         try:
             module = importlib.import_module(
@@ -168,7 +168,7 @@ class TestRoz002FiscalDeviceStructure(HiveFirmTestCase):
             self.fail(f"controller module is not implemented: {exc}")
         controller = getattr(module, "FiscalDeviceSetting", None)
         self.assertIsNotNone(controller, "class FiscalDeviceSetting must exist")
-        self.assertTrue(issubclass(controller, HiveFirmCatalog))
+        self.assertTrue(issubclass(controller, BeeOneCatalog))
 
     # ---------------------------------------------------------------- behavior in practice
 

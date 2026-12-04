@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-238, BUH-239: Script Report «Ledger Account Turnover» (Обороти рахунку): parameters, defaults, checks, access and the calculation.

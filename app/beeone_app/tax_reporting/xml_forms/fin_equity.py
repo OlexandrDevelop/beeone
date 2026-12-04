@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of Ф4 «Звіт про власний капітал» for ДПС: J0901005 (наказ Мінфіну № 627 від 27.06.2013, the latest version

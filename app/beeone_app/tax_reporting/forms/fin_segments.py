@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Ф6 «Інформація за сегментами» — the appendix to the notes of the annual statements (П(С)БО 29, додаток 1).

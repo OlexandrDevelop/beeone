@@ -16,7 +16,7 @@ tests: beeone_app/tests/retail/test_roz_008_pos_cash_movement_structure.py
 Існує документ `POS Cash Movement` (службове внесення / видача готівки каси РРО) з усіма полями шапки.
 
 ## Що зробити
-1. DocType `POS Cash Movement` (клас від `HiveFirmDocument`, submittable, `deletion_mark`). Нумерація: префікс `СВ`, у межах організації й року. Табличних частин і підсумків немає.
+1. DocType `POS Cash Movement` (клас від `BeeOneDocument`, submittable, `deletion_mark`). Нумерація: префікс `СВ`, у межах організації й року. Табличних частин і підсумків немає.
 2. Поля: `posting_date`, `posting_time` (reqd); `operation_kind` Select (`CASH_MOVEMENT_KIND`) reqd, default `service_in`; `organization` Link `Organization` reqd; `pos_register` Link `POS Register` reqd; `shift` Link `POS Shift` reqd; `cash_box` Link `Cash Box`; `bank_account` Link `Bank Account`; `counterparty_kind` Select «Каса організації»/«Банк (інкасація)» (ідентифікатори `cash_box`, `bank`) reqd, default `cash_box`; `amount` Currency(15,2) reqd; `currency` Link `Currency` reqd; `purpose` Data(250); `cashier` Link `User` reqd; `fiscal_code` Data(40); `receipt_status` Select (`RECEIPT_STATUS`) reqd, default `draft`; `provider_message` Text; `comment` Text.
 3. Права: «Касир» — внесення/видача на своїй зміні (видача понад ліміт — «Керівник»), «Бухгалтер» — читання. `DESK`, `POSTED_EDITABLE` (лише `comment` і `purpose`).
 4. Фабрика `make_pos_cash_movement(**values)` (внесення 100,00 у відкритій зміні).

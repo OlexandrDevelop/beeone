@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The single tax declaration of an individual entrepreneur on its blank (наказ МФУ № 578 у ред. № 394 від 24.11.2022;

@@ -4,11 +4,11 @@
 import frappe
 
 from beeone_app.inventory import storekeeper_prints as sp
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.sales import make_sales_shipment
 
 
-class TestStorekeeperPrints(HiveFirmTestCase):
+class TestStorekeeperPrints(BeeOneTestCase):
     def test_number_for_print_drops_the_organization_prefix_and_zeros(self):
         doc = frappe._dict(name="БМ000000320-26", organization=None)
         self.assertEqual(sp.number_for_print(doc), "БМ000000320")

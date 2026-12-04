@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Provider Vchasno.Kasa (ROZ-033): the Cloud API of kasa.vchasno.ua, authorised by the token of the register.

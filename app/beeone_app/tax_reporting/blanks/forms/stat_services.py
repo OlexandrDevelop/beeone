@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """1-послуги (квартальна) «Обсяг реалізованих послуг» (наказ Держстату № 192 від 13.06.2019) on the blank of 1С

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Ledger Period Closing document, «Закриття періоду (бухоблік)» (BUH-009): structure, numbering, rights.
@@ -9,7 +9,7 @@ BUH-118: posting = running of the steps К0…К5 (`closing.runner`), cancel, th
 import frappe
 from frappe.utils import get_last_day
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.ledger.closing import worst_state
 
@@ -26,7 +26,7 @@ def ensure_movement_registers():
         ensure_document_movements("Ledger Period Closing", [LEDGER_ENTRY])
 
 
-class LedgerPeriodClosing(HiveFirmDocument):
+class LedgerPeriodClosing(BeeOneDocument):
     def _set_posting_moment(self):
         # the date is always the last day of the month, the time is the end of the day; the caller's values are ignored
         if self.period:

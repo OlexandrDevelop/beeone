@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for FIN-011: Register «Income Expense» (Accumulation: Turnover) — structure and rights.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Income Expense"
 APP = Path(__file__).resolve().parents[2]
@@ -76,7 +76,7 @@ def _totals(**dims):
     return balance(REGISTER, **dims)
 
 
-class TestFin011IncomeExpenseRegisterStructure(HiveFirmTestCase):
+class TestFin011IncomeExpenseRegisterStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

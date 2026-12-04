@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the subsystem «закупівлі»: ПН-1…ПН-7, ДВ-1…ДВ-3, ПвП-1…ПвП-3, ЗКт-1…ЗКт-3 (T-2267).

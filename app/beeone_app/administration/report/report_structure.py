@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""The tab «Структура» of the report settings for the HiveFirm script reports (beeone `report_variants`, T-2533).
+"""The tab «Структура» of the report settings for the BeeOne script reports (beeone `report_variants`, T-2533).
 
 A report declares its structure with `get_report_structure(filters)` (see `build`): the dimensions the rows can be
 grouped by, the default levels (the grouping the report has without the user's settings) and the resources (pairs

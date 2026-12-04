@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // BUH-040: visibility and availability of the Ledger Policy fields; the reposting hint after saving.

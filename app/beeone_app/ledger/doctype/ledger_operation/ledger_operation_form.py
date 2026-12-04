@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Ledger Operation: behaviour of the header — date, organization, operation content, responsible, author (BUH-100).

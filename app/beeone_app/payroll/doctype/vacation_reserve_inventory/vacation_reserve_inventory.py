@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Vacation Reserve Inventory document, «Інвентаризація резерву відпусток» (ZAR-096, ZAR-097):
@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Vacation Reserve Inventory"
@@ -94,7 +94,7 @@ def unused_days(employee, organization, on_date):
     return max(vacation_days_entitled(employee, on_date) - vacation_days_used(employee, organization, on_date), Decimal(0))
 
 
-class VacationReserveInventory(HiveFirmDocument):
+class VacationReserveInventory(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

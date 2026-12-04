@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Shared helpers of the form modules: the digit boxes, the period marks, the sheet of a blank, a value of a line."""

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Register (ROZ-003): retail cash register of a store with its cashiers table.
@@ -12,7 +12,7 @@ from frappe import _
 
 from beeone_app.company.settings import get_setting
 from beeone_app.company.utils import next_code
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 UNCLOSED_STATES = ("open", "closing", "close_error")
 HEAD_ROLE = "Керівник"
@@ -83,7 +83,7 @@ def has_permission(doc, ptype=None, user=None, **kwargs):
     return doc.get("name") in _own_registers(user)
 
 
-class POSRegister(HiveFirmCatalog):
+class POSRegister(BeeOneCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype, digits=9)
         self.name = self.code

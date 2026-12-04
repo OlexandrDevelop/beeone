@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bill of Materials controller according to docs/виробництво/специфікації.md (VYR-002)."""
@@ -7,10 +7,10 @@ import frappe
 from frappe import _
 from frappe.model.naming import getseries
 from frappe.utils import flt, getdate
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class BillOfMaterials(HiveFirmCatalog):
+class BillOfMaterials(BeeOneCatalog):
     """Bill of materials of a product."""
 
     def get_title(self):

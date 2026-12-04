@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Registry of the fiscal providers (ROZ-030): device and importer by the provider of Fiscal Device Setting.

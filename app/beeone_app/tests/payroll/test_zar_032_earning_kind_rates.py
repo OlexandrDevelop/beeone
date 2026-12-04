@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -29,7 +29,7 @@ from decimal import Decimal
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.counterparties import make_counterparty
 from beeone_app.tests.factories.finance import make_income_expense_item
@@ -79,7 +79,7 @@ def _row_error(rows, method="pit"):
     return lambda: _levy(method, rates=rows)
 
 
-class TestZar032EarningKindRates(HiveFirmTestCase):
+class TestZar032EarningKindRates(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the kind «Інші розрахунки з контрагентами» of the money documents: ІР-1, ІР-2 (BUH-221).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-050: DocType «Ledger Totals», the totals hook of the register «Ledger Entry», rebuild of the totals.
@@ -21,7 +21,7 @@ import frappe
 from frappe.beeone import accounting_totals
 from frappe.beeone.registers.meta import get_register
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.ledger import (
     make_ledger_account,
@@ -46,7 +46,7 @@ def totals_module():
         raise AssertionError("module beeone_app.ledger.totals does not exist") from None
 
 
-class TestLedgerTotals(HiveFirmTestCase):
+class TestLedgerTotals(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization().name

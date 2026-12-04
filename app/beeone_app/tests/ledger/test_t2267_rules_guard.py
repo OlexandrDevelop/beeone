@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC1, AC2: every code of the table «документ → проводки» has a registered posting rule or a documented reason.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 # the document modules that register their rules on import (the others are imported by the platform module of ledger)
 DOCUMENT_MODULES = (
@@ -61,7 +61,7 @@ def registered_codes() -> set[str]:
     return {r.code for r in postings._RULES}
 
 
-class TestPostingRulesGuard(HiveFirmTestCase):
+class TestPostingRulesGuard(BeeOneTestCase):
     def test_docs_table_is_read(self):
         codes = docs_codes()
         self.assertGreater(len(codes), 120)
@@ -110,7 +110,7 @@ class TestPostingRulesGuard(HiveFirmTestCase):
             )
 
 
-class TestEveryRuleHasATest(HiveFirmTestCase):
+class TestEveryRuleHasATest(BeeOneTestCase):
     def test_every_registered_rule_is_named_in_a_posting_test(self):
         """AC3: each rule has a per-document test (the files test_t2267_posting_*.py name its code)."""
         folder = Path(__file__).parent

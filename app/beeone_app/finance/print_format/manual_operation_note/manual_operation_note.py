@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print form «Бухгалтерська довідка» (`manual_operation_note`) of Manual Operation (FIN-477).

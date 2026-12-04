@@ -15,7 +15,7 @@ tests: beeone_app/tests/ledger/test_buh_007_tax_kind_structure.py
 Є довідник «Податки і збори» (значення субконто `tax_kind` на рахунках 641, 642, 651) з правами, формами й фабрикою.
 
 ## Що зробити
-1. DocType `Tax Kind` (Ledger, `HiveFirmCatalog`), ім'я запису = `code` (Data 20, обов'язкове, `autoname = "field:code"`), поля: `tax_name` (Data 150, обов'язкове, унікальне), `account` (Link `Ledger Account`, обов'язкове), `budget_code` (Data 8), `is_predefined` (Check, hidden), `deletion_mark` (Check, hidden). `title_field = tax_name`, `search_fields = "code,tax_name"`, ієрархії і власника немає.
+1. DocType `Tax Kind` (Ledger, `BeeOneCatalog`), ім'я запису = `code` (Data 20, обов'язкове, `autoname = "field:code"`), поля: `tax_name` (Data 150, обов'язкове, унікальне), `account` (Link `Ledger Account`, обов'язкове), `budget_code` (Data 8), `is_predefined` (Check, hidden), `deletion_mark` (Check, hidden). `title_field = tax_name`, `search_fields = "code,tax_name"`, ієрархії і власника немає.
 2. Форма списку: «Код», «Найменування», «Рахунок обліку», сортування за `tax_name`; форма вибору: «Код», «Найменування».
 3. Права: читання — ролі з доступом до обліку; створення і зміна — Бухгалтер, Адміністратор; обмежень на рівні записів немає.
 4. `DESK["ledger"]` доповнити `Tax Kind`; фабрика `make_tax_kind(**values)` (рахунок `641` створює `make_ledger_account` з BUH-002).

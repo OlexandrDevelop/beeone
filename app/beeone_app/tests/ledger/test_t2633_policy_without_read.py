@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2633: the ledger policy is a server fact about the organization; it does not depend on the poster's rights.
@@ -11,13 +11,13 @@ is read by the posting rules at every posting). Roles without read on Ledger Pol
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 ACCOUNT = "6851"
 AMOUNT = 700
 
 
-class TestPolicyWithoutRead(HiveFirmTestCase):
+class TestPolicyWithoutRead(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

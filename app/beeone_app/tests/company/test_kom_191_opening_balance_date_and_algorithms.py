@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KOM-191: Opening Balance Entry — the «Дата» field and the shared algorithms А2–А5.
@@ -19,7 +19,7 @@ import json
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import (
     make_currency,
     make_currency_rate,
@@ -82,7 +82,7 @@ def _contract(kind: str, **values):
     return make_counterparty_contract(contract_kind=kind, **values)
 
 
-class TestKom191OpeningBalanceDateAndAlgorithms(HiveFirmTestCase):
+class TestKom191OpeningBalanceDateAndAlgorithms(BeeOneTestCase):
     # ------------------------------------------------------------------ А2
 
     def test_accounting_amount_rounding(self):

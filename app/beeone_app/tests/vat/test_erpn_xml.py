@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of a tax invoice (J1201016) and of an adjustment calculation (J1201216) for ЄРПН.
@@ -15,7 +15,7 @@ import frappe
 from lxml import etree
 
 from beeone_app.tax_reporting.integrations import tax_xml
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import (
     make_accounting_policy,
     make_currency,
@@ -45,7 +45,7 @@ def _unit():
     return name or make_uom(code="796", symbol="шт").name
 
 
-class TestErpnXml(HiveFirmTestCase):
+class TestErpnXml(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.ipn = "4" + "".join(secrets.choice("0123456789") for _ in range(11))

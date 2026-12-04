@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -7,12 +7,12 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 TEXT_TYPES = ("Text", "Small Text", "Long Text")
 
 
-class TestKom003BankStructure(HiveFirmTestCase):
+class TestKom003BankStructure(BeeOneTestCase):
     """Structure, permission and factory contracts for KOM-003: Bank (банки), per docs/компанія/банки.md."""
 
     def _doctype_json(self) -> dict:
@@ -38,7 +38,7 @@ class TestKom003BankStructure(HiveFirmTestCase):
         return make_bank(*args, **kwargs)
 
     def test_doctype_fields(self):
-        """Bank має поля з очікуваними типами і довжинами; клас від HiveFirmCatalog; без табличних частин."""
+        """Bank має поля з очікуваними типами і довжинами; клас від BeeOneCatalog; без табличних частин."""
         data = self._doctype_json()
         self.assertEqual(data.get("name"), "Bank")
         self.assertEqual(str(data.get("module")).strip().lower(), "company")
@@ -70,11 +70,11 @@ class TestKom003BankStructure(HiveFirmTestCase):
             mod = importlib.import_module("beeone_app.company.doctype.bank.bank")
         except ImportError as exc:
             self.fail(f"Bank controller module is missing: {exc}")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         cls = getattr(mod, "Bank", None)
         self.assertIsNotNone(cls, "Class Bank not found")
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
 
     def test_required_flags(self):
         """mfo і title — reqd=1, решта — ні."""

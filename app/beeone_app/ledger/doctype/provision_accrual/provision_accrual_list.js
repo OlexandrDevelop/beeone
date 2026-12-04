@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // BUH-229: Provision Accrual list — date, number, kind, required amount, accrued; state colours.

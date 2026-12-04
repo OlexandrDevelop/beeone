@@ -1,11 +1,11 @@
 """Source expectations: docs/адміністрування/профілі-доступу.md."""
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.administration import make_access_profile
 from beeone_app.patches.t1007_access_profile_contract import execute
 
 
-class TestAccessProfileContract(HiveFirmTestCase):
+class TestAccessProfileContract(BeeOneTestCase):
     def test_case_insensitive_name(self):
         make_access_profile(profile_name='Quality Profile')
         with self.assertRaises(frappe.ValidationError):

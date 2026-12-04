@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAK-039: Supplier Return (Повернення постачальнику) structure.
@@ -33,8 +33,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Supplier Return"
 CHILD = "Supplier Return Item"
@@ -123,7 +123,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestZak039SupplierReturnStructure(HiveFirmTestCase):
+class TestZak039SupplierReturnStructure(BeeOneTestCase):
     """Structure contract for the Supplier Return document (ZAK-039)."""
 
     def test_supplier_return_submittable(self):
@@ -139,7 +139,7 @@ class TestZak039SupplierReturnStructure(HiveFirmTestCase):
 
     def test_class_is_beeone_document(self):
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.SupplierReturn, HiveFirmDocument))
+        self.assertTrue(issubclass(module.SupplierReturn, BeeOneDocument))
         importlib.import_module(CHILD_CONTROLLER)
 
     def test_header_fields(self):

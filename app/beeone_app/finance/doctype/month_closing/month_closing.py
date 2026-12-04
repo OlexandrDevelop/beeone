@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Month Closing document (FIN-002): structure; posting = running of the steps (docs/фінанси/закриття-місяця.md).
@@ -9,7 +9,7 @@ Posting runs the enabled steps in order (`finance.month_closing.runner`), cancel
 import frappe
 from frappe.utils import get_first_day, get_last_day, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 
 END_OF_DAY = "23:59:59"
 DOCTYPE = "Month Closing"
@@ -24,7 +24,7 @@ def ensure_movement_registers():
     ensure_document_movements(DOCTYPE, wanted)
 
 
-class MonthClosing(HiveFirmDocument):
+class MonthClosing(BeeOneDocument):
     def validate(self):
         if self.period_month:
             self.period_month = get_first_day(getdate(self.period_month))

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for DocType POS Shift (ROZ-004).
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 
 DOCTYPE = "POS Shift"
 ACCOUNTANT = "Бухгалтер-обліковець"
@@ -62,7 +62,7 @@ EXPECTED_FIELDS = {
 }
 
 
-class TestRoz004PosShiftStructure(HiveFirmTestCase):
+class TestRoz004PosShiftStructure(BeeOneTestCase):
     """POS Shift: structure, numbering, rights, factories, desk."""
 
     def setUp(self):
@@ -146,7 +146,7 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
         self.assertEqual(int(self._meta().is_submittable or 0), 0)
 
     def test_controller_class(self):
-        from beeone_app.core.document import HiveFirmDocument
+        from beeone_app.core.document import BeeOneDocument
 
         try:
             module = importlib.import_module("beeone_app.retail.doctype.pos_shift.pos_shift")
@@ -154,7 +154,7 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
             self.fail(f"controller module is not implemented: {exc}")
         controller = getattr(module, "POSShift", None)
         self.assertIsNotNone(controller, "class POSShift must exist")
-        self.assertTrue(issubclass(controller, HiveFirmDocument))
+        self.assertTrue(issubclass(controller, BeeOneDocument))
 
     def test_permissions_configuration(self):
         path = self._app_root() / "retail" / "doctype" / "pos_shift" / "pos_shift.json"

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the financial statements and of 1-ПВ (tax_reporting/xml_forms/fin_*.py, stat_labour.py): the form of the
@@ -9,7 +9,7 @@ import frappe
 
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.xml_forms import fin_notes, fin_statement, stat_labour
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization, make_responsible_person
 from beeone_app.tests.factories.ledger import make_ledger_entry, make_ledger_policy
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting
@@ -26,7 +26,7 @@ def _body(data):
     return xml_export.parse(data)[2]
 
 
-class TestXmlFin(HiveFirmTestCase):
+class TestXmlFin(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization(phone="+38 (044) 123-45-67").name

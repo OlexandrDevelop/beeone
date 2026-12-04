@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2264: one sign rule of the accumulation registers.
@@ -19,7 +19,7 @@ from frappe.beeone.registers.posting import Moment
 from frappe.beeone.registers.record_set import RecordSet, register_write
 from frappe.utils import get_datetime, getdate
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_cash_box, make_currency
 from beeone_app.tests.factories.inventory import _ensure_register_fixture, balance, put_record, put_stock
 from beeone_app.tests.factories.money import post_cash_balance, post_payment_calendar
@@ -59,7 +59,7 @@ def _ensure_registrar(register):
     return registrar
 
 
-class TestExpenseSignWriters(HiveFirmTestCase):
+class TestExpenseSignWriters(BeeOneTestCase):
     """The documents write an expense with the minus sign and the direction «expense»."""
 
     def test_cash_payment_cash_movement(self):
@@ -125,7 +125,7 @@ class TestExpenseSignWriters(HiveFirmTestCase):
         self.assertEqual(rows[0]["amount"], -30)
 
 
-class TestBalanceEqualsSubsystemReports(HiveFirmTestCase):
+class TestBalanceEqualsSubsystemReports(BeeOneTestCase):
     """For each register the platform balance equals the sum of the report/query of the subsystem."""
 
     def test_cash_balance(self):
@@ -247,7 +247,7 @@ def _accepts(func, name):
     return name in inspect.signature(func).parameters
 
 
-class TestExpenseSignPatch(HiveFirmTestCase):
+class TestExpenseSignPatch(BeeOneTestCase):
     """The patch turns the positive expense rows over once; signed rows, receipts and other registers are not touched."""
 
     def _rows(self, doctype, **filters):

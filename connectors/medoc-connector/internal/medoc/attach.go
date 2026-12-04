@@ -37,9 +37,9 @@ var AppendixMessages = map[int]string{
 }
 
 // AttachDir is the temporary folder of a document's attachments
-// (%TEMP%\HiveFirm\Medoc\<id>); replaceable in tests.
+// (%TEMP%\BeeOne\Medoc\<id>); replaceable in tests.
 var AttachDir = func(id string) string {
-	return filepath.Join(os.TempDir(), "HiveFirm", "Medoc", SafeFileName(id))
+	return filepath.Join(os.TempDir(), "BeeOne", "Medoc", SafeFileName(id))
 }
 
 // SafeFileName replaces characters Windows does not allow in file names

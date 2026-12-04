@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Receipt: movements of the registers «Запаси» and «Запаси на складах» (expense) and the balance control (ROZ-083).

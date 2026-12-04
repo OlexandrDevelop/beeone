@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,7 +8,7 @@ import random
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _free_code(length=10):
@@ -19,7 +19,7 @@ def _free_code(length=10):
             return code
 
 
-class TestNom013CustomsCodeStructure(HiveFirmTestCase):
+class TestNom013CustomsCodeStructure(BeeOneTestCase):
     """NOM-013: Коди УКТЗЕД — структура згідно з docs/номенклатура/коди-уктзед.md (джерело істини)."""
 
     module = "Products"

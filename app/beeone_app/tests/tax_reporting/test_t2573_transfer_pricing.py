@@ -8,7 +8,7 @@ import frappe
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.data import report_kinds
 from beeone_app.tax_reporting.forms import controlled_transactions
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization, make_responsible_person
 from beeone_app.tests.factories.ledger import make_ledger_entry
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting
@@ -21,7 +21,7 @@ def _doc(org, kind, appendix_rows=None):
                          "rows": [], "appendix_rows": appendix_rows or [], "flags": frappe._dict()})
 
 
-class TestT2573TransferPricing(HiveFirmTestCase):
+class TestT2573TransferPricing(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization(legal_address="01001 Kyiv, Khreshchatyk 1").name

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Stock In Warehouses: physical stock by warehouse and bin (SKL-007). Rows are written only by posting documents."""

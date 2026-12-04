@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAR-048: Payroll Accrual (Нарахування зарплати) — header behaviour.
@@ -33,7 +33,7 @@ import frappe
 from beeone_app.core import api
 from beeone_app.core.choice import choice_filters  # noqa: F401  (the choice registry must be importable)
 from beeone_app.core.forms import NeedConfirmation
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.forms import change, copy, new
 
 DOCTYPE = "Payroll Accrual"
@@ -107,7 +107,7 @@ def _draft(**values):
     return new(DOCTYPE, **data)
 
 
-class TestZar048PayrollAccrualHeader(HiveFirmTestCase):
+class TestZar048PayrollAccrualHeader(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

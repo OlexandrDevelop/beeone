@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Спільне для оглядів у формах «Номенклатура» і «Контрагенти» (стилі — css/beeone_overview.css):

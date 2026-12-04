@@ -11,7 +11,7 @@ from unittest.mock import patch
 import frappe
 
 from beeone_app.pricing.patches.t2622_condition_segment_link import execute
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.counterparties import make_counterparty_segment
 from beeone_app.tests.factories.pricing import make_automatic_discount
 
@@ -22,7 +22,7 @@ def _condition(segment):
     return {"condition_kind": "counterparty_segment", "segment": segment}
 
 
-class TestT2622ConditionSegmentLink(HiveFirmTestCase):
+class TestT2622ConditionSegmentLink(BeeOneTestCase):
     def _discount(self, segment, *rows):
         doc = make_automatic_discount(conditions=[_condition(segment.name) for _ in range(len(rows))])
         # the stored free text of the former Data column, written past the link check

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -6,12 +6,12 @@ from pathlib import Path
 import unittest
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 try:
@@ -20,7 +20,7 @@ except (ImportError, ModuleNotFoundError):
     enums = None
 
 
-class TestBuh006EnumsStructure(HiveFirmTestCase):
+class TestBuh006EnumsStructure(BeeOneTestCase):
     """Червоні тести для BUH-006: Перерахування бухобліку — 7 переліків з перекладом."""
 
     def _require_enums(self):

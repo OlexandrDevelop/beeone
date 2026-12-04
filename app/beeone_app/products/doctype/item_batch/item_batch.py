@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Item Batch controller according to docs/номенклатура/партії.md (NOM-016)."""
@@ -6,10 +6,10 @@
 import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class ItemBatch(HiveFirmCatalog):
+class ItemBatch(BeeOneCatalog):
     """Batch of an item that is accounted by batches."""
 
     def get_title(self):

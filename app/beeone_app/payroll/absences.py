@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Vacation and Sick Leave (T-2559): the average pay, the amounts by months, the days of absence.
@@ -28,7 +28,7 @@ VACATION_PAY = "vacation_pay"
 SICK_EMPLOYER, SICK_FUND, MATERNITY = "sick_pay", "sick_pay_fund", "maternity_pay"
 BENEFITS = (SICK_EMPLOYER, SICK_FUND, MATERNITY)
 EMPLOYER_DAYS = 5
-NO_DATA = "Немає нарахувань у HiveFirm"
+NO_DATA = "Немає нарахувань у BeeOne"
 
 MARK_VACATION, MARK_SICK, MARK_TRIP = "vacation", "sick", "business_trip"
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2557: the subaccounts of the second order as in 1C.
@@ -14,12 +14,12 @@ import frappe
 from beeone_app.ledger import queries
 from beeone_app.ledger.install import install_accounts_class56, install_tax_kinds
 from beeone_app.ledger.subaccounts import posting_account, resolve_entry
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.ledger import make_ledger_account, make_ledger_entry
 
 
-class TestT2557Subaccounts(HiveFirmTestCase):
+class TestT2557Subaccounts(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         install_accounts_class56()

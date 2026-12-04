@@ -1,12 +1,12 @@
 """Annual declaration arithmetic from docs/звітність/декларація-майновий-стан.md."""
 import frappe
 from beeone_app.tests.factories.tax_reporting import make_tax_book_entry, make_budget_settlement_entry
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_beeone_settings, make_organization
 from beeone_app.tax_reporting.report.property_income_return.property_income_return import execute
 
 
-class TestPropertyIncome(HiveFirmTestCase):
+class TestPropertyIncome(BeeOneTestCase):
     def test_documented_expenses_rates_and_prepaid_taxes(self):
         org = make_organization().name
         frappe.db.set_value("Organization", org, "vat_number", frappe.db.get_value("Organization", org, "edrpou") + "00")

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The screen of the cashier workplace (ROZ-303…ROZ-305): the basket is a draft receipt of the cashier,
@@ -15,7 +15,7 @@ from frappe.beeone.registers.posting import Moment
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.retail.fiscal.registry import reset_emulators
 from beeone_app.retail.page.pos_workplace import pos_workplace as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.inventory import put_bin_stock, put_stock
 from beeone_app.tests.factories.pricing import make_discount_card, make_item_price
@@ -23,7 +23,7 @@ from beeone_app.tests.factories.products import make_item, make_vat_rate
 from beeone_app.tests.factories.retail import make_pos_register
 
 
-class TestRoz303PosWorkplace(HiveFirmTestCase):
+class TestRoz303PosWorkplace(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

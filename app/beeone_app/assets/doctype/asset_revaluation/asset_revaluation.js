@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Asset Revaluation form (MAI-080): the calculation A1 (index, revalued cost and wear) and A2 (where the result goes:

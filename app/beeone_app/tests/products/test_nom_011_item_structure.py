@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -39,13 +39,13 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DEFECTIVE_FIELDS = ("code", "title", "article", "base_uom", "deletion_mark", "use_serials")
 
 
-class TestNom011ItemStructure(HiveFirmTestCase):
+class TestNom011ItemStructure(BeeOneTestCase):
     """Contract tests for DocType Item according to docs/номенклатура/номенклатура.md."""
 
     module = "Products"
@@ -213,9 +213,9 @@ class TestNom011ItemStructure(HiveFirmTestCase):
             self.assertIn(name, search)
 
     def test_base_class_and_title(self):
-        """Контролер Item наслідує HiveFirmCatalog; подання в посиланнях — item_name."""
+        """Контролер Item наслідує BeeOneCatalog; подання в посиланнях — item_name."""
         cls = self._require_controller_class()
-        self.assertIn("HiveFirmCatalog", {b.__name__ for b in cls.__mro__})
+        self.assertIn("BeeOneCatalog", {b.__name__ for b in cls.__mro__})
         doc = frappe.get_doc({"doctype": "Item", "item_name": "Тестовий товар"})
         self.assertEqual(doc.get_title(), "Тестовий товар")
 

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Stock Transfer list (SKL-052): columns number, date, kind, sender, receiver, responsible, comment;

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the «Повідомлення про прийняття працівника на роботу» (додаток 1 до постанови КМУ № 413 від
@@ -7,7 +7,7 @@
 
 A row per employee hired by the posted «Прийом, переведення, звільнення» of the period, from the blank module
 (blanks/forms/hire_notice.py): category (5), РНОКПП (6), the name (8), the citizenship (9, v5: 1 — Україна), the number
-(10) and the date (11) of the order, the first day of the work (12). Column 7 (УНЗР, v5) is not kept in HiveFirm.
+(10) and the date (11) of the order, the first day of the work (12). Column 7 (УНЗР, v5) is not kept in BeeOne.
 The notice has no reporting period: PERIOD_TYPE is the month of the end of the period of the report.
 """
 
@@ -76,7 +76,7 @@ def documents(doc) -> list[Document]:
         put("T1RXXXXG82S", n, r["G82S"])
         put("T1RXXXXG83S", n, r["G83S"])
         if version == "05":
-            put("T1RXXXXG9", n, 1)  # громадянин України: HiveFirm keeps no citizenship
+            put("T1RXXXXG9", n, 1)  # громадянин України: BeeOne keeps no citizenship
             put("T1RXXXXG10S", n, r["G9S"])
             put("T1RXXXXG11D", n, _day(r["G10D"]))
             put("T1RXXXXG12D", n, _day(r["G11D"]))

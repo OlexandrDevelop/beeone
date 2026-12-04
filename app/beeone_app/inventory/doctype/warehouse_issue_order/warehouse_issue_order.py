@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Warehouse Issue Order document, «Видатковий ордер зі складу» (SKL-067): structure, numbering, rights.
@@ -12,14 +12,14 @@ from frappe import _
 from frappe.beeone.registers import posting
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ВО"
 BASIS_DOCUMENT_TYPES = ("Sales Shipment", "Stock Transfer", "Supplier Return", "Stock Write-off")
 
 
-class WarehouseIssueOrder(HiveFirmDocument):
+class WarehouseIssueOrder(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

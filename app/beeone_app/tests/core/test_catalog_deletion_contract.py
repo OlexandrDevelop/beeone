@@ -5,13 +5,13 @@ exercise real PostgreSQL with no deletion_mark column.
 """
 from unittest.mock import patch
 import frappe
-from beeone_app.core.catalog import HiveFirmCatalog
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.catalog import BeeOneCatalog
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestCatalogDeletionContract(HiveFirmTestCase):
+class TestCatalogDeletionContract(BeeOneTestCase):
     def document(self, **values):
-        doc = HiveFirmCatalog({"doctype": "Discount Type", "name": "test", **values})
+        doc = BeeOneCatalog({"doctype": "Discount Type", "name": "test", **values})
         doc.flags.in_insert = False
         doc.__islocal = False
         return doc

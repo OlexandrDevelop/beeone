@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bank Exchange Run: technical DocType with the parameters of one bank exchange run (GRO-009). Not posted, no register movements.

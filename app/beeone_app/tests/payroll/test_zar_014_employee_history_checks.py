@@ -18,7 +18,7 @@ import inspect
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_business_unit
 from beeone_app.tests.factories.payroll import make_employee, make_employee_history, make_position
 
@@ -45,7 +45,7 @@ def _later_text(employee, date_text):
     return f"Для співробітника „{title}“ є кадровий запис пізніше за {date_text}"
 
 
-class TestZar014EmployeeHistoryChecks(HiveFirmTestCase):
+class TestZar014EmployeeHistoryChecks(BeeOneTestCase):
     # ------------------------------------------------------------ state on date
     def test_state_on_hired(self):
         e = make_employee().name

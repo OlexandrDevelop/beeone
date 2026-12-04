@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Регламентована звітність» — one window for all the regulated reporting (user 2026-11-24: «все в одному вікні, щоб
@@ -218,7 +218,7 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 			const before = row.status === "filed_elsewhere";
 			$pane().html(`<div class="rrw-pane-head">${back}<b style="flex:1">${esc(row.item)}</b></div>
 				<div class="rrw-pane-body"><p><b>${esc(row.period_label)}</b> · ${__("строк подання")} ${day(row.deadline)}${row.payment_deadline ? " · " + __("строк сплати") + " " + day(row.payment_deadline) : ""}</p>
-				<p class="text-muted">${before ? __("Звіт за цей період подано в попередній програмі (1С). Можна заповнити його в HiveFirm, щоб звірити дані.") : __("Звіт ще не створено. HiveFirm заповнить його з даних обліку й перевірить.")}</p>
+				<p class="text-muted">${before ? __("Звіт за цей період подано в попередній програмі (1С). Можна заповнити його в BeeOne, щоб звірити дані.") : __("Звіт ще не створено. BeeOne заповнить його з даних обліку й перевірить.")}</p>
 				<button type="button" class="btn btn-primary btn-sm rrw-create">${before ? __("Заповнити для звірки") : __("Створити і заповнити")}</button></div>`);
 			$pane().find(".rrw-create").on("click", () => create_row(row));
 			return;

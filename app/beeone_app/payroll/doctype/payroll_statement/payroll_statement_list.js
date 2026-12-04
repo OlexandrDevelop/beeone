@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Payroll Statement list (ZAR-086): number, date, month «мм.рррр», payout method, total, paid, state;

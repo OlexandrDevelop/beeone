@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Паритет проводок з 1С (docs/бухоблік/паритет-проводок-1С.md, «Категорії»): документ з однаковими проводками —

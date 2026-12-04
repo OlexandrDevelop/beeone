@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the payroll reports (tax_reporting/xml_forms/tax_calc_pit.py, ssc_report.py, hire_notice.py): the monthly
@@ -14,7 +14,7 @@ import frappe
 
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.xml_forms import hire_notice, tax_calc_pit
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization, make_responsible_person
 from beeone_app.tests.factories.payroll import make_employee, make_individual, make_tax_id
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting
@@ -27,7 +27,7 @@ def _row(code, data):
     return frappe._dict(appendix_code=code, data=json.dumps(data))
 
 
-class TestXmlPayroll(HiveFirmTestCase):
+class TestXmlPayroll(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization(legal_address=f"Україна, 03062, м. Київ, вул. Тестова, 1, {KATOTTG}").name

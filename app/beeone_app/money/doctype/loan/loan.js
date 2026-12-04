@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // GRO-334: Loan form — groups «Договір» (lender, contract, organization, currency) and «Умови» (kind, term,

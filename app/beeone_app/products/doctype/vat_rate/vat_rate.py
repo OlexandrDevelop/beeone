@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 from frappe.model.naming import getseries
 from frappe.model.delete_doc import get_linked_docs, get_dynamic_linked_docs
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 # «Предвизначені елементи»: identifier, name, kind, rate
 SUPPLIED_RATES = (
@@ -18,7 +18,7 @@ SUPPLIED_RATES = (
 SUPPLIED = {row[0] for row in SUPPLIED_RATES}
 
 
-class VATRate(HiveFirmCatalog):
+class VATRate(BeeOneCatalog):
     def before_insert(self):
         self.vat_code = getseries("HF-VAT-", 3)
         if len(self.vat_code) > 3:

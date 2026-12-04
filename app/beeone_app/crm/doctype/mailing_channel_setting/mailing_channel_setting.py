@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for DocType Mailing Channel Setting (CRM-009)."""
@@ -14,7 +14,7 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
     _ = lambda msg, *args, **kwargs: msg
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 CHANNELS = ("email", "sms", "viber")
 GATEWAY_CHANNELS = ("sms", "viber")
@@ -27,7 +27,7 @@ def _fail(msg):
     raise ValueError(msg)
 
 
-class MailingChannelSetting(HiveFirmCatalog):
+class MailingChannelSetting(BeeOneCatalog):
     """DocType Mailing Channel Setting — канали розсилок (e-mail, SMS, Viber)."""
 
     def autoname(self):

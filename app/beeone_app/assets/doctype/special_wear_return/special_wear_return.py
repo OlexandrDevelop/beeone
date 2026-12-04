@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Special Wear Return document, «Повернення спецодягу на склад» (MAI-041, MAI-042): structure, numbering, rights, checks.
@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Special Wear Return"
@@ -42,7 +42,7 @@ def check_rows(doc):
             )
 
 
-class SpecialWearReturn(HiveFirmDocument):
+class SpecialWearReturn(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

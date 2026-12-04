@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -27,18 +27,18 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 from beeone_app.tests.factories import make_tag
 
 
-class TestBuh005LedgerPolicyStructure(HiveFirmTestCase):
+class TestBuh005LedgerPolicyStructure(BeeOneTestCase):
     """Specification and contract tests for Register 'Ledger Policy' structure (BUH-005)."""
 
     def _get_app_root(self) -> Path:

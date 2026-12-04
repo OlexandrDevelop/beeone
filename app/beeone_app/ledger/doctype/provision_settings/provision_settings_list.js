@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // BUH-217: Provision Settings list — organization, method, vacation reserve and warranty provision flags.

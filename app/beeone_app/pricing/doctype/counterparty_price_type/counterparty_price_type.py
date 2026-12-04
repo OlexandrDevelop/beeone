@@ -2,10 +2,10 @@
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class CounterpartyPriceType(HiveFirmCatalog):
+class CounterpartyPriceType(BeeOneCatalog):
     def __init__(self, *args, **kwargs):
         data = args[0] if args and isinstance(args[0], dict) else kwargs
         # Check fields get 0 as the default, so an explicit value is noticed here.

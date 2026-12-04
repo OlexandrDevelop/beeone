@@ -13,7 +13,7 @@ from frappe.utils.file_manager import save_file
 from beeone_app.payroll import bank_projects as bank
 from beeone_app.payroll.statement_payments import payout_rows, refresh_statement
 from beeone_app.payroll.settlements import debt_for
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_bank_account, make_organization
 from beeone_app.tests.factories.ledger import make_ledger_policy
 from beeone_app.tests.factories.money import make_cash_flow_item, make_bank_payment, post_cash_balance
@@ -23,7 +23,7 @@ IBAN = 'UA213223130000026007233566001'
 OTHER_IBAN = 'UA533052990000026204001879837'
 
 
-class TestBankProjects(HiveFirmTestCase):
+class TestBankProjects(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

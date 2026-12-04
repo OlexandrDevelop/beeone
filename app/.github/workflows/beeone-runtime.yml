@@ -1,4 +1,4 @@
-name: HiveFirm PostgreSQL runtime
+name: BeeOne PostgreSQL runtime
 on:
   pull_request:
   push:

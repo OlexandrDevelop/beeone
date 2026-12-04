@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Leased Asset Return document, «Повернення орендованого майна» (MAI-024, MAI-025).
@@ -13,14 +13,14 @@ from frappe.beeone.registers import posting
 from frappe.utils import flt, formatdate, getdate
 
 from beeone_app.assets import lease_state
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Leased Asset Return"
 DEFAULT_PREFIX = "ПО"
 
 
-class LeasedAssetReturn(HiveFirmDocument):
+class LeasedAssetReturn(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

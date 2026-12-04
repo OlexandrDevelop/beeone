@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: ТР-1…4 (зворотна тара) — posting → Дт / Кт, amounts, quantities, subconto; «Відображати в бухобліку» off → none.

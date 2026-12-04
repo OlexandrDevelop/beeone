@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Settlements: accumulation register of customers' debts and advances (VZR-002). Rows are written only by posting documents."""

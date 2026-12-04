@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The DECLAR of a tax invoice (J1201016 / F1201016) and of an adjustment calculation (J1201216 / F1201216).
@@ -6,7 +6,7 @@
 Single source of truth: docs/пдв/податкова-накладна.md and docs/пдв/розрахунок-коригування.md («XML для ЄРПН»),
 docs/звітність/xml-формати.md. The XSD files and where they came from: xsd/README.md.
 
-The module maps the fields of HiveFirm to the elements of the official schema and builds a signable file:
+The module maps the fields of BeeOne to the elements of the official schema and builds a signable file:
 * `REGISTRY` holds the confirmed schema releases (tax_xml.SchemaProfile with a version, evidence and a validity
   period); the release is resolved on the date of the document;
 * the order of the elements is read from the XSD itself (the sequences of DHead and DBody), so the mapping below only
@@ -85,7 +85,7 @@ ADJUSTMENT_TOTALS = {
 }
 
 # The column «код одиниці виміру» (G105_2S, DGI4lz) takes the four-digit code of ДК 011-96 (КСПОВО). The `code` of a
-# UOM in HiveFirm is three digits (the codes of the initial set: 796 шт, 166 кг ...), so a four-digit code is taken as
+# UOM in BeeOne is three digits (the codes of the initial set: 796 шт, 166 кг ...), so a four-digit code is taken as
 # it is and the initial set is translated; a unit without a known code is written without it (the element is optional).
 KSPOVO_CODES = {"796": "2009", "166": "0301", "163": "0303", "168": "0306", "112": "0138", "006": "0101"}
 
@@ -508,7 +508,7 @@ def _export(sel, c_doc_sub, organization, body, columns, document_date, fill_dat
 def adjustment_rows(adjustment, invoice_rows):
     """The columns of section Б and the totals of an adjustment.
 
-    One row of HiveFirm changes either the quantity (columns 7, 8: G5 the change, G6 the price) or the price (columns
+    One row of BeeOne changes either the quantity (columns 7, 8: G5 the change, G6 the price) or the price (columns
     9, 10: G7 the change, G8 the quantity), as the form wants; a row that clears the invoice row is a return (103).
     """
     columns = {c: [] for c in ("G001", "G21", "G22", "G3S", "G4", "G33", "G4S", "G105_2S", "G5", "G6", "G7", "G8",

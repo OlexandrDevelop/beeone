@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Customer Order"
 FREE_BALANCE = "beeone_app.inventory.stock_queries.free_balance"
@@ -89,7 +89,7 @@ def _messages():
     return "\n".join(str(entry) for entry in (frappe.local.message_log or []))
 
 
-class TestPrd027CustomerOrderPostChecks(HiveFirmTestCase):
+class TestPrd027CustomerOrderPostChecks(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.states = _states()

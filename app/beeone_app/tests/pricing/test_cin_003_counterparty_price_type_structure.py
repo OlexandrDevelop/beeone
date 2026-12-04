@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for CIN-003: DocType Counterparty Price Type.
@@ -28,13 +28,13 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DOCTYPE = "Counterparty Price Type"
 
 
-class TestCin003CounterpartyPriceTypeStructure(HiveFirmTestCase):
+class TestCin003CounterpartyPriceTypeStructure(BeeOneTestCase):
     def _app_root(self) -> Path:
         return Path(__file__).resolve().parents[2]
 
@@ -122,9 +122,9 @@ class TestCin003CounterpartyPriceTypeStructure(HiveFirmTestCase):
     def test_controller_class(self):
         module = importlib.import_module(
             "beeone_app.pricing.doctype.counterparty_price_type.counterparty_price_type")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
-        self.assertTrue(issubclass(module.CounterpartyPriceType, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.CounterpartyPriceType, BeeOneCatalog))
 
     def test_desk_and_translations(self):
         from beeone_app.pricing.platform import DESK

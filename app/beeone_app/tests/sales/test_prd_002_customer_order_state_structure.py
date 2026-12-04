@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.catalog import BeeOneCatalog
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def make_customer_order_state(**values):
@@ -20,7 +20,7 @@ def make_customer_order_state(**values):
     return factory(**values)
 
 
-class TestPrd002CustomerOrderStateStructure(HiveFirmTestCase):
+class TestPrd002CustomerOrderStateStructure(BeeOneTestCase):
     """Structure contract for the Customer Order State catalog (PRD-002)."""
 
     def _doctype_json(self):
@@ -47,7 +47,7 @@ class TestPrd002CustomerOrderStateStructure(HiveFirmTestCase):
         controller = importlib.import_module(
             "beeone_app.sales.doctype.customer_order_state.customer_order_state"
         )
-        self.assertTrue(issubclass(controller.CustomerOrderState, HiveFirmCatalog))
+        self.assertTrue(issubclass(controller.CustomerOrderState, BeeOneCatalog))
 
     def test_fields_types_and_required(self):
         fields = self._fields(self._doctype_json())

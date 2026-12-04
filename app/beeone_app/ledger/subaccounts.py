@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Субрахунки другого порядку як в 1С (T-2557): рахунок-група не має власних проводок.

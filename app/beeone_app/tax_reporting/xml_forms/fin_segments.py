@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of Ф6 «Інформація за сегментами» (П(С)БО 29, додаток 1): S0106007 of Держстат, filed through the gateway
@@ -6,7 +6,7 @@ of ДПС with the annual statements; the year only.
 
 The table of the printed form (blanks/forms/fin_segments) in whole thousands: `A<row>_<column>` — the segment n in
 the columns 3 + 2(n − 1) (the year) and 4 + 2(n − 1) (the previous year), «Усього» in 17 and 18; `S<column>` the name
-of the segment over its columns. The rows HiveFirm does not fill (the financial and the other incomes, the
+of the segment over its columns. The rows BeeOne does not fill (the financial and the other incomes, the
 unallocated items 050, 150, 220, 260 in the columns 15–16, the liabilities, the capital investments, the geographic
 sections 300–390) stay empty. The head of the body is that of the other S-forms: the name, the ЄДРПОУ, the КВЕД, the
 head and the chief accountant, the КАТОТТГ of the organization when it has one."""

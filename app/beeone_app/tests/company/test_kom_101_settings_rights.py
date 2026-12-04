@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KOM-101 contract: docs/компанія/константи.md (Загальні правила: Зберігання, Хто змінює, Журнал змін; Перевірки).
@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 
 DOCTYPE = "BeeOne Settings"
@@ -24,7 +24,7 @@ ADMIN = "Адміністратор"
 DENIED = (frappe.ValidationError, frappe.PermissionError, PermissionError)
 
 
-class TestKom101SettingsRights(HiveFirmTestCase):
+class TestKom101SettingsRights(BeeOneTestCase):
     # ------------------------------------------------------------------ helpers
 
     def _user(self, role):

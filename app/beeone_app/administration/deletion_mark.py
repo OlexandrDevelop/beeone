@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Command «Позначити на видалення» (docs/адміністрування/видалення-позначених.md: «Позначка на видалення»).

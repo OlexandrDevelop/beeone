@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bank (Банки) catalog — classifier of banks by MFO (KOM-003)."""
 
 import frappe
 from frappe import _
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class Bank(HiveFirmCatalog):
+class Bank(BeeOneCatalog):
     def validate_higher_perm_levels(self):
         """Frappe silently resets fields of a higher permlevel; for deletion_mark a change
         by a user without access to permlevel 1 is a permission error (docs: only Адміністратор)."""

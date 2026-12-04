@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Tax Invoice form (PDV-06): a registered invoice is read-only (docs/пдв/податкова-накладна.md, «Статуси»: «для зареєстрованої

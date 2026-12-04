@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Медове стикування» of the primary documents (docs/звітність/медове-стикування.md, «Первинні документи»): the
@@ -7,7 +7,7 @@ shipments, the acts, the invoices for payment, the acts of reconciliation and th
 (`Формирование_РасхНакл`, `Формирование_Акт`, `Формирование_Счет`, `Формирование_АктаСверки`,
 `Формирование_ВозвратТоваровОтПокупателя`, `Формирование_ВозвратТоваровПоставщику`).
 
-A field whose source HiveFirm does not keep (the VAT certificate, the proxy, «Отримав» of the buyer …) is not sent:
+A field whose source BeeOne does not keep (the VAT certificate, the proxy, «Отримав» of the buyer …) is not sent:
 M.E.Doc leaves it empty, nothing is made up. The payload goes by `pd.OpenOrCreateDocument` of the connector
 (`kind: "primary"`); the states are the ones of `medoc_docking` («MEDoc Document State»).
 """

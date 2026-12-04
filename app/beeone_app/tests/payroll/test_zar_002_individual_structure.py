@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -16,7 +16,7 @@ import random
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.payroll import make_tax_id
 
 DOCTYPE = "Individual"
@@ -47,7 +47,7 @@ def _new_individual(**values):
     return frappe.get_doc(data)
 
 
-class TestZar002IndividualStructure(HiveFirmTestCase):
+class TestZar002IndividualStructure(BeeOneTestCase):
     """Contract tests for DocType Individual structure (ZAR-002)."""
 
     def _assert_exists(self):
@@ -201,7 +201,7 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
         self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "counterparty"), cp.name)
 
     def test_catalog_properties(self):
-        """HiveFirmCatalog without hierarchy, owner or submit; module Payroll; deletion_mark present."""
+        """BeeOneCatalog without hierarchy, owner or submit; module Payroll; deletion_mark present."""
         self._assert_exists()
         meta = _meta()
         self.assertEqual(meta.module, "Payroll")
@@ -210,9 +210,9 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
         self.assertFalse(meta.is_submittable)
         self.assertIn("deletion_mark", _fields())
         module = importlib.import_module("beeone_app.payroll.doctype.individual.individual")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
-        self.assertTrue(issubclass(module.Individual, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.Individual, BeeOneCatalog))
 
     def test_title_field_and_search(self):
         """title_field is full_name; search fields and list columns follow the docs."""

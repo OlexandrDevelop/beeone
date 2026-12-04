@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print form «Бухгалтерська довідка» (`ledger_statement`) of Ledger Operation (BUH-107).

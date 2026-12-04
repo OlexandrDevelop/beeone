@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: ПН-1…7, ДВ-1…3, ПвП-1…3, ЗКт-1…3 — posting → Дт / Кт, amounts, subconto; «Відображати в бухобліку» off → none.

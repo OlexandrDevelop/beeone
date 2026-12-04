@@ -11,7 +11,7 @@
 - «Installed Application», «Module Def», список «installed_apps» (DefaultValue): назва застосунку;
 - «Patch Log», «Scheduled Job Type», «Report Kind», «Sequence»: шляхи методів `hivefirm.…` → `beeone_app.…`;
 - «DefaultValue»: ключі `hivefirm_…` → `beeone_…`;
-- DocType «HiveFirm Settings» → «BeeOne Settings»: точний збіг значення в усіх текстових колонках (назва DocType, parent /
+- DocType «BeeOne Settings» → «BeeOne Settings»: точний збіг значення в усіх текстових колонках (назва DocType, parent /
   parenttype, doctype у Singles, ref_doctype тощо).
 Не змінюються: e-mail і імена користувачів, журнали помилок, історія версій, тексти — лише назви, якими користується код.
 """
@@ -21,7 +21,7 @@ import os
 import sys
 
 OLD, NEW = "hivefirm", "beeone_app"
-OLD_SETTINGS, NEW_SETTINGS = "HiveFirm Settings", "BeeOne Settings"
+OLD_SETTINGS, NEW_SETTINGS = "BeeOne Settings", "BeeOne Settings"
 METHOD_COLUMNS = (
 	("tabPatch Log", "patch"),
 	("tabScheduled Job Type", "method"),

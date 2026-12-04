@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: ПЕР-1…4 (звіт переробника), ДЗ-1…3 (звіт давальцю), МДІ-1…2 (митна декларація (імпорт)) — posting → Дт / Кт,

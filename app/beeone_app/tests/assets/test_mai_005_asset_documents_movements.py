@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2257: posting of the asset documents. Source of truth: docs/майно/прийняття-до-обліку.md, переміщення-майна.md,
@@ -9,7 +9,7 @@ import frappe
 from frappe.beeone.registers import meta
 
 from beeone_app.core import registration
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.assets import make_fixed_asset
 from beeone_app.tests.factories.company import make_business_unit, make_organization
 from beeone_app.tests.factories.finance import make_business_line, make_income_expense_item
@@ -32,7 +32,7 @@ def _new(doctype, **values):
     )
 
 
-class TestAssetDocumentsMovements(HiveFirmTestCase):
+class TestAssetDocumentsMovements(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Special Wear Issue document, «Передача спецодягу в експлуатацію» (MAI-037): structure, numbering, rights.
@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, formatdate, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Special Wear Issue"
@@ -21,7 +21,7 @@ ITEM_ACCOUNT = "22"
 MAX_USEFUL_LIFE = 12
 
 
-class SpecialWearIssue(HiveFirmDocument):
+class SpecialWearIssue(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -7,10 +7,10 @@ from pathlib import Path
 import re
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestKom004KvedStructure(HiveFirmTestCase):
+class TestKom004KvedStructure(BeeOneTestCase):
     """Structure, permission, and factory contracts for KOM-004: Economic Activity (КВЕД)."""
 
     def _doctype_json_path(self) -> Path:
@@ -39,7 +39,7 @@ class TestKom004KvedStructure(HiveFirmTestCase):
         return make_economic_activity(*args, **kwargs)
 
     def test_doctype_is_tree(self):
-        """DocType Economic Activity має is_tree == 1, nsm_parent_field == 'parent_kved', autoname == 'field:code', клас від HiveFirmCatalog."""
+        """DocType Economic Activity має is_tree == 1, nsm_parent_field == 'parent_kved', autoname == 'field:code', клас від BeeOneCatalog."""
         data = self._doctype_json()
         self.assertEqual(data.get("name"), "Economic Activity")
         self.assertEqual(str(data.get("module")).strip().lower(), "company")
@@ -73,11 +73,11 @@ class TestKom004KvedStructure(HiveFirmTestCase):
                 controller_cls,
                 "Class EconomicActivity not found in beeone_app.company.doctype.economic_activity.economic_activity",
             )
-            from beeone_app.core.catalog import HiveFirmCatalog
+            from beeone_app.core.catalog import BeeOneCatalog
 
             self.assertTrue(
-                issubclass(controller_cls, HiveFirmCatalog),
-                "EconomicActivity must inherit from HiveFirmCatalog",
+                issubclass(controller_cls, BeeOneCatalog),
+                "EconomicActivity must inherit from BeeOneCatalog",
             )
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"EconomicActivity controller module is missing: {exc}")

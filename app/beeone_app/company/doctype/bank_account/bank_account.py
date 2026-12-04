@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bank Account (Банківські рахунки) catalog with a dynamic owner (KOM-008)."""
@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 from beeone_app.company.utils import cash_balance, has_cash_movements, is_used, last_cash_movement_date, next_code
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.core.localization import format_date, format_number
 
 OWNER_DOCTYPES = {"organization": "Organization", "counterparty": "Counterparty"}
@@ -30,7 +30,7 @@ SPACES = re.compile(r"[\s\u00a0\u202f]+")
 IBAN_FORMAT = re.compile(r"^[A-Z]{2}\d{2}[A-Z0-9]+$")
 
 
-class BankAccount(HiveFirmCatalog):
+class BankAccount(BeeOneCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
         self.name = self.code

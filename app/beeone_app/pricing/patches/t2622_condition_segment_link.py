@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2622: the column «Сегмент» of the conditions of an Automatic Discount becomes a link to Counterparty Segment.

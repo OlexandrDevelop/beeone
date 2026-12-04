@@ -78,7 +78,7 @@ def sales_shipment(ctx, r):
 	services = [x for x in rows if x not in goods]
 	act = None
 	if services:
-		# послуги реалізації (1С вела їх у тій самій реалізації) — у HiveFirm це «Акт виконаних робіт»
+		# послуги реалізації (1С вела їх у тій самій реалізації) — у BeeOne це «Акт виконаних робіт»
 		for x in services:
 			for k in ("stock_owner", "batch", "bin"):
 				x.pop(k, None)
@@ -86,7 +86,7 @@ def sales_shipment(ctx, r):
 		act.update({"customer_order": order, "business_line": business_line(ctx),
 			"price_type": sale_price_type(ctx, r.get("ТипЦен")), "services": services})
 		if goods:
-			# той самий документ 1С дає два документи HiveFirm: акт — з окремим ключем відповідності
+			# той самий документ 1С дає два документи BeeOne: акт — з окремим ключем відповідності
 			act.update({"__suffix": ":services", "__name": f"{text(r.get('Номер'))}-{r['Дата'][2:4]}-П"})
 	if not goods:
 		return [("Service Act", act)]

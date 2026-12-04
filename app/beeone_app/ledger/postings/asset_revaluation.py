@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of Asset Modernization and Asset Revaluation: МД-1, МП-1…МП-4 (BUH-225).

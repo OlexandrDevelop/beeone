@@ -1,11 +1,11 @@
 """Contract expectations from docs/номенклатура/ставки-пдв.md."""
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.products import make_vat_rate
 from beeone_app.patches.t1009_vat_contract import execute
 
 
-class TestVATContract(HiveFirmTestCase):
+class TestVATContract(BeeOneTestCase):
     def test_zero_exempt_and_not_object_are_distinct(self):
         # 0 % taxable is the predefined vat_0 (a taxable rate is unique by its value)
         a = frappe.get_doc('VAT Rate', 'vat_0')

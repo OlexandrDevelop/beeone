@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -6,10 +6,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestFin450BusinessLinePredefined(HiveFirmTestCase):
+class TestFin450BusinessLinePredefined(BeeOneTestCase):
     """Contract tests for FIN-450: Predefined Business Lines."""
 
     def setUp(self):

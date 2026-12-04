@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -18,7 +18,7 @@ import importlib
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.finance import make_income_expense_item
 
@@ -31,7 +31,7 @@ def _meta(doctype_name: str = DOCTYPE):
     return frappe.get_meta(doctype_name)
 
 
-class TestZar030EarningKindStructure(HiveFirmTestCase):
+class TestZar030EarningKindStructure(BeeOneTestCase):
     """Specification and contract tests for DocType Earning Deduction Kind structure (ZAR-030)."""
 
     def setUp(self):
@@ -221,7 +221,7 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
         self.assertIn("title", search_fields, "title must be in search_fields")
 
     def test_catalog_inheritance_and_properties(self):
-        """Earning Deduction Kind inherits from HiveFirmCatalog, not tree, not submittable."""
+        """Earning Deduction Kind inherits from BeeOneCatalog, not tree, not submittable."""
         meta = _meta(DOCTYPE)
         self.assertEqual(meta.module, "Payroll")
         self.assertFalse(meta.istable, f"{DOCTYPE} must not be a child table")
@@ -233,10 +233,10 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
             "beeone_app.payroll.doctype.earning_deduction_kind.earning_deduction_kind"
         )
         controller_cls = getattr(controller_module, "EarningDeductionKind")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
         self.assertTrue(
-            issubclass(controller_cls, HiveFirmCatalog),
-            "EarningDeductionKind must inherit from HiveFirmCatalog",
+            issubclass(controller_cls, BeeOneCatalog),
+            "EarningDeductionKind must inherit from BeeOneCatalog",
         )
 
         self.assertTrue(_meta(RATE_DOCTYPE).istable, f"{RATE_DOCTYPE} must have istable=1")

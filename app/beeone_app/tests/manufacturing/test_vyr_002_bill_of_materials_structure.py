@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -31,7 +31,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DEFECTIVE_FIELDS = ("product", "product_qty", "is_default")
@@ -39,7 +39,7 @@ ROLES_WRITE = ("Технолог", "Керівник виробництва")
 ROLES_READ = ("Закупівельник", "Комірник")
 
 
-class TestVyr002BillOfMaterialsStructure(HiveFirmTestCase):
+class TestVyr002BillOfMaterialsStructure(BeeOneTestCase):
     """Contract tests for DocType Bill of Materials according to docs/виробництво/специфікації.md."""
 
     # ---------- helpers ----------
@@ -206,14 +206,14 @@ class TestVyr002BillOfMaterialsStructure(HiveFirmTestCase):
         self.assertIn("title", search)
 
     def test_base_class(self):
-        """Контролер Bill of Materials наслідує HiveFirmCatalog."""
+        """Контролер Bill of Materials наслідує BeeOneCatalog."""
         try:
             mod = importlib.import_module("beeone_app.manufacturing.doctype.bill_of_materials.bill_of_materials")
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"Bill of Materials controller module is missing: {exc}")
         cls = getattr(mod, "BillOfMaterials", None)
         self.assertIsNotNone(cls, "Class BillOfMaterials not found")
-        self.assertIn("HiveFirmCatalog", {b.__name__ for b in cls.__mro__})
+        self.assertIn("BeeOneCatalog", {b.__name__ for b in cls.__mro__})
 
     def test_desk_registration(self):
         """DocType зареєстрований у DESK підсистеми виробництва."""

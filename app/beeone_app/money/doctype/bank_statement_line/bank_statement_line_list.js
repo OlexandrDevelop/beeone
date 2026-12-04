@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Bank Statement Line list (GRO-269): columns date, account, amount, counterparty, purpose, state; filters account,

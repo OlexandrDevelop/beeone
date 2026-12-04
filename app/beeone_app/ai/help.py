@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Help pages of HiveFirm for the AI assistant (hook beeone_ai_help): the user guides docs/довідка/*.md
+"""Help pages of BeeOne for the AI assistant (hook beeone_ai_help): the user guides docs/довідка/*.md
 and the object descriptions of the subsystems (docs/<підсистема>/*.md)."""
 
 import re

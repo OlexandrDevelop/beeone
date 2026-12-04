@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Stock Cost Layer: accumulation register of FIFO cost layers (FIN-015). Rows are written only by posting documents."""

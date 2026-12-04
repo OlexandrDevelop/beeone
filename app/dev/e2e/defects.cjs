@@ -78,7 +78,7 @@ for (const f of files) {
 	else if (!new RegExp(`^${fm.scenario}-\\d+$`).test(fm.id || "")) errors.push(`${where}: id має бути ${fm.scenario}-<n>`);
 	if (!(fm.status in STATUSES)) errors.push(`${where}: status «${fm.status}» — лише ${Object.keys(STATUSES).join(" | ")}`);
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(fm.found || "")) errors.push(`${where}: found — дата ISO (РРРР-ММ-ДД)`);
-	if (!SHA.test(fm.found_in || "")) errors.push(`${where}: found_in — SHA коміту HiveFirm`);
+	if (!SHA.test(fm.found_in || "")) errors.push(`${where}: found_in — SHA коміту BeeOne`);
 	if (!SHA.test(fm.beeone || "")) errors.push(`${where}: beeone — SHA beeone на стеку`);
 	if (fm.status === "fixed" && !SHA.test(fm.fixed_in || "")) errors.push(`${where}: виправлений дефект потребує fixed_in (SHA)`);
 	if (fm.status === "open" && fm.fixed_in) errors.push(`${where}: відкритий дефект має порожній fixed_in`);

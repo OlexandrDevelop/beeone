@@ -1,4 +1,4 @@
-// @playwright/test configuration of the HiveFirm e2e scenarios; run through dev/e2e/run.sh test.
+// @playwright/test configuration of the BeeOne e2e scenarios; run through dev/e2e/run.sh test.
 // One worker: the scenarios share the test user, and the window layout of a user is stored on the server.
 const { defineConfig } = require("@playwright/test");
 const { ENV, SNAPSHOT } = require("./lib/env");
@@ -16,8 +16,8 @@ module.exports = defineConfig({
 	// еталонні скриншоти NF-01 — dev/e2e/baselines; оновлюються командою run.sh update-baselines
 	snapshotPathTemplate: "{testDir}/../baselines/{arg}{ext}",
 	reporter: [["list"], ["html", { outputFolder: `${OUT}/report`, open: "never" }], ["junit", { outputFile: `${OUT}/junit.xml` }], ["json", { outputFile: `${OUT}/results.json` }], ["./lib/snapshot-reporter.js", { outputFile: `${OUT}/snapshot.json` }]],
-	// знімок прогону: коміти HiveFirm і beeone (у заголовку HTML-звіту)
-	metadata: { HiveFirm: SNAPSHOT.beeone_app, beeone: SNAPSHOT.beeone, "Сайт": SNAPSHOT.site },
+	// знімок прогону: коміти BeeOne і beeone (у заголовку HTML-звіту)
+	metadata: { BeeOne: SNAPSHOT.beeone_app, beeone: SNAPSHOT.beeone, "Сайт": SNAPSHOT.site },
 	use: {
 		baseURL: ENV.url,
 		viewport: { width: 1600, height: 960 },

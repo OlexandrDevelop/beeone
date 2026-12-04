@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for GRO-008: technical DocType «Bank Statement Line» — structure and rights.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Bank Statement Line"
 ACCOUNTANT = "Бухгалтер-обліковець"
@@ -97,7 +97,7 @@ def _session_user(roles, user_permissions=()):
         frappe.set_user(previous)
 
 
-class TestGro008BankStatementLineStructure(HiveFirmTestCase):
+class TestGro008BankStatementLineStructure(BeeOneTestCase):
     # ------------------------------------------------------------------ structure
 
     def test_doctype_fields(self):
@@ -225,11 +225,11 @@ class TestGro008BankStatementLineStructure(HiveFirmTestCase):
         self.assertFalse(_is_set(data.get("show_title_field_in_link")))
         self.assertIn("deletion_mark", _fields())
         module = importlib.import_module(CONTROLLER)
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         controller = getattr(module, "BankStatementLine", None)
         self.assertIsNotNone(controller, "class BankStatementLine is missing")
-        self.assertTrue(issubclass(controller, HiveFirmCatalog))
+        self.assertTrue(issubclass(controller, BeeOneCatalog))
 
     def test_search_fields(self):
         search = [s.strip() for s in (_data().get("search_fields") or "").split(",") if s.strip()]

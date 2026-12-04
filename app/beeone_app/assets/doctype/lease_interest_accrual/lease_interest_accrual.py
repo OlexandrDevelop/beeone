@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Lease Interest Accrual document, «Нарахування за фінансовою орендою» (MAI-032): structure, numbering, rights.
@@ -14,7 +14,7 @@ from frappe import _
 from frappe.utils import flt, getdate
 
 from beeone_app.assets.doctype.lease_interest_accrual import lease_interest_accrual_form as form
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Lease Interest Accrual"
@@ -45,7 +45,7 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
-class LeaseInterestAccrual(HiveFirmDocument):
+class LeaseInterestAccrual(BeeOneDocument):
     def autoname(self):
         # default rule: НЛ-2026-00001, the counter restarts every year per organization
         self.name = name_for(self, DEFAULT_PREFIX)

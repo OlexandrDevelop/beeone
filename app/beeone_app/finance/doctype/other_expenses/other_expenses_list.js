@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Other Expenses list (FIN-414): columns date, number, counterparty, amount, VAT; filters period and counterparty;

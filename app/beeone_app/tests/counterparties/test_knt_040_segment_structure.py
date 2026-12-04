@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -8,7 +8,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.counterparties import enums
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 
 DOCTYPE = "Counterparty Segment"
 CONDITION = "Counterparty Segment Condition"
@@ -32,7 +32,7 @@ def make_segment_condition(*args, **kwargs):
     return _factory("make_segment_condition", *args, **kwargs)
 
 
-class TestKnt040SegmentStructure(HiveFirmTestCase):
+class TestKnt040SegmentStructure(BeeOneTestCase):
     """Contract tests for Counterparty Segment and its child tables (KNT-040)."""
 
     def _load(self, folder, name):
@@ -92,9 +92,9 @@ class TestKnt040SegmentStructure(HiveFirmTestCase):
         module = importlib.import_module(
             "beeone_app.counterparties.doctype.counterparty_segment.counterparty_segment"
         )
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
-        self.assertTrue(issubclass(module.CounterpartySegment, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.CounterpartySegment, BeeOneCatalog))
         self.assertEqual(meta.get("title_field"), "segment_name")
         self.assertEqual(meta.get("autoname"), "field:segment_name")
         self.assertFalse(meta.get("is_tree"))

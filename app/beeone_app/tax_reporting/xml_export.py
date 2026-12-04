@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the regulated reports for ДПС (docs/звітність/xml-формати.md): driven by the official XSD.
@@ -32,7 +32,7 @@ from beeone_app.tax_reporting.integrations import tax_xml
 XS = "http://www.w3.org/2001/XMLSchema"
 XSI = "http://www.w3.org/2001/XMLSchema-instance"
 ENCODING = "windows-1251"
-SOFTWARE = "HiveFirm"
+SOFTWARE = "BeeOne"
 # PERIOD_TYPE: 1 month, 2 quarter, 3 half a year, 4 nine months, 5 year
 PERIOD_TYPES = {"month": 1, "quarter": 2, "half_year": 3, "nine_months": 4, "year": 5}
 DOC_TYPES = {"original": 0, "new_original": 1, "correcting": 2}
@@ -49,7 +49,7 @@ def xsd_dir() -> str:
 def xsd_path(name) -> str:
     path = os.path.join(xsd_dir(), name)
     if not os.path.isfile(path):
-        raise XmlExportError(_("Схеми ДПС {0} немає в HiveFirm").format(name))
+        raise XmlExportError(_("Схеми ДПС {0} немає в BeeOne").format(name))
     return path
 
 

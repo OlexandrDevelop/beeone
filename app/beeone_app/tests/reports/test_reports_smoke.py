@@ -15,7 +15,7 @@ import unittest
 import frappe
 from frappe.utils import add_days, add_months, get_first_day, get_last_day, nowdate
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.reports import dataset
 from beeone_app.tests.reports.expected_failures import EXPECTED_FAILURES
 
@@ -288,7 +288,7 @@ def _generate():
             setattr(TestReportsSmoke, name, test)
 
 
-class TestReportsSmoke(HiveFirmTestCase):
+class TestReportsSmoke(BeeOneTestCase):
     dataset = None
 
     @classmethod

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Payment QR payload of the NBU format, version 002, for a Sales Invoice for Payment (PRD-048).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Provision Accrual: «При створенні», «При зміні», visibility of the columns, totals, the command «Заповнити» for the

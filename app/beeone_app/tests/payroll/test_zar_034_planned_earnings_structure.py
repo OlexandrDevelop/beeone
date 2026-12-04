@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -7,7 +7,7 @@ Contract tests for ZAR-034: the independent periodic information register Planne
 Source of truth: docs/зарплата/планові-нарахування.md («Структура», «Хто пише», «Підсумки та продуктивність»).
 Where the task text differs from the docs, the docs win:
 - «Структурні одиниці» is the DocType ``Business Unit`` (docs identifier), not "Structural Unit";
-- the accountant role is «Бухгалтер-обліковець» (the role used by the other HiveFirm DocTypes), the task says «Бухгалтер».
+- the accountant role is «Бухгалтер-обліковець» (the role used by the other BeeOne DocTypes), the task says «Бухгалтер».
 
 Deferred (later tasks / missing objects, no stubs): the message «На цю дату вже є запис» (ZAR-035), the
 form behaviour and checks of the fields (ZAR-035, ZAR-036), slices (ZAR-036).
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Planned Earnings"
 SEE_RATES = "Бачити розцінки"
@@ -41,7 +41,7 @@ def _ensure_roles(*roles):
             frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(ignore_permissions=True)
 
 
-class TestZar034PlannedEarningsStructure(HiveFirmTestCase):
+class TestZar034PlannedEarningsStructure(BeeOneTestCase):
     # ----------------------------------------------------------------- helpers
     def _app_root(self) -> Path:
         return Path(__file__).resolve().parents[2]

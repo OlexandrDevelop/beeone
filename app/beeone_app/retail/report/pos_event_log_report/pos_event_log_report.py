@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Report «Журнал дій каси» (ROZ-301): the events of the cashier workplace with the filters of the docs.

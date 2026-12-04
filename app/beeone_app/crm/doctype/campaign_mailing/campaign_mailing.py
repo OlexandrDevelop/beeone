@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Controller for DocType Campaign Mailing (CRM-010): the HiveFirm document «Розсилка».
+"""Controller for DocType Campaign Mailing (CRM-010): the BeeOne document «Розсилка».
 
 Structure and write-time checks only; recipients building (А1) and sending (А2) are separate tasks.
 """

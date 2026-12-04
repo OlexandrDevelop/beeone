@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-024: Ledger Account «Код» / «Батьківський рахунок» behaviour (docs/бухоблік/план-рахунків.md)."""
@@ -6,7 +6,7 @@
 import frappe
 
 from beeone_app.core import api, forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.ledger import make_ledger_account
 from beeone_app.tests.forms import change, copy, new
 
@@ -20,7 +20,7 @@ def _account(code, **values):
     return make_ledger_account(code, **values)
 
 
-class TestBuh024LedgerAccountCodeParent(HiveFirmTestCase):
+class TestBuh024LedgerAccountCodeParent(BeeOneTestCase):
     def _chart(self):
         _account("28", account_kind="active")
         acc281 = _account(

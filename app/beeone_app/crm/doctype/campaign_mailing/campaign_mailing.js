@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Campaign Mailing commands (docs/crm/розсилка.md): server side is beeone_app.crm.mailing_service

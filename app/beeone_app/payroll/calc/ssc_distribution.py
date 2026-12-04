@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """A8 «Розподіл внеску за аналітикою витрат»: the contribution of an employee by the cost analytics (ZAR-061).

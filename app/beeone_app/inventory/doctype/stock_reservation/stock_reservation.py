@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Stock Reservation document, «Резервування запасів» (SKL-053): structure, numbering, rights.
@@ -11,7 +11,7 @@ Source: docs/склад/резервування-запасів.md («Перев
 import frappe
 from frappe.beeone.registers import posting
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "РЗ"
@@ -21,7 +21,7 @@ WAREHOUSE_TYPES = ("warehouse", "retail_store")
 OPEN_GROUPS = ("open", "in_progress")
 
 
-class StockReservation(HiveFirmDocument):
+class StockReservation(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

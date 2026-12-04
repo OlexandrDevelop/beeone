@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Reconciliation Act (VZR-005): the commands «Заповнити» (А1, docs/взаєморозрахунки/акт-звірки.md) and «Друк».

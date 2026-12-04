@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -20,7 +20,7 @@ Discrepancies between tasks/crm/CRM-007-подія-структура.md and the
    result, next_action, the table «Учасники» (participants) and the permissions.
 4. Name conflict: Frappe core already owns the DocType «Event» (module Desk, used by the calendar and
    notifications); a second DocType with the same name would overwrite it at migrate. As with «Task» -> «Task Entry»
-   the HiveFirm document «Event» is therefore the DocType «CRM Event» (folder crm_event, class CRMEvent),
+   the BeeOne document «Event» is therefore the DocType «CRM Event» (folder crm_event, class CRMEvent),
    its table is «CRM Event Participant».
 
 Deferred (objects of other tasks do not exist yet, no stubs): DocType «Lead» (CRM-004) is not required to exist,
@@ -36,7 +36,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.crm.enums import ENUMS
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DOCTYPE = "CRM Event"
@@ -57,7 +57,7 @@ def _enum_ids(name):
     return [value for value, _label in ENUMS[name]]
 
 
-class TestCrm007EventStructure(HiveFirmTestCase):
+class TestCrm007EventStructure(BeeOneTestCase):
     module = "crm"
 
     # ------------------------------------------------------------------ helpers
@@ -123,7 +123,7 @@ class TestCrm007EventStructure(HiveFirmTestCase):
         self.assertIn("subject", data.get("search_fields", ""))
 
     def test_no_conflict_with_frappe_event(self):
-        """Frappe's own DocType «Event» is untouched and HiveFirm ships no DocType named «Event»."""
+        """Frappe's own DocType «Event» is untouched and BeeOne ships no DocType named «Event»."""
         self.assertFalse(
             (PKG / "crm" / "doctype" / "event").exists(),
             "folder crm/doctype/event would redefine the Frappe core DocType 'Event'",

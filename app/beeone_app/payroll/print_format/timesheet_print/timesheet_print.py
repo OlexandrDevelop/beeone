@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print form П-12 «Табель обліку робочого часу» (`timesheet_print`) of Timesheet (ZAR-043).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.tax_reporting import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Budget Settlement"
 APP = Path(__file__).resolve().parents[2]
@@ -94,7 +94,7 @@ def _uk_rows() -> list:
         return [row for row in csv.reader(f) if row]
 
 
-class TestZvt005BudgetSettlementStructure(HiveFirmTestCase):
+class TestZvt005BudgetSettlementStructure(BeeOneTestCase):
     """Contract tests for the balance register Budget Settlement (ZVT-005)."""
 
     # --------------------------------------------------------------- register

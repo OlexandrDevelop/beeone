@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Production: totals and the cost of the output (docs/виробництво/виробництво.md, «Підсумки документа», А5).

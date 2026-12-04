@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Банківська виписка» (docs/гроші/банківська-виписка.md, «Завантаження виписки», п. 4): the columns of a statement

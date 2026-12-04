@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Loan: behavior of the header fields — defaults, copy, lender, contract, kind, term, dates (GRO-331); FND-004.

@@ -1,7 +1,7 @@
-# Результати повного прогону e2e-тестів HiveFirm
+# Результати повного прогону e2e-тестів BeeOne
 
 **Дата прогону**: 2026-11-22T15:19:26.490Z (тривалість 6078 с)  
-**HiveFirm commit**: `0a270021cf2eb6a2134b65cd44c0811f80f5d588`  
+**BeeOne commit**: `0a270021cf2eb6a2134b65cd44c0811f80f5d588`  
 **BeeOne commit**: `b669b310431695884f42a4a9cc936670d897261c`  
 **Сайт**: `http://localhost:17101` (пул-стек hf_pool1, PostgreSQL)  
 

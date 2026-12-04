@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-014: Payment Order (Платіжне доручення, ПД) and its tables «Розшифровка платежу» and «Податки» — structure.
@@ -26,8 +26,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payment Order"
 DETAIL = "Payment Order Detail"
@@ -159,7 +159,7 @@ def _variant(template, **changes):
     return doc
 
 
-class TestGro014PaymentOrderStructure(HiveFirmTestCase):
+class TestGro014PaymentOrderStructure(BeeOneTestCase):
     """Structure contract for the Payment Order document (GRO-014)."""
 
     def setUp(self):
@@ -173,7 +173,7 @@ class TestGro014PaymentOrderStructure(HiveFirmTestCase):
         self.assertFalse(meta.istable)
         self.assertEqual(meta.autoname, "numbering")
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.PaymentOrder, HiveFirmDocument))
+        self.assertTrue(issubclass(module.PaymentOrder, BeeOneDocument))
         for child, path in (
             (DETAIL, "beeone_app.money.doctype.payment_order_detail.payment_order_detail"),
             (TAX_ROW, "beeone_app.money.doctype.payment_order_tax.payment_order_tax"),

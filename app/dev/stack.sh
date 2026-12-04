@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HiveFirm dev stacks.
+# BeeOne dev stacks.
 # Per-task stacks (legacy, still supported):
 #   dev/stack.sh up <ім'я>    (create and start stack hf_<ім'я>)
 #   dev/stack.sh down <ім'я>  (stop stack and remove volumes)
@@ -258,7 +258,7 @@ resolve_worktree() {
   local wt root
   [ -n "${1:-}" ] || die "worktree path required"
   wt="$(cd "$1" 2>/dev/null && pwd -P)" || die "worktree $1 does not exist"
-  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a HiveFirm worktree (no beeone_app/hooks.py)"
+  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a BeeOne worktree (no beeone_app/hooks.py)"
   root="$(env_get HF_WORKTREES_ROOT)"
   case "$wt/" in
     "$root"/*) ;;
@@ -280,7 +280,7 @@ fingerprint() {
 
 # Bring the bench BeeOne (apps/frappe, a clone made by "bench init") up to the
 # BeeOne branch HF_BEEONE_BRANCH (default beeone-16) of BEEONE_REPO, mounted at
-# the same path: HiveFirm main follows that branch, and a stack created weeks ago
+# the same path: BeeOne main follows that branch, and a stack created weeks ago
 # would test it against an old core. Only moves forward (a newer bench commit
 # made for a task is kept). Prints "changed" when HEAD moved.
 sync_beeone() {
@@ -352,7 +352,7 @@ cmd_start() {
     return 0
   fi
   wt="$(cd "$wt" && pwd -P)"
-  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a HiveFirm worktree"
+  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a BeeOne worktree"
   log "persistent stack $PROJECT"
   mkdir -p "$CONFIG_DIR"
   if [ ! -f "$ENV_FILE" ]; then
@@ -542,7 +542,7 @@ pool_pick() {
 cmd_lease() {
   local wt owner="${2:-}" s="" deadline
   wt="$(pool_worktree "${1:-${ARGS[0]:-}}")"
-  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a HiveFirm worktree"
+  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a BeeOne worktree"
   deadline=$(( SECONDS + POOL_WAIT ))
   while :; do
     pool_lock

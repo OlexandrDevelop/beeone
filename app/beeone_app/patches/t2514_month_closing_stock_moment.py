@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The cost adjustments of «Закриття місяця» in «Запаси» get the moment of the closing (T-2514).

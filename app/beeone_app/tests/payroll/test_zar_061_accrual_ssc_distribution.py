@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ZAR-061: Payroll Accrual — A8 «Розподіл внеску за аналітикою витрат».
@@ -28,7 +28,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 D = Decimal
@@ -52,7 +52,7 @@ def _kind(**values):
     return make_earning_deduction_kind(**values).name
 
 
-class TestZar061AccrualSscDistribution(HiveFirmTestCase):
+class TestZar061AccrualSscDistribution(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

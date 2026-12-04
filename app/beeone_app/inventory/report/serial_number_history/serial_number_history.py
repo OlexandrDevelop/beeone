@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """SKL-086/SKL-087 report: Serial Number History (1C:УНФ: history in the serial number card).

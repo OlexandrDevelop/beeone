@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """VAT Credit: turnover register of the input VAT credit by registered incoming tax invoices (PDV-004). Rows are written only by posting documents."""

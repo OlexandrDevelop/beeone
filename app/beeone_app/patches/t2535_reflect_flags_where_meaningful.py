@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The accounting flags only where they mean something (T-2535, docs/бухоблік/проводки-документів.md, А1б п. 6).

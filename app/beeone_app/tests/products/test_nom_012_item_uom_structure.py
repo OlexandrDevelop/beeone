@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -30,13 +30,13 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DEFECTIVE_FIELDS = ("deletion_mark",)
 
 
-class TestNom012ItemUomStructure(HiveFirmTestCase):
+class TestNom012ItemUomStructure(BeeOneTestCase):
     """Contract tests for DocType Item UOM according to docs/номенклатура/одиниці-виміру.md."""
 
     module = "Products"
@@ -155,14 +155,14 @@ class TestNom012ItemUomStructure(HiveFirmTestCase):
         self.assertIn("uom_name", search)
 
     def test_base_class_and_title(self):
-        """Контролер Item UOM наслідує HiveFirmCatalog; подання в посиланнях — uom_name."""
+        """Контролер Item UOM наслідує BeeOneCatalog; подання в посиланнях — uom_name."""
         try:
             mod = importlib.import_module("beeone_app.products.doctype.item_uom.item_uom")
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"Item UOM controller module is missing: {exc}")
         cls = getattr(mod, "ItemUOM", None)
         self.assertIsNotNone(cls, "Class ItemUOM not found in beeone_app.products.doctype.item_uom.item_uom")
-        self.assertIn("HiveFirmCatalog", {b.__name__ for b in cls.__mro__})
+        self.assertIn("BeeOneCatalog", {b.__name__ for b in cls.__mro__})
         doc = frappe.get_doc({"doctype": "Item UOM", "uom_name": "кор (12 шт)"})
         self.assertEqual(doc.get_title(), "кор (12 шт)")
 

@@ -9,7 +9,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.payroll import pfu_eln
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 EARNINGS = [
     {"month": "2026-01-01", "earnings": 15500, "days": 31, "is_manual": 1},
@@ -23,7 +23,7 @@ def export_xml(*records):
     return f'<?xml version="1.0" encoding="UTF-8"?><ROWDATA>{rows}</ROWDATA>'.encode()
 
 
-class TestPfuEln(HiveFirmTestCase):
+class TestPfuEln(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import get_setting
@@ -81,7 +81,7 @@ class TestPfuEln(HiveFirmTestCase):
         self.assertTrue(all(r["reason"] for r in first["skipped"]))
         again = pfu_eln.import_records(self.organization, records[:1])
         self.assertEqual(again["created"], [])
-        self.assertEqual(again["skipped"][0]["reason"], "ЕЛН уже є в HiveFirm")
+        self.assertEqual(again["skipped"][0]["reason"], "ЕЛН уже є в BeeOne")
         self.assertEqual(frappe.db.count("Sick Leave", {"certificate_number": "1234567-12345678-1"}), 1)
 
     def test_json_data_of_the_portal_and_the_kinds(self):

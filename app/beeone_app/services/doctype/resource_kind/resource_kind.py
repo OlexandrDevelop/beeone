@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Resource Kind catalog (ROB-002)."""
@@ -12,13 +12,13 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
     _ = lambda msg, *args, **kwargs: msg
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 HEX_COLOR_REGEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 ALLOWED_RESOURCE_TYPES = ("employee", "equipment", "workplace", "room")
 
 
-class ResourceKind(HiveFirmCatalog):
+class ResourceKind(BeeOneCatalog):
     """Catalog of enterprise resource kinds."""
 
     def autoname(self):

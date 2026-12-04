@@ -11,7 +11,7 @@ from unittest import mock
 import frappe
 
 from beeone_app.payroll import absences, vacation_balance as vb
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 M = "beeone_app.payroll.vacation_balance"
 
@@ -20,7 +20,7 @@ def _all_days(employee, start, end):
     return set(absences.days_between(start, end))
 
 
-class TestVacationBalance(HiveFirmTestCase):
+class TestVacationBalance(BeeOneTestCase):
     def _balance(self, on_date, start=date(2026, 1, 1), opening=Decimal(0), per_year=24, annual=(), not_counted=(), compensated=()):
         def vacations(employee, kinds, first, last):
             source = annual if kinds == [vb.ANNUAL] else not_counted

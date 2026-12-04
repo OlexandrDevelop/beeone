@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Fixed Asset"
 OPTION = "use_fixed_assets"
@@ -47,7 +47,7 @@ FIELD_SPEC = {
 }
 
 
-class TestMai002FixedAssetStructure(HiveFirmTestCase):
+class TestMai002FixedAssetStructure(BeeOneTestCase):
     """Structure, hierarchy, permission, desk and factory contracts for MAI-002: Fixed Asset,
     written from docs/майно/необоротні-активи.md (the task spec differs; see the handoff)."""
 
@@ -178,7 +178,7 @@ class TestMai002FixedAssetStructure(HiveFirmTestCase):
         self.assertNotEqual(first.name, second.name)
 
     def test_title_search_fields_and_controller(self):
-        """title_field = title; пошук за title, code, inventory_number, serial_number; контролер — HiveFirmCatalog."""
+        """title_field = title; пошук за title, code, inventory_number, serial_number; контролер — BeeOneCatalog."""
         data = self._doctype_json()
         self.assertEqual(data.get("title_field"), "title")
         self.assertTrue(bool(data.get("show_title_field_in_link")))
@@ -188,11 +188,11 @@ class TestMai002FixedAssetStructure(HiveFirmTestCase):
             mod = importlib.import_module("beeone_app.assets.doctype.fixed_asset.fixed_asset")
         except ImportError as exc:
             self.fail(f"Fixed Asset controller module is missing: {exc}")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         cls = getattr(mod, "FixedAsset", None)
         self.assertIsNotNone(cls, "Class FixedAsset is missing")
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
 
     def test_link_search_by_all_search_fields(self):
         """Живий пошук у Link знаходить актив за найменуванням, кодом, інвентарним і заводським номером."""

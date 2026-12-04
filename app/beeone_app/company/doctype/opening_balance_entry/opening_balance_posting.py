@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Opening Balance Entry: movements of the kinds «Запаси» (KOM-208), «Майно» (KOM-212), «Гроші» etc. (KOM-210),

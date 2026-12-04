@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Employee catalog (ZAR-008).
@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.model.naming import getseries
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 OWN_ONLY_ROLE = "Співробітник"
 WIDE_ROLES = {"Кадровик", "Бухгалтер", "Керівник", "System Manager", "Administrator"}
@@ -66,7 +66,7 @@ def _department_conditions(user) -> str:
     return f"(`tabEmployee`.`department` is null or `tabEmployee`.`department` = '' or `tabEmployee`.`department` in ({values}))"
 
 
-class Employee(HiveFirmCatalog):
+class Employee(BeeOneCatalog):
     """Employment relation of an individual with an organization."""
 
     # Fields with a default in the docs that are still mandatory: an explicit empty value is an error.

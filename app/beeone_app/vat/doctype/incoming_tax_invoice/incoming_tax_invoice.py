@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Incoming Tax Invoice document (PDV-006): structure and numbering.
@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, get_first_day, get_last_day, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.vat.enums import INCOMING_OPERATION_IMPORT
 
@@ -50,7 +50,7 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
-class IncomingTaxInvoice(HiveFirmDocument):
+class IncomingTaxInvoice(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

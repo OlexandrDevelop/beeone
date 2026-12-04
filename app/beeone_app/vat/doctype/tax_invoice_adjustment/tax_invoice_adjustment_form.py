@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Tax Invoice Adjustment: «При створенні», «При зміні» of the header and of the rows (PDV-04-2).

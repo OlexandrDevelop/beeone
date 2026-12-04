@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-051: the only way to write the entries of the regulated ledger — ``write_entries(doc, entries)``.
@@ -27,7 +27,7 @@ import importlib
 import frappe
 from frappe import _
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.finance import make_period_lock
 from beeone_app.tests.factories.ledger import (
@@ -59,7 +59,7 @@ def prefix(dr, cr, content):
     return f"Не вдалося сформувати проводку {dr} — {cr} ({content}): "
 
 
-class TestLedgerEntryValidation(HiveFirmTestCase):
+class TestLedgerEntryValidation(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self._lang = getattr(frappe.local, "lang", None)

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Ф4 «Звіт про власний капітал» (НП(С)БО 1, 1С: РегламентированныйОтчетОСобственномКапитале).

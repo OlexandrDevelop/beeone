@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KOM-016 contract: docs/компанія/налаштування-користувачів.md — DocType User Default.
@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "User Default"
 PERMISSION_ERRORS = (frappe.PermissionError, PermissionError)
@@ -22,7 +22,7 @@ ALL_ROLES = ["Керівник", "Менеджер з продажу", "Заку
 ADMIN = "Адміністратор"
 
 
-class TestKom016UserDefault(HiveFirmTestCase):
+class TestKom016UserDefault(BeeOneTestCase):
     # ------------------------------------------------------------------ helpers
 
     def _app_root(self) -> Path:

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Queries of the register Payroll Settlements (ZAR-046): debt on a date, balance by months, turnover and the payout warning.

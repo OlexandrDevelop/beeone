@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 HEADER_FIELDS = [
@@ -36,7 +36,7 @@ HEADER_FIELDS = [
 ]
 
 
-class TestCrm006LeadStructure(HiveFirmTestCase):
+class TestCrm006LeadStructure(BeeOneTestCase):
     """DocType Lead according to docs/crm/ліди.md."""
 
     module = "crm"
@@ -122,8 +122,8 @@ class TestCrm006LeadStructure(HiveFirmTestCase):
         mod = importlib.import_module("beeone_app.crm.doctype.lead.lead")
         cls = getattr(mod, "Lead", None)
         self.assertIsNotNone(cls, "Controller class Lead must exist")
-        from beeone_app.core.catalog import HiveFirmCatalog
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
+        from beeone_app.core.catalog import BeeOneCatalog
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
 
     # 3
     def test_lead_source_stage_status(self):

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -34,7 +34,7 @@ import frappe
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.core import api
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_business_unit
 from beeone_app.tests.factories.finance import make_business_line, make_income_expense_item
 from beeone_app.tests.factories.payroll import (
@@ -67,7 +67,7 @@ def _record(**values):
     return make_planned_earnings(**values)
 
 
-class TestZar036PlannedEarningsValues(HiveFirmTestCase):
+class TestZar036PlannedEarningsValues(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

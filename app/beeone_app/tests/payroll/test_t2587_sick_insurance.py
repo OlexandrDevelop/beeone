@@ -7,10 +7,10 @@ from unittest import mock
 import frappe
 
 from beeone_app.payroll import absences, sick_insurance as insurance
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestSickInsurance(HiveFirmTestCase):
+class TestSickInsurance(BeeOneTestCase):
     def doc(self, **values):
         data = dict(doctype="Sick Leave", organization="ORG", employee="EMP", sick_kind="illness",
                                    date_from="2026-12-01", date_to="2026-12-10", insurance_years=1,

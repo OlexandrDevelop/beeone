@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2271 AC2/AC4: movements of POS Cash Movement, POS Return and Retail Sales Report Doc; Customer Order and
@@ -13,11 +13,11 @@ docs/продажі/акт-виконаних-робіт.md.
 import frappe
 from frappe.beeone.registers import meta as reg_meta
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.retail import make_fiscalized_pos_receipt, make_pos_cash_balance
 
 
-class RetailCase(HiveFirmTestCase):
+class RetailCase(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache
@@ -69,7 +69,7 @@ def _rows(register, doc):
     )
 
 
-class TestDeclarations(HiveFirmTestCase):
+class TestDeclarations(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         reg_meta.clear_cache()
@@ -237,7 +237,7 @@ class TestPOSReturn(RetailCase):
         self.assertEqual(doc.make_movements(), {})
 
 
-class TestRetailSalesReportDoc(HiveFirmTestCase):
+class TestRetailSalesReportDoc(BeeOneTestCase):
     def test_non_automated_report_is_not_a_stub(self):
         from beeone_app.retail.doctype.retail_sales_report_doc.retail_sales_report_doc import RetailSalesReportDoc
 

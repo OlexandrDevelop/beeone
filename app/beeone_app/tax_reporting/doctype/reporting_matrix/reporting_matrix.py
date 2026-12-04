@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for Reporting Matrix: which report kind is required under a tax system (ZVT-007).
@@ -10,11 +10,11 @@ Conditions by VAT / employees and the "Які звіти потрібні" algor
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.tax_reporting import enums
 
 
-class ReportingMatrix(HiveFirmCatalog):
+class ReportingMatrix(BeeOneCatalog):
     def validate(self):
         super().validate()
         self.validate_tax_system()

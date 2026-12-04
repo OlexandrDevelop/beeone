@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -22,7 +22,7 @@ import frappe
 from frappe.model.document import Document
 
 from beeone_app.counterparties import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 
@@ -39,7 +39,7 @@ def make_contact_info(*args, **kwargs):
     return factory(*args, **kwargs)
 
 
-class TestKnt035ContactInfoStructure(HiveFirmTestCase):
+class TestKnt035ContactInfoStructure(BeeOneTestCase):
     """Specification and contract tests for Register 'Contact Info' structure (KNT-035)."""
 
     def _get_app_root(self) -> Path:

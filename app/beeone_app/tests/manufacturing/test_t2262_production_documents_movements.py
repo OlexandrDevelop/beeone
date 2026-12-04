@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2262: posting of Production Order, Material Allocation, Piecework Order and Budget.
@@ -23,7 +23,7 @@ Contract fixed by the tests:
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _rows(register, doc, order="line_no, name"):
@@ -32,7 +32,7 @@ def _rows(register, doc, order="line_no, name"):
     )
 
 
-class TestT2262ProductionDocumentsMovements(HiveFirmTestCase):
+class TestT2262ProductionDocumentsMovements(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

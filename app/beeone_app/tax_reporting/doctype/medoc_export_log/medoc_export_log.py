@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """A mark «Вивантажено в M.E.Doc» (docs/звітність/вивантаження-medoc.md): one record per export of one document,

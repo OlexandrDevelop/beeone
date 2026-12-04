@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Provider PRRO of the DPS (ROZ-035) over the official API of the fiscal server.
@@ -21,7 +21,7 @@ from beeone_app.retail.fiscal import dps, dps_xml
 from beeone_app.retail.fiscal.dps import CACHE_PREFIX, DpsDevice
 from beeone_app.retail.fiscal.hosts import ALLOWED_HOSTS
 from beeone_app.retail.fiscal.http import HttpResponse, HttpTransport, TransportDown
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 XSD_DIR = os.path.join(os.path.dirname(dps_xml.__file__), "xsd")
 FISCAL_NUMBER = "4000000001"
@@ -131,7 +131,7 @@ def head(xml: bytes, name):
     return etree.fromstring(xml).findtext(f"CHECKHEAD/{name}") or etree.fromstring(xml).findtext(f"ZREPHEAD/{name}")
 
 
-class TestDpsProtocol(HiveFirmTestCase):
+class TestDpsProtocol(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.cache().delete_keys(CACHE_PREFIX)

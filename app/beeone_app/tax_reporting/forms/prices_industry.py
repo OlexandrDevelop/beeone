@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """1-ціни (пром) «Звіт про ціни виробників промислової продукції» (місячна, Держстат; 1С: РегламентированныйОтчетЦеныПром).

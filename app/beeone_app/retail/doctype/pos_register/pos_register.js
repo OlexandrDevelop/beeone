@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // POS Register (ROZ-040, ROZ-044): header behaviour is server-side (pos_register_form.py, driven by beeone_forms.js).

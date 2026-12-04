@@ -1,4 +1,4 @@
-"""HiveFirm translations collector and completeness checker (FND-008)."""
+"""BeeOne translations collector and completeness checker (FND-008)."""
 
 import csv
 import importlib

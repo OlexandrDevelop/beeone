@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -6,18 +6,18 @@ from pathlib import Path
 import sys
 import unittest
 
-# Ensure HiveFirm repository root is in sys.path
+# Ensure BeeOne repository root is in sys.path
 _repo_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 try:
@@ -283,7 +283,7 @@ SYNONYMS: dict[str, set[str]] = {
 }
 
 
-class TestZak001Enums(HiveFirmTestCase):
+class TestZak001Enums(BeeOneTestCase):
     """Червоні тести для ZAK-001: Перерахування підсистеми закупівель — структура.
 
     Вимоги:

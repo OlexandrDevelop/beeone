@@ -56,7 +56,7 @@ def event_by_order(ctx, r):
 		(order, day)):
 		found.append((posting, ("Service Act", "service_document", "shipment"), name))
 	if not found:
-		# в 1С ПН могли виписати раніше за подію, перенесену в HiveFirm (оплата іншим документом): перша подія
+		# в 1С ПН могли виписати раніше за подію, перенесену в BeeOne (оплата іншим документом): перша подія
 		# замовлення будь-якої дати
 		for name, posting in frappe.db.sql(
 			"""select name, posting_date from "tabSales Shipment" where customer_order = %s and docstatus = 1""", (order,)):
@@ -122,7 +122,7 @@ def tax_invoice(ctx, r):
 		amount, vat = num(row.get("Сумма")), num(row.get("СуммаНДС"))
 		base = amount - vat if includes else amount
 		qty = num(row.get("Количество"))
-		# у ПН ціна без ПДВ: HiveFirm рахує базу рядка як кількість × ціна, а ціна 1С з «СуммаВключаетНДС» — з ПДВ
+		# у ПН ціна без ПДВ: BeeOne рахує базу рядка як кількість × ціна, а ціна 1С з «СуммаВключаетНДС» — з ПДВ
 		price = round(base / qty, 6) if includes and qty else num(row.get("Цена"))
 		item = ctx.ref(row.get("Номенклатура"), "Item")
 		items.append({"item": item, "item_description": text(row.get("Содержание")) or text(frappe.db.get_value("Item", item, "item_name")) or "—",
@@ -137,7 +137,7 @@ def tax_invoice(ctx, r):
 		"invoice_date": date(r["Дата"]), "first_event_kind": event_kind, "base_document_type": base_type, "base_document": base_name,
 		"buyer_tin": cp.get("itn") or cp.get("edrpou"), "buyer_name": cp.get("counterparty_name"), "currency": "UAH", "exchange_rate": 1,
 		"erpn_status": "not_registered",
-		# статус ЄРПН ставиться після проведення (зареєстровану ПН HiveFirm змінювати не дає);
+		# статус ЄРПН ставиться після проведення (зареєстровану ПН BeeOne змінювати не дає);
 		# реєстраційного номера ЄРПН в УТП немає
 		"__after": {"erpn_status": "registered", "erpn_reg_number": "н/д (з 1С)",
 			"erpn_reg_date": date(r.get("ДатаВключенияВЕдиныйРеестрНалоговыхНакладных")) or date(r["Дата"])} if registered else None,
@@ -162,7 +162,7 @@ def incoming_tax_invoice(ctx, r):
 	purchase = ctx.ref(r.get("ДокументОснование"), "Purchase Receipt")
 	adjustment = bool(text(r.get("НомерКорректируемогоВходящегоДокумента")))
 	supplier_date = date(r.get("ДатаВходящегоДокумента")) or date(r["Дата"])
-	# податковий кредит — у місяці документа 1С, як у поданих з 1С деклараціях (HiveFirm бере місяць `erpn_reg_date`);
+	# податковий кредит — у місяці документа 1С, як у поданих з 1С деклараціях (BeeOne бере місяць `erpn_reg_date`);
 	# дата включення в ЄРПН з 1С — у коментарі
 	reg_date = date(r["Дата"])
 	erpn_day = r.get("ДатаВключенияВЕдиныйРеестрНалоговыхНакладных")

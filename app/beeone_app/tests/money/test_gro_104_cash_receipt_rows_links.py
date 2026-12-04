@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-104: Cash Receipt (Надходження в касу) — table «Розшифровка платежу»: №, договір, замовлення, документ
@@ -43,7 +43,7 @@ import frappe
 
 from beeone_app.core import api
 from beeone_app.core.forms import NeedConfirmation
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.forms import change, change_row, copy, new
 
 DOCTYPE = "Cash Receipt"
@@ -138,7 +138,7 @@ def _rows(doc):
     return list(doc.get(TABLE) or [])
 
 
-class TestGro104CashReceiptRowsLinks(HiveFirmTestCase):
+class TestGro104CashReceiptRowsLinks(BeeOneTestCase):
     """Behaviour of the columns № / Договір / Замовлення / Документ розрахунків / Рахунок of the Cash Receipt rows."""
 
     def setUp(self):

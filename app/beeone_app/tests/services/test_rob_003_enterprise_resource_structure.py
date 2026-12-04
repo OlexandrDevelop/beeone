@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ROB-003: Enterprise Resource structure.
@@ -12,7 +12,7 @@ warning, the predefined schedule «П'ятиденка 8 годин», the «Б�
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _factory():
@@ -26,7 +26,7 @@ def _factory():
     return make_enterprise_resource
 
 
-class TestEnterpriseResourceStructure(HiveFirmTestCase):
+class TestEnterpriseResourceStructure(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         if not frappe.db.exists("DocType", "Enterprise Resource"):

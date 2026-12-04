@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2596: the reimbursement of the Pension Fund for the sick leaves — Bank Receipt «Відшкодування від ПФУ» (НР-9 Дт 311
@@ -15,13 +15,13 @@ from decimal import Decimal
 import frappe
 
 from beeone_app.company.settings import clear_settings_cache
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REPORT = "beeone_app.payroll.report.pfu_sick_leave_settlements.pfu_sick_leave_settlements"
 CERTIFICATE = "2596001-12345678-1"
 
 
-class TestPfuReimbursement(HiveFirmTestCase):
+class TestPfuReimbursement(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.ledger.resolver import clear_account_cache

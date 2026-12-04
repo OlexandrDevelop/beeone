@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Electronic filing to ДПС (docs/звітність/подання-звітності.md): «Підписати й надіслати» of the tax invoices, the

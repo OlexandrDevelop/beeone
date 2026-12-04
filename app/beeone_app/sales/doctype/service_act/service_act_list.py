@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-099: Service Act list data and calculated statuses (docs/продажі/акт-виконаних-робіт.md, «Статуси», «Форми»).

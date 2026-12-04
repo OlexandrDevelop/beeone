@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 import unittest
 
-# Ensure HiveFirm repository root is in sys.path
+# Ensure BeeOne repository root is in sys.path
 _repo_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
@@ -19,16 +19,16 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 
-class TestBuh001SubcontoKindStructure(HiveFirmTestCase):
+class TestBuh001SubcontoKindStructure(BeeOneTestCase):
     """Червоні тести для BUH-001: Види субконто — створення DocType «Subconto Kind»."""
 
     def _get_app_root(self) -> Path:
@@ -135,12 +135,12 @@ class TestBuh001SubcontoKindStructure(HiveFirmTestCase):
             "DocType 'Subconto Kind' must not be submittable",
         )
 
-        # Перевірка базового класу контролера SubcontoKind(HiveFirmCatalog)
+        # Перевірка базового класу контролера SubcontoKind(BeeOneCatalog)
         controller_cls = self._require_controller_class()
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
         self.assertTrue(
-            issubclass(controller_cls, HiveFirmCatalog),
-            "SubcontoKind must inherit from HiveFirmCatalog",
+            issubclass(controller_cls, BeeOneCatalog),
+            "SubcontoKind must inherit from BeeOneCatalog",
         )
 
         # Перевірка наявності полів та їх типів

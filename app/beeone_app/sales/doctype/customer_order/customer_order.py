@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Customer Order document (PRD-006): structure, numbering, registry of parts.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.forms import recalculate_totals
 from beeone_app.core.numbering import name_for
 from beeone_app.sales.doctype.customer_order.customer_order_registry import (
@@ -50,7 +50,7 @@ def reservation_enabled() -> int:
     return 1 if is_enabled("use_reservation") else 0
 
 
-class CustomerOrder(HiveFirmDocument):
+class CustomerOrder(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

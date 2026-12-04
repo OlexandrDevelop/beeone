@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -36,7 +36,7 @@ from pathlib import Path
 
 import frappe
 from frappe.utils import add_days, getdate, nowdate
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DEFECTIVE_FIELDS = ("batch_number", "production_date", "certificate", "deletion_mark", "title")
@@ -45,7 +45,7 @@ ROLES_CREATE_ONLY = ("Менеджер з продажу",)
 ROLES_READ = ("Касир", "Бухгалтер")
 
 
-class TestNom016ItemBatchStructure(HiveFirmTestCase):
+class TestNom016ItemBatchStructure(BeeOneTestCase):
     """Contract tests for DocType Item Batch according to docs/номенклатура/партії.md."""
 
     module = "Products"
@@ -155,14 +155,14 @@ class TestNom016ItemBatchStructure(HiveFirmTestCase):
         self.assertIn("batch_no", search)
 
     def test_base_class_and_title(self):
-        """Контролер Item Batch наслідує HiveFirmCatalog; подання в посиланнях — batch_no."""
+        """Контролер Item Batch наслідує BeeOneCatalog; подання в посиланнях — batch_no."""
         try:
             mod = importlib.import_module("beeone_app.products.doctype.item_batch.item_batch")
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"Item Batch controller module is missing: {exc}")
         cls = getattr(mod, "ItemBatch", None)
         self.assertIsNotNone(cls, "Class ItemBatch not found in beeone_app.products.doctype.item_batch.item_batch")
-        self.assertIn("HiveFirmCatalog", {b.__name__ for b in cls.__mro__})
+        self.assertIn("BeeOneCatalog", {b.__name__ for b in cls.__mro__})
         doc = frappe.get_doc({"doctype": "Item Batch", "batch_no": "ПАРТІЯ-1"})
         self.assertEqual(doc.get_title(), "ПАРТІЯ-1")
 

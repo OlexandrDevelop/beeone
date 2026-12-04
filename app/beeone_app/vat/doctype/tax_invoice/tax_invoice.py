@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Tax Invoice document (PDV-005): structure and numbering; the invoice number, the dates, the
@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, get_first_day, getdate, today
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ПДВН"
@@ -89,7 +89,7 @@ def on_doctype_update():
     ensure_roles()
 
 
-class TaxInvoice(HiveFirmDocument):
+class TaxInvoice(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

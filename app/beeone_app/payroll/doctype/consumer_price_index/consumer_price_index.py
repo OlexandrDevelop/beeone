@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Індекси споживчих цін» (T-2547): the monthly CPI for the indexation of the salary (docs/зарплата/індексація.md)."""

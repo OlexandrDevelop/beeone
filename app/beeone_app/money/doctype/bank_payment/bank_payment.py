@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Bank Payment document, «Списання з рахунку» (GRO-013): structure, numbering, rights.
@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.money import settlement_account
 
@@ -48,7 +48,7 @@ def _money(value):
     return f"{float(value):,.2f}".replace(",", " ").replace(".", ",")
 
 
-class BankPayment(HiveFirmDocument):
+class BankPayment(BeeOneDocument):
     @property
     def document_state(self) -> str:
         """GRO-172: «Позначений на видалення» / «Проведений» / «Не проведений» (docs: Статуси)."""

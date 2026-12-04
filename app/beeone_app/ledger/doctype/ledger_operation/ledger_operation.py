@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Ledger Operation document, «Операція (бухгалтерська)» (BUH-008): structure, numbering, rights.
@@ -12,7 +12,7 @@ from frappe.beeone.registers import posting
 from frappe.beeone.registers.record_set import RecordSet, register_write
 from frappe.utils import flt, formatdate, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.ledger.chart import LEDGER_ENTRY
 from beeone_app.ledger.entry_writer import write_entries
@@ -31,7 +31,7 @@ def ensure_movement_registers():
     _ensure_movements("Ledger Operation")
 
 
-class LedgerOperation(HiveFirmDocument):
+class LedgerOperation(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

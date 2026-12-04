@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Bank Statement Line form (GRO-269): view only, the counterparty and the contract are corrected by hand until

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for DocType Reporting Setting structure (ZVT-003).
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 DOCTYPE = "Reporting Setting"
@@ -74,7 +74,7 @@ def _options(field) -> list[str]:
     return [o.strip() for o in (field.options or "").splitlines() if o.strip()]
 
 
-class TestZvt003ReportingSettingStructure(HiveFirmTestCase):
+class TestZvt003ReportingSettingStructure(BeeOneTestCase):
     """Reporting Setting: structure, validations, rights, factory."""
 
     def _app_root(self) -> Path:

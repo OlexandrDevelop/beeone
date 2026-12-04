@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The levels of the tab «Структура» in the money, finance, settlements, budgeting and payroll reports (T-2540).

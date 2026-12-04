@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2265: movements of the Purchase Receipt (docs/закупівлі/прибуткова-накладна.md, «Рухи по регістрах», А7з, А8з, А9з).

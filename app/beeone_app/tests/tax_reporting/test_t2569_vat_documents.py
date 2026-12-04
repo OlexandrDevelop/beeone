@@ -10,11 +10,11 @@ from frappe.utils import getdate
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.data.report_kinds import BY_CODE
 from beeone_app.tax_reporting.forms import vat_payer_table, vat_stop_explanation
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 
 
-class TestVATDocuments(HiveFirmTestCase):
+class TestVATDocuments(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization(vat_number="123456789012").name

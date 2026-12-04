@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Display currency of the Manager Dashboard (docs/компанія/монітор-керівника.md, "Параметри › Валюта показу").

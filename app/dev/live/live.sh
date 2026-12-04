@@ -1,5 +1,5 @@
 #!/bin/bash
-# Live development on the Easypanel HiveFirm stack (general_hive-firm).
+# Live development on the Easypanel BeeOne stack (general_hive-firm).
 #   live.sh on       containers run the host checkouts; Python reloads by itself, JS/CSS with a page reload
 #   live.sh off      back to the code baked into the image (same as after an Easypanel Deploy)
 #   live.sh status   which mode is active
@@ -19,7 +19,7 @@ SITE=$(sed -n 's/^SITE_NAME=//p' "$EP/.env")
 compose() { docker compose -p "$P" --project-directory "$EP" -f "$EP/docker-compose.yml" -f "$EP/docker-compose.override.yml" "$@"; }
 in_bench() { docker exec -w /home/frappe/frappe-bench "$BACKEND" "$@"; }
 bench_site() { in_bench bench --site "$SITE" "$@"; }
-is_live() { docker inspect "$BACKEND" --format '{{range .Mounts}}{{.Source}} {{end}}' 2>/dev/null | grep -q /home/dev/projects/HiveFirm; }
+is_live() { docker inspect "$BACKEND" --format '{{range .Mounts}}{{.Source}} {{end}}' 2>/dev/null | grep -q /home/dev/projects/BeeOne; }
 
 case "${1:-status}" in
 on)
@@ -29,7 +29,7 @@ on)
     in_bench bash -c 'cd sites/assets && for a in frappe beeone_app; do rm -rf "$a" && ln -s "/home/frappe/frappe-bench/apps/$a/$a/public" "$a"; done'
     bench_site set-config -p developer_mode 1
     bench_site clear-cache
-    echo "live: https://$SITE runs $(git -C /home/dev/projects/HiveFirm rev-parse --short HEAD) (HiveFirm) + $(git -C "$BEEONE" rev-parse --short HEAD) (beeone) with local changes"
+    echo "live: https://$SITE runs $(git -C /home/dev/projects/BeeOne rev-parse --short HEAD) (BeeOne) + $(git -C "$BEEONE" rev-parse --short HEAD) (beeone) with local changes"
     ;;
 off)
     compose up -d --no-deps --no-build "${SERVICES[@]}"

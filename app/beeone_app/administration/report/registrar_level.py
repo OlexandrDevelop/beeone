@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The grouping «Документ-реєстратор» of the reports over a register (user 2026-11-23: to study the movements of the

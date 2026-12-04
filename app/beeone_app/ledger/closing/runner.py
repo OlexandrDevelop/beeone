@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Period closing runner (BUH-118, docs/бухоблік/закриття-періоду.md): posting, running from a step, cancel, outdating.

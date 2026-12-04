@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Regulated Report form (docs/звітність/регламентований-звіт.md, «Форми»; user 2026-11-24): the choice of the

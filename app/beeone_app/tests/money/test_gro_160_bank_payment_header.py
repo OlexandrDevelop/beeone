@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-160: Bank Payment (Списання з рахунку) — behaviour of the main header fields: number, date, operation kind,
@@ -33,7 +33,7 @@ import frappe
 
 from beeone_app.core import api
 from beeone_app.core.forms import NeedConfirmation
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.forms import change, copy, new
 
 DOCTYPE = "Bank Payment"
@@ -156,7 +156,7 @@ def _rows(doc):
     return list(doc.get("payment_details") or [])
 
 
-class TestGro160BankPaymentHeader(HiveFirmTestCase):
+class TestGro160BankPaymentHeader(BeeOneTestCase):
     """Behaviour of the main fields of the Bank Payment header (GRO-160)."""
 
     def setUp(self):

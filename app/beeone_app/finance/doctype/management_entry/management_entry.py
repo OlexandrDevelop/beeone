@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Management Entry: postings of the management ledger (FIN-013). Written only by the RecordSet of a registrar."""

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-120: Cash Payment (Видаток з каси) — header behaviour: creation, copy, date, kind, organization, cash box,
@@ -35,7 +35,7 @@ import frappe
 
 from beeone_app.core import api
 from beeone_app.core.forms import NeedConfirmation
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.forms import change, copy, new
 
 DOCTYPE = "Cash Payment"
@@ -145,7 +145,7 @@ def _rows(doc):
     return list(doc.get("payment_details") or [])
 
 
-class TestGro120CashPaymentHeaderBasic(HiveFirmTestCase):
+class TestGro120CashPaymentHeaderBasic(BeeOneTestCase):
     """Behaviour of the Cash Payment header (GRO-120)."""
 
     def setUp(self):

@@ -11,10 +11,10 @@ import frappe
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.payroll import writs
 from beeone_app.payroll.accrual_calc import recalc_deductions
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestWrits(HiveFirmTestCase):
+class TestWrits(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.tests.factories.company import (

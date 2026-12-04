@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Card Payment: the amounts of the document (GRO-218), algorithm А6 «Очікуване зарахування».

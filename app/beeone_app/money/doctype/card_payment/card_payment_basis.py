@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Card Payment: create on the basis of a Customer Order, Sales Invoice for Payment, Sales Shipment, Customer Return;

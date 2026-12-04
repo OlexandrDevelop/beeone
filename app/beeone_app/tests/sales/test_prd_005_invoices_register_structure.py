@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for PRD-005: Register «Invoices for Payment Register» (Accumulation: Balance) — structure and rights.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Invoices for Payment Register"
 APP = Path(__file__).resolve().parents[2]
@@ -61,7 +61,7 @@ def _balance(**dims):
     return balance(REGISTER, **dims)
 
 
-class TestPrd005InvoicesRegisterStructure(HiveFirmTestCase):
+class TestPrd005InvoicesRegisterStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """SKL-074: Warehouse Issue Order list data (columns, filters), the document form commands and the storekeeper's

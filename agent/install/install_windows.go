@@ -45,7 +45,7 @@ func Run() error {
 	if err := copyFile(self, target); err != nil {
 		return err
 	}
-	if err := hidden("reg", "add", RunKey, "/v", "HiveFirm Kasa", "/t", "REG_SZ", "/d", `"`+target+`"`, "/f").Run(); err != nil {
+	if err := hidden("reg", "add", RunKey, "/v", "BeeOne Kasa", "/t", "REG_SZ", "/d", `"`+target+`"`, "/f").Run(); err != nil {
 		return err
 	}
 	// The only possible question: Windows asks to confirm the elevation for the driver.

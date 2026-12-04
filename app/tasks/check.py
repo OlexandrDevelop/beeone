@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the HiveFirm task files and compute the waves.
+"""Check the BeeOne task files and compute the waves.
 
 Usage: python3 tasks/check.py [--only PREFIX[,PREFIX]] [--no-waves]
 

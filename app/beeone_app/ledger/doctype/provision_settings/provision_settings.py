@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Provision Settings (BUH-215): the reserve and provision parameters of an organization.
@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import nowdate
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 DOCTYPE = "Provision Settings"
 TITLE_PREFIX = "Резерви: "
@@ -54,7 +54,7 @@ def _is_empty(value):
     return value is None or value == ""
 
 
-class ProvisionSettings(HiveFirmCatalog):
+class ProvisionSettings(BeeOneCatalog):
     def validate(self):
         super().validate()
         self.title = self._presentation()

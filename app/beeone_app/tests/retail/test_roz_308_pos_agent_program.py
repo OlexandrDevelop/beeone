@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 """ROZ-308: the cash program (Go localhost agent) against the MG emulator and through the server.
 
@@ -43,7 +43,7 @@ from beeone_app.retail import agent as server_agent
 from beeone_app.retail import fiscalization
 from beeone_app.retail.fiscal.mg_helpmicro import PAPER, MGDevice
 from beeone_app.retail.fiscal.registry import resolve_device
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.retail import make_pos_receipt, make_pos_register, make_pos_shift
 
@@ -92,7 +92,7 @@ def deb_binary(deb: bytes) -> bytes:
 
 
 class AgentSite:
-    """The HiveFirm site of the agent: requests are queued and dispatched on the test thread (frappe.local)."""
+    """The BeeOne site of the agent: requests are queued and dispatched on the test thread (frappe.local)."""
 
     def __init__(self):
         self.queue = queue.Queue()
@@ -247,7 +247,7 @@ class WebSocket:
         self.sock.close()
 
 
-class TestRoz308PosAgentProgram(HiveFirmTestCase):
+class TestRoz308PosAgentProgram(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -258,7 +258,7 @@ class TestRoz308PosAgentProgram(HiveFirmTestCase):
             cls.built = True
         cls.tmp = Path(tempfile.mkdtemp(prefix="roz308-"))
         cls.binary = cls.tmp / "beeone-kasa"
-        cls.binary.write_bytes(deb_binary((PUBLIC / f"HiveFirm-Kasa-{cls.version}.deb").read_bytes()))
+        cls.binary.write_bytes(deb_binary((PUBLIC / f"BeeOne-Kasa-{cls.version}.deb").read_bytes()))
         cls.binary.chmod(0o755)
 
     @classmethod
@@ -329,7 +329,7 @@ class TestRoz308PosAgentProgram(HiveFirmTestCase):
         if session == "own":
             session = self.session
         if session:
-            h["X-HiveFirm-Session"] = session
+            h["X-BeeOne-Session"] = session
         h.update(headers or {})
         result = {}
 
@@ -424,12 +424,12 @@ class TestRoz308PosAgentProgram(HiveFirmTestCase):
 
     def test_agent_binaries_built(self):
         """build.sh gives the Windows and Linux files of the server version; the server hands them out."""
-        exe = (PUBLIC / f"HiveFirm-Kasa-{self.version}.exe").read_bytes()
+        exe = (PUBLIC / f"BeeOne-Kasa-{self.version}.exe").read_bytes()
         self.assertEqual(exe[:2], b"MZ")
         pe = struct.unpack("<I", exe[0x3C:0x40])[0]
         self.assertEqual(exe[pe : pe + 4], b"PE\0\0")
         self.assertEqual(struct.unpack("<H", exe[pe + 4 : pe + 6])[0], 0x8664)  # amd64
-        appimage = (PUBLIC / f"HiveFirm-Kasa-{self.version}.AppImage").read_bytes()
+        appimage = (PUBLIC / f"BeeOne-Kasa-{self.version}.AppImage").read_bytes()
         self.assertEqual(appimage[:4], b"\x7fELF")
         self.assertEqual(appimage[8:11], b"AI\x02")  # AppImage type 2
         self.assertIn(b"hsqs", appimage)
@@ -440,8 +440,8 @@ class TestRoz308PosAgentProgram(HiveFirmTestCase):
         for os_name, suffix in (("windows", "exe"), ("linux", "deb"), ("linux-appimage", "AppImage")):
             frappe.local.response = frappe._dict()
             server_agent.installer(os_name)
-            self.assertEqual(frappe.local.response["filename"], f"HiveFirm-Kasa-{self.version}.{suffix}")
-            self.assertEqual(frappe.local.response["filecontent"], (PUBLIC / f"HiveFirm-Kasa-{self.version}.{suffix}").read_bytes())
+            self.assertEqual(frappe.local.response["filename"], f"BeeOne-Kasa-{self.version}.{suffix}")
+            self.assertEqual(frappe.local.response["filecontent"], (PUBLIC / f"BeeOne-Kasa-{self.version}.{suffix}").read_bytes())
         frappe.local.response = frappe._dict()
 
     def test_discovery_finds_emulator(self):
@@ -644,7 +644,7 @@ class TestRoz308PosAgentProgram(HiveFirmTestCase):
         self.assertEqual(preflight.status_code, 204)
         self.assertEqual(preflight.headers["Access-Control-Allow-Origin"], self.site.url)
         self.assertEqual(preflight.headers["Access-Control-Allow-Private-Network"], "true")
-        self.assertIn("X-HiveFirm-Session", preflight.headers["Access-Control-Allow-Headers"])
+        self.assertIn("X-BeeOne-Session", preflight.headers["Access-Control-Allow-Headers"])
         allowed = self.call("/v1/status", method="GET")
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(allowed.headers["Access-Control-Allow-Origin"], self.site.url)
@@ -718,7 +718,7 @@ class TestRoz308PosAgentProgram(HiveFirmTestCase):
         self.assertIn("agent.device_request", local)
         self.assertIn("agent.device_request", server)
         for text in (local, server):
-            for secret in (password, key, self.session, "Digest ", "Authorization", "X-HiveFirm-Agent-Key"):
+            for secret in (password, key, self.session, "Digest ", "Authorization", "X-BeeOne-Agent-Key"):
                 self.assertNotIn(secret, text)
 
     def test_com_scanner_scan_event(self):

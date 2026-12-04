@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Kind «Інші розрахунки з контрагентами» of the money documents: fields `ledger_account`, `other_contract` (GRO-337).

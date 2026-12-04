@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Видалення позначених об'єктів» (docs/адміністрування/видалення-позначених.md): пошук позначених,

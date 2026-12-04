@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The values of a Regulated Report for the cells of its blank (render.py): the requisites of the payer and of the
@@ -25,7 +25,7 @@ BLANKS = {"vat_return": "vat_return", "profit_return": "profit_return", "ep_llc"
           "stat_services_trade": "stat_services_trade", "stat_ict": "stat_ict"}
 FIN_FORMS = {"full": ["fin_f1", "fin_f2"], "small": ["fin_small"], "micro": ["fin_micro"]}
 
-# the lines of the VAT return of HiveFirm -> the fields of the declaration (наказ МФУ № 21 у редакції № 400 від 09.08.2024)
+# the lines of the VAT return of BeeOne -> the fields of the declaration (наказ МФУ № 21 у редакції № 400 від 09.08.2024)
 VAT_FIELDS = {"R11GA": ["1"], "R11GB": ["6.1"], "R12GA": ["3.7"], "R12GB": ["6.7"], "R13GA": ["3.14"], "R13GB": ["6.14"],
               "R21GA": ["2"], "R50GA": ["4", "5"], "R51GA": ["4"], "R90GB": ["10.1"], "R101GB": ["13"],
               "R140GB": ["15"], "R160GB": ["19"], "R161GB": ["19"], "R170GB": ["16.1"], "R180GB": ["20"],

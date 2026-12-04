@@ -1,17 +1,17 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Counterparty Segment catalog."""
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.counterparties import segment_fields, usage
 
 HEAD_ROLES = {"Адміністратор", "Керівник"}
 
 
-class CounterpartySegment(HiveFirmCatalog):
+class CounterpartySegment(BeeOneCatalog):
     """Flat catalog of counterparty segments with conditions and members."""
 
     def before_validate(self):

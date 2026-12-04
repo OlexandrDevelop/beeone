@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Item catalog controller according to docs/номенклатура/номенклатура.md (NOM-011)."""
@@ -9,14 +9,14 @@ import frappe
 from frappe import _
 from frappe.model.naming import getseries
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 FULL_NAME_MAX_LENGTH = 1024
 SERVICE_CODE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{2}$")
 WRITER_ROLES = {"Керівник", "Менеджер з продажу", "Закупівельник", "Адміністратор", "System Manager"}
 
 
-class Item(HiveFirmCatalog):
+class Item(BeeOneCatalog):
     """Hierarchical catalog of goods, services, works, operations and bundles."""
 
     def get_title(self):

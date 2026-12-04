@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Period closing step К5 «Закриття рахунку 79» (BUH-117, docs/бухоблік/закриття-періоду.md, «К5»).

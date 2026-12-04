@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Штатний розпис» (T-2595): the staff units in force on a date, the occupied ones and the vacancies.

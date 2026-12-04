@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the single tax declaration of an individual entrepreneur (наказ МФУ № 578 у ред. № 57 від 31.01.2025;

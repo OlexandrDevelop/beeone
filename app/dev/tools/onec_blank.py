@@ -146,9 +146,9 @@ def _main():
     print(dst, len(data["rows"]), "rows", len(data["names"]), "names", len(data["formats"]), "formats")
 
 
-# ---------------------------------------------------------------- all the kinds of HiveFirm at once
+# ---------------------------------------------------------------- all the kinds of BeeOne at once
 
-# kind of HiveFirm -> (the 1С report, its form): the latest form of the report in the configuration
+# kind of BeeOne -> (the 1С report, its form): the latest form of the report in the configuration
 SOURCES = {
     "vat_return": ("РегламентированныйОтчетДекларацияНДС", "ФормаОтчета2024"),
     "profit_return": ("РегламентированныйОтчетДекларацияОПрибыли", "ФормаОтчета2024Кв2"),

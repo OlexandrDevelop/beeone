@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for DocType Report Kind structure and behavior (ZVT-002).
@@ -15,11 +15,11 @@ import json
 from pathlib import Path
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 
-class TestZvt002ReportKindStructure(HiveFirmTestCase):
+class TestZvt002ReportKindStructure(BeeOneTestCase):
     """Test suite verifying DocType Report Kind structure and contracts against docs/."""
 
     def _get_app_root(self) -> Path:
@@ -63,14 +63,14 @@ class TestZvt002ReportKindStructure(HiveFirmTestCase):
         self.assertFalse(meta.istable, "Report Kind must not be a Child Table")
         self.assertFalse(meta.is_submittable, "Report Kind must not be Submittable")
 
-        # 2. Document Controller and HiveFirmCatalog base class
+        # 2. Document Controller and BeeOneCatalog base class
         try:
-            from beeone_app.core.catalog import HiveFirmCatalog
+            from beeone_app.core.catalog import BeeOneCatalog
             from beeone_app.tax_reporting.doctype.report_kind.report_kind import ReportKind
 
             self.assertTrue(
-                issubclass(ReportKind, HiveFirmCatalog),
-                "ReportKind controller must inherit from HiveFirmCatalog",
+                issubclass(ReportKind, BeeOneCatalog),
+                "ReportKind controller must inherit from BeeOneCatalog",
             )
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"ReportKind controller class not found or import failed: {exc}")

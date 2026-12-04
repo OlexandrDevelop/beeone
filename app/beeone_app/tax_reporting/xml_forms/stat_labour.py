@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of № 1-ПВ (квартальна) «Звіт із праці» for Держстат through the gateway of ДПС: S0301121 (наказ Держстату

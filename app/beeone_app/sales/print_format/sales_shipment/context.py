@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Context of the print forms «Видаткова накладна» (`sales_shipment`) and «Рахунок-фактура» (`sales_shipment_invoice`).

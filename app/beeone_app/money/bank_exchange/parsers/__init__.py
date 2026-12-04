@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """File parsers of the bank exchange (GRO-284), registered in the handler registry of GRO-283."""

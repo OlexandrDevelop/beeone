@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAR-077: Payroll Statement (Платіжна відомість) structure.
@@ -33,8 +33,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Statement"
 CHILD = "Payroll Statement Employee"
@@ -114,7 +114,7 @@ def _session_user(roles, user_permissions=()):
         frappe.set_user(previous)
 
 
-class TestZar077PayrollStatementStructure(HiveFirmTestCase):
+class TestZar077PayrollStatementStructure(BeeOneTestCase):
     """Structure contract for the Payroll Statement document (ZAR-077)."""
 
     def setUp(self):
@@ -134,7 +134,7 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
         self.assertFalse(meta.istable)
         self.assertEqual(meta.autoname, "numbering")
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.PayrollStatement, HiveFirmDocument))
+        self.assertTrue(issubclass(module.PayrollStatement, BeeOneDocument))
         # no operation kinds: the way of payment is the field payout_method
         self.assertNotIn("operation_kind", _fields())
         self.assertEqual(frappe.db.get_value("DocType", CHILD, "istable"), 1)

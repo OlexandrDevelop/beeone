@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer order state catalog."""
@@ -8,7 +8,7 @@ import re
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -16,7 +16,7 @@ ORDER = "Customer Order"
 CONSTANT = "new_customer_order_state"
 
 
-class CustomerOrderState(HiveFirmCatalog):
+class CustomerOrderState(BeeOneCatalog):
 	def validate(self):
 		# before the base check: it would answer a predefined mark with its own text
 		self._check_deletion_mark()

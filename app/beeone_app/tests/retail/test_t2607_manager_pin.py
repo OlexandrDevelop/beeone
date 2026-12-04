@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2607: the PIN of the cashier manager (right `cashier_manager_pin`) — 4–6 digits, only its hash in `__Auth`, set by
@@ -23,7 +23,7 @@ from beeone_app.company.settings import clear_settings_cache
 from beeone_app.retail import manager_pin as pins
 from beeone_app.retail.fiscal.registry import reset_emulators
 from beeone_app.retail.page.pos_workplace import pos_workplace as w
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.inventory import put_bin_stock, put_stock
 from beeone_app.tests.factories.pricing import make_item_price
@@ -39,7 +39,7 @@ def new_pin(digits=6):
     return str(low + uuid4().int % (9 * low))
 
 
-class TestT2607ManagerPin(HiveFirmTestCase):
+class TestT2607ManagerPin(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         # a refusal commits its `perm.denied` (it must outlive the error); here the rollback of the test takes it back

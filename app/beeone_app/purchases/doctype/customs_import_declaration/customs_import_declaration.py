@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Customs Import Declaration document (ZAK-043, ZAK-044): structure, numbering and the checks on save.
@@ -13,7 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import frappe
 from frappe.utils import getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.purchases import pricing
 from beeone_app.purchases.doctype.customs_import_declaration.customs_import_declaration_form import _receipt_rows
@@ -27,7 +27,7 @@ INVENTORY_ACCOUNT, VAT_ACCOUNT, SUPPLIER_ACCOUNT = "20.1", "34", "31.1"
 _dec = pricing._dec
 
 
-class CustomsImportDeclaration(HiveFirmDocument):
+class CustomsImportDeclaration(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

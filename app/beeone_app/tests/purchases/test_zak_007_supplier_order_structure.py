@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAK-007: Supplier Order (Замовлення постачальнику) structure.
@@ -29,8 +29,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Supplier Order"
 CHILD = "Supplier Order Item"
@@ -123,7 +123,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestZak007SupplierOrderStructure(HiveFirmTestCase):
+class TestZak007SupplierOrderStructure(BeeOneTestCase):
     """Structure contract for the Supplier Order document (ZAK-007)."""
 
     def test_supplier_order_submittable(self):
@@ -139,7 +139,7 @@ class TestZak007SupplierOrderStructure(HiveFirmTestCase):
 
     def test_class_is_beeone_document(self):
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.SupplierOrder, HiveFirmDocument))
+        self.assertTrue(issubclass(module.SupplierOrder, BeeOneDocument))
         importlib.import_module(CHILD_CONTROLLER)
 
     def test_header_fields(self):

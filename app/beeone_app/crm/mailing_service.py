@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Commands of «Розсилка»: «Сформувати» (А1), «Запланувати», «Надіслати» (А2), «Скасувати» (docs/crm/розсилка.md)."""

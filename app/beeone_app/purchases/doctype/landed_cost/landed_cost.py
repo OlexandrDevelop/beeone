@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Landed Cost document (ZAK-008): structure and numbering.
@@ -9,13 +9,13 @@ Totals, allocation (A13), checks, posting and register movements are added by la
 import frappe
 from frappe import _
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ДВ"
 
 
-class LandedCost(HiveFirmDocument):
+class LandedCost(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

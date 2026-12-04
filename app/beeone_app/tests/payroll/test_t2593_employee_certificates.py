@@ -13,7 +13,7 @@ import frappe
 from frappe.utils import flt
 
 from beeone_app.payroll import certificates as c
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 
@@ -25,7 +25,7 @@ def _text(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
 
 
-class TestEmployeeCertificates(HiveFirmTestCase):
+class TestEmployeeCertificates(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.tests.factories.company import make_business_unit, make_organization

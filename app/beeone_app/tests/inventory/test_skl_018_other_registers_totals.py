@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for SKL-018: totals, indexes and reading functions of the five other stock registers.
@@ -14,7 +14,7 @@ import frappe
 from frappe.beeone import db
 from frappe.beeone.registers import totals
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 TOTALS_MODE = "Monthly turnovers + current balance"
 
@@ -89,7 +89,7 @@ def _serial(item):
     return make_serial_number(item=item).name
 
 
-class TestSkl018OtherRegistersTotals(HiveFirmTestCase):
+class TestSkl018OtherRegistersTotals(BeeOneTestCase):
     def setUp(self):
         from beeone_app.tests.factories.company import make_beeone_settings
 

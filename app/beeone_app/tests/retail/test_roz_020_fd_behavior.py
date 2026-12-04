@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Behaviour tests of Fiscal Device Setting form (ROZ-020).
@@ -19,7 +19,7 @@ Task specification vs docs / environment (specification is not changed):
 import frappe
 
 from beeone_app.core import api, forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.company import make_organization, make_user, make_user_default
 from beeone_app.tests.factories.retail import make_fiscal_device_setting
@@ -34,7 +34,7 @@ def _number() -> str:
     return "4" + make_tag(9, "0123456789")
 
 
-class TestRoz020FdBehavior(HiveFirmTestCase):
+class TestRoz020FdBehavior(BeeOneTestCase):
     def test_code_assigned_on_first_save(self):
         first = make_fiscal_device_setting()
         self.assertRegex(first.code, r"^\d{9}$")

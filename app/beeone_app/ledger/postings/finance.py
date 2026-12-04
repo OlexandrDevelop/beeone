@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of Other Expenses (ІВ-1, ІВ-2) and Expense Report (АЗ-1…АЗ-4) (T-2267).

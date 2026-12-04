@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Stock Transfer document, «Переміщення запасів» (SKL-044): structure, numbering, rights.
@@ -13,7 +13,7 @@ import frappe
 from frappe.beeone.registers import posting
 from frappe.utils import flt, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ПЗ"
@@ -33,7 +33,7 @@ USED_MESSAGE = "Запаси за документом уже використа
 EPSILON = 1e-9
 
 
-class StockTransfer(HiveFirmDocument):
+class StockTransfer(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

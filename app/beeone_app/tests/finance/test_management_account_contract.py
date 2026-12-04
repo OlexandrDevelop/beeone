@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract and migration tests for FIN-017 Management Account."""
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.finance import make_management_account
 from beeone_app.patches.t1008_management_account_contract import execute
 
 
-class TestManagementAccountContract(HiveFirmTestCase):
+class TestManagementAccountContract(BeeOneTestCase):
     def test_code_format_and_parent_prefix(self):
         # 20/20.1 and 30.1 are predefined (ensure_management_accounts): free codes keep the check about the prefix
         parent = make_management_account(code="95", title="Запаси", is_group=1, account_type="active")

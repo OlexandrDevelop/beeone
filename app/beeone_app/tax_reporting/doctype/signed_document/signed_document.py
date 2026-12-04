@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Signed Document: journal of submitted reports and receipts (ZVT-020).
@@ -7,12 +7,12 @@ Single source of truth: docs/звітність/журнал-поданих-зв
 creation by the «Підписати» command, receipt checks, status transitions and the ban on deletion belong to later tasks.
 """
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ПЗ"
 
 
-class SignedDocument(HiveFirmDocument):
+class SignedDocument(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)

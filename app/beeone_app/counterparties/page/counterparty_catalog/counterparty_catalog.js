@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Контрагенти» — каталог: дерево груп, щільна таблиця (хто кому винен за взаєморозрахунками, бухоблік 36x/37x/63x/68x

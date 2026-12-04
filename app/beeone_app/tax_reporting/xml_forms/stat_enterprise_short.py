@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of № 1-підприємництво (річна) «Структурне обстеження підприємства» for Держстат through the gateway of ДПС:
@@ -9,7 +9,7 @@ The values are those of the printed form (blanks/forms/_official_forms.enterpris
 `_enterprise_values`), the elements are `A<row>_<graph>`:
 
 - Розділ 3, row 300 «Усього» and one row of the main КВЕД of the organization (tables T1 / T2: G1S the code; the
-  name of the activity, T1 G2S, is not kept in HiveFirm):
+  name of the activity, T1 G2S, is not kept in BeeOne):
   гр.1 the average number (A300_1, T1 G3), гр.2 the revenue (A300_2, T1 G4), гр.5 the capital investments in the
   material assets (A300_5, T1 G7); гр.8–17 (A300_9…A300_18, T2 G4…G13): the depreciation, the wages, the social
   contributions, the stocks of the work in progress / the finished products / the goods at the beginning and at the end
@@ -18,10 +18,10 @@ The values are those of the printed form (blanks/forms/_official_forms.enterpris
   Тис. грн with one decimal.
 - Розділ 6: A600 the average number in full-time equivalent, A601 the hours worked.
 - Розділ 7: A700_1 / A700_2 the production stocks at the beginning / the end of the year.
-- Розділ 8 (тис. грн, whole): A<row>_<graph> for the rows 1000…1500 and the graphs HiveFirm counts (1, 3, 5, 9–13).
+- Розділ 8 (тис. грн, whole): A<row>_<graph> for the rows 1000…1500 and the graphs BeeOne counts (1, 3, 5, 9–13).
 - Розділ 9: гр.1 of the rows 2000 (all), 2100 (material), 2300 (intangible).
 
-Not filled (HiveFirm has no data): Розділи 1, 2, 4, 5, 9.2, 10, the graphs 3, 4, 6, 7 of Розділ 3.
+Not filled (BeeOne has no data): Розділи 1, 2, 4, 5, 9.2, 10, the graphs 3, 4, 6, 7 of Розділ 3.
 """
 
 from decimal import ROUND_HALF_UP, Decimal

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Bank Account"
 ALL_ROLES = [
@@ -22,7 +22,7 @@ ALL_ROLES = [
 SUBSECTION = "Каси, банківські рахунки, валюти"
 
 
-class TestKom008BankAccountStructure(HiveFirmTestCase):
+class TestKom008BankAccountStructure(BeeOneTestCase):
     """Structure, permission, desk and factory contracts for KOM-008: Bank Account, per docs/компанія/банківські-рахунки.md."""
 
     # ------------------------------------------------------------------ helpers
@@ -128,7 +128,7 @@ class TestKom008BankAccountStructure(HiveFirmTestCase):
                 self.assertFalse(bool(fields[name].get("reqd")), f"{name} must not be required")
 
     def test_title_search_fields_and_controller(self):
-        """Пошук за IBAN, найменуванням і банком згідно docs; контролер — HiveFirmCatalog."""
+        """Пошук за IBAN, найменуванням і банком згідно docs; контролер — BeeOneCatalog."""
         data = self._doctype_json()
         self.assertEqual(data.get("title_field"), "title")
         search = [s.strip() for s in (data.get("search_fields") or "").split(",") if s.strip()]
@@ -138,11 +138,11 @@ class TestKom008BankAccountStructure(HiveFirmTestCase):
             mod = importlib.import_module("beeone_app.company.doctype.bank_account.bank_account")
         except ImportError as exc:
             self.fail(f"Bank Account controller module is missing: {exc}")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         cls = getattr(mod, "BankAccount", None)
         self.assertIsNotNone(cls, "Class BankAccount is missing")
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
 
     def test_owner_is_dynamic_link(self):
         """owner — Dynamic Link за службовим owner_doctype; owner_doctype не є Link."""

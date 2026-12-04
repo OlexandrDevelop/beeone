@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Responsible Person (Відповідальні особи організацій) catalog (KOM-014)."""
@@ -9,7 +9,7 @@ from frappe.utils import formatdate, getdate, nowdate
 from beeone_app.company import enums
 from beeone_app.company.settings import is_enabled
 from beeone_app.company.utils import next_code
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
 MIN_VALID_FROM = "2000-01-01"
@@ -25,7 +25,7 @@ def short_signature(person_name):
     return f"{words[0]} {initials}"
 
 
-class ResponsiblePerson(HiveFirmCatalog):
+class ResponsiblePerson(BeeOneCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype, digits=9)
         self.name = self.code

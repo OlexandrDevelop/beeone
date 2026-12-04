@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """State of the property received on operating lease: receipts and returns of a lease form pairs by date (MAI-025).

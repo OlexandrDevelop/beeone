@@ -76,13 +76,13 @@ func deb(bin, version, files, out string) {
 	control := fmt.Sprintf(`Package: beeone-kasa
 Version: %s
 Architecture: amd64
-Maintainer: HiveFirm contributors <noreply@beeone_app.invalid>
+Maintainer: BeeOne contributors <noreply@beeone_app.invalid>
 Installed-Size: %d
 Section: misc
 Priority: optional
 Recommends: network-manager
-Description: HiveFirm Kasa — програма каси
- Локальна програма робочого місця касира HiveFirm: апаратний РРО MG N707TS
+Description: BeeOne Kasa — програма каси
+ Локальна програма робочого місця касира BeeOne: апаратний РРО MG N707TS
  (протокол «Хелп Мікро», автопошук, Digest), COM-сканери, журнал дій каси.
 `, version, (len(program)+1023)/1024)
 	ctl := tgz([]entry{

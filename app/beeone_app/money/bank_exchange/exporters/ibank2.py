@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """iBank2 export: the text 1C client-bank file with payment orders (GRO-288).
@@ -43,7 +43,7 @@ def document_block(order):
 
 def build(orders, payer_iban, date=None):
     """The whole file as bytes in Windows-1251; only the given (successful) orders are written."""
-    lines = [HEADER, "ВерсияФормата=1.02", "Кодировка=Windows", "Отправитель=HiveFirm"]
+    lines = [HEADER, "ВерсияФормата=1.02", "Кодировка=Windows", "Отправитель=BeeOne"]
     lines += ["СекцияРасчСчет", _line("РасчСчет", payer_iban), "КонецРасчСчет"]
     for order in orders:
         lines += document_block(order)

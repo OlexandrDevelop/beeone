@@ -120,7 +120,7 @@ def _ensure_permissions():
 
 
 def ensure_currency_metadata():
-    """Align platform Currency labels and permissions with HiveFirm's catalog."""
+    """Align platform Currency labels and permissions with BeeOne's catalog."""
     if not frappe.db or not frappe.db.exists("DocType", "Currency"):
         return
 

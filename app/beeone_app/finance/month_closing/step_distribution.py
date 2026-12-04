@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Month closing step «Розподіл витрат» (А6): the indirect expenses of the overhead line go to the business lines.

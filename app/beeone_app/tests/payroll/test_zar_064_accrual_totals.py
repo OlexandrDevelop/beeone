@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ZAR-064: Payroll Accrual — document totals and «Підсумки по співробітниках» (А9).
@@ -24,7 +24,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 TOTAL = "Payroll Accrual Total"
@@ -45,7 +45,7 @@ def _analytics():
     }
 
 
-class TestZar064AccrualTotals(HiveFirmTestCase):
+class TestZar064AccrualTotals(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

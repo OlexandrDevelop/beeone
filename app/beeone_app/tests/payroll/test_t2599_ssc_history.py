@@ -8,10 +8,10 @@ import frappe
 from beeone_app.payroll.rates import rate_for_month
 from beeone_app.payroll.setup.earning_kinds import PREDEFINED, ensure_predefined_kinds
 from beeone_app.patches.t2599_ssc_max_base import execute
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestSscHistory(HiveFirmTestCase):
+class TestSscHistory(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         ensure_predefined_kinds()

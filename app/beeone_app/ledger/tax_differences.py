@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-252: registry of tax difference kinds (docs/бухоблік/звіт-податкові-різниці.md › Види різниць).

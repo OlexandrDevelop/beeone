@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -25,7 +25,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.tax_reporting import enums
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 
 DOCTYPE = "Regulated Report"
 APP = Path(__file__).resolve().parents[2]
@@ -160,7 +160,7 @@ def _report(**values):
     return factory(**values)
 
 
-class TestZvt009RegulatedReportStructure(HiveFirmTestCase):
+class TestZvt009RegulatedReportStructure(BeeOneTestCase):
     """Contract tests for the base document Regulated Report (ZVT-009)."""
 
     # ---------------------------------------------------------------- document
@@ -175,11 +175,11 @@ class TestZvt009RegulatedReportStructure(HiveFirmTestCase):
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), "DocType is not installed")
 
     def test_controller_class(self):
-        """Клас контролера RegulatedReport успадковує HiveFirmDocument."""
-        from beeone_app.core.document import HiveFirmDocument
+        """Клас контролера RegulatedReport успадковує BeeOneDocument."""
+        from beeone_app.core.document import BeeOneDocument
 
         module = importlib.import_module("beeone_app.tax_reporting.doctype.regulated_report.regulated_report")
-        self.assertTrue(issubclass(module.RegulatedReport, HiveFirmDocument))
+        self.assertTrue(issubclass(module.RegulatedReport, BeeOneDocument))
 
     def test_numbering_prefix(self):
         """Нумерація платформи (autoname numbering), префікс «РЗ» (не «РЗВ-.YYYY.-.#####»); номери унікальні."""

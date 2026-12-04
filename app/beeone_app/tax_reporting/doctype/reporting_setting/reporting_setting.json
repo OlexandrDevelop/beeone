@@ -113,7 +113,7 @@
       "options": "iit_eusign\ntest\nother\ndstu_server",
       "default": "iit_eusign",
       "reqd": 1,
-      "description": "dstu_server — КЕП на сервері (ДСТУ 4145, сервіс підпису HiveFirm)"
+      "description": "dstu_server — КЕП на сервері (ДСТУ 4145, сервіс підпису BeeOne)"
     },
     {
       "fieldname": "sign_level",

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The client of the signing service (integrations/sign_service.py) against the running service `beeone-sign`.
@@ -15,7 +15,7 @@ import unittest
 import frappe
 
 from beeone_app.tax_reporting.integrations import sign_service
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 TIME = 1540236305
 
@@ -29,7 +29,7 @@ def _read(name):
         return handle.read()
 
 
-class TestSignService(HiveFirmTestCase):
+class TestSignService(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

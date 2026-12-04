@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 """NOM-018 contract: docs/номенклатура/штрихкоди.md (#249158), not task fields.
 
@@ -15,12 +15,12 @@ import csv
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.products import make_item, make_item_variant
 
 
-class TestNom018ItemBarcodeStructure(HiveFirmTestCase):
+class TestNom018ItemBarcodeStructure(BeeOneTestCase):
     module = "Products"
 
     def setUp(self):

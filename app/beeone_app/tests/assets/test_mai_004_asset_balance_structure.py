@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for MAI-004: Register «Asset Balance» (Accumulation: Balance) — structure and rights.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Asset Balance"
 APP = Path(__file__).resolve().parents[2]
@@ -78,7 +78,7 @@ def _rows(**filters):
     )
 
 
-class TestMai004AssetBalanceStructure(HiveFirmTestCase):
+class TestMai004AssetBalanceStructure(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.tests.factories.company import make_currency

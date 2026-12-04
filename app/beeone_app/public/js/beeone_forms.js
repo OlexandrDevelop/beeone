@@ -1,8 +1,8 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 /**
- * Клієнтська інтеграція обробників поведінки полів HiveFirm (FND-004).
+ * Клієнтська інтеграція обробників поведінки полів BeeOne (FND-004).
  *
  * Для кожного DocType з обробниками (список у frappe.boot.beeone_forms):
  * - підключає frappe.ui.form.on для виклику server API field_changed;
@@ -42,7 +42,7 @@ frappe.provide('beeone_app.forms');
         frappe.model.get_new_doc.__beeone_ctx = true;
     }
 
-    function initHivefirmForms() {
+    function initBeeoneForms() {
         if (!frappe.boot) {
             return;
         }
@@ -312,9 +312,9 @@ frappe.provide('beeone_app.forms');
     };
 
     if (frappe.boot) {
-        initHivefirmForms();
+        initBeeoneForms();
     }
     $(document).on('app_ready', function() {
-        initHivefirmForms();
+        initBeeoneForms();
     });
 })();

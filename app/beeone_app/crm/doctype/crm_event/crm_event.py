@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Controller for DocType CRM Event (CRM-007): the HiveFirm document «Подія».
+"""Controller for DocType CRM Event (CRM-007): the BeeOne document «Подія».
 
 The name «Event» belongs to the Frappe core DocType (module Desk), so the document is «CRM Event».
 """

@@ -230,7 +230,7 @@ func TestFirmMismatch(t *testing.T) {
 	if e == nil || e.Code != medoc.CodeFirmMismatch {
 		t.Fatalf("want firm_mismatch, got %v", e)
 	}
-	want := "Підприємство відкрите в M.E.Doc (ЄДРПОУ 87654321, філія 2) не відповідає вибраному в HiveFirm (ЄДРПОУ 12345678, філія —)"
+	want := "Підприємство відкрите в M.E.Doc (ЄДРПОУ 87654321, філія 2) не відповідає вибраному в BeeOne (ЄДРПОУ 12345678, філія —)"
 	if e.Message != want {
 		t.Errorf("message:\n%s\n%s", e.Message, want)
 	}

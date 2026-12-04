@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Organization form (KOM-068): commands «Банківські рахунки», «Каси»; embedded lists of accounting policy

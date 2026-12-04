@@ -22,10 +22,10 @@ const BinaryName = "beeone-kasa"
 // Home is the directory of the program in the profile of the user.
 func Home() string {
 	if local := os.Getenv("LOCALAPPDATA"); local != "" {
-		return filepath.Join(local, "HiveFirm", "Kasa")
+		return filepath.Join(local, "BeeOne", "Kasa")
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".local", "share", "HiveFirm", "Kasa")
+	return filepath.Join(home, ".local", "share", "BeeOne", "Kasa")
 }
 
 // UserBinary is the updated binary of a .deb installation (the user cannot replace /usr/bin).

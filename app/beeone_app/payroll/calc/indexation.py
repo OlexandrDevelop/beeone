@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Індексація зарплати (T-2547; Порядок проведення індексації, постанова КМУ № 1078; as 1С УТП).

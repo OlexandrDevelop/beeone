@@ -1,4 +1,4 @@
-// Package server is the HTTP side of HiveFirm Конектор (protocol v1.2).
+// Package server is the HTTP side of BeeOne Конектор (protocol v1.2).
 package server
 
 import (
@@ -464,7 +464,7 @@ func (s *Server) read(r *http.Request) (int, any) {
 }
 
 // ProbeInfo is the single-instance check: does an HTTP server on addr answer
-// /v1/info as HiveFirm Конектор?
+// /v1/info as BeeOne Конектор?
 func ProbeInfo(addr string, timeout time.Duration) (version string, ok bool) {
 	c := &http.Client{Timeout: timeout}
 	resp, err := c.Get(fmt.Sprintf("http://%s/v1/info", addr))

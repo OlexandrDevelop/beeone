@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 const LEDGER_ACCOUNT_LIST = "beeone_app.ledger.doctype.ledger_account.ledger_account_list";

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -11,10 +11,10 @@ try:
 except (ImportError, ModuleNotFoundError):
     frappe = None
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestFin017ManagementAccountStructure(HiveFirmTestCase):
+class TestFin017ManagementAccountStructure(BeeOneTestCase):
     """Structure, permission, and factory contracts for FIN-017: Management Account and Subconto."""
 
     def _app_root(self) -> Path:

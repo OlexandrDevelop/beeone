@@ -19,7 +19,7 @@ from beeone_app.payroll.insurance import disabled_on
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.report.unified_tax_calculation import unified_tax_calculation as utc
 from beeone_app.tax_reporting.xml_forms import tax_calc_pit as xml
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization, make_responsible_person, make_beeone_settings
 from beeone_app.tests.factories.payroll import (
     make_employee, make_employee_history, make_individual, make_tax_id,
@@ -30,7 +30,7 @@ from beeone_app.tests.factories.tax_reporting import make_reporting_setting
 FILL = datetime.date(2026, 11, 20)
 
 
-class TestT2585TaxContract(HiveFirmTestCase):
+class TestT2585TaxContract(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

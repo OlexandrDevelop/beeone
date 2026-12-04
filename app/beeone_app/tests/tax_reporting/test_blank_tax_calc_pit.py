@@ -8,7 +8,7 @@ import frappe
 from beeone_app.tax_reporting.blanks import values
 from beeone_app.tax_reporting.blanks.forms import tax_calc_pit
 from beeone_app.tax_reporting.report.unified_tax_calculation import unified_tax_calculation as utc
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 
 
@@ -16,7 +16,7 @@ def _row(code, data):
     return frappe._dict(appendix_code=code, data=json.dumps(data))
 
 
-class TestTaxCalcBlank(HiveFirmTestCase):
+class TestTaxCalcBlank(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization().name

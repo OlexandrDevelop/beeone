@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """FIN-002: Month Closing structure.
@@ -15,9 +15,9 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.finance import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPES = {
     "Month Closing": "month_closing",
@@ -47,7 +47,7 @@ def _select(doctype, fieldname):
     return [o.strip() for o in str(raw).splitlines() if o.strip()]
 
 
-class TestFin002MonthClosingStructure(HiveFirmTestCase):
+class TestFin002MonthClosingStructure(BeeOneTestCase):
     def test_doctype_exists_submittable(self):
         meta = _load("Month Closing")
         self.assertEqual(meta.get("name"), "Month Closing")
@@ -58,7 +58,7 @@ class TestFin002MonthClosingStructure(HiveFirmTestCase):
 
     def test_base_class(self):
         module = importlib.import_module("beeone_app.finance.doctype.month_closing.month_closing")
-        self.assertTrue(issubclass(module.MonthClosing, HiveFirmDocument))
+        self.assertTrue(issubclass(module.MonthClosing, BeeOneDocument))
 
     def test_child_tables_are_child_doctypes_with_controllers(self):
         for doctype, folder in (

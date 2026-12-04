@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Orders Register: the one place that reads «ordered / shipped / unshipped» and warns about shipping above the order (PRD-154).

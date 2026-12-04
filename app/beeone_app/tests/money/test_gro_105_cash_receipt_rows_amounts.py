@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-105: Cash Receipt (Надходження в касу) — table «Розшифровка платежу»: тип розрахунків, курс, кратність, сума
@@ -37,7 +37,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.core import forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.forms import change, change_row, copy, new
 
 DOCTYPE = "Cash Receipt"
@@ -132,7 +132,7 @@ def _num(value):
     return float(value or 0)
 
 
-class TestGro105CashReceiptRowsAmounts(HiveFirmTestCase):
+class TestGro105CashReceiptRowsAmounts(BeeOneTestCase):
     """Behaviour of the columns Тип розрахунків … ПДВ of the Cash Receipt rows and of the totals."""
 
     def setUp(self):

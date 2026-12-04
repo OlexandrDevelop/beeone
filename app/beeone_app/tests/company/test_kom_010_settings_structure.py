@@ -1,11 +1,11 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
 from unittest.mock import patch
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "BeeOne Settings"
 
@@ -57,7 +57,7 @@ LIMITS = {
 }
 
 
-class TestKom010SettingsStructure(HiveFirmTestCase):
+class TestKom010SettingsStructure(BeeOneTestCase):
     """Structure, access and factory contracts for KOM-010: BeeOne Settings
     (docs/компанія/константи.md, tasks/компанія/KOM-010-константи.md)."""
 

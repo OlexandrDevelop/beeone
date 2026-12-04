@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 # Джерело: docs/бухоблік/податки-і-збори.md › Структура › Предвизначені елементи;
 # Поведінка полів › Код бюджетної класифікації.
@@ -38,7 +38,7 @@ def _install():
     return fn()
 
 
-class TestBuh023TaxKindData(HiveFirmTestCase):
+class TestBuh023TaxKindData(BeeOneTestCase):
     """Тести BUH-023: 6 предвизначених податків і зборів."""
 
     def _predefined(self):

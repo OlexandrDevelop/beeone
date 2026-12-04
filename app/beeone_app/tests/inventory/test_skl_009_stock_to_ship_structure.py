@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for SKL-009: Register «Stock To Ship» (Accumulation: Balance) — structure, rights, helper.
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Stock To Ship"
 APP = Path(__file__).resolve().parents[2]
@@ -63,7 +63,7 @@ def _shipment():
     return make_sales_shipment().name
 
 
-class TestSkl009StockToShipStructure(HiveFirmTestCase):
+class TestSkl009StockToShipStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles, warehouses=()):
         """Session user with the roles and a User Permission on each warehouse."""

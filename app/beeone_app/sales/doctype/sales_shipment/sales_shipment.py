@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Sales Shipment document (PRD-008): structure, numbering, registry of parts.
@@ -15,7 +15,7 @@ from pathlib import Path
 import frappe
 from frappe.utils import flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.forms import recalculate_totals
 from beeone_app.core.numbering import name_for
 from beeone_app.sales.doctype.sales_shipment.sales_shipment_balance_checks import check_balances_after_movements
@@ -183,7 +183,7 @@ def check_packaging_stock_on_posted_edit(doc):
         check_packaging_stock_on_post(doc)
 
 
-class SalesShipment(HiveFirmDocument):
+class SalesShipment(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
@@ -204,7 +204,7 @@ class SalesShipment(HiveFirmDocument):
         check_unpost(self)
 
     def check_balances(self):
-        """After the movements are written (HiveFirmDocument.post_movements / repost): the balance checks of a posting."""
+        """After the movements are written (BeeOneDocument.post_movements / repost): the balance checks of a posting."""
         if self.docstatus == 1:
             check_balances_after_movements(self)
 

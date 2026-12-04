@@ -10,7 +10,7 @@ import random
 import frappe
 
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.counterparties import make_counterparty
 from beeone_app.tests.factories.payroll import make_employee, make_tax_id
 
@@ -54,7 +54,7 @@ def _passport(**values):
     return row
 
 
-class TestIndividualTaxId(HiveFirmTestCase):
+class TestIndividualTaxId(BeeOneTestCase):
     # --- РНОКПП: format, checksum, uniqueness ---
 
     def test_tax_id_valid_saved(self):

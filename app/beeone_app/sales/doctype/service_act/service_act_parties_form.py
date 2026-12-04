@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Service Act: «При створенні», «При копіюванні», «При зміні», choices and visibility of the header (PRD-090).

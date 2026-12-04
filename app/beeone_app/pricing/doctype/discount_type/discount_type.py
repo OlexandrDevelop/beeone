@@ -4,10 +4,10 @@ import frappe
 from frappe import _
 from frappe.model.naming import getseries
 from frappe.model.delete_doc import get_linked_docs, get_dynamic_linked_docs
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class DiscountType(HiveFirmCatalog):
+class DiscountType(BeeOneCatalog):
     def before_insert(self):
         # A copied row gets its own code; the naming counter is transaction locked.
         self.code = getseries("HF-DISCOUNT-", 9)

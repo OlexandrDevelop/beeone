@@ -1,4 +1,4 @@
-// Reporter of the run snapshot: the HiveFirm and beeone commits the run went on and the defects it touched.
+// Reporter of the run snapshot: the BeeOne and beeone commits the run went on and the defects it touched.
 // Writes OUT/snapshot.json and prints a short summary; the BUG ids come from test.fail(true, "BUG <id>") annotations.
 const fs = require("fs");
 const path = require("path");
@@ -31,7 +31,7 @@ class SnapshotReporter {
 		const snapshot = { ...SNAPSHOT, started: this.started, finished: new Date().toISOString(), status: result.status, tests: this.tests, bugs: this.bugs };
 		fs.mkdirSync(path.dirname(this.file), { recursive: true });
 		fs.writeFileSync(this.file, JSON.stringify(snapshot, null, 1));
-		console.log(`\nЗнімок: HiveFirm ${SNAPSHOT.beeone_app}, beeone ${SNAPSHOT.beeone}, сайт ${SNAPSHOT.site}`);
+		console.log(`\nЗнімок: BeeOne ${SNAPSHOT.beeone_app}, beeone ${SNAPSHOT.beeone}, сайт ${SNAPSHOT.site}`);
 		for (const b of this.bugs) console.log(`  BUG ${b.id} (${b.test.split(" ")[0]}): ${b.outcome}`);
 	}
 

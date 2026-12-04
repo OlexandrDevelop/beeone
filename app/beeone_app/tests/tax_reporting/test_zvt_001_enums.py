@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -6,18 +6,18 @@ from pathlib import Path
 import sys
 import unittest
 
-# Ensure HiveFirm repository root is in sys.path
+# Ensure BeeOne repository root is in sys.path
 _repo_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 try:
@@ -416,16 +416,16 @@ SYNONYMS: dict[str, set[str]] = {
 }
 
 
-class TestZvt001Enums(HiveFirmTestCase):
+class TestZvt001Enums(BeeOneTestCase):
     """Червоні тести для ZVT-001: Перерахування підсистеми податкової звітності — структура.
 
     Вимоги:
-    1. Створити HiveFirm/beeone_app/tax_reporting/enums.py:
+    1. Створити BeeOne/beeone_app/tax_reporting/enums.py:
        - системи оподаткування (general_tax, ep_group_1, ep_group_2, ep_group_3_3pct, ep_group_3_5pct)
        - види бюджетних платежів (single_tax, vat, pit, military_tax, ssc)
        - статуси квитанцій та інші переліки згідно з docs/звітність/перерахування.md
     2. Реалізувати функції options(enum_name), label(enum_name, value), default(enum_name).
-    3. Додати переклади в HiveFirm/beeone_app/tax_reporting/translations/uk.csv (context="tax_reporting").
+    3. Додати переклади в BeeOne/beeone_app/tax_reporting/translations/uk.csv (context="tax_reporting").
     4. Тести test_zvt_001_enums.py:
        - test_reporting_enums_exist
        - test_labels_uk

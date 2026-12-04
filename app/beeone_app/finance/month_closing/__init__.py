@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Month closing (FIN-002, docs/фінанси/закриття-місяця.md): the steps, and the movements the steps write.

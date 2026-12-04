@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Item UOM controller according to docs/номенклатура/одиниці-виміру.md (NOM-012)."""
@@ -6,7 +6,7 @@
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 PACKABLE_TYPES = ("stock", "service", "work", "bundle")
 
@@ -17,7 +17,7 @@ def format_factor(value):
     return text or "0"
 
 
-class ItemUOM(HiveFirmCatalog):
+class ItemUOM(BeeOneCatalog):
     """Packaging units of a single item with a conversion factor to its base unit."""
 
     def get_title(self):

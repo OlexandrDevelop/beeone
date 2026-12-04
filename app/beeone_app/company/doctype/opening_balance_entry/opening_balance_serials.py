@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Opening Balance Entry: the «Серійні номери запасів» table — commands and helpers (KOM-197).

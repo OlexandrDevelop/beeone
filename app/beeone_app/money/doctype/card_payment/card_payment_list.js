@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Card Payment list (GRO-226): columns date, number, operation kind, acquiring contract, counterparty, amount and the

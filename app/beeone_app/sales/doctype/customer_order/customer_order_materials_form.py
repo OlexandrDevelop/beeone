@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Order, kind «Замовлення-наряд»: «При зміні» of the columns of the «Матеріали» table (PRD-029).

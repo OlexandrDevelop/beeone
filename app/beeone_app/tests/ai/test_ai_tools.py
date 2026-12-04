@@ -1,4 +1,4 @@
-"""The AI assistant in HiveFirm (beeone_app/ai, docs/адміністрування/ai-помічник.md): the checks, the data tools,
+"""The AI assistant in BeeOne (beeone_app/ai, docs/адміністрування/ai-помічник.md): the checks, the data tools,
 the help pages of docs/ and the personal fields."""
 
 import frappe
@@ -9,7 +9,7 @@ from frappe.utils import add_days, today
 from beeone_app.ai import help as hf_help
 from beeone_app.ai import tools as hf_tools
 from beeone_app.ai import views as hf_views
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.company import make_business_unit, make_organization
 from beeone_app.tests.factories.inventory import put_stock
@@ -19,7 +19,7 @@ NO_STOCK_USER = "hf-ai-nostock@example.com"
 NO_COST_ROLE_USER = "hf-ai-nocost@example.com"
 
 
-class TestAITools(HiveFirmTestCase):
+class TestAITools(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")
@@ -229,7 +229,7 @@ class TestAITools(HiveFirmTestCase):
         self.assertNotIn("Петренко", frappe.as_json(masked))
 
 
-class TestAIHelpPages(HiveFirmTestCase):
+class TestAIHelpPages(BeeOneTestCase):
     def test_user_guides_are_pages_with_existing_doctypes_or_reports_and_short_sections(self):
         from frappe.beeone.ai.help import MAX_SECTION, split_sections
 
@@ -251,7 +251,7 @@ class TestAIHelpPages(HiveFirmTestCase):
         self.assertNotIn("audits", {p["id"].split("/")[0] for p in hf_help.pages()})
 
 
-class TestAIStockMovements(HiveFirmTestCase):
+class TestAIStockMovements(BeeOneTestCase):
     """«Чому по товару з кодом 1165 від'ємний залишок?»: the item is found by its code without the leading zeros and
     stock_movements names the document after which the balance became negative."""
 

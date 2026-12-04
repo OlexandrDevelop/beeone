@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Payment Assistant page: parameters and the «До сплати» table (docs/гроші/помічник-оплати.md, GRO-355).

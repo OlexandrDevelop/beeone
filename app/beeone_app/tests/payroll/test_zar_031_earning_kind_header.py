@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -20,7 +20,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.counterparties import make_counterparty
 from beeone_app.tests.factories.finance import make_income_expense_item
@@ -75,7 +75,7 @@ def _build(**values):
     return frappe.get_doc(data)
 
 
-class TestZar031EarningKindHeader(HiveFirmTestCase):
+class TestZar031EarningKindHeader(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """SSC Self Calculation: quarterly ESV of a sole proprietor for oneself (ZVT-016).
@@ -10,7 +10,7 @@ T-2263); filling and checks belong to later tasks.
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ЄС"
@@ -46,7 +46,7 @@ def permission_query_conditions(user=None, **kwargs):
     return "`tabSSC Self Calculation`.`organization` in ({})".format(", ".join(frappe.db.escape(o) for o in allowed))
 
 
-class SSCSelfCalculation(HiveFirmDocument):
+class SSCSelfCalculation(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

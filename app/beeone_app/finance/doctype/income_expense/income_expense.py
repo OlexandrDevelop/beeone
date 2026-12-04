@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Income Expense: turnover register of incomes and expenses (FIN-011). Rows are written only by posting documents."""

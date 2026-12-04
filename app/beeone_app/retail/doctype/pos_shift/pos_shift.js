@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // POS Shift form (ROZ-058): the header is server-side (pos_shift_form.py, driven by beeone_forms.js).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-102: Cash Receipt (Надходження в касу) — header behaviour: creation, copy, date, kind, organization, cash box,
@@ -15,7 +15,7 @@ Choices fixed by the tests (the task text is silent or ambiguous):
   Cash Payment): the box of every organization of the tests is its main box, because on a clean database the first
   organization also gets the box «Основна каса» (docs/компанія/каси.md);
 - the tests use foreign currencies, so the accounting in currencies (``use_multi_currency``) is on;
-- the constants ``cash_flow_item_customer_receipts``/``cash_flow_item_supplier_payments`` are not fields of HiveFirm
+- the constants ``cash_flow_item_customer_receipts``/``cash_flow_item_supplier_payments`` are not fields of BeeOne
   Settings yet; while they are absent the expected item is the predefined one the constants point to;
 - a confirmation (``NeedConfirmation``) is answered the way the form does: with the key the exception carries;
 - the rate of a foreign currency is written by the tests for a freshly made currency, so they do not depend on the
@@ -32,7 +32,7 @@ import frappe
 
 from beeone_app.core import api
 from beeone_app.core.forms import NeedConfirmation
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.forms import change, copy, new
 
 DOCTYPE = "Cash Receipt"
@@ -144,7 +144,7 @@ def _rows(doc):
     return list(doc.get("payment_details") or [])
 
 
-class TestGro102CashReceiptHeaderBasic(HiveFirmTestCase):
+class TestGro102CashReceiptHeaderBasic(BeeOneTestCase):
     """Behaviour of the Cash Receipt header (GRO-102)."""
 
     def setUp(self):

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KNT-011: behavior of the counterparty flags (customer / supplier / other,
@@ -12,7 +12,7 @@ import importlib
 import frappe
 
 from beeone_app.tests import forms as test_forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_currency, make_beeone_settings
 from beeone_app.tests.factories.counterparties import (
     make_counterparty,
@@ -58,7 +58,7 @@ def flags(doc):
     return tuple(int(doc.get(f) or 0) for f in FLAGS)
 
 
-class TestKnt011CounterpartyFlags(HiveFirmTestCase):
+class TestKnt011CounterpartyFlags(BeeOneTestCase):
     """Contract tests for the flag behavior of Counterparty (KNT-011)."""
 
     # ---------------------------------------------------------------- creation context

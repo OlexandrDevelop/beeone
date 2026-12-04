@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 WORKTREE_DIR = Path("/home/dev/.beebox-server/data/worktrees/erp/e2e.beeone_app")
-REPO_DIR = Path("/home/dev/projects/HiveFirm")
+REPO_DIR = Path("/home/dev/projects/BeeOne")
 OUT_DIR = Path("/tmp/hf-e2e")
 
 def run_command(cmd, cwd=None):
@@ -109,9 +109,9 @@ def main():
     
     # Generate markdown report
     md = []
-    md.append("# Результати повного прогону e2e-тестів HiveFirm\n")
+    md.append("# Результати повного прогону e2e-тестів BeeOne\n")
     md.append(f"**Дата прогону**: {started_iso} — {finished_iso}  ")
-    md.append(f"**HiveFirm commit**: `{beeone_sha}`  ")
+    md.append(f"**BeeOne commit**: `{beeone_sha}`  ")
     md.append(f"**BeeOne commit**: `{beeone_sha}`  ")
     md.append(f"**Сайт**: `{site_url}`  \n")
     

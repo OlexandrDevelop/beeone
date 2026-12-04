@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-010: Customer Return (Повернення від покупця) structure.
@@ -23,8 +23,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Customer Return"
 INVENTORY = "Customer Return Inventory"
@@ -139,7 +139,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestPrd010CustomerReturnStructure(HiveFirmTestCase):
+class TestPrd010CustomerReturnStructure(BeeOneTestCase):
     """Structure contract for the Customer Return document (PRD-010)."""
 
     def test_header_fields_and_types(self):
@@ -263,7 +263,7 @@ class TestPrd010CustomerReturnStructure(HiveFirmTestCase):
 
     def test_class_is_beeone_document(self):
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.CustomerReturn, HiveFirmDocument))
+        self.assertTrue(issubclass(module.CustomerReturn, BeeOneDocument))
         meta = _header()
         self.assertEqual(int(meta.get("is_submittable") or 0), 1)
         self.assertEqual(meta.get("autoname"), "numbering")

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Finance lease calculation (algorithm A1 of docs/майно/договори-оренди.md, НП(С)БО 14 п. 6–7).

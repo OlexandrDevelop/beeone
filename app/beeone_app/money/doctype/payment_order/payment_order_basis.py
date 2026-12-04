@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Payment Order on the basis of a Supplier Invoice for Payment, a Purchase Receipt, a Supplier Order, a Payment Request

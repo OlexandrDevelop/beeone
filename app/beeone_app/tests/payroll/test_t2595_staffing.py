@@ -14,7 +14,7 @@ import frappe
 from beeone_app.payroll import staffing
 from beeone_app.payroll.print_format import personnel_forms as pf
 from beeone_app.payroll.report.vacancies import vacancies as report
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 
@@ -22,7 +22,7 @@ def _text(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
 
 
-class TestStaffing(HiveFirmTestCase):
+class TestStaffing(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache
@@ -197,7 +197,7 @@ class TestStaffing(HiveFirmTestCase):
         self.assertEqual((rows, message), ([], "На 31.12.2025 немає затвердженого штатного розпису"))
 
 
-class TestPersonalCard(HiveFirmTestCase):
+class TestPersonalCard(BeeOneTestCase):
     def test_ac3_experience_adds_the_working_periods(self):
         periods = pf.working_periods([
             {"period": "2024-01-10", "is_working": 1}, {"period": "2024-06-01", "is_working": 1},

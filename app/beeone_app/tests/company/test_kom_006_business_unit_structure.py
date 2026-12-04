@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Business Unit"
 ALL_ROLES = [
@@ -22,7 +22,7 @@ ALL_ROLES = [
 SUBSECTION = "Організації, підрозділи, склади"
 
 
-class TestKom006BusinessUnitStructure(HiveFirmTestCase):
+class TestKom006BusinessUnitStructure(BeeOneTestCase):
     """Structure, autonumbering, permission, desk and factory contracts for KOM-006: Business Unit."""
 
     # ------------------------------------------------------------------ helpers
@@ -113,7 +113,7 @@ class TestKom006BusinessUnitStructure(HiveFirmTestCase):
         self.assertEqual(int(fields["deletion_mark"].get("permlevel") or 0), 1)
 
     def test_title_and_search_fields(self):
-        """title_field = title, search_fields = title,code; контролер — HiveFirmCatalog."""
+        """title_field = title, search_fields = title,code; контролер — BeeOneCatalog."""
         data = self._doctype_json()
         self.assertEqual(data.get("title_field"), "title")
         search = [s.strip() for s in (data.get("search_fields") or "").split(",") if s.strip()]
@@ -123,11 +123,11 @@ class TestKom006BusinessUnitStructure(HiveFirmTestCase):
             mod = importlib.import_module("beeone_app.company.doctype.business_unit.business_unit")
         except ImportError as exc:
             self.fail(f"Business Unit controller module is missing: {exc}")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         cls = getattr(mod, "BusinessUnit", None)
         self.assertIsNotNone(cls, "Class BusinessUnit is missing")
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
 
     def test_catalog_has_groups_no_owner(self):
         """Запис Catalog: has_groups, без власника; організації в полях немає."""

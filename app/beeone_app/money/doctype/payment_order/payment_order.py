@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Payment Order document, «Платіжне доручення» (GRO-014): structure, numbering, rights.
@@ -8,7 +8,7 @@ Field behaviour, checks and states are added by GRO-200…GRO-211. The document 
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.money.platform import STATUS_MACHINES
 
@@ -238,7 +238,7 @@ def set_state_system(name, state):
     return doc
 
 
-class PaymentOrder(HiveFirmDocument):
+class PaymentOrder(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Vchasno.Kasa ReceiptImporter (ROZ-034): the answers of Vchasno.Kasa in the neutral form of the platform, no network.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Report Kind catalog (ZVT-002).
@@ -16,7 +16,7 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
     _ = lambda msg, *args, **kwargs: msg
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.tax_reporting.data.report_kinds import predefined_recipient
 from beeone_app.tax_reporting.enums import DEFAULT_REPORT_RECIPIENT, RECIPIENT_FORM_PREFIXES, REPORT_RECIPIENTS
 
@@ -36,7 +36,7 @@ def _ensure_roles():
                 pass
 
 
-class ReportKind(HiveFirmCatalog):
+class ReportKind(BeeOneCatalog):
     """Catalog of regulatory and internal reports."""
 
     def __setup__(self):
@@ -127,7 +127,7 @@ class ReportKind(HiveFirmCatalog):
         if int(self.is_submitted or 0) == 1:
             missing = []
             # the XML form codes are of the ДПС formats; a report to Держстат, to the fund or to the employment centre
-            # without an electronic form of HiveFirm is printed / filed by its site (2026-11-24: 10-ПОІ, 3-ПН, 1-послуги)
+            # without an electronic form of BeeOne is printed / filed by its site (2026-11-24: 10-ПОІ, 3-ПН, 1-послуги)
             electronic = (self.recipient or "ДПС") == "ДПС" or bool((self.form_code or "").strip())
             if electronic and (not self.form_code or not str(self.form_code).strip()):
                 missing.append("form_code")

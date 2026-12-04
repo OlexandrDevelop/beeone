@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Медове стикування» of the primary documents (docs/звітність/медове-стикування.md, «Первинні документи»;
@@ -17,7 +17,7 @@ from unittest.mock import patch
 import frappe
 
 from beeone_app.tax_reporting import medoc_docking, medoc_primary
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import (
     make_accounting_policy,
     make_bank_account,
@@ -54,7 +54,7 @@ def _row(item, qty, price, discount=0, rate=None, **extra):
             "vat_amount": vat, "total": amount, **extra}
 
 
-class TestMedocPrimary(HiveFirmTestCase):
+class TestMedocPrimary(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.ipn = "4" + _digits(11)
@@ -145,10 +145,10 @@ class TestMedocPrimary(HiveFirmTestCase):
         self.assertEqual(header["TAXSYSTEM"], "Загальна система, платник ПДВ")
         self.assertEqual((header["VO_NAME"], header["VO_POSTNAME"]), ("Коваль Олена Петрівна", "Директор"))
         self.assertTrue(header["SKLAD_NAME"].startswith("Склад "))
-        # no source in HiveFirm: not sent at all
+        # no source in BeeOne: not sent at all
         for field in ("FIRM_SRPNDS", "SIDE_OTV_FIO", "DOV_SERIA", "DOV_NOMER", "OSN_T"):
             self.assertNotIn(field, header)
-        # the two rows of the same goods at the same price collapse (a shipment holds only goods in HiveFirm)
+        # the two rows of the same goods at the same price collapse (a shipment holds only goods in BeeOne)
         self.assertEqual([r["TAB1_A1"] for r in table], [1, 2])
         goods, other = table
         self.assertEqual(goods["TAB1_NOMENKLATURA_NAME"], "Цвях будівельний")

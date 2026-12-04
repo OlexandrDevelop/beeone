@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Enterprise Resource catalog (ROB-003).
@@ -11,12 +11,12 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 CAPACITY_MAX = 99
 
 
-class EnterpriseResource(HiveFirmCatalog):
+class EnterpriseResource(BeeOneCatalog):
     """Resource of the enterprise: employee, equipment, workplace or room."""
 
     def autoname(self):

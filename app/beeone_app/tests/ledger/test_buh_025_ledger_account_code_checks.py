@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-025: Ledger Account server checks (code, name, parent, depth, entries protection).
@@ -15,14 +15,14 @@ from unittest.mock import patch
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _entries_on(*codes):
     return patch("beeone_app.ledger.chart.has_entries", side_effect=lambda account: str(account) in codes, create=True)
 
 
-class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
+class TestBuh025LedgerAccountCodeChecks(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self._prev_lang = getattr(frappe.local, "lang", None)

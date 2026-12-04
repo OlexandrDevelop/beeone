@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Organization list (KOM-068): columns, «Код ЄДРПОУ / РНОКПП», marked ones hidden by default, picker filters.

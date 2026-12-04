@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Readers of the register «Ledger Entry» (BUH-052): thin wrappers over ``frappe.beeone.accounting_query``.

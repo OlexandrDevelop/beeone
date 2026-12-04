@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Storage Bin"
 OWNER_DOCTYPE = "Business Unit"
@@ -34,7 +34,7 @@ FIELD_SPEC = {
 GENERIC_LABELS = ("Is Group", "Deletion Mark")
 
 
-class TestSkl002StorageBinStructure(HiveFirmTestCase):
+class TestSkl002StorageBinStructure(BeeOneTestCase):
     """Structure, tree, owner, permission, desk and factory contracts for SKL-002: Storage Bin,
     written from docs/склад/комірки.md (the spec says «Organizational Unit» and role «Бухгалтер»;
     the app has «Business Unit» and «Бухгалтер-обліковець», see the handoff)."""
@@ -127,7 +127,7 @@ class TestSkl002StorageBinStructure(HiveFirmTestCase):
     # ------------------------------------------------------------------ structure
 
     def test_doctype_is_tree_catalog(self):
-        """Storage Bin: дерево за parent_bin, клас — HiveFirmCatalog, не проводиться."""
+        """Storage Bin: дерево за parent_bin, клас — BeeOneCatalog, не проводиться."""
         self._installed()
         data = self._doctype_json()
         self.assertEqual(data.get("name"), DOCTYPE)
@@ -144,12 +144,12 @@ class TestSkl002StorageBinStructure(HiveFirmTestCase):
             mod = importlib.import_module("beeone_app.inventory.doctype.storage_bin.storage_bin")
         except ImportError as exc:
             self.fail(f"Storage Bin controller module is missing: {exc}")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         cls = getattr(mod, "StorageBin", None)
         self.assertIsNotNone(cls, "Class StorageBin is missing")
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
-        self.assertIsInstance(frappe.new_doc(DOCTYPE), HiveFirmCatalog)
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
+        self.assertIsInstance(frappe.new_doc(DOCTYPE), BeeOneCatalog)
 
     def test_fields_present_with_types(self):
         """Усі 10 полів є із заявленими типами, довжинами й посиланнями."""

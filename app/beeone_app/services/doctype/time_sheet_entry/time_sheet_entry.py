@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Time Sheet Entry document (ROB-007): structure, numbering, checks, totals.
@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, formatdate, get_first_day, getdate, nowdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.payroll.doctype.employee.employee import _own_card_only
 from beeone_app.payroll.employee_history import current_fields, state_on
@@ -62,7 +62,7 @@ def has_permission(doc, ptype=None, user=None, **kwargs):
     return True
 
 
-class TimeSheetEntry(HiveFirmDocument):
+class TimeSheetEntry(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

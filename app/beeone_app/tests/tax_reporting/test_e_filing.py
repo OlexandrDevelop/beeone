@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Electronic filing to ДПС (tax_reporting/e_filing.py, integrations/dps_cabinet.py, integrations/sign_service.py).
@@ -16,7 +16,7 @@ import frappe
 
 from beeone_app.tax_reporting import e_filing
 from beeone_app.tax_reporting.integrations import dps_cabinet, sign_service
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting
 from beeone_app.tests.factories.vat import make_tax_invoice
 
@@ -59,7 +59,7 @@ class _Fakes:
                                              "kvtBase64": base64.b64encode(f"SIGNED:{REGISTERED}".encode()).decode()}]}
 
 
-class TestEFiling(HiveFirmTestCase):
+class TestEFiling(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.tests.factories.company import make_accounting_policy, make_organization

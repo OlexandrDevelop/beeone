@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Provider Vchasno.Kasa over its Cloud API (ROZ-033) and «Підключити Вчасно.Касу» in one step.
@@ -16,7 +16,7 @@ from beeone_app.retail.fiscal import vchasno
 from beeone_app.retail.fiscal.http import HttpResponse, TransportDown
 from beeone_app.retail.fiscal.vchasno import VchasnoDevice
 from beeone_app.retail.fiscal.vchasno_connect import connect_register
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.retail import make_pos_register
@@ -62,7 +62,7 @@ RECEIPT = {
 }
 
 
-class TestVchasnoDevice(HiveFirmTestCase):
+class TestVchasnoDevice(BeeOneTestCase):
     def device(self, *answers):
         stub = Stub(*answers)
         return VchasnoDevice({"license_key": TOKEN}, stub), stub
@@ -167,7 +167,7 @@ class TestVchasnoDevice(HiveFirmTestCase):
         self.assertEqual(device._url(), "https://kasa.vchasno.ua/api/v3/fiscal/execute")
 
 
-class TestConnectVchasno(HiveFirmTestCase):
+class TestConnectVchasno(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Worked Time Register: accumulation (turnover) register of worked hours and piecework volumes (ROB-005). Rows are written only by posting documents."""

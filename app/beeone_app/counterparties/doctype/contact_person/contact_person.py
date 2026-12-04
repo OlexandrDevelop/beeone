@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Contact Person catalog."""
@@ -7,12 +7,12 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.counterparties import usage
 from beeone_app.counterparties.contact_info import delete_contact_info, save_owner_contact_info
 
 
-class ContactPerson(HiveFirmCatalog):
+class ContactPerson(BeeOneCatalog):
     """Flat catalog of contact persons owned by a counterparty."""
 
     def validate_higher_perm_levels(self):

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Panel "Норма за місяць": month norm of the saved schedule by algorithm A1 (ZAR-018).

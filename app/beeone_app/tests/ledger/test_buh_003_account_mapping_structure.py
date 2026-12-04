@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for BUH-003: information register «Ledger Account Mapping» (Рахунки обліку).
@@ -17,7 +17,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.ledger import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DOCTYPE = "Ledger Account Mapping"
@@ -49,7 +49,7 @@ def _mapping(**values):
     return frappe.get_doc(row).insert(ignore_permissions=True)
 
 
-class TestBuh003AccountMappingStructure(HiveFirmTestCase):
+class TestBuh003AccountMappingStructure(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

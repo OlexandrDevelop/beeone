@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-039: Customer Order list data (docs/продажі/замовлення-покупця.md, «Форми», «Права (RLS)»).

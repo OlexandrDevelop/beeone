@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Reconciliation Act document (VZR-005): numbering, «Заповнити» (А1) and the totals.
@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, formatdate, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "АЗВ"
@@ -25,7 +25,7 @@ REGISTERS = {
 }
 
 
-class ReconciliationAct(HiveFirmDocument):
+class ReconciliationAct(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

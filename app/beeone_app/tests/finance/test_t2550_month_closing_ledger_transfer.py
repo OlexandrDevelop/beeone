@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2550: «Передати в бухоблік» of the Month Closing (docs/фінанси/закриття-місяця.md, `transfer_to_ledger`).
@@ -10,7 +10,7 @@ cost correction of the management closing); reposting reposts the same one; the 
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.closing import MONTH, ensure_closing_data, make_june_sale
 
 LEDGER_CLOSING = "Ledger Period Closing"
@@ -26,7 +26,7 @@ def _ledger_closings(organization):
     return frappe.get_all(LEDGER_CLOSING, {"organization": organization, "period": MONTH}, ["name", "docstatus"])
 
 
-class TestMonthClosingLedgerTransfer(HiveFirmTestCase):
+class TestMonthClosingLedgerTransfer(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

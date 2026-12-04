@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestKom011AttributeKind(HiveFirmTestCase):
+class TestKom011AttributeKind(BeeOneTestCase):
     """Structure, permission, and factory contracts for KOM-011: Additional Attribute Kind."""
 
     def _doctype_json_path(self) -> Path:
@@ -56,7 +56,7 @@ class TestKom011AttributeKind(HiveFirmTestCase):
         return make_additional_attribute_kind(*args, **kwargs)
 
     def test_class_is_catalog(self):
-        """DocType Additional Attribute Kind: клас наслідує HiveFirmCatalog; без ієрархії і власника."""
+        """DocType Additional Attribute Kind: клас наслідує BeeOneCatalog; без ієрархії і власника."""
         data = self._doctype_json()
         self.assertEqual(data.get("name"), "Additional Attribute Kind")
         self.assertEqual(str(data.get("module")).strip().lower(), "company")
@@ -79,11 +79,11 @@ class TestKom011AttributeKind(HiveFirmTestCase):
                 controller_cls,
                 "Class AdditionalAttributeKind not found in beeone_app.company.doctype.additional_attribute_kind.additional_attribute_kind",
             )
-            from beeone_app.core.catalog import HiveFirmCatalog
+            from beeone_app.core.catalog import BeeOneCatalog
 
             self.assertTrue(
-                issubclass(controller_cls, HiveFirmCatalog),
-                "AdditionalAttributeKind must inherit from HiveFirmCatalog",
+                issubclass(controller_cls, BeeOneCatalog),
+                "AdditionalAttributeKind must inherit from BeeOneCatalog",
             )
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"AdditionalAttributeKind controller module is missing: {exc}")

@@ -1,4 +1,4 @@
-"""Structural and permission contract for the HiveFirm Currency extension.
+"""Structural and permission contract for the BeeOne Currency extension.
 
 These checks intentionally cover only the structure assigned to KOM-002.
 """

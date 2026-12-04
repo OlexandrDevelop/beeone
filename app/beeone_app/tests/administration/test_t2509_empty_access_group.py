@@ -5,12 +5,12 @@ An applicable access kind with no allowed values must not become unrestricted.
 import frappe
 from unittest.mock import patch
 from frappe.beeone.registers import rights
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.administration import make_access_profile, make_access_group
 from beeone_app.counterparties.access import allowed_access_groups
 
 
-class TestEmptyAccessGroup(HiveFirmTestCase):
+class TestEmptyAccessGroup(BeeOneTestCase):
     def test_empty_union_denies_nonempty_counterparty_groups(self):
         with self.as_user(["Менеджер з продажу"]):
             user = frappe.session.user

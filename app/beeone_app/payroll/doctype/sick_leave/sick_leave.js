@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Розрахувати» (T-2559, docs/зарплата/лікарняний.md): the average pay and the amounts by months; a changed row of the

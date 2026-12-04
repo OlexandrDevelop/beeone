@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2597: the minimum wage top-up (ст. 3-1 Закону «Про оплату праці»), source contract in нарахування-зарплати.md

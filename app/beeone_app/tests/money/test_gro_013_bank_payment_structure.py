@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-013: Bank Payment (Списання з рахунку, СР) and its tables «Розшифровка платежу» and «Податки» — structure.
@@ -38,8 +38,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Bank Payment"
 DETAIL = "Bank Payment Detail"
@@ -248,7 +248,7 @@ def _variant(template, **changes):
     return doc
 
 
-class TestGro013BankPaymentStructure(HiveFirmTestCase):
+class TestGro013BankPaymentStructure(BeeOneTestCase):
     """Structure contract for the Bank Payment document (GRO-013)."""
 
     def setUp(self):
@@ -265,7 +265,7 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         self.assertEqual(meta.autoname, "numbering")
         self.assertNotIn("naming_series", _fields(), "the number comes from Numbering Setting, not a series")
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.BankPayment, HiveFirmDocument))
+        self.assertTrue(issubclass(module.BankPayment, BeeOneDocument))
         for child, path in (
             (DETAIL, "beeone_app.money.doctype.bank_payment_detail.bank_payment_detail"),
             (TAX_ROW, "beeone_app.money.doctype.bank_payment_tax.bank_payment_tax"),

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // GRO-225: the command «Заповнити за рахунком» — the server adds a row of the chosen invoice for payment with a remainder.

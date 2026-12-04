@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Sick Leave (T-2559): the benefit of temporary incapacity by the average pay (ПКМУ № 1266), the employer's 5 days and
@@ -12,7 +12,7 @@ Fund («Заява-розрахунок ПФУ») is kept after posting.
 import frappe
 from frappe import _
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.payroll import absences
 from beeone_app.payroll.doctype.vacation.vacation import check_header
@@ -20,7 +20,7 @@ from beeone_app.payroll.doctype.vacation.vacation import check_header
 DEFAULT_PREFIX = "ЛН"
 
 
-class SickLeave(HiveFirmDocument):
+class SickLeave(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

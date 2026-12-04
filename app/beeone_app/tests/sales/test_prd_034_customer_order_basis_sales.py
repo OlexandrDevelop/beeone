@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-034: Customer Order — create on the basis: Sales Invoice for Payment, Sales Shipment, Service Act.
@@ -22,7 +22,7 @@ Deferred without stubs: nothing; other documents on the basis (money, purchases,
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 ORDER = "Customer Order"
 INVOICE = "Sales Invoice for Payment"
@@ -72,7 +72,7 @@ def _make(order_name, target):
     return frappe.get_attr(entry["method"])(**args)
 
 
-class TestPrd034CustomerOrderBasisSales(HiveFirmTestCase):
+class TestPrd034CustomerOrderBasisSales(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.tests.factories.company import make_business_unit, make_organization

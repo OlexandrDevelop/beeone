@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Retail Sales Report Doc (ROZ-009): retail sales report, structure, numbering and rights.
@@ -12,7 +12,7 @@ the reports of the registers allowed to them by a User Permission on POS Registe
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.retail.doctype.pos_receipt.pos_receipt import _own_registers, _own_registers_only
 from beeone_app.retail.doctype.retail_sales_report import retail_sales_report_movements
@@ -39,7 +39,7 @@ def permission_query_conditions(user=None):
     )
 
 
-class RetailSalesReportDoc(HiveFirmDocument):
+class RetailSalesReportDoc(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

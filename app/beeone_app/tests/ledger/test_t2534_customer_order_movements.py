@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2534: a customer order always writes its management movements, as in 1C.
@@ -17,7 +17,7 @@ from frappe.beeone.registers import meta as reg_meta
 
 from beeone_app.core import movements_check
 from beeone_app.migration.utp import management, order_movements
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.sales import make_customer_order
 
 ORDER_1C = "Документ.ЗаказПокупателя"
@@ -58,7 +58,7 @@ def _without_movements() -> list:
     return movements_check.posted_without_movements([DOCTYPE]).get(DOCTYPE, [])
 
 
-class TestCustomerOrderMovements(HiveFirmTestCase):
+class TestCustomerOrderMovements(BeeOneTestCase):
     def _values(self):
         """Values of a customer order as a mapper gives them (header and table rows)."""
         doc = make_customer_order()

@@ -1,10 +1,10 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 
 TEST_DOCTYPE = "HF Test Numbered Doc"
 
@@ -29,7 +29,7 @@ def _ensure_test_doctype():
     ).insert(ignore_permissions=True)
 
 
-class TestKom017NumberingSetting(HiveFirmTestCase):
+class TestKom017NumberingSetting(BeeOneTestCase):
     """Structure, permission and factory contracts for KOM-017: Numbering Setting
     (docs/компанія/нумерація.md, tasks/компанія/KOM-017-нумерація-документів.md)."""
 
@@ -48,7 +48,7 @@ class TestKom017NumberingSetting(HiveFirmTestCase):
                 "beeone_app.company.doctype.numbering_setting.numbering_setting"
             )
         except ImportError as exc:
-            self.fail(f"Numbering Setting HiveFirm module is missing: {exc}")
+            self.fail(f"Numbering Setting BeeOne module is missing: {exc}")
 
     def test_fields_and_defaults(self):
         """Усі поля існують з типами зі специфікації; значення за замовчуванням."""

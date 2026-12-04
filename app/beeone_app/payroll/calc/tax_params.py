@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Slice of the Tax Parameter register on a date and the PSP amounts derived from it (ZAR-058).

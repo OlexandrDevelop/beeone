@@ -1,11 +1,11 @@
-"""Обмін з 1С: періодичне перенесення змін з 1С УТП в HiveFirm (docs/інтеграції/обмін-з-1С.md).
+"""Обмін з 1С: періодичне перенесення змін з 1С УТП в BeeOne (docs/інтеграції/обмін-з-1С.md).
 
-Обробка 1С `ВыгрузкаДанныхДляHiveFirm` у режимі «Зміни» надсилає пакет (zip) змінених, нових і видалених об'єктів.
+Обробка 1С `ВыгрузкаДанныхДляBeeOne` у режимі «Зміни» надсилає пакет (zip) змінених, нових і видалених об'єктів.
 `receive` приймає його за ключем, `process_queue` у фоновій черзі завантажує пакети по одному тими самими маперами,
 що й одноразове перенесення: пакет накладається на дзеркало (повну копію потрібних даних 1С на сервері), бо мапери
 шукають незмінені довідники й документи-підстави; після завантаження пакет вливається в дзеркало.
 
-Правила: створене в HiveFirm не змінюється; запис, змінений у HiveFirm після останнього перенесення (`modified` >
+Правила: створене в BeeOne не змінюється; запис, змінений у BeeOne після останнього перенесення (`modified` >
 `utp_map.synced_modified`), і документ закритого періоду не перезаписуються — зміна стає питанням (OneC Sync Issue),
 яке на сторінці «Обмін з 1С» застосовують або пропускають. Об'єкт з тією самою версією 1С (`ВерсияДанных`) пропускається.
 """
@@ -52,7 +52,7 @@ REGISTRAR_REGISTERS = (
 	"ВзаиморасчетыСКонтрагентами", "ВзаиморасчетыСРаботникамиОрганизаций", "ВзаиморасчетыПоНДФЛ", "ВзаиморасчетыПоВзносамВФонды",
 	"ПартииТоваровНаСкладах",
 )
-# позначка видалення довідника HiveFirm (як catalogs.deletion_marks)
+# позначка видалення довідника BeeOne (як catalogs.deletion_marks)
 CATALOG_MARKS = {
 	"Counterparty": "deletion_mark", "Counterparty Contract": "deletion_mark", "Bank Account": "deletion_mark",
 	"Cash Box": "deletion_mark", "Business Unit": "deletion_mark", "Item": "disabled", "Item UOM": "disabled",
@@ -150,7 +150,7 @@ def baseline():
 					_versions(rows)
 					rows = []
 	_versions(rows)
-	# guid 1С — перші 36 символів onec_ref (документ 1С може дати кілька записів HiveFirm із суфіксом)
+	# guid 1С — перші 36 символів onec_ref (документ 1С може дати кілька записів BeeOne із суфіксом)
 	frappe.db.sql(
 		"""update utp_map m set onec_version = v.version from onec_versions v
 		where m.onec_type = v.onec_type and left(m.onec_ref, 36) = v.onec_ref and m.onec_version is null"""
@@ -336,15 +336,17 @@ def _check_role(admin=False):
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def receive():
-	"""Прийом пакета змін від обробки 1С: тіло — zip, заголовок `X-HiveFirm-Key`; ім'я файла — `X-HiveFirm-File`."""
+	"""Прийом пакета змін від обробки 1С: тіло — zip, заголовок `X-BeeOne-Key`; ім'я файла — `X-BeeOne-File`.
+	Обробка 1С до перейменування продукту (T-2728) надсилає `X-HiveFirm-Key` / `X-HiveFirm-File` — приймаються так само."""
 	rule = _rule()
-	key = frappe.get_request_header("X-HiveFirm-Key") or ""
+	key = frappe.get_request_header("X-BeeOne-Key") or frappe.get_request_header("X-HiveFirm-Key") or ""
 	if not rule or not rule.enabled or not _key_ok(rule.name, key):
 		frappe.local.response.http_status_code = 403
 		return {"ok": 0, "error": "forbidden"}
 	upload = frappe.request.files.get("file") if frappe.request.files else None
 	data = upload.read() if upload else frappe.request.get_data()
-	name = (upload.filename if upload else frappe.get_request_header("X-HiveFirm-File")) or "packet.zip"
+	name = (upload.filename if upload else (frappe.get_request_header("X-BeeOne-File")
+		or frappe.get_request_header("X-HiveFirm-File"))) or "packet.zip"
 	previous = frappe.session.user
 	frappe.set_user("Administrator")
 	try:
@@ -362,7 +364,7 @@ def _manifest(zf):
 		frappe.throw(_("У пакеті немає manifest.json"))
 	manifest = json.loads(zf.read(found[0]).decode("utf-8-sig"))
 	if manifest.get("format") not in FORMATS:
-		frappe.throw(_("Пакет не з обробки «ВыгрузкаДанныхДляHiveFirm»"))
+		frappe.throw(_("Пакет не з обробки «ВыгрузкаДанныхДляBeeOne»"))
 	return manifest
 
 
@@ -544,7 +546,7 @@ class Sync:
 	def targets(self, ctx, onec_type, r):
 		"""[(doctype, values, adjust, before)] документа 1С; None — вид, який обмін не переносить.
 		Кадрові й зарплатні документи та введення ОС збирають завантажувачі першого перенесення (payroll.py,
-		stock_fifo.py); проводки їм формує HiveFirm (проводок 1С у пакеті немає). Платіж «ПеречислениеЗП» /
+		stock_fifo.py); проводки їм формує BeeOne (проводок 1С у пакеті немає). Платіж «ПеречислениеЗП» /
 		«ПеречислениеНалога» лишається «Виплатою зарплати» з відомістю / «Сплатою податків» (`adjust`)."""
 		from beeone_app.migration.utp import documents, payroll, stock_fifo
 		from beeone_app.migration.utp.package import enum
@@ -710,7 +712,7 @@ class Sync:
 			payout = frappe.get_doc(doctype, name)
 			payout.flags.ignore_permissions = True
 			payout.submit()
-			# переведення обміном, не правка в HiveFirm: момент синхронізації виплати — новий
+			# переведення обміном, не правка в BeeOne: момент синхронізації виплати — новий
 			for row in frappe.db.sql("select onec_type, onec_ref from utp_map where doctype=%s and docname=%s", (doctype, name), as_dict=True):
 				_remember(row.onec_type, row.onec_ref, doctype, name, None)
 
@@ -760,8 +762,8 @@ class Sync:
 	# -------------------------------------------------- the decisions
 
 	def may_update(self, src, doctype, name, version=None, any_version=False):
-		"""Чи можна змінити перенесений запис: є в пакеті, інша версія 1С, не змінений у HiveFirm після синхронізації.
-		Змінений у HiveFirm — питання «conflict»."""
+		"""Чи можна змінити перенесений запис: є в пакеті, інша версія 1С, не змінений у BeeOne після синхронізації.
+		Змінений у BeeOne — питання «conflict»."""
 		k = (src["type"], src["ref"][:36])
 		ctx = self.ctx
 		if not self.force and ctx is not None and ctx.changed is not None and k not in ctx.changed and version is None and not any_version:
@@ -777,7 +779,7 @@ class Sync:
 		synced = state.get("synced_modified")
 		if synced and modified and get_datetime(modified) > get_datetime(synced) + TOLERANCE:
 			self.issue("conflict", self.record or {"_type": src["type"], "Ссылка": {"ref": src["ref"][:36]}}, doctype, name,
-				_("Запис змінено в HiveFirm {0} після останнього перенесення {1}").format(modified, synced))
+				_("Запис змінено в BeeOne {0} після останнього перенесення {1}").format(modified, synced))
 			return False
 		return True
 
@@ -990,7 +992,7 @@ class _SingleOverlay(Package):
 
 
 def _skip(issue):
-	"""Запис HiveFirm лишається; момент синхронізації — поточний, версія 1С — версія питання."""
+	"""Запис BeeOne лишається; момент синхронізації — поточний, версія 1С — версія питання."""
 	if issue.target_doctype and issue.target_name and frappe.db.exists(issue.target_doctype, issue.target_name):
 		rows = frappe.db.sql("select onec_type, onec_ref from utp_map where doctype=%s and docname=%s",
 			(issue.target_doctype, issue.target_name), as_dict=True)

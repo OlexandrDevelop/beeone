@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 const KVED_LIST = "beeone_app.company.doctype.economic_activity.economic_activity_list";

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Packaging Return document (VZR-032, VZR-033, VZR-034): structure, numbering, total, rights by
@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, formatdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.settlements import packaging
 
@@ -55,7 +55,7 @@ def direction_of(kind):
 
 
 def _round(value, places=2):
-    """Commercial rounding (half up), as in the amounts of HiveBooks."""
+    """Commercial rounding (half up), as in the amounts of ua_accounting."""
     return float(Decimal(str(value)).quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP))
 
 
@@ -310,7 +310,7 @@ def management_entries(doc) -> list[dict]:
     return entries
 
 
-class PackagingReturn(HiveFirmDocument):
+class PackagingReturn(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

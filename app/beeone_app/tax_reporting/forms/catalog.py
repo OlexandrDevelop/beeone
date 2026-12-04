@@ -1,12 +1,12 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """All the regulated reports of the user's 1С (Справочник.РегламентированныеОтчеты of the configuration, 36 items in
-7 groups) and where each one is in HiveFirm — the tab «Усі звіти» of «Регламентована звітність».
+7 groups) and where each one is in BeeOne — the tab «Усі звіти» of «Регламентована звітність».
 
-An item is a Report Kind (`kind`: created and filled for any period by one click), a page / list of HiveFirm (`route`),
+An item is a Report Kind (`kind`: created and filled for any period by one click), a page / list of BeeOne (`route`),
 or a form that is not filed any more (`kind` None, `note` says what replaced it). The order and the groups are the ones
-of 1С; «1-підприємництво» of HiveFirm is added to the statistics.
+of 1С; «1-підприємництво» of BeeOne is added to the statistics.
 """
 
 FIN, TAX, PERSONS, FUNDS, STAT, PRIMARY, FREDO, OTHER = (
@@ -80,12 +80,12 @@ CATALOG = [
     (STAT, "Звіт про зайнятість і працевлаштування осіб з інвалідністю, форма № 10-ПОІ", "РегламентированныйОтчет10ПИ",
      "stat_disabled", "Особа з інвалідністю — фізособа, у пільзі якої зазначено інвалідність", None),
     (STAT, "Структурне обстеження підприємства, форма № 1-підприємництво (річна)", "", "stat_enterprise_short",
-     "Є в HiveFirm, у 1С не було (наказ Держстату від 20.06.2025 № 96)", None),
+     "Є в BeeOne, у 1С не було (наказ Держстату від 20.06.2025 № 96)", None),
     (PRIMARY, "Податкова накладна (XML)", "РегламентированныйОтчетНалоговаяНакладная", None,
-     "Податкові накладні — документи HiveFirm; реєстрація в ЄРПН через «Вчасно», вивантаження XML", "List/Tax Invoice"),
+     "Податкові накладні — документи BeeOne; реєстрація в ЄРПН через «Вчасно», вивантаження XML", "List/Tax Invoice"),
     (PRIMARY, "Додаток 2 до податкової накладної (розрахунок коригування, XML)",
      "РегламентированныйОтчетПриложение2КНалоговойНакладной", None,
-     "Розрахунки коригування — документи HiveFirm", "List/Tax Invoice Adjustment"),
+     "Розрахунки коригування — документи BeeOne", "List/Tax Invoice Adjustment"),
     (PRIMARY, "Запит до Єдиного реєстру податкових накладних", "РегламентированныйОтчетЗапросКОбщемуРееструНалоговыхНакладных",
      None, "Стан реєстрації й квитанції — у податковій накладній", "List/Tax Invoice"),
     (PRIMARY, "Реєстр податкових накладних", "РегламентированныйОтчетРеестрНалоговыхНакладных", None,

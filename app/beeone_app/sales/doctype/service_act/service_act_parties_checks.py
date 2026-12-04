@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Service Act: save checks of the header — organization, counterparty, contract, customer order, department, number (PRD-090).

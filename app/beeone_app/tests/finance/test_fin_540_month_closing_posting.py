@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Month Closing posting (docs/фінанси/закриття-місяця.md, «Алгоритми», «Рухи по регістрах», А9): the steps write their
@@ -10,7 +10,7 @@ finds the same cost 40 that the shipment wrote at posting (FIFO, T-2542), so it 
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.closing import ensure_closing_data, make_june_sale, make_month_closing_doc
 from beeone_app.tests.factories.finance import make_income_expense_item
 
@@ -24,7 +24,7 @@ def _count(register, closing):
     return frappe.db.count(register, {"registrar_type": "Month Closing", "registrar": closing})
 
 
-class TestMonthClosingPosting(HiveFirmTestCase):
+class TestMonthClosingPosting(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

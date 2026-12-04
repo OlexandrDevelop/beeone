@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import re
@@ -10,7 +10,7 @@ from beeone_app.company import enums
 
 DOCTYPE = "Numbering Setting"
 
-# The platform DocType already has every field; HiveFirm overrides what differs from the spec.
+# The platform DocType already has every field; BeeOne overrides what differs from the spec.
 PROPERTIES = [
     ("scope", "length", "140", "Int"),
     ("scope_field", "length", "140", "Int"),
@@ -27,7 +27,7 @@ PROPERTIES = [
     ("setting_key", "length", "140", "Int"),
 ]
 
-# Platform values of `reset` before HiveFirm lowercased them.
+# Platform values of `reset` before BeeOne lowercased them.
 _LEGACY_RESET = {"Never": "never", "Yearly": "yearly", "Monthly": "monthly"}
 
 ADMIN_ROLE = "Адміністратор"

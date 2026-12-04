@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Вивантажити в M.E.Doc» (docs/звітність/вивантаження-medoc.md): the command of the forms of the documents with an
@@ -65,7 +65,7 @@ beeone_app.medoc = {
 			});
 	},
 
-	// «Медове стикування» (docs/звітність/медове-стикування.md): HiveFirm Конектор on this computer puts the documents
+	// «Медове стикування» (docs/звітність/медове-стикування.md): BeeOne Конектор on this computer puts the documents
 	// into M.E.Doc through COM, as «Медова стиковка» of 1С; the server only gives the payloads (tax_reporting/medoc_docking.py)
 	DOCKING: "beeone_app.tax_reporting.medoc_docking.",
 	CONNECTOR: "http://127.0.0.1:47321",
@@ -81,18 +81,18 @@ beeone_app.medoc = {
 		})
 			.then(
 				(r) => r.json().catch(() => ({ ok: false, error: "bad_answer", message: __("Конектор відповів незрозуміло") })),
-				() => ({ ok: false, error: "no_connector", message: __("HiveFirm Конектор не запущено на цьому комп'ютері") })
+				() => ({ ok: false, error: "no_connector", message: __("BeeOne Конектор не запущено на цьому комп'ютері") })
 			)
 			.finally(() => clearTimeout(timer));
 	},
 
 	no_connector(items) {
 		const d = new frappe.ui.Dialog({
-			title: __("HiveFirm Конектор не відповідає"),
+			title: __("BeeOne Конектор не відповідає"),
 			fields: [{
 				fieldtype: "HTML",
 				options: `<div class="md-install">
-					<p>${__("Щоб передавати документи в M.E.Doc в один клік, на цьому комп'ютері (де встановлено M.E.Doc) має працювати HiveFirm Конектор.")}</p>
+					<p>${__("Щоб передавати документи в M.E.Doc в один клік, на цьому комп'ютері (де встановлено M.E.Doc) має працювати BeeOne Конектор.")}</p>
 					<ol class="md-steps">
 						<li><b>${__("Завантажте")}</b> <a class="md-link" href="/assets/beeone_app/medoc/beeone-medoc.exe" download>beeone-medoc.exe</a>
 							<span class="md-muted">(${__("32-розрядний M.E.Doc —")} <a class="md-link" href="/assets/beeone_app/medoc/beeone-medoc-32.exe" download>beeone-medoc-32.exe</a>)</span></li>
@@ -111,7 +111,7 @@ beeone_app.medoc = {
 		d.show();
 	},
 
-	// the window of a transfer: a line per document of HiveFirm (wait → spinner → done / warning / error)
+	// the window of a transfer: a line per document of BeeOne (wait → spinner → done / warning / error)
 	progress(items, titles) {
 		const esc = frappe.utils.escape_html;
 		const d = new frappe.ui.Dialog({ title: __("Передача в M.E.Doc"), size: "large" });
@@ -156,7 +156,7 @@ beeone_app.medoc = {
 		}), Promise.resolve());
 	},
 
-	// items [{doctype, name, title?}], opts {send: 0|1|2, open}; one push per document of HiveFirm (a report goes with
+	// items [{doctype, name, title?}], opts {send: 0|1|2, open}; one push per document of BeeOne (a report goes with
 	// its appendices) so the window shows the progress; resolves to the states of the documents
 	transfer(items, opts) {
 		opts = opts || {};
@@ -268,7 +268,7 @@ for (const doctype of beeone_app.medoc.DOCTYPES) {
 }
 
 // «Передати в M.E.Doc» of the primary documents (tax_reporting/medoc_primary.py): a posted shipment, act, invoice for
-// payment, return; the reconciliation act is not posted in HiveFirm, so any saved one goes
+// payment, return; the reconciliation act is not posted in BeeOne, so any saved one goes
 beeone_app.medoc.PRIMARY = ["Sales Shipment", "Service Act", "Sales Invoice for Payment", "Reconciliation Act", "Customer Return", "Supplier Return"];
 for (const doctype of beeone_app.medoc.PRIMARY) {
 	frappe.ui.form.on(doctype, {

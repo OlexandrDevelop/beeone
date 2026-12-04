@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the subsystem «взаєморозрахунки»: ВЗЛ-1…ВЗЛ-3, КБ-1…КБ-4 (T-2267).

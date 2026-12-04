@@ -1,5 +1,5 @@
 #!/bin/sh
-# HiveFirm Kasa: autostart for every user (systemd --user), started now for the logged-in users;
+# BeeOne Kasa: autostart for every user (systemd --user), started now for the logged-in users;
 # the users get access to the COM ports of the scanners (group dialout).
 set -e
 if [ "$1" = "configure" ]; then

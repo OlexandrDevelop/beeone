@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Експорт регламентованої звітності в XML» (docs/звітність/xml-формати.md; T-2549 — was a stub): the object

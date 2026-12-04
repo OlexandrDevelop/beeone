@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Balance Sheet F1 asset lines with formulas (docs/бухоблік/звіт-ф1-баланс.md › Рядки (повна форма)).

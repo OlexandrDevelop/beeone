@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Expense Report document, «Авансовий звіт» (GRO-016): structure, numbering, rights.
@@ -12,7 +12,7 @@ role is the only role that gives rights on the document.
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "АЗ"
@@ -80,12 +80,12 @@ def permission_query_conditions(user=None):
     return "`tabExpense Report`.`advance_holder` in ({})".format(", ".join(frappe.db.escape(e) for e in employees))
 
 
-class ExpenseReport(HiveFirmDocument):
+class ExpenseReport(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def check_permission(self, permtype="write", *args, **kwargs):
-        """GRO-192: a posted report is not deleted; the platform text is replaced with the HiveFirm one."""
+        """GRO-192: a posted report is not deleted; the platform text is replaced with the BeeOne one."""
         if permtype == "delete" and self.docstatus == 1:
             frappe.throw("Спочатку скасуйте проведення")
         return super().check_permission(permtype, *args, **kwargs)

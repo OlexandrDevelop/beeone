@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Acquiring Terminal: behavior of the header fields — organization, acquirer, contract, bank account, currency,

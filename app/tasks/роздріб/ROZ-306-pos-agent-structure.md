@@ -19,7 +19,7 @@ tests: beeone_app/tests/retail/test_roz_306_pos_agent.py
 
 Рішення Team Lead для T-2602 від 28.11.2026: схемні передумови ROZ-307 п.1 перенесено сюди, щоб усунути циклічну залежність. Це значення `mg_helpmicro`, поля MG у `Fiscal Device Setting`, перевірка оператора 1…99, шифрування пароля та адитивна ідемпотентна міграція зі збереженням даних. Сам провайдер `FiscalDevice` лишається в ROZ-307.
 
-Контракт API: `pairing_token` повертає рядок; `pair` — `{agent_id, key}`. Заголовки агента: `X-HiveFirm-Agent-ID`, `X-HiveFirm-Agent-Key`; метод журналу — `beeone_app.retail.pos_log.write` (також псевдонім `beeone_app.retail.agent.write`), без входу від імені касира. `register_device.info`: `model`, `serial`, `fiscal_number` (необов’язково), `address`, `operator` (типово 1), `password` (необов’язково). `get_state.agent_version` — версія сервера. `installer.os`: `windows`, `linux` (deb), `linux-appimage`; файли `HiveFirm-Kasa-{version}.exe/.deb/.AppImage` створює ROZ-308, відсутній файл — 404.
+Контракт API: `pairing_token` повертає рядок; `pair` — `{agent_id, key}`. Заголовки агента: `X-BeeOne-Agent-ID`, `X-BeeOne-Agent-Key`; метод журналу — `beeone_app.retail.pos_log.write` (також псевдонім `beeone_app.retail.agent.write`), без входу від імені касира. `register_device.info`: `model`, `serial`, `fiscal_number` (необов’язково), `address`, `operator` (типово 1), `password` (необов’язково). `get_state.agent_version` — версія сервера. `installer.os`: `windows`, `linux` (deb), `linux-appimage`; файли `BeeOne-Kasa-{version}.exe/.deb/.AppImage` створює ROZ-308, відсутній файл — 404.
 
 ## Що зробити
 1. DocType `POS Agent` за описом (ключ — лише хеш), права: «Адміністратор» читає й відкликає; касир — немає доступу.

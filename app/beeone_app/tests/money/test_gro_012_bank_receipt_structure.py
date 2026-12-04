@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-012: Bank Receipt (Надходження на рахунок, НР) and its tables «Розшифровка платежу» and «Розшифровка еквайрингу» — structure.
@@ -26,8 +26,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Bank Receipt"
 DETAIL = "Bank Receipt Payment Detail"
@@ -167,7 +167,7 @@ def _session_user(roles, user_permissions=()):
         frappe.set_user(previous)
 
 
-class TestGro012BankReceiptStructure(HiveFirmTestCase):
+class TestGro012BankReceiptStructure(BeeOneTestCase):
     """Structure contract for the Bank Receipt document (GRO-012)."""
 
     def setUp(self):
@@ -186,7 +186,7 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
         self.assertEqual(int(meta.is_submittable or 0), 1)
         self.assertFalse(meta.istable)
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.BankReceipt, HiveFirmDocument))
+        self.assertTrue(issubclass(module.BankReceipt, BeeOneDocument))
 
     def test_header_fields_present(self):
         fields = _fields()

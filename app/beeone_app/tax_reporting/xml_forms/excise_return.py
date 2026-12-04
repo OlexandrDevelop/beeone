@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the excise tax declaration: J0209513 (наказ МФУ № 14 від 23.01.2015 зі змінами № 291 від 05.06.2025, № 319
 від 24.06.2025; СКЗ: v13 for the periods from 01.07.2025, no end date). The period is the month.
 
-HiveFirm keeps no excise goods records: the lines of «Розділ Д» are entered by hand in the report (forms/excise_return.py)
+BeeOne keeps no excise goods records: the lines of «Розділ Д» are entered by hand in the report (forms/excise_return.py)
 and the blank (blanks/forms/excise_return.py) prints them on R500100G4 (Д1, retail sale), R500200G4 (Д2, tobacco),
 R500216G4 (Д2.1, producers), R500226G4 (Д2.2, importers). A retail seller (Д1) is marked as the payer of 212.1.11
 (H00G8). Not formed: the breakdown of Д1 by the codes of the territories (КАТОТТГ, table Д1.1) and the appendix 6
-(J0295613, the calculation of the retail sale) — HiveFirm has neither the КАТОТТГ of the shops nor the excise sales.
+(J0295613, the calculation of the retail sale) — BeeOne has neither the КАТОТТГ of the shops nor the excise sales.
 """
 
 from frappe import _

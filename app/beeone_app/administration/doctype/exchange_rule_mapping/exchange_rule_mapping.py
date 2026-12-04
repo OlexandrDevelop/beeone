@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for Exchange Rule Mapping child table (ADM-006)."""
@@ -13,5 +13,5 @@ except (ImportError, ModuleNotFoundError):
 
 
 class ExchangeRuleMapping(Document):
-    """Child table for mapping external fields to HiveFirm fields in Exchange Rule."""
+    """Child table for mapping external fields to BeeOne fields in Exchange Rule."""
     pass

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Cashier mode (ROZ-302): a user with «Робоче місце касира» (`User Default.pos_only`) works only in the cashier workplace.

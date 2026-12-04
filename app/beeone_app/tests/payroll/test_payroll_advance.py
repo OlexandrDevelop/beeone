@@ -4,10 +4,10 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.payroll.doctype.payroll_advance import payroll_advance as pa
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestPayrollAdvance(HiveFirmTestCase):
+class TestPayrollAdvance(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.addCleanup(clear_settings_cache)

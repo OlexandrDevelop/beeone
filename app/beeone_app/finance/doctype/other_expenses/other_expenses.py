@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Other Expenses document, «Інші витрати» (FIN-007): structure, numbering, rights.
@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ІВ"
@@ -71,7 +71,7 @@ def _factor(currency, date) -> Decimal:
     return _d(found[0]) / _d(found[1] or 1)
 
 
-class OtherExpenses(HiveFirmDocument):
+class OtherExpenses(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

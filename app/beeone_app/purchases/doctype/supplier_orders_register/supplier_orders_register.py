@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Supplier Orders Register: quantities ordered from suppliers and not yet received (ZAK-003). Rows are written only by posting documents."""

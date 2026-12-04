@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2546: the rates of PIT, military levy and ЄСВ of the earlier years (the history of 1С: the advances and accruals of

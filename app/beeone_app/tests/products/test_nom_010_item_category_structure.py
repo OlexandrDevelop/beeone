@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -31,11 +31,11 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 
-class TestNom010ItemCategoryStructure(HiveFirmTestCase):
+class TestNom010ItemCategoryStructure(BeeOneTestCase):
     """Specification and contract tests for DocType Item Category according to docs/номенклатура/категорії-номенклатури.md."""
 
     module = "Products"
@@ -149,12 +149,12 @@ class TestNom010ItemCategoryStructure(HiveFirmTestCase):
         self.assertEqual(fields["disabled"].get("fieldtype"), "Check")
 
     def test_base_class_and_title(self):
-        """Контролер ItemCategory наслідує HiveFirmCatalog і повертає category_name як title."""
+        """Контролер ItemCategory наслідує BeeOneCatalog і повертає category_name як title."""
         cls = self._require_controller_class()
         self.assertIn(
-            "HiveFirmCatalog",
+            "BeeOneCatalog",
             {base.__name__ for base in cls.__mro__},
-            "ItemCategory must inherit from HiveFirmCatalog",
+            "ItemCategory must inherit from BeeOneCatalog",
         )
 
         doc = frappe.get_doc({

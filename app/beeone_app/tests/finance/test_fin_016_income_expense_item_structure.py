@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -8,16 +8,16 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.finance import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _options(pairs):
     return [value for value, _label in pairs]
 
 
-class TestFin016IncomeExpenseItemStructure(HiveFirmTestCase):
+class TestFin016IncomeExpenseItemStructure(BeeOneTestCase):
     """Structure, permission and factory contracts for FIN-016: Income Expense Item."""
 
     def _json_path(self) -> Path:
@@ -106,7 +106,7 @@ class TestFin016IncomeExpenseItemStructure(HiveFirmTestCase):
         module = importlib.import_module(
             "beeone_app.finance.doctype.income_expense_item.income_expense_item"
         )
-        self.assertTrue(issubclass(module.IncomeExpenseItem, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.IncomeExpenseItem, BeeOneCatalog))
 
     def test_factory_creates_expense_item(self):
         from beeone_app.tests.factories.finance import make_income_expense_item

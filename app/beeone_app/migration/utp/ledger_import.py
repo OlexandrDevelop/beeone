@@ -1,12 +1,12 @@
-"""Бухгалтерські проводки 1С (РегистрБухгалтерии.Хозрасчетный) → Ledger Entry HiveFirm.
+"""Бухгалтерські проводки 1С (РегистрБухгалтерии.Хозрасчетный) → Ledger Entry BeeOne.
 
 Історію бухобліку переносимо як є (рішення користувача 2026-11-19): проводки кожного документа 1С записуються
-реєстратором його документа в HiveFirm (через `write_entries`, з перевірками платформи). Документи 1С без
-відповідника в HiveFirm (закриття місяця, фінрезультат, нарахування зарплати, бухоперації, розрахунок податку
+реєстратором його документа в BeeOne (через `write_entries`, з перевірками платформи). Документи 1С без
+відповідника в BeeOne (закриття місяця, фінрезультат, нарахування зарплати, бухоперації, розрахунок податку
 на прибуток, введення ОЗ…) отримують бухгалтерську операцію-контейнер «Проводки з 1С: …».
 
-Субрахунки 1С пишуться на ті самі субрахунки HiveFirm (T-2557, `split_subaccounts` розклав уже перенесені); лише
-рахунки, яких у плані HiveFirm немає, зводяться до батьківського; рахунки без аналога створюються (313, 483, позабалансові 09 і 029 — «МЦ» 1С: код HiveFirm лише з цифр).
+Субрахунки 1С пишуться на ті самі субрахунки BeeOne (T-2557, `split_subaccounts` розклав уже перенесені); лише
+рахунки, яких у плані BeeOne немає, зводяться до батьківського; рахунки без аналога створюються (313, 483, позабалансові 09 і 029 — «МЦ» 1С: код BeeOne лише з цифр).
 
 Запускати після перепроведення документів і створення параметрів бухобліку (Ledger Policy) організації.
 """
@@ -51,7 +51,7 @@ def _account(codes, v):
 
 
 def _kinds(account):
-    """[(subconto kind, reference doctype, dynamic)] of the HiveFirm account."""
+    """[(subconto kind, reference doctype, dynamic)] of the BeeOne account."""
     if not hasattr(frappe.local, "utp_kinds"):
         frappe.local.utp_kinds = {}
     cache = frappe.local.utp_kinds
@@ -87,7 +87,7 @@ def _subconto(ctx, account, r, side):
 
 
 def _container(ctx, registrar, org, day, entries):
-    """Бухгалтерська операція для проводок документа 1С без відповідника в HiveFirm."""
+    """Бухгалтерська операція для проводок документа 1С без відповідника в BeeOne."""
     src = {"type": registrar["type"] + ":ledger", "ref": registrar["ref"]}
     name = ctx.map.get(src, "Ledger Operation")
     if name:
@@ -137,8 +137,8 @@ def drop_container(ctx, rtype, rref):
 
 
 def rehome(path="/home/frappe/utp-dump", dry=True, types=None, attach=False):
-    """User 2026-11-25: what 1С did by a document is a document in HiveFirm, not a manual operation. The entries of 1С
-    kept in an operation «Проводки з 1С» go to the HiveFirm document of the same 1С document once it exists (it was loaded
+    """User 2026-11-25: what 1С did by a document is a document in BeeOne, not a manual operation. The entries of 1С
+    kept in an operation «Проводки з 1С» go to the BeeOne document of the same 1С document once it exists (it was loaded
     after the ledger); the operation is removed. «Відображати в бухобліку» of the document is set: it has the entries now."""
     frappe.flags.in_import = True
     ctx = Context(path)
@@ -193,7 +193,7 @@ def rehome(path="/home/frappe/utp-dump", dry=True, types=None, attach=False):
 def split_subaccounts(path="/home/frappe/utp-dump", dry=True):
     """T-2557: the entries of 1С that the load put on the parent account (112, 641, 643, …) go to the subaccount of 1С.
 
-    An entry of a HiveFirm document is matched with the rows of its 1С documents (`utp_map`) by the parent accounts, the
+    An entry of a BeeOne document is matched with the rows of its 1С documents (`utp_map`) by the parent accounts, the
     amount and the content; a collapsed row (several rows of 1С added up) by the parent accounts and the content. Only the
     account changes, in place: the documents keep their entries (FIFO, VAT corrections made after the load stay).
     """
@@ -296,8 +296,8 @@ CLOSING_TYPES = ("Документ.ЗакрытиеМесяца", "Докуме�
 
 def period_closings(path="/home/frappe/utp-dump", dry=True):
     """User 2026-11-25: the closings of 1С (закриття місяця, визначення фінрезультатів, розрахунок податку на прибуток) are
-    documents «Закриття періоду (бухоблік)» of HiveFirm, one per organization and month, with the entries of 1С of all
-    of them. The steps of HiveFirm are not run (the month was closed by 1С): they are marked done with the documents of
+    documents «Закриття періоду (бухоблік)» of BeeOne, one per organization and month, with the entries of 1С of all
+    of them. The steps of BeeOne are not run (the month was closed by 1С): they are marked done with the documents of
     1С; the operations «Проводки з 1С» of these documents are removed."""
     from frappe.utils import get_first_day
 
@@ -337,7 +337,7 @@ def period_closings(path="/home/frappe/utp-dump", dry=True):
                 })
                 doc.flags.ignore_permissions = True
                 doc.insert()
-                # the month was closed by 1С: the document is posted without running the steps of HiveFirm
+                # the month was closed by 1С: the document is posted without running the steps of BeeOne
                 frappe.db.set_value("Ledger Period Closing", doc.name, "docstatus", 1, update_modified=False)
                 frappe.db.sql("update `tabLedger Period Closing Step` set docstatus = 1 where parent = %s", doc.name)
                 doc.reload()

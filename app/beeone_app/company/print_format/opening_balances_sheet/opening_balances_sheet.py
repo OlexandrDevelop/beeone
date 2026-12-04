@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print form «Відомість введених залишків» (`opening_balances_sheet`) of Opening Balance Entry (KOM-216).

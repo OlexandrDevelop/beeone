@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAR-051: Payroll Accrual — algorithm А1 «Заповнення» and «Підібрати співробітників».
@@ -26,7 +26,7 @@ Deferred without stubs (the objects they need do not exist yet):
 import frappe
 
 from beeone_app.company.settings import clear_settings_cache
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 
@@ -67,7 +67,7 @@ def _plan(employee, kind, amount, period="2026-01-01", **values):
     return make_planned_earnings(employee=employee, earning_kind=kind, amount=amount, period=period, **values)
 
 
-class TestZar051AccrualFill(HiveFirmTestCase):
+class TestZar051AccrualFill(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

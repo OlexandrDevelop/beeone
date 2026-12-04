@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of № 1-послуги (квартальна) «Звіт про обсяги реалізованих послуг» for Держстат through the gateway of ДПС:

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Fixed Asset catalog (MAI-002).
@@ -14,7 +14,7 @@ from frappe.utils import cint, flt, getdate, nowdate
 
 from beeone_app.assets import enums
 from beeone_app.company.settings import is_enabled
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.core.choice import choice
 
 DOCTYPE = "Fixed Asset"
@@ -60,7 +60,7 @@ def parent_asset_choices(doc, row=None):
     return filters
 
 
-class FixedAsset(HiveFirmCatalog):
+class FixedAsset(BeeOneCatalog):
     def autoname(self):
         self.assign_code()
         self.name = self.code

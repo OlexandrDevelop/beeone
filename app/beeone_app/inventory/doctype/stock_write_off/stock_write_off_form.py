@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Stock Write-off: behaviour of the header — creation, copy, kind, expense item, culprit, warehouse, stock count (SKL-037).

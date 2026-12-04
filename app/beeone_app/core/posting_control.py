@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Operational and non-operational posting, as in 1C:УНФ (docs/05-платформа.md, «Оперативне проведення»).

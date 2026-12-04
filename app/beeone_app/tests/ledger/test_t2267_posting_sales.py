@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: ВН-1…8, ВН-К1 (видаткова накладна), АВР-1…3 (акт), ПП-1…4 (повернення від покупця) —

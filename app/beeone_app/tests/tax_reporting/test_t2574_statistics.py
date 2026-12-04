@@ -3,7 +3,7 @@ import frappe
 
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.data import report_kinds
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization, make_responsible_person
 from beeone_app.tests.factories.ledger import make_ledger_entry
 from beeone_app.tests.factories.ledger import make_ledger_account
@@ -27,7 +27,7 @@ def report(kind, org, rows=None):
                          "flags": frappe._dict()})
 
 
-class TestT2574Statistics(HiveFirmTestCase):
+class TestT2574Statistics(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization(legal_address="01001 місто Київ, вул. Хрещатик 1").name

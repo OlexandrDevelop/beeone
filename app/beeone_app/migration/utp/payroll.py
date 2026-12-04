@@ -1,4 +1,4 @@
-"""Зарплата 1С УТП (Україна 1.2) → HiveFirm: кадрові документи, нарахування, платіжні відомості, виплати й податки (T-2543).
+"""Зарплата 1С УТП (Україна 1.2) → BeeOne: кадрові документи, нарахування, платіжні відомості, виплати й податки (T-2543).
 
 bench --site <site> execute beeone_app.migration.utp.payroll.run --kwargs "{'path': '/home/frappe/utp-dump', 'dry': 1}"
 
@@ -50,7 +50,7 @@ R_EMPLOYEES = "РегистрНакопления.ВзаиморасчетыСР
 R_PIT = "РегистрНакопления.ВзаиморасчетыПоНДФЛ"
 R_SSC = "РегистрНакопления.ВзаиморасчетыПоВзносамВФонды"
 
-# вид розрахунку 1С (назва) → вид нарахування HiveFirm
+# вид розрахунку 1С (назва) → вид нарахування BeeOne
 EARNING_KINDS = {
     "Оклад по дням": "salary", "Оклад по часам": "salary", "Оклад": "salary",
     "Индексация зарплаты": "indexation",
@@ -92,7 +92,7 @@ class Source:
 # ---------------------------------------------------------------- довідники
 
 def _department(ctx, v):
-    """Підрозділ HiveFirm за підрозділом організації 1С: перенесений або з тією самою назвою («Збут»); інакше None."""
+    """Підрозділ BeeOne за підрозділом організації 1С: перенесений або з тією самою назвою («Збут»); інакше None."""
     ok = lambda n: n and frappe.db.get_value("Business Unit", n, ["unit_type", "is_group", "deletion_mark"]) == ("department", 0, 0)  # noqa: E731
     name = ctx.ref(v, "Business Unit")
     if ok(name):
@@ -132,14 +132,14 @@ def _earning_kind(ctx, v):
     title = text(calc.get("Наименование"))
     kind = EARNING_KINDS.get(title)
     if not kind:
-        raise ValueError(f"вид розрахунку 1С «{title}» не має відповідника в HiveFirm")
+        raise ValueError(f"вид розрахунку 1С «{title}» не має відповідника в BeeOne")
     if kind == "indexation" and not frappe.db.exists("Earning Deduction Kind", "indexation"):
         kind = "bonus"
     return kind
 
 
 def prepare(ctx, src):
-    """Вид «Індексація зарплати» (у HiveFirm немає) і спосіб виплати «картка» працівникам, яким 1С платила через банк."""
+    """Вид «Індексація зарплати» (у BeeOne немає) і спосіб виплати «картка» працівникам, яким 1С платила через банк."""
     if not frappe.db.exists("Earning Deduction Kind", "indexation"):
         item = frappe.db.get_value("Income Expense Item", {"predefined_id": "payroll"})
         doc = frappe.get_doc({"doctype": "Earning Deduction Kind", **INDEXATION, "income_expense_item": item})
@@ -628,7 +628,7 @@ def run(path="/home/frappe/utp-dump", dry=True, limit=None):
     ctx = Context(path)
     src = Source(ctx)
     org = frappe.db.get_value("Organization", {"title": "ВІМАКС ПРО"}, "name") or "000000001"
-    before = _hiveFirm_snapshot(org)
+    before = _beeone_snapshot(org)
     prepare(ctx, src)
     if not dry:
         frappe.db.commit()
@@ -676,7 +676,7 @@ def _months():
     return out
 
 
-def _hiveFirm_snapshot(org):
+def _beeone_snapshot(org):
     """Витрати «Доходів і витрат» (P&L) і проводки перенесених платежів — до перенесення зарплати."""
     pnl = {k: float(v) for k, v in frappe.db.sql("""select to_char(posting_date, 'YYYY-MM'), sum(expense) from `tabIncome Expense`
         where organization = %s group by 1""", org)}
@@ -726,10 +726,10 @@ def reconcile(ctx, src, org, before):
             join `tabBank Payment` p on p.name = t.parent where p.docstatus = 1 and p.organization = %s
             and t.tax in ('pit', 'military_levy', 'ssc') group by 1""", org):
         hf["taxes"][mon] += float(v)
-    after = _hiveFirm_snapshot(org)
+    after = _beeone_snapshot(org)
 
     cols = ("accrued", "pit", "ml", "ssc", "paid", "taxes")
-    print("\nmonth   | " + " | ".join(f"{c:>21}" for c in cols) + " |   debt 1С / HiveFirm   | P&L Δ / expected Δ")
+    print("\nmonth   | " + " | ".join(f"{c:>21}" for c in cols) + " |   debt 1С / BeeOne   | P&L Δ / expected Δ")
     report, debt1, debt2, bad = [], 0.0, 0.0, 0
     for mon in months:
         debt1 += one["flow"][mon]

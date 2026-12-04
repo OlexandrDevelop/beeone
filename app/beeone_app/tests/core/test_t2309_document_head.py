@@ -1,9 +1,9 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2309: the head of a document - one «Дата і час» cell, the price requisites in the «Ціни і валюта» dialog.
 
-The browser mechanism is in beeone (beeone.form.PAIRS / beeone.form.DETAILS); HiveFirm declares the field list.
+The browser mechanism is in beeone (beeone.form.PAIRS / beeone.form.DETAILS); BeeOne declares the field list.
 """
 
 import re
@@ -13,7 +13,7 @@ from unittest.mock import patch
 import frappe
 
 from beeone_app.core.forms import registry
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 LAYOUT_JS = Path(__file__).resolve().parents[2] / "public" / "js" / "beeone_form_layout.js"
 PRICE_FIELDS = {"currency", "exchange_rate", "exchange_multiplicity", "price_type", "discount_type", "vat_taxation", "amount_includes_vat"}
@@ -29,14 +29,14 @@ def declared_fields() -> set:
 
 
 def documents():
-    """Submittable DocTypes of HiveFirm (not tables)."""
+    """Submittable DocTypes of BeeOne (not tables)."""
     out = []
     for name in frappe.get_all("DocType", filters={"module": ["in", frappe.get_all("Module Def", filters={"app_name": "beeone_app"}, pluck="name")], "is_submittable": 1, "istable": 0}, pluck="name"):
         out.append(frappe.get_meta(name))
     return out
 
 
-class TestT2309DocumentHead(HiveFirmTestCase):
+class TestT2309DocumentHead(BeeOneTestCase):
     def test_layout_declares_every_price_requisite(self):
         self.assertEqual(declared_fields(), EXPECTED)
 

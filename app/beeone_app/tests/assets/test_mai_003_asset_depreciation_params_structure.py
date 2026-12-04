@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for MAI-003: periodic information register «Asset Depreciation Params» — structure and rights.
@@ -21,7 +21,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.assets import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Asset Depreciation Params"
 APP = Path(__file__).resolve().parents[2]
@@ -79,7 +79,7 @@ def _params(**values):
     return make_asset_depreciation_params(**values)
 
 
-class TestMai003AssetDepreciationParamsStructure(HiveFirmTestCase):
+class TestMai003AssetDepreciationParamsStructure(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.tests.factories.company import make_currency

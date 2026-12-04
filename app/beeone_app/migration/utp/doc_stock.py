@@ -90,7 +90,7 @@ def customer_return(ctx, r):
 		return []
 	if shipment and frappe.db.get_value("Sales Shipment", shipment, ["vat_taxation", "amount_includes_vat"]) != \
 			(vals["vat_taxation"], vals["amount_includes_vat"]):
-		# 1С дозволяла повернення з іншими ознаками ПДВ, ніж у реалізації; HiveFirm бере їх з підстави — повернення
+		# 1С дозволяла повернення з іншими ознаками ПДВ, ніж у реалізації; BeeOne бере їх з підстави — повернення
 		# переноситься без підстави, з сумами 1С
 		shipment = None
 	vals.update({"operation_kind": "from_customer", "base_shipment": shipment, "business_line": business_line(ctx),

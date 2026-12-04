@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ZAR-062: Payroll Accrual — table «Утримання» (``deductions``).
@@ -41,7 +41,7 @@ import frappe
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.core import api
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 DEDUCTION = "Payroll Accrual Deduction"
@@ -82,7 +82,7 @@ def _deduction_kind(method, **values):
     return _kind(earning_class="deduction", calc_method=method, **values)
 
 
-class TestZar062AccrualDeductionsTable(HiveFirmTestCase):
+class TestZar062AccrualDeductionsTable(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

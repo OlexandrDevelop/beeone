@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the VAT return (tax_reporting/xml_forms/vat_return.py): the declaration J0200126 from the lines of the
@@ -12,7 +12,7 @@ from unittest.mock import patch
 import frappe
 
 from beeone_app.tax_reporting import xml_export
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_accounting_policy, make_organization
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting
 from beeone_app.tests.factories.vat import make_tax_invoice
@@ -26,7 +26,7 @@ def _person(organization, kind):
     return HEAD if kind == "head" else ("", "")
 
 
-class TestXmlVatReturn(HiveFirmTestCase):
+class TestXmlVatReturn(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.vat_number = "1" + frappe.generate_hash(length=11).translate(str.maketrans("abcdef", "234567"))[:11]

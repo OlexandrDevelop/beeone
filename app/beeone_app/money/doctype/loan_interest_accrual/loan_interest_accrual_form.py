@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Loan Interest Accrual: defaults, field reactions, the A1 monthly interest and the «Заповнити» command (GRO-341).

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds HiveFirm Kasa (ROZ-308) for the target OS of the specification — Windows and Linux (amd64) —
+# Builds BeeOne Kasa (ROZ-308) for the target OS of the specification — Windows and Linux (amd64) —
 # and publishes the installers of the server version in app/beeone_app/public/agent/:
-#   HiveFirm-Kasa-<version>.exe       Windows: one static executable that installs itself
-#   HiveFirm-Kasa-<version>.deb       Linux: dpkg, systemd --user for every user
-#   HiveFirm-Kasa-<version>.AppImage  Linux: installs itself into the profile, systemd --user
+#   BeeOne-Kasa-<version>.exe       Windows: one static executable that installs itself
+#   BeeOne-Kasa-<version>.deb       Linux: dpkg, systemd --user for every user
+#   BeeOne-Kasa-<version>.AppImage  Linux: installs itself into the profile, systemd --user
 # and the binaries of the tests in agent/dist/ (the MG emulator is committed: the test container has no Go).
 #
 # Needs: go, mksquashfs (squashfs-tools) and the AppImage type-2 runtime (downloaded once, checked by SHA-256).
@@ -52,12 +52,12 @@ trap 'rm -rf "$TMP"' EXIT
 go build -o "$TMP/pack" ./tools/pack
 
 echo ">> packages"
-rm -f "$OUT_DIR"/HiveFirm-Kasa-*.exe "$OUT_DIR"/HiveFirm-Kasa-*.deb "$OUT_DIR"/HiveFirm-Kasa-*.AppImage
-cp "$DIST_DIR/windows-amd64/beeone-kasa.exe" "$OUT_DIR/HiveFirm-Kasa-$VERSION.exe"
-"$TMP/pack" deb -bin "$DIST_DIR/linux-amd64/beeone-kasa" -version "$VERSION" -files packaging/linux -out "$OUT_DIR/HiveFirm-Kasa-$VERSION.deb"
+rm -f "$OUT_DIR"/BeeOne-Kasa-*.exe "$OUT_DIR"/BeeOne-Kasa-*.deb "$OUT_DIR"/BeeOne-Kasa-*.AppImage
+cp "$DIST_DIR/windows-amd64/beeone-kasa.exe" "$OUT_DIR/BeeOne-Kasa-$VERSION.exe"
+"$TMP/pack" deb -bin "$DIST_DIR/linux-amd64/beeone-kasa" -version "$VERSION" -files packaging/linux -out "$OUT_DIR/BeeOne-Kasa-$VERSION.deb"
 "$TMP/pack" appdir -bin "$DIST_DIR/linux-amd64/beeone-kasa" -files packaging/linux -out "$TMP/AppDir"
 mksquashfs "$TMP/AppDir" "$TMP/app.squashfs" -comp zstd -root-owned -noappend -no-xattrs -mkfs-time 0 -all-time 0 -quiet >/dev/null
-cat "$(runtime_file)" "$TMP/app.squashfs" > "$OUT_DIR/HiveFirm-Kasa-$VERSION.AppImage"
-chmod 755 "$OUT_DIR/HiveFirm-Kasa-$VERSION.AppImage"
+cat "$(runtime_file)" "$TMP/app.squashfs" > "$OUT_DIR/BeeOne-Kasa-$VERSION.AppImage"
+chmod 755 "$OUT_DIR/BeeOne-Kasa-$VERSION.AppImage"
 
-ls -l "$OUT_DIR"/HiveFirm-Kasa-"$VERSION".* "$DIST_DIR"/*/*
+ls -l "$OUT_DIR"/BeeOne-Kasa-"$VERSION".* "$DIST_DIR"/*/*

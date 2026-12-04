@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print form of the financial statement F1 «Баланс» (`balance_sheet_f1`) (BUH-159).

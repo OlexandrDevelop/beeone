@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Pure money arithmetic of the payment documents (GRO-105): settlement amount, reverse rate, VAT, debt/advance split.

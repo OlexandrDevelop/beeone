@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """OneCSyncIssue: a change from 1C that waits for a decision (docs/інтеграції/обмін-з-1С.md). Written by beeone_app.migration.utp.sync only."""

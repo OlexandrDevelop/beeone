@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Payment Request list (GRO-240): columns date, number, counterparty, amount, payment date, state, paid;

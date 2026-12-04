@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """A5 «ПДФО»: base, rate and amount of the personal income tax of an employee (ZAR-057).

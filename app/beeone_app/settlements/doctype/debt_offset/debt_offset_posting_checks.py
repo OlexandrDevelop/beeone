@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Debt Offset: checks of posting — the amount of a row against the debt balance, the two sides against each other (VZR-03).

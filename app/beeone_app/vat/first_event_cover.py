@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """А1/А5 «Покриття авансу» of the register «ПДВ: перша подія» for the sale documents (Sales Shipment, Service Act).

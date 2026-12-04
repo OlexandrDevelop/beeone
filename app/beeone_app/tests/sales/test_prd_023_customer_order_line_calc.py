@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-023: Customer Order — algorithms A1–A3 and the calculating columns of the «Запаси» table.
@@ -23,7 +23,7 @@ import frappe
 
 from beeone_app.core import api
 from beeone_app.tests import forms as test_forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 PRICING = "beeone_app.sales.doctype.customer_order.pricing"
@@ -140,7 +140,7 @@ def _changed(doc, row, fieldname, value):
     return api.field_changed(doc, f"inventory.{fieldname}", row_name=row.name)
 
 
-class TestPrd023CustomerOrderLineCalc(HiveFirmTestCase):
+class TestPrd023CustomerOrderLineCalc(BeeOneTestCase):
     """A1 price of a row, A2 amounts of a row, A3 refill, totals, manual columns, right to change prices."""
 
     # ---------------------------------------------------------------- A1

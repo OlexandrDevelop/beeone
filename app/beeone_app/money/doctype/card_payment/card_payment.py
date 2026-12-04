@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Card Payment document, «Операція з платіжною карткою» (GRO-015): structure, numbering, rights.
@@ -15,7 +15,7 @@ only role that gives rights on the document.
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ОК"
@@ -133,7 +133,7 @@ def permission_query_conditions(user=None):
     return "`tabCard Payment`.`acquiring_terminal` in ({})".format(", ".join(frappe.db.escape(t) for t in terminals))
 
 
-class CardPayment(HiveFirmDocument):
+class CardPayment(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
@@ -142,7 +142,7 @@ class CardPayment(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def check_permission(self, permtype="write", *args, **kwargs):
-        """A posted document is not deleted; the platform text is replaced with the HiveFirm one."""
+        """A posted document is not deleted; the platform text is replaced with the BeeOne one."""
         if permtype == "delete" and self.docstatus == 1:
             frappe.throw("Спочатку скасуйте проведення")
         return super().check_permission(permtype, *args, **kwargs)

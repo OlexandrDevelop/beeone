@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Tests for predefined account 206 and tolling posting rules / migration (T-2285)."""
@@ -7,10 +7,10 @@ import frappe
 from beeone_app.ledger.data.accounts_class12 import ACCOUNTS_CLASS12
 from beeone_app.ledger.install import install_accounts_class12
 from beeone_app.patches.t2285_account_206 import execute as run_patch
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestAccount206Tolling(HiveFirmTestCase):
+class TestAccount206Tolling(BeeOneTestCase):
     def test_account_206_in_predefined_definitions(self):
         row = next((r for r in ACCOUNTS_CLASS12 if r[0] == "206"), None)
         self.assertIsNotNone(row, "Account 206 must be in ACCOUNTS_CLASS12")

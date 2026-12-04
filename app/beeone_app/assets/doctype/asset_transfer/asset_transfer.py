@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Asset Transfer document, «Переміщення майна» (MAI-007): structure, numbering, rights.
@@ -7,7 +7,7 @@ Header and row behavior and the checks are not implemented here; the movements a
 """
 
 from beeone_app.assets import asset_movements as movements
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Asset Transfer"
@@ -22,7 +22,7 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
-class AssetTransfer(HiveFirmDocument):
+class AssetTransfer(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

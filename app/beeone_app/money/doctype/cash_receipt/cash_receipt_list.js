@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Cash Receipt list (GRO-118): columns date, number, operation kind, organization, cash box, counterparty, amount,

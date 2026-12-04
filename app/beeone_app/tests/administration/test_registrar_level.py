@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The grouping «Документ-реєстратор» of the register reports (administration/report/registrar_level) and the
@@ -12,7 +12,7 @@ from frappe.beeone.presentation import document_title, document_titles
 from frappe.beeone.registers.posting import Moment
 
 from beeone_app.administration.report import registrar_level
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _put(organization, warehouse, item, day, movement, qty, amount, key):
@@ -23,7 +23,7 @@ def _put(organization, warehouse, item, day, movement, qty, amount, key):
                       qty=qty, amount=amount)
 
 
-class TestRegistrarLevel(HiveFirmTestCase):
+class TestRegistrarLevel(BeeOneTestCase):
     def test_presentation_has_the_kind_the_number_and_the_date(self):
         from beeone_app.tests.factories.sales import make_sales_shipment
 

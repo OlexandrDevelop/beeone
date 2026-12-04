@@ -6,10 +6,10 @@ import frappe
 from beeone_app.tax_reporting.data import report_kinds
 from beeone_app.tax_reporting.forms import tck_notice
 from beeone_app.tax_reporting.blanks.forms import _official_forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestT2575Military(HiveFirmTestCase):
+class TestT2575Military(BeeOneTestCase):
     def test_individual_military_schema_and_recipient(self):
         meta = frappe.get_meta("Individual")
         fields = {field.fieldname: field for field in meta.fields}

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Prices of a dynamic price type counted as the user's 1С does (2026-11-24, ДопОбщийМодуль.ПолучитьПроцентНаценки of

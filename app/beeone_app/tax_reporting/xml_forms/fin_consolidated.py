@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the consolidated financial statements for ДПС (НП(С)БО 2, СКЗ 1.34.0.0): J0901703 Ф1-к «Консолідований
@@ -6,7 +6,7 @@
 
 The values are those of the printed form (blanks/forms/fin_consolidated: the group added, the intragroup items
 excluded, a line changed by hand wins) in whole thousands. A line is `R<line>G3` / `R<line>G4` as in the single forms
-(xml_forms/fin_statement); the lines the consolidated forms have and HiveFirm does not count (the non-controlling
+(xml_forms/fin_statement); the lines the consolidated forms have and BeeOne does not count (the non-controlling
 share 1490, 2470, 2480, the column 11 of Ф4-к …) stay empty. Ф1-к has the КАТОТТГ of the parent (HKATOTTG) in place
 of the КОАТУУ of Ф1 and the average headcount of the group (HKIL). Ф4-к: the columns 3–9 the kinds of the equity, 10
 «належить власникам материнської компанії» and 12 «разом» the total."""

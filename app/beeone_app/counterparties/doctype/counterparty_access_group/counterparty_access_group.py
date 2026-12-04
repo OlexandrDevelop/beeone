@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Counterparty Access Group catalog."""
@@ -6,7 +6,7 @@
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
 def access_group_usage(group):
@@ -17,7 +17,7 @@ def access_group_usage(group):
     return frappe.db.count("Counterparty", {"access_group": group})
 
 
-class CounterpartyAccessGroup(HiveFirmCatalog):
+class CounterpartyAccessGroup(BeeOneCatalog):
     """Flat catalog of labels used to group counterparties for access."""
 
     def validate(self):

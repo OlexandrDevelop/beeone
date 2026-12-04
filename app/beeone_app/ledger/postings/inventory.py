@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the subsystem «склад»: ПЗ-1, ПЗ-2, ОЗ-1, СЗ-1…СЗ-3 (T-2267).

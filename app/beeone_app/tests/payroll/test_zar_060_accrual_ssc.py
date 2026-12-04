@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ZAR-060: Payroll Accrual — A7 «ЄСВ» (22 %, minimum and maximum base, cumulative total).
@@ -29,7 +29,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 D = Decimal
@@ -78,7 +78,7 @@ def _post(organization, employee, kind, record_kind, amount, base_amount=0, peri
     )
 
 
-class TestZar060AccrualSsc(HiveFirmTestCase):
+class TestZar060AccrualSsc(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.payroll.setup.earning_kinds import add_missing_rates, ensure_predefined_kinds

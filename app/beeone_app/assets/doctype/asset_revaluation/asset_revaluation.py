@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Asset Revaluation document, «Переоцінка майна» (MAI-056): structure, numbering, rights.
@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import flt, getdate
 
 from beeone_app.assets import enums, revaluation
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Asset Revaluation"
@@ -74,7 +74,7 @@ def later_document(doc):
     return found[0][0] if found else None
 
 
-class AssetRevaluation(HiveFirmDocument):
+class AssetRevaluation(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

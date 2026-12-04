@@ -63,14 +63,14 @@
   {
    "fieldname": "target_doctype",
    "fieldtype": "Link",
-   "label": "HiveFirm Type",
+   "label": "BeeOne Type",
    "options": "DocType",
    "read_only": 1
   },
   {
    "fieldname": "target_name",
    "fieldtype": "Dynamic Link",
-   "label": "HiveFirm Record",
+   "label": "BeeOne Record",
    "options": "target_doctype",
    "read_only": 1,
    "in_list_view": 1

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Зміна базового місяця індексації» (T-2547, as 1С «Изменение параметров расчета индексации по должностям»): the month
@@ -9,13 +9,13 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "БМІ"
 
 
-class IndexationBaseChange(HiveFirmDocument):
+class IndexationBaseChange(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

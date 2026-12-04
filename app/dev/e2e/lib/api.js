@@ -1,4 +1,4 @@
-// REST client of a HiveFirm site (/api/method, /api/resource) for the e2e scenarios and the site preparation.
+// REST client of a BeeOne site (/api/method, /api/resource) for the e2e scenarios and the site preparation.
 // Plain fetch with the session cookie: works in the test runner, in fixtures and in prepare.js alike.
 const crypto = require("crypto");
 

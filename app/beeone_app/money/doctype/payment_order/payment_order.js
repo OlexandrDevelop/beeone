@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // GRO-207: commands of the payment order by state («Передати в банк», «Повернути»); the state is read-only

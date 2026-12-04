@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -18,16 +18,16 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 
-class TestCrm002LeadStageStructure(HiveFirmTestCase):
+class TestCrm002LeadStageStructure(BeeOneTestCase):
     """Тести для CRM-002: Етапи воронки продажів — структура DocType Lead Stage згідно з docs/crm/етапи-воронки.md."""
 
     def _get_app_root(self) -> Path:

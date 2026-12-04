@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Purchases: «При зміні» helpers shared by the forms of the Supplier Order and the Purchase Receipt.

@@ -1,9 +1,9 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Appendix 4ДФ of the unified tax calculation: hire / dismissal dates and dividends (ZVT-036).
 
-Source of truth: docs/звітність/звіт-пдфо-вз-есв.md («Різниця з Додатком 4ДФ HiveBooks»).
+Source of truth: docs/звітність/звіт-пдфо-вз-есв.md («Різниця з Додатком 4ДФ ua_accounting»).
 
 - Columns 7, 8 of the form: the hire and the dismissal date of the employee, shown only when the date
   falls into the reporting quarter (Employee `hire_date`, `dismissal_date`).

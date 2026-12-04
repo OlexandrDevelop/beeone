@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Cash Payment document, «Видаток з каси» (GRO-011): structure, numbering, rights.
@@ -12,7 +12,7 @@ restricted only when the cashier role is the only role that gives rights on the 
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.money import settlement_account
 
@@ -141,12 +141,12 @@ def permission_query_conditions(user=None):
     return "`tabCash Payment`.`cash_box` in ({})".format(", ".join(frappe.db.escape(box) for box in boxes))
 
 
-class CashPayment(HiveFirmDocument):
+class CashPayment(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def check_permission(self, permtype="write", *args, **kwargs):
-        """GRO-122: a posted document is not deleted; the platform text is replaced with the HiveFirm one."""
+        """GRO-122: a posted document is not deleted; the platform text is replaced with the BeeOne one."""
         if permtype == "delete" and self.docstatus == 1:
             frappe.throw("Спочатку скасуйте проведення")
         return super().check_permission(permtype, *args, **kwargs)

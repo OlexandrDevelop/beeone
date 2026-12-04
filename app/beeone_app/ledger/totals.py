@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Monthly totals of the register «Ledger Entry»: the column mapping for the platform and the rebuild (BUH-050)."""

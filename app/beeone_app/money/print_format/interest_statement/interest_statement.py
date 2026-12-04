@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print form «Довідка-розрахунок відсотків» (`interest_statement`) of Loan Interest Accrual (GRO-344).

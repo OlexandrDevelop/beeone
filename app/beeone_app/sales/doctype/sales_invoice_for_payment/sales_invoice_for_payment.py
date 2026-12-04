@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Sales Invoice for Payment document (PRD-007): structure, numbering, registry of parts.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.forms import recalculate_totals
 from beeone_app.core.numbering import name_for
 from beeone_app.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_registry import (
@@ -35,7 +35,7 @@ def _import_parts() -> None:
 _import_parts()
 
 
-class SalesInvoiceForPayment(HiveFirmDocument):
+class SalesInvoiceForPayment(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

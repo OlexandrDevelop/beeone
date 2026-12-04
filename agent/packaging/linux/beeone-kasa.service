@@ -1,5 +1,5 @@
 [Unit]
-Description=HiveFirm Kasa (програма каси)
+Description=BeeOne Kasa (програма каси)
 After=network-online.target
 
 [Service]

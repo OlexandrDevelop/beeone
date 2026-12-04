@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Rent Accrual list (MAI-082): date, number, organization, total (the columns are in_list_view in the doctype);

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ADM-003 contract tests: Access Group structure, factory, permissions.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 APP = Path(__file__).resolve().parent.parent.parent
 RESPONSIBLE_ROLE = "Відповідальний за групу доступу"
@@ -50,7 +50,7 @@ def _make_user(roles):
     return user.name
 
 
-class TestAdm003AccessGroupStructure(HiveFirmTestCase):
+class TestAdm003AccessGroupStructure(BeeOneTestCase):
     def _factory(self):
         try:
             module = importlib.import_module("beeone_app.tests.factories.administration")

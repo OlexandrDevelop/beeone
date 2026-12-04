@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Debt Offset: behaviour of the tables «Заборгованість покупців» (customer_debts) and «Заборгованість постачальників»

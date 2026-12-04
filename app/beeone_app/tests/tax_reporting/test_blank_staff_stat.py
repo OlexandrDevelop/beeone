@@ -1,6 +1,6 @@
 """The staff and statistical regulated reports print on their approved blanks (tax_reporting/blanks/forms): the hire
 notice, 1-ПВ, 3-ПН, 10-ПОІ, 1-послуги on the blanks of 1С; 1-підприємництво, 1-ціни (пром), the declaration of the
-property and income, the books of income (and expenses) and the RRO report on the forms HiveFirm draws itself."""
+property and income, the books of income (and expenses) and the RRO report on the forms BeeOne draws itself."""
 
 import json
 
@@ -9,7 +9,7 @@ import frappe
 from beeone_app.tax_reporting.blanks import render, values
 from beeone_app.tax_reporting.blanks.forms import _html_forms, _staff_common, stat_labour
 from beeone_app.tax_reporting.data import report_kinds
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 
 KINDS = ("hire_notice", "stat_labour", "stat_vacancies", "stat_disabled", "stat_services", "stat_enterprise_short",
@@ -27,7 +27,7 @@ def _doc(org, kind, periodicity="year", rows=(), appendix=(), **values_):
     return doc
 
 
-class TestStaffStatBlanks(HiveFirmTestCase):
+class TestStaffStatBlanks(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         report_kinds.ensure_predefined()

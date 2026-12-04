@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Checks and data tools of HiveFirm for the AI assistant (hook beeone_ai_tools, frappe.beeone.ai.tools).
+"""Checks and data tools of BeeOne for the AI assistant (hook beeone_ai_tools, frappe.beeone.ai.tools).
 
 The checks are plain queries: the model only chooses them and explains the result; the user may also run
 a check with a button, without the model. Each one reads with the rights of the user: the register DocType

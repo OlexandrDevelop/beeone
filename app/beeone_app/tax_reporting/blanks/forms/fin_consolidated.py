@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Консолідована фінзвітність (Ф1-к … Ф4-к) on paper: 1С has no blank of it, so every form is a table drawn here —

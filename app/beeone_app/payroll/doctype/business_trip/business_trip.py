@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Business Trip (T-2561): the place, the purpose, the dates and the pay of the working days by the average of 2 months
@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, formatdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.payroll import absences
 from beeone_app.payroll.doctype.vacation.vacation import check_header
@@ -33,7 +33,7 @@ def default_allowance(on_date):
         return 0
 
 
-class BusinessTrip(HiveFirmDocument):
+class BusinessTrip(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

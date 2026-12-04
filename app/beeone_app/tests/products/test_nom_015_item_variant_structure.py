@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -34,7 +34,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DEFECTIVE_FIELDS = ("title", "article", "comment", "deletion_mark")
@@ -42,7 +42,7 @@ ROLES_WRITE = ("Керівник", "Менеджер з продажу", "Зак
 ROLES_READ = ("Касир", "Бухгалтер")
 
 
-class TestNom015ItemVariantStructure(HiveFirmTestCase):
+class TestNom015ItemVariantStructure(BeeOneTestCase):
     """Contract tests for DocType Item Variant according to docs/номенклатура/характеристики.md."""
 
     module = "Products"
@@ -172,14 +172,14 @@ class TestNom015ItemVariantStructure(HiveFirmTestCase):
         self.assertIn("variant_name", search)
 
     def test_base_class_and_title(self):
-        """Контролер Item Variant наслідує HiveFirmCatalog; подання в посиланнях — variant_name."""
+        """Контролер Item Variant наслідує BeeOneCatalog; подання в посиланнях — variant_name."""
         try:
             mod = importlib.import_module("beeone_app.products.doctype.item_variant.item_variant")
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"Item Variant controller module is missing: {exc}")
         cls = getattr(mod, "ItemVariant", None)
         self.assertIsNotNone(cls, "Class ItemVariant not found in beeone_app.products.doctype.item_variant.item_variant")
-        self.assertIn("HiveFirmCatalog", {b.__name__ for b in cls.__mro__})
+        self.assertIn("BeeOneCatalog", {b.__name__ for b in cls.__mro__})
         doc = frappe.get_doc({"doctype": "Item Variant", "variant_name": "Червоний, XL"})
         self.assertEqual(doc.get_title(), "Червоний, XL")
 

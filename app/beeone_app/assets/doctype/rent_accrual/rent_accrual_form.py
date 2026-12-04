@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Rent Accrual: defaults, field reactions, the A1 monthly amount and the «Заповнити» command (MAI-028, MAI-029).

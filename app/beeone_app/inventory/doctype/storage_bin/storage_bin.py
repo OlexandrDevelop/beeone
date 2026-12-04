@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Storage Bin catalog (SKL-002).
@@ -11,11 +11,11 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.inventory.doctype.storage_bin import storage_bin_form as form
 
 
-class StorageBin(HiveFirmCatalog):
+class StorageBin(BeeOneCatalog):
     def autoname(self):
         self.assign_code()
         form.check_code_unique(self)

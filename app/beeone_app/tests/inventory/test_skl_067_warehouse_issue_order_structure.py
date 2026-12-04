@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """SKL-067: Warehouse Issue Order (Видатковий ордер зі складу) structure.
@@ -25,8 +25,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Warehouse Issue Order"
 CHILD = "Warehouse Issue Order Item"
@@ -108,7 +108,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestSkl067WarehouseIssueOrderStructure(HiveFirmTestCase):
+class TestSkl067WarehouseIssueOrderStructure(BeeOneTestCase):
     def _user(self, roles, warehouses=()):
         from beeone_app.tests.factories.company import make_user
 
@@ -141,7 +141,7 @@ class TestSkl067WarehouseIssueOrderStructure(HiveFirmTestCase):
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE))
         self.assertEqual(frappe.get_meta(DOCTYPE).is_submittable, 1)
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.WarehouseIssueOrder, HiveFirmDocument))
+        self.assertTrue(issubclass(module.WarehouseIssueOrder, BeeOneDocument))
         self.assertIsNotNone(frappe.get_meta(DOCTYPE).get_field("deletion_mark"))
         importlib.import_module("beeone_app.inventory.doctype.warehouse_issue_order_item.warehouse_issue_order_item")
         importlib.import_module(

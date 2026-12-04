@@ -12,7 +12,7 @@ from frappe.beeone import report_variants
 from frappe.translate import clear_cache
 
 from beeone_app.inventory.report.stock_balance_report import stock_balance_report as sbr
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 FILTERS = {"date_from": "2026-11-01", "date_to": "2026-11-22", "only_nonzero": 1, "show_cost": 1, "show_reserve": 0}
 
@@ -33,7 +33,7 @@ ROWS = [
 ]
 
 
-class TestStockBalanceStructure(HiveFirmTestCase):
+class TestStockBalanceStructure(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

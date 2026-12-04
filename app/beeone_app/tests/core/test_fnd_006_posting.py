@@ -15,21 +15,21 @@ except (ImportError, ModuleNotFoundError):
         pass
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
-    HiveFirmTestCase = None
+    BeeOneTestCase = None
 
-_BaseClass = HiveFirmTestCase if HiveFirmTestCase is not None else FrappeTestCase
-
-try:
-    from beeone_app.core.document import HiveFirmDocument
-except (ImportError, ModuleNotFoundError):
-    HiveFirmDocument = None
+_BaseClass = BeeOneTestCase if BeeOneTestCase is not None else FrappeTestCase
 
 try:
-    from beeone_app.core.catalog import HiveFirmCatalog
+    from beeone_app.core.document import BeeOneDocument
 except (ImportError, ModuleNotFoundError):
-    HiveFirmCatalog = None
+    BeeOneDocument = None
+
+try:
+    from beeone_app.core.catalog import BeeOneCatalog
+except (ImportError, ModuleNotFoundError):
+    BeeOneCatalog = None
 
 try:
     from beeone_app.core.balances import check_negative
@@ -78,8 +78,8 @@ class TestFnd006Posting(_BaseClass):
             pass
 
         # Прив'язка динамічних контролерів на час тестів
-        if HiveFirmDocument is not None:
-            class _HFTestMoveController(HiveFirmDocument):
+        if BeeOneDocument is not None:
+            class _HFTestMoveController(BeeOneDocument):
                 def make_movements(self):
                     rows = []
                     if getattr(self, "items", None):
@@ -110,8 +110,8 @@ class TestFnd006Posting(_BaseClass):
 
             frappe.controllers.setdefault(frappe.local.site, {})[self.TEST_MOVE_DOCTYPE] = _HFTestMoveController
 
-        if HiveFirmCatalog is not None:
-            class _HFTestCatalogController(HiveFirmCatalog):
+        if BeeOneCatalog is not None:
+            class _HFTestCatalogController(BeeOneCatalog):
                 pass
 
             frappe.controllers.setdefault(frappe.local.site, {})[self.TEST_CATALOG_DOCTYPE] = _HFTestCatalogController
@@ -316,18 +316,18 @@ class TestFnd006Posting(_BaseClass):
             pass
 
     def _require_document(self):
-        if HiveFirmDocument is None:
-            raise NotImplementedError("HiveFirmDocument is not implemented yet in beeone_app.core.document")
+        if BeeOneDocument is None:
+            raise NotImplementedError("BeeOneDocument is not implemented yet in beeone_app.core.document")
         if frappe is None:
             raise NotImplementedError("frappe is not available in host environment; run via dev/test.sh")
-        return HiveFirmDocument
+        return BeeOneDocument
 
     def _require_catalog(self):
-        if HiveFirmCatalog is None:
-            raise NotImplementedError("HiveFirmCatalog is not implemented yet in beeone_app.core.catalog")
+        if BeeOneCatalog is None:
+            raise NotImplementedError("BeeOneCatalog is not implemented yet in beeone_app.core.catalog")
         if frappe is None:
             raise NotImplementedError("frappe is not available in host environment; run via dev/test.sh")
-        return HiveFirmCatalog
+        return BeeOneCatalog
 
     def _require_balances(self):
         if check_negative is None:

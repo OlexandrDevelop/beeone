@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-008: Ledger Operation («Операція (бухгалтерська)») and its table «Проводки» — structure.
@@ -27,8 +27,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Ledger Operation"
 CHILD = "Ledger Operation Entry"
@@ -105,7 +105,7 @@ def _row(**values):
     return row
 
 
-class TestBuh008LedgerOperationStructure(HiveFirmTestCase):
+class TestBuh008LedgerOperationStructure(BeeOneTestCase):
     """Structure contract for the Ledger Operation document (BUH-008)."""
 
     def setUp(self):
@@ -121,7 +121,7 @@ class TestBuh008LedgerOperationStructure(HiveFirmTestCase):
         self.assertEqual(int(meta.is_submittable or 0), 1)
         self.assertFalse(meta.istable)
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.LedgerOperation, HiveFirmDocument))
+        self.assertTrue(issubclass(module.LedgerOperation, BeeOneDocument))
         fields = _fields()
         for fieldname, fieldtype in HEADER_TYPES.items():
             with self.subTest(fieldname=fieldname):

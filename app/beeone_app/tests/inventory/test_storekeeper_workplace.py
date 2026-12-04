@@ -5,12 +5,12 @@ import frappe
 from frappe.utils import nowdate
 
 from beeone_app.inventory.page.storekeeper_workplace import storekeeper_workplace as skw
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_business_unit
 from beeone_app.tests.factories.sales import make_sales_shipment
 
 
-class TestStorekeeperWorkplace(HiveFirmTestCase):
+class TestStorekeeperWorkplace(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

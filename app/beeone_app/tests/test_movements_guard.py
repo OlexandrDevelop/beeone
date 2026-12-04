@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Guard test of T-2266: every submittable HiveFirm DocType writes movements, or is listed here as an exception.
+"""Guard test of T-2266: every submittable BeeOne DocType writes movements, or is listed here as an exception.
 
 Why: on 2026-11-19 about 25 of 59 submittable DocTypes were posted with no movements (no make_movements, a stub `{}`,
 or registers not declared in Document Movements) and no test noticed.
@@ -44,8 +44,8 @@ from frappe.beeone.registers import meta as reg_meta
 from frappe.beeone.registers import posting
 from frappe.model.document import get_controller
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 NO_MOVEMENTS = {
     "Asset Count": "docs/майно/інвентаризація-майна.md",
@@ -173,7 +173,7 @@ def _docs_section(path, heading="Рухи по регістрах"):
     return match.group(1) if match else None
 
 
-class TestMovementsGuard(HiveFirmTestCase):
+class TestMovementsGuard(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         # the declarations are cached in redis, which outlives a database reset: read them from the database
@@ -208,8 +208,8 @@ class TestMovementsGuard(HiveFirmTestCase):
             if not _writes_movements(name) or set(reg_meta.movement_registers(name)) <= EXTENDER_REGISTERS:
                 continue
             cls = get_controller(name)
-            own_make = cls.make_movements is not HiveFirmDocument.make_movements
-            own_post = cls._post_movements is not HiveFirmDocument._post_movements
+            own_make = cls.make_movements is not BeeOneDocument.make_movements
+            own_post = cls._post_movements is not BeeOneDocument._post_movements
             if not (own_make or own_post):
                 problems.append(f"{name}: registers declared but no make_movements")
         self.assertEqual(problems, [])
@@ -219,7 +219,7 @@ class TestMovementsGuard(HiveFirmTestCase):
         stubs = []
         for name in _beeone_doctypes():
             cls = get_controller(name)
-            if cls.make_movements is HiveFirmDocument.make_movements:
+            if cls.make_movements is BeeOneDocument.make_movements:
                 continue
             body = ast.parse(inspect.getsource(cls.make_movements).lstrip()).body[0].body
             body = [node for node in body if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))]
@@ -400,7 +400,7 @@ class TestMovementsGuard(HiveFirmTestCase):
                 self.assertEqual(first & second, set())
 
 
-class TestRegistrationOnMigrate(HiveFirmTestCase):
+class TestRegistrationOnMigrate(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         reg_meta.clear_cache()

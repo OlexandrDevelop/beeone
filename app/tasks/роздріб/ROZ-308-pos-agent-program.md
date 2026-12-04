@@ -22,7 +22,7 @@ tests: beeone_app/tests/retail/test_roz_308_pos_agent_program.py
 4. COM-сканери; грошова скринька; локальний кільцевий журнал 10 МБ; відправка подій на сервер пакетами; `diagnostics`.
 5. Автооновлення з сервера між чеками; інсталятори: Windows (`.exe`, автозапуск, драйвер RNDIS), Linux (`.deb`, `.AppImage`, systemd --user).
 6. Емулятор MG: `/cgi/state`, `/cgi/chk`, `/cgi/tbl/Tax|Pay`, `/cgi/proc/printreport`, Digest, SSDP, режими помилок (папір, 24 год, pending).
-7. Тест HiveFirm запускає емулятор і програму (бінарні файли збирає `agent/build.sh`) і проходить цикл через сервер.
+7. Тест BeeOne запускає емулятор і програму (бінарні файли збирає `agent/build.sh`) і проходить цикл через сервер.
 
 ## Тести
 - [x] `test_agent_binaries_built` — `build.sh` дає файли Windows і Linux.
@@ -46,7 +46,7 @@ tests: beeone_app/tests/retail/test_roz_308_pos_agent_program.py
 
 ## Реалізація (T-2606, 28.11.2026)
 
-Програма — `agent/` (Go, лише стандартна бібліотека): `mg/driver.go` (Digest `HTROM`, `/cgi/state`, `dev_info`, `Tax`/`Pay`, лента, процедури, тексти помилок), `discovery/discovery.go` (А2), `server/server.go` (+`ws.go`), `core/` (сполучення, реєстрація, операції, дубль, оновлення, діагностика), `journal/` (кільце 10 МБ, пакети ≤ 200), `scanner/` (COM Linux/Windows), `update/`, `install/`, `emulator/emulator.go` + `cmd/mg-emulator`. `agent/build.sh` збирає Windows/Linux amd64 і публікує `beeone_app/public/agent/HiveFirm-Kasa-<версія>.exe|.deb|.AppImage` (відтворювано); емулятор Linux — `agent/dist/linux-amd64/mg-emulator` (у контейнері тестів немає Go).
+Програма — `agent/` (Go, лише стандартна бібліотека): `mg/driver.go` (Digest `HTROM`, `/cgi/state`, `dev_info`, `Tax`/`Pay`, лента, процедури, тексти помилок), `discovery/discovery.go` (А2), `server/server.go` (+`ws.go`), `core/` (сполучення, реєстрація, операції, дубль, оновлення, діагностика), `journal/` (кільце 10 МБ, пакети ≤ 200), `scanner/` (COM Linux/Windows), `update/`, `install/`, `emulator/emulator.go` + `cmd/mg-emulator`. `agent/build.sh` збирає Windows/Linux amd64 і публікує `beeone_app/public/agent/BeeOne-Kasa-<версія>.exe|.deb|.AppImage` (відтворювано); емулятор Linux — `agent/dist/linux-amd64/mg-emulator` (у контейнері тестів немає Go).
 
 Рішення в межах опису:
 - Сайт програми — Origin сторінки першого успішного сполучення (до сполучення — лише `status`/`pair` з https-сторінки або localhost); потім CORS лише для нього. Повторне сполучення — новий `agent_id` (сервер ROZ-306 прив'язує запис до одного ідентифікатора).

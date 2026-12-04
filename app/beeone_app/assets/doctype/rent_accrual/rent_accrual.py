@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Rent Accrual document, «Нарахування оренди» (MAI-027, MAI-028): structure, numbering, rights.
@@ -14,7 +14,7 @@ from frappe.utils import flt, getdate
 
 from beeone_app.assets import lease_state
 from beeone_app.assets.doctype.rent_accrual import rent_accrual_form as form  # noqa: F401  registers the reactions
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Rent Accrual"
@@ -46,7 +46,7 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
-class RentAccrual(HiveFirmDocument):
+class RentAccrual(BeeOneDocument):
     def autoname(self):
         # default rule: НО-2026-00001, the counter restarts every year per organization
         self.name = name_for(self, DEFAULT_PREFIX)

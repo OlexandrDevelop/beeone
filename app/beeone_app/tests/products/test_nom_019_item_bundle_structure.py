@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -32,7 +32,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DEFECTIVE_FIELDS = ("title", "deletion_mark", "items")
 DEFECTIVE_ROW_FIELDS = ("item",)
@@ -40,7 +40,7 @@ ROLES_WRITE = ("Керівник", "Менеджер з продажу", "Зак
 ROLES_READ = ("Комірник", "Касир", "Бухгалтер")
 
 
-class TestNom019ItemBundleStructure(HiveFirmTestCase):
+class TestNom019ItemBundleStructure(BeeOneTestCase):
     """Contract tests for DocType Item Bundle according to docs/номенклатура/набори.md."""
 
     module = "Products"
@@ -165,14 +165,14 @@ class TestNom019ItemBundleStructure(HiveFirmTestCase):
         self.assertTrue(frappe.get_meta("Item Bundle Item").istable)
 
     def test_base_class_and_title(self):
-        """Контролер ItemBundle наслідує HiveFirmCatalog."""
+        """Контролер ItemBundle наслідує BeeOneCatalog."""
         try:
             mod = importlib.import_module("beeone_app.products.doctype.item_bundle.item_bundle")
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"Item Bundle controller module is missing: {exc}")
         cls = getattr(mod, "ItemBundle", None)
         self.assertIsNotNone(cls, "Class ItemBundle not found in beeone_app.products.doctype.item_bundle.item_bundle")
-        self.assertIn("HiveFirmCatalog", {b.__name__ for b in cls.__mro__})
+        self.assertIn("BeeOneCatalog", {b.__name__ for b in cls.__mro__})
 
     def test_title_is_bundle_item(self):
         """Подання в посиланнях — номенклатура-набір (власного найменування немає)."""

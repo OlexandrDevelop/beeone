@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""The forms the user's 1С has no blank of, drawn by HiveFirm after the CURRENT approved texts (verified 2026-11-24):
+"""The forms the user's 1С has no blank of, drawn by BeeOne after the CURRENT approved texts (verified 2026-11-24):
 
 - № 1-підприємництво (річна) «Структурне обстеження підприємства» — наказ Держстату від 20.06.2025 № 96, зі звіту за
   2025 рік (https://www.ukrstat.gov.ua/norm_doc/2025/96/96_2025.pdf); for the years before — наказ № 72 від 29.03.2024
@@ -13,7 +13,7 @@
 - Типова форма обліку доходів і витрат ФОП і осіб, які провадять незалежну професійну діяльність — наказ Мінфіну від
   13.05.2021 № 261 (zakon.rada.gov.ua/laws/show/z0865-21): graphs 1–11 by the Порядок.
 - Книга обліку доходів платників єдиного податку: the form of наказ № 579 is void since 01.01.2021 (наказ Мінфіну від
-  26.11.2020 № 728) — the income is kept in a free form; HiveFirm prints its own free form.
+  26.11.2020 № 728) — the income is kept in a free form; BeeOne prints its own free form.
 """
 
 import json

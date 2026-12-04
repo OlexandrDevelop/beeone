@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Ф3 «Звіт про рух грошових коштів (за прямим методом)» on the blank of 1С (fin_cash_flow): the period (the lines of

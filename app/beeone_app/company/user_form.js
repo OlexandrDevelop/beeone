@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // User form (KOM-160): tabs «Основне», «Налаштування», «Доступ»; commands; settings tab = User Default.

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // State commands (ZAR-081); «Створити виплату» opens the draft payout made on the server (ZAR-084).

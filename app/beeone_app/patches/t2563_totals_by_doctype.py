@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2563: the totals of «Ledger Entry» keep the DocType of a dynamic subconto — rebuilt once from the entries."""

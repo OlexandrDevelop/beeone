@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -35,7 +35,7 @@ from unittest.mock import patch
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Earning Deduction Kind"
 
@@ -92,7 +92,7 @@ def _rates():
     return rates
 
 
-class TestZar033EarningKindsData(HiveFirmTestCase):
+class TestZar033EarningKindsData(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

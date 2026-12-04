@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-024: Customer Order — «Запаси»: choice of the item, variant, batch, unit, reserve, content.
@@ -21,7 +21,7 @@ import frappe
 
 from beeone_app.core import api
 from beeone_app.tests import forms as test_forms
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 DOCTYPE = "Customer Order"
@@ -110,7 +110,7 @@ def _vat_exempt():
     return name or make_vat_rate(vat_kind="exempt", vat_name="Без ПДВ", rate=0).name
 
 
-class TestPrd024CustomerOrderItemRow(HiveFirmTestCase):
+class TestPrd024CustomerOrderItemRow(BeeOneTestCase):
     # ---------------------------------------------------------------- item: on change
 
     def test_item_select_fills_row(self):

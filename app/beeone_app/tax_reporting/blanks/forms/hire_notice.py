@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Повідомлення про прийняття працівника на роботу» (додаток 1 до постанови КМУ № 413 від 17.06.2015 у редакції 2024)

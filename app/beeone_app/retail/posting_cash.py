@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Receipt: movements of the registers «Гроші в касах РРО» and «Розрахунки з еквайрерами» (receipt) (ROZ-085).

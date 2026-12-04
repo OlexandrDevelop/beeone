@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """KOM-192: Opening Balance Entry — the header behaviour of «Вид операції», «Організація», «Склад».
@@ -24,7 +24,7 @@ from beeone_app.core import api
 from beeone_app.core import choice as choice_registry
 from beeone_app.core import forms
 from beeone_app.core.forms import NeedConfirmation
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import (
     make_bank_account,
     make_business_unit,
@@ -103,7 +103,7 @@ def _user_default(user: str | None = None, **values):
         make_user_default(user=user, **values)
 
 
-class TestKom192OpeningBalanceKindOrgWarehouse(HiveFirmTestCase):
+class TestKom192OpeningBalanceKindOrgWarehouse(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

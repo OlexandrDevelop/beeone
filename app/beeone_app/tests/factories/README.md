@@ -1,4 +1,4 @@
-# Фабрики тестових даних HiveFirm
+# Фабрики тестових даних BeeOne
 
 Кожна задача категорії `structure` додає функцію-фабрику `make_<doctype>(**values)` у `beeone_app/tests/factories/<модуль>.py` свого модуля.
 

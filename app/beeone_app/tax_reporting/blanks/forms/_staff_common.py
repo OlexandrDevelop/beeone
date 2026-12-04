@@ -1,8 +1,8 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Shared helpers of the blanks of the staff and statistical forms (hire notice, 1-ПВ, 3-ПН, 10-ПОІ, 1-послуги …) and of
-the forms HiveFirm draws itself (1-підприємництво, 1-ціни (пром), декларація про майновий стан, книги обліку, звіт РРО).
+the forms BeeOne draws itself (1-підприємництво, 1-ціни (пром), декларація про майновий стан, книги обліку, звіт РРО).
 
 The staff is counted from «Employee History» (the state of every day is the latest record up to it), as 1-ПВ does
 (statistics.average_headcount): the employees migrated from 1С have no hire date on the card.
@@ -215,7 +215,7 @@ def age(p, on_date):
     return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
 
 
-# ---------------------------------------------------------------- the forms HiveFirm draws itself (no 1С blank)
+# ---------------------------------------------------------------- the forms BeeOne draws itself (no 1С blank)
 
 CSS = """
 .hf-form{font-family:Arial,"Helvetica Neue",sans-serif;color:#000;background:#fff;font-size:8pt;width:690px;line-height:1.25}

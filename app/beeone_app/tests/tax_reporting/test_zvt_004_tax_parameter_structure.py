@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -26,7 +26,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.tax_reporting import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 # Identifiers of the enumeration «Параметр податку» as listed in the docs table «Параметри».
 PARAMETER_IDS = [
@@ -106,7 +106,7 @@ def _make_tax_parameter(**values):
     return factory(**values)
 
 
-class TestZvt004TaxParameterStructure(HiveFirmTestCase):
+class TestZvt004TaxParameterStructure(BeeOneTestCase):
     """Contract tests for the periodic information register Tax Parameter (ZVT-004)."""
 
     # ----------------------------------------------------------------- helpers

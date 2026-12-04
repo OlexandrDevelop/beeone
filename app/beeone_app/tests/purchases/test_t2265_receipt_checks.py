@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2265: Purchase Receipt and Supplier Order — checks, algorithms А1з–А9з, the tables «Витрати», «Майно», «Серійні номери»
@@ -9,7 +9,7 @@ The texts of the messages are the texts of the docs. Where the task text differs
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Purchase Receipt"
 
@@ -93,7 +93,7 @@ def _receipt(**values):
     return make_purchase_receipt(**values)
 
 
-class TestPurchaseReceiptTables(HiveFirmTestCase):
+class TestPurchaseReceiptTables(BeeOneTestCase):
     def test_tables_exist_with_the_docs_columns(self):
         meta = frappe.get_meta(DOCTYPE)
         for table, child, columns in (
@@ -122,7 +122,7 @@ class TestPurchaseReceiptTables(HiveFirmTestCase):
         self.assertEqual((doc.inventory[0].vat_amount, doc.inventory[0].total), (4, 24))
 
 
-class TestPurchaseReceiptSaveChecks(HiveFirmTestCase):
+class TestPurchaseReceiptSaveChecks(BeeOneTestCase):
     def assertRejected(self, message, **values):
         with self.assertRaises(frappe.ValidationError) as ctx:
             _receipt(**values)
@@ -205,7 +205,7 @@ class TestPurchaseReceiptSaveChecks(HiveFirmTestCase):
             serial_numbers=[{"inventory_row": 1, "serial_text": "S1"}, {"inventory_row": 1, "serial_text": "S1"}])
 
 
-class TestPurchaseReceiptPostChecks(HiveFirmTestCase):
+class TestPurchaseReceiptPostChecks(BeeOneTestCase):
     def assertPostRejected(self, message, **values):
         doc = _receipt(**values)
         with self.assertRaises(frappe.ValidationError) as ctx:
@@ -245,7 +245,7 @@ class TestPurchaseReceiptPostChecks(HiveFirmTestCase):
         self.assertIn("У рядку 1 не вказано ціну", "\n".join(str(m) for m in frappe.local.message_log))
 
 
-class TestPurchaseReceiptPosting(HiveFirmTestCase):
+class TestPurchaseReceiptPosting(BeeOneTestCase):
     def rows(self, register, doc):
         return frappe.get_all(register, filters={"registrar_type": DOCTYPE, "registrar": doc.name}, fields=["*"])
 
@@ -285,7 +285,7 @@ class TestPurchaseReceiptPosting(HiveFirmTestCase):
             checks.check_not_used(movements)
 
 
-class TestSupplierOrderAlgorithms(HiveFirmTestCase):
+class TestSupplierOrderAlgorithms(BeeOneTestCase):
     def _order(self, **values):
         from beeone_app.tests.factories.purchases import make_supplier_order
 
@@ -349,7 +349,7 @@ class TestSupplierOrderAlgorithms(HiveFirmTestCase):
         self.assertEqual(pricing.price_for_row(doc, frappe._dict(item=item.name, conversion_factor=1, vat_rate=item.vat_rate))[0], 33.0)
 
 
-class TestFillByOrder(HiveFirmTestCase):
+class TestFillByOrder(BeeOneTestCase):
     """А6з: the rows of the order by the balance of the register «Замовлення постачальникам»."""
 
     def test_remainder_of_the_order_after_a_partial_receipt(self):
@@ -393,7 +393,7 @@ class TestFillByOrder(HiveFirmTestCase):
         self.assertIn(f"За замовленням „{order.name}“ немає неотриманого залишку", str(ctx.exception))
 
 
-class TestFillByCustomerOrder(HiveFirmTestCase):
+class TestFillByCustomerOrder(BeeOneTestCase):
     """А5з: the need = qty − reserve − expected receipts under the register «Замовлення постачальникам», stock rows only."""
 
     def need(self, expected, rows):
@@ -420,7 +420,7 @@ class TestFillByCustomerOrder(HiveFirmTestCase):
         self.assertEqual(self.need(5, rows), [("I1", 3.0, "SUP")])
 
 
-class TestMoveServiceRowsPatch(HiveFirmTestCase):
+class TestMoveServiceRowsPatch(BeeOneTestCase):
     """The patch moves the service rows of «Запаси» (written before the table «Витрати» existed) into «Витрати»."""
 
     def _legacy_receipt(self):

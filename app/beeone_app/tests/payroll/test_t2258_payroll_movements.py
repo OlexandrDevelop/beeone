@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for T-2258: posting of Payroll Accrual and Timesheet.
@@ -19,7 +19,7 @@ Contract fixed by the tests:
 import frappe
 
 from beeone_app.company.settings import clear_settings_cache
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 ACCRUAL = "Payroll Accrual"
 REGISTERS = ["Payroll Register", "Payroll Settlements", "Income Expense", "Work In Progress"]
@@ -34,7 +34,7 @@ def _rows(register, doc):
     )
 
 
-class TestT2258PayrollMovements(HiveFirmTestCase):
+class TestT2258PayrollMovements(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

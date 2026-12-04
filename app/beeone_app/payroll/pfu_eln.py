@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Electronic sick leaves of the Pension Fund (T-2594): the import of ЕЛН into «Лікарняний» and the data of
@@ -6,7 +6,7 @@
 
 Source of truth: docs/зарплата/лікарняний.md, «Імпорт ЕЛН з порталу ПФУ» and «Дані заяви-розрахунку для порталу ПФУ».
 The import reads the file «export.xml» of the portal (Листки непрацездатності → «Вивантажити дані ЛН») or the same
-records as JSON; one draft Sick Leave per ЕЛН, an ЕЛН already in HiveFirm is skipped.
+records as JSON; one draft Sick Leave per ЕЛН, an ЕЛН already in BeeOne is skipped.
 """
 
 import json
@@ -38,7 +38,7 @@ def _date(value):
 
 def sick_kind(cause):
     """The kind of the sick leave by the name of the cause of incapacity (WIC_CD_Name); None — not a Sick Leave kind
-    of HiveFirm (care for a sick person, quarantine, prosthetics…), the accountant enters it by hand."""
+    of BeeOne (care for a sick person, quarantine, prosthetics…), the accountant enters it by hand."""
     text = (cause or "").lower().replace("’", "'")
     if "вагітн" in text or "полог" in text:
         return "maternity"
@@ -117,7 +117,7 @@ def _create(organization, record):
     if not number or len(number) > 40:
         return None, _("Немає номера ЕЛН")
     if frappe.db.exists("Sick Leave", {"certificate_number": number, "docstatus": ["<", 2]}):
-        return None, _("ЕЛН уже є в HiveFirm")
+        return None, _("ЕЛН уже є в BeeOne")
     try:
         date_from, date_to = _date(record.get("WIC_DT_BEGIN")), _date(record.get("WIC_DT_END"))
     except ValueError:
@@ -126,7 +126,7 @@ def _create(organization, record):
         return None, _("ЕЛН не закрито: немає дати закінчення")
     kind = sick_kind(record.get("WIC_CD_Name"))
     if not kind:
-        return None, _("Причину «{0}» лікарняний HiveFirm не підтримує: оформіть вручну").format(record.get("WIC_CD_Name") or record.get("WIC_CD") or "")
+        return None, _("Причину «{0}» лікарняний BeeOne не підтримує: оформіть вручну").format(record.get("WIC_CD_Name") or record.get("WIC_CD") or "")
     tax_id = record.get("NP_NUMIDENT") or ""
     if not re.fullmatch(r"[0-9]{10}", tax_id):
         return None, _("Немає РНОКПП застрахованої особи")

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Реєстр заяв-розрахунків ПФУ» (T-2576): the posted sick leaves of the organization by the date of the start, the

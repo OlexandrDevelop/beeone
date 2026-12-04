@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for VYR-005: Register «Work In Progress» (kind Accumulation: Balance) — structure, rights, helper.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Work In Progress"
 MODULE_DIR = Path(__file__).resolve().parents[2] / "manufacturing"
@@ -52,7 +52,7 @@ def _register():
     return frappe.get_doc("Register", REGISTER)
 
 
-class TestVyr005WorkInProgressStructure(HiveFirmTestCase):
+class TestVyr005WorkInProgressStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles, organizations=()):
         from beeone_app.tests.factories.company import make_user

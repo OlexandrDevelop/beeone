@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Period closing step К3 «Розподіл виробничих витрат» (BUH-115, docs/бухоблік/закриття-періоду.md, «К3»).

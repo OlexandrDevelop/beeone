@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Tax Invoice: «При створенні», «При копіюванні», «При зміні» of the header — number, dates, base document (PDV-010).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -22,7 +22,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.payroll import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Employee History"
 
@@ -36,7 +36,7 @@ def _make_history(**values):
     return factory(**values)
 
 
-class TestZar013EmployeeHistoryStructure(HiveFirmTestCase):
+class TestZar013EmployeeHistoryStructure(BeeOneTestCase):
     # ----------------------------------------------------------------- helpers
     def _app_root(self) -> Path:
         return Path(__file__).resolve().parents[2]

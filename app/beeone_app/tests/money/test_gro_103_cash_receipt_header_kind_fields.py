@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-103: Cash Receipt (Надходження в касу) — header fields that depend on the operation kind: counterparty,
@@ -36,7 +36,7 @@ import frappe
 
 from beeone_app.core import api, forms
 from beeone_app.core.forms import NeedConfirmation
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.forms import change, change_row, copy, new
 
 DOCTYPE = "Cash Receipt"
@@ -140,7 +140,7 @@ def _row_contracts(doc):
     return [row.contract for row in _rows(doc) if row.get("contract")]
 
 
-class TestGro103CashReceiptHeaderKindFields(HiveFirmTestCase):
+class TestGro103CashReceiptHeaderKindFields(BeeOneTestCase):
     """Behaviour of the kind-dependent fields of the Cash Receipt header (GRO-103)."""
 
     def setUp(self):

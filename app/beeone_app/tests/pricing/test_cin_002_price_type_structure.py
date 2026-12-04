@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for CIN-002: DocType Price Type.
@@ -30,13 +30,13 @@ from pathlib import Path
 
 import frappe
 from beeone_app.pricing import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 MINUS = "−"  # docs use the real minus sign: «−100 %»
 
 
-class TestCin002PriceTypeStructure(HiveFirmTestCase):
+class TestCin002PriceTypeStructure(BeeOneTestCase):
     def _app_root(self) -> Path:
         return Path(__file__).resolve().parents[2]
 
@@ -142,9 +142,9 @@ class TestCin002PriceTypeStructure(HiveFirmTestCase):
 
     def test_controller_class(self):
         module = importlib.import_module("beeone_app.pricing.doctype.price_type.price_type")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
-        self.assertTrue(issubclass(module.PriceType, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.PriceType, BeeOneCatalog))
 
     def test_desk_and_translations(self):
         from beeone_app.pricing.platform import DESK

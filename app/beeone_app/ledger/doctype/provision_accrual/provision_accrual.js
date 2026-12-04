@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // BUH-229: Provision Accrual form — the command «Заповнити» (calculation rows) and the state indicator.

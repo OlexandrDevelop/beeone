@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.sales import make_customer_order_state
 
 DOCTYPE = "Customer Order State"
@@ -30,7 +30,7 @@ def load_setup_module():
         ) from exc
 
 
-class TestPrd150OrderStatesData(HiveFirmTestCase):
+class TestPrd150OrderStatesData(BeeOneTestCase):
     """Predefined Customer Order State elements (PRD-150)."""
 
     def setUp(self):

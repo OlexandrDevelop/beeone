@@ -1,7 +1,7 @@
 """Одноразово (T-2716): ПДВ рядків перенесених податкових накладних — як у 1С.
 
-1С бере ПДВ рядка податкової накладної з документа події (його округлення), а збереження перенесеної ПН у HiveFirm
-перерахувало ПДВ від бази (база × ставка): у 79 ПН рядок відрізнявся на копійку (1С 1 166,66 — HiveFirm 1 166,67), а
+1С бере ПДВ рядка податкової накладної з документа події (його округлення), а збереження перенесеної ПН у BeeOne
+перерахувало ПДВ від бази (база × ставка): у 79 ПН рядок відрізнявся на копійку (1С 1 166,66 — BeeOne 1 166,67), а
 проводка 1С (Дт 6432 Кт 6412) — сума ПДВ рядків 1С. Тепер правило A3 зберігає ПДВ рядка з документа події
 (`tax_invoice.calculate_row`); тут — дані: ПДВ і сума рядків, підсумки документа і рухи «VAT Liabilities» / «VAT First
 Event» за документом. Проводки 1С (Ledger Entry) не змінюються.
@@ -49,14 +49,14 @@ def run(path="/home/frappe/utp-dump", dry=True):
 		doc = frappe.get_doc(DOCTYPE, name)
 		onec = _onec_rows(record)
 		if len(onec) != len(doc.items):
-			skipped.append(f"{name}: рядків 1С {len(onec)}, HiveFirm {len(doc.items)}")
+			skipped.append(f"{name}: рядків 1С {len(onec)}, BeeOne {len(doc.items)}")
 			continue
 		changed = []
 		for row, src in zip(doc.items, onec):
 			vat = round(float(src.get("СуммаНДС") or 0), 2)
 			if round(float(row.vat_amount or 0), 2) != vat:
 				if abs(round(float(row.vat_amount or 0), 2) - vat) > 0.011:
-					skipped.append(f"{name} рядок {row.idx}: ПДВ HiveFirm {row.vat_amount}, 1С {vat} — більше копійки")
+					skipped.append(f"{name} рядок {row.idx}: ПДВ BeeOne {row.vat_amount}, 1С {vat} — більше копійки")
 					changed = None
 					break
 				changed.append((row, vat))

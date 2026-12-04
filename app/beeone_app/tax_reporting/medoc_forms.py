@@ -1,10 +1,10 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Медове стикування» of the regulated reports (docs/звітність/медове-стикування.md, «Протокол конектора v1.1»).
 
 The fields of a blank of M.E.Doc are not the elements of the XML of ДПС, and M.E.Doc has no import of an XML through
-COM. HiveFirm Конектор learns a blank once (`/v1/calibrate`): it fills every field of a temporary document with a
+COM. BeeOne Конектор learns a blank once (`/v1/calibrate`): it fills every field of a temporary document with a
 marker, saves it and reads the XML of ДПС of that document from M.E.Doc (`GetDocSign(…, 1)`). `match` finds the
 markers in the elements and keeps «element → data set + field» as «MEDoc Form Map» of the blank. A report is then
 put into M.E.Doc as the steps of the fields from the same XML files as «Зберегти XML» (`xml_export.report_packages`):

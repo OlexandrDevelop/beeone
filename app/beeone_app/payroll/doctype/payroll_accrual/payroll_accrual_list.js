@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Payroll Accrual list (ZAR-075): number, date, month (мм.рррр), department, sums, SSC; quick filter by month;

@@ -43,7 +43,7 @@ f53226747bda74c793f2fd9e9b55d55e5073219f866b2cd29c10e60ba340fef1  common_types.x
   `reestr_form_2026-06-29_deklar.csv`, as captured in l10n_ua `docs/forms-watch/reestr_baseline.csv`) lists
   `J1201016` (appendices `J1201116`, `J1201216`) and `F1201016` (`F1201116`, `F1201216`) as the tax invoice forms
   under Наказ № 1307 with the changes of Наказ № 400 of 2024-08-09. The only other J12 tax-invoice forms there are
-  `J1211001` / `J1211201` (export security regime, HTYPR 22), not used by HiveFirm.
+  `J1211001` / `J1211201` (export security regime, HTYPR 22), not used by BeeOne.
 - The later DPS update СКЗ 1.34.9.0 (2026-09-30) adds no J12 forms (its list of added forms in the same
   l10n_ua `docs/forms-watch/state.json`).
 - Наказ № 400 changes are in force since 2024-10-01 with no later changes of the form

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Receipt discounts (ROZ-074, А3): automatic → discount card → manual; the document discount; role limits.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """RetailSalesReportItem (ROZ-009): row of the «запаси» table of Retail Sales Report Doc."""

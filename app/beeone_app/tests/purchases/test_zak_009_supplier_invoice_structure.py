@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAK-009: Supplier Invoice for Payment (Рахунок постачальника) structure.
@@ -28,8 +28,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Supplier Invoice for Payment"
 CHILD = "Supplier Invoice for Payment Item"
@@ -116,7 +116,7 @@ def _clean_copy(source):
     return frappe.copy_doc(source, ignore_no_copy=False)
 
 
-class TestZak009SupplierInvoiceStructure(HiveFirmTestCase):
+class TestZak009SupplierInvoiceStructure(BeeOneTestCase):
     """Structure contract for the Supplier Invoice for Payment document (ZAK-009)."""
 
     def test_invoice_is_posted_document(self):
@@ -131,7 +131,7 @@ class TestZak009SupplierInvoiceStructure(HiveFirmTestCase):
 
     def test_class_is_beeone_document(self):
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.SupplierInvoiceForPayment, HiveFirmDocument))
+        self.assertTrue(issubclass(module.SupplierInvoiceForPayment, BeeOneDocument))
         importlib.import_module(CHILD_CONTROLLER)
 
     def test_header_fields(self):

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Responsible Person"
 READ_ROLES = ["Комірник", "Касир", "Менеджер з продажу", "Закупівельник", "Бухгалтер-обліковець", "Керівник", "Адміністратор"]
@@ -16,7 +16,7 @@ KINDS = ["head", "chief_accountant", "cashier", "storekeeper", "vat_authorized"]
 DENIED = (frappe.PermissionError, PermissionError)
 
 
-class TestKom014ResponsiblePerson(HiveFirmTestCase):
+class TestKom014ResponsiblePerson(BeeOneTestCase):
     """Structure, permission, desk and factory contracts for KOM-014 per docs/компанія/відповідальні-особи.md."""
 
     def _app_root(self) -> Path:
@@ -111,11 +111,11 @@ class TestKom014ResponsiblePerson(HiveFirmTestCase):
         self.assertFalse(data.get("is_tree"))
         self.assertIn("deletion_mark", self._fields())
         mod = importlib.import_module("beeone_app.company.doctype.responsible_person.responsible_person")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         cls = getattr(mod, "ResponsiblePerson", None)
         self.assertIsNotNone(cls, "Class ResponsiblePerson is missing")
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
 
     def test_no_hierarchy_no_child_tables_no_owner(self):
         data = self._doctype_json()

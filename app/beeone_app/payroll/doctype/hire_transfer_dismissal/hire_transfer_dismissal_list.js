@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Hire Transfer Dismissal list (ZAR-029): number, date, operation kind, organization, employees (≤ 3 + «…»);

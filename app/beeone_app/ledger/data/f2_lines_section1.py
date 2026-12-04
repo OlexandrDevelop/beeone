@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Income Statement F2 section I lines with formulas (docs/бухоблік/звіт-ф2-фінансові-результати.md › Розділ I).

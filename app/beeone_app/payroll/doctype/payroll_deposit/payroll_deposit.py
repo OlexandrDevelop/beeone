@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.payroll import deposits
 
 
@@ -12,7 +12,7 @@ def ensure_movement_registers():
     ensure_document_movements('Payroll Deposit', ['Payroll Settlements', 'Ledger Entry'])
 
 
-class PayrollDeposit(HiveFirmDocument):
+class PayrollDeposit(BeeOneDocument):
     def validate(self):
         statement = frappe.get_doc('Payroll Statement', self.payroll_statement)
         statement.check_permission('read')

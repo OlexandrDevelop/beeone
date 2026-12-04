@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 """Generator for the 20-ОПП notice (J1312006)."""
 
 import os

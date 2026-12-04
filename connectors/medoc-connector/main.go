@@ -1,4 +1,4 @@
-// HiveFirm Конектор: lets the HiveFirm web page push documents into M.E.Doc
+// BeeOne Конектор: lets the BeeOne web page push documents into M.E.Doc
 // installed on the same Windows PC (COM «MEDOC.ZApplication»).
 // Protocol: docs/звітність/медове-стикування.md, «Протокол конектора (v1)», «v1.1» і «v1.2».
 package main
@@ -27,7 +27,7 @@ var version = "1.2.0"
 
 func main() {
 	console := flag.Bool("console", false, "налагодження: журнал у stdout, без встановлення")
-	uninstall := flag.Bool("uninstall", false, "вимкнути автозапуск (видалити HKCU Run\\HiveFirmMedoc)")
+	uninstall := flag.Bool("uninstall", false, "вимкнути автозапуск (видалити HKCU Run\\BeeOneMedoc)")
 	flag.Parse()
 	if *console {
 		platform.AttachConsole()
@@ -51,7 +51,7 @@ func run(console, uninstall bool) int {
 			return 1
 		}
 		if !console {
-			platform.Info("Автозапуск HiveFirm Конектора вимкнено. Теку " + dir + " можна видалити вручну.")
+			platform.Info("Автозапуск BeeOne Конектора вимкнено. Теку " + dir + " можна видалити вручну.")
 		}
 		return 0
 	}
@@ -80,7 +80,7 @@ func run(console, uninstall bool) int {
 			return 0
 		}
 		lg.Printf("listen %s: %v", server.Addr, err)
-		platform.ErrorBox(fmt.Sprintf("Порт %d зайнятий іншою програмою — HiveFirm Конектор не може працювати.\n\n%v", server.Port, err))
+		platform.ErrorBox(fmt.Sprintf("Порт %d зайнятий іншою програмою — BeeOne Конектор не може працювати.\n\n%v", server.Port, err))
 		return 1
 	}
 
@@ -100,7 +100,7 @@ func run(console, uninstall bool) int {
 		Log:     lg,
 	}
 	hs := srv.NewHTTPServer()
-	lg.Printf("HiveFirm Конектор %s listening on %s (data %s)", version, server.Addr, dir)
+	lg.Printf("BeeOne Конектор %s listening on %s (data %s)", version, server.Addr, dir)
 	go func() {
 		if err := hs.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			lg.Printf("serve: %v", err)
@@ -117,27 +117,27 @@ func run(console, uninstall bool) int {
 }
 
 // install handles the first run from a download folder: copy into
-// %LOCALAPPDATA%\HiveFirm\Medoc, enable autorun, start the copy, exit.
+// %LOCALAPPDATA%\BeeOne\Medoc, enable autorun, start the copy, exit.
 func install(dir string) int {
 	running, isRunning := server.ProbeInfo(server.Addr, 3*time.Second)
 	if isRunning && running == version {
-		platform.Info("HiveFirm Конектор вже встановлено і він працює (значок біля годинника).")
+		platform.Info("BeeOne Конектор вже встановлено і він працює (значок біля годинника).")
 		return 0
 	}
 	dst, err := platform.Install(dir)
 	if err != nil {
-		platform.ErrorBox("Не вдалося встановити HiveFirm Конектор: " + err.Error())
+		platform.ErrorBox("Не вдалося встановити BeeOne Конектор: " + err.Error())
 		return 1
 	}
 	if isRunning {
-		platform.Info(fmt.Sprintf("HiveFirm Конектор оновлено до версії %s.\n\nЗараз працює версія %s; нова почне працювати після перезапуску Windows "+
+		platform.Info(fmt.Sprintf("BeeOne Конектор оновлено до версії %s.\n\nЗараз працює версія %s; нова почне працювати після перезапуску Windows "+
 			"або після «Вийти» в меню значка біля годинника і повторного запуску цього файлу.", version, running))
 		return 0
 	}
 	if err := platform.StartDetached(dst); err != nil {
-		platform.ErrorBox("HiveFirm Конектор скопійовано в " + dir + ", але не вдалося запустити: " + err.Error())
+		platform.ErrorBox("BeeOne Конектор скопійовано в " + dir + ", але не вдалося запустити: " + err.Error())
 		return 1
 	}
-	platform.Info("HiveFirm Конектор встановлено і запущено.\n\nВін працює біля годинника і запускатиметься разом з Windows.")
+	platform.Info("BeeOne Конектор встановлено і запущено.\n\nВін працює біля годинника і запускатиметься разом з Windows.")
 	return 0
 }

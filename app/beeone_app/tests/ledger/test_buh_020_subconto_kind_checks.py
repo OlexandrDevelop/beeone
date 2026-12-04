@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 from pathlib import Path
@@ -6,7 +6,7 @@ import re
 import sys
 import unittest
 
-# Ensure HiveFirm repository root is in sys.path
+# Ensure BeeOne repository root is in sys.path
 _repo_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
@@ -17,12 +17,12 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 from beeone_app.tests.forms import new, change, copy
@@ -30,7 +30,7 @@ from beeone_app.tests.factories.ledger import make_subconto_kind, make_ledger_ac
 from beeone_app.core.choice import choice_filters, validate_choices
 
 
-class TestBuh020SubcontoKindChecks(HiveFirmTestCase):
+class TestBuh020SubcontoKindChecks(BeeOneTestCase):
     """Контрактні тести для BUH-020: Види субконто — поведінка і перевірки полів, заборони."""
 
     @classmethod

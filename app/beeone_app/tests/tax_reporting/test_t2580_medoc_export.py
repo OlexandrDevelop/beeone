@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2580 «Вивантаження в M.E.Doc» (docs/звітність/вивантаження-medoc.md, tax_reporting/medoc_export.py).
@@ -21,7 +21,7 @@ import frappe
 from lxml import etree
 
 from beeone_app.tax_reporting import medoc_export
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import (
     make_accounting_policy,
     make_currency,
@@ -53,7 +53,7 @@ def _valid(data, xsd_name):
     return schema.validate(root) and data.decode("cp1251") is not None
 
 
-class TestMedocExport(HiveFirmTestCase):
+class TestMedocExport(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.patches = [patch("beeone_app.tax_reporting.blanks.values._person", _person)]

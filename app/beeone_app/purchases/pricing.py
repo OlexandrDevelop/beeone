@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Purchases: price of a purchase row (А1з), amounts of a row (А2з), refill of prices (А3з), payment calendar (А4з), totals.

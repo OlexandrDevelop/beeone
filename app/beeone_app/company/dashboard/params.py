@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Parameters of the Manager Dashboard (docs/компанія/монітор-керівника.md, "Параметри і відбори")."""

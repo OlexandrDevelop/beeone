@@ -1,8 +1,8 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Універсальний документ» of M.E.Doc (docs/звітність/медове-стикування.md, «Протокол конектора v1.2»): any document of
-HiveFirm with an organization goes into «Реєстр первинних документів» as the blank MULTIDOC with the PDF of its print
+BeeOne with an organization goes into «Реєстр первинних документів» as the blank MULTIDOC with the PDF of its print
 form attached, as «Медова стиковка» does for the documents without a blank of their own."""
 
 import base64

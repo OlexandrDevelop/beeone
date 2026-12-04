@@ -1,4 +1,4 @@
-// HiveFirm Kasa — the cash program (localhost agent) of the cashier workplace.
+// BeeOne Kasa — the cash program (localhost agent) of the cashier workplace.
 //
 // Source: docs/роздріб/програма-каси.md; the task tasks/роздріб/ROZ-308-pos-agent-program.md.
 // One static executable for Windows and Linux: the local HTTP interface for the page, the MG driver
@@ -76,10 +76,10 @@ func exit(err error) {
 func run(args []string) {
 	fs := flag.NewFlagSet("beeone-kasa", flag.ExitOnError)
 	config, _ := os.UserConfigDir()
-	dataDir := fs.String("data-dir", filepath.Join(config, "HiveFirm", "Kasa"), "state, key and journal of the program")
+	dataDir := fs.String("data-dir", filepath.Join(config, "BeeOne", "Kasa"), "state, key and journal of the program")
 	port := fs.Int("port", server.FirstPort, "first port")
 	portLast := fs.Int("port-last", server.LastPort, "last port")
-	site := fs.String("site", "", "HiveFirm site (otherwise the site of the first pairing)")
+	site := fs.String("site", "", "BeeOne site (otherwise the site of the first pairing)")
 	fixed := fs.String("fixed", discovery.FixedAddress, "fixed addresses of the device, comma separated")
 	ssdp := fs.String("ssdp", discovery.SSDPMulticast, "SSDP targets, comma separated")
 	ssdpWait := fs.Duration("ssdp-wait", 1500*time.Millisecond, "SSDP answer time")
@@ -94,7 +94,7 @@ func run(args []string) {
 
 	unlock, err := lock(*dataDir)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "HiveFirm Kasa is already running:", err)
+		fmt.Fprintln(os.Stderr, "BeeOne Kasa is already running:", err)
 		os.Exit(2)
 	}
 	defer unlock()

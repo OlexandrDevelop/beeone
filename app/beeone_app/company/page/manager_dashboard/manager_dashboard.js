@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Manager Dashboard: parameters, report variants, blocks of widget cards, page settings, export and A4 print.

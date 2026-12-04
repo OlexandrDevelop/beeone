@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract and migration tests for CRM-002 Lead Stage."""
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.crm import make_lead_stage
 from beeone_app.patches.t1010_lead_stage_contract import execute
 
 
-class TestLeadStageContract(HiveFirmTestCase):
+class TestLeadStageContract(BeeOneTestCase):
     def test_won_lost_probability_rules(self):
         won = make_lead_stage(title="Виграно тест", stage_kind="won")
         self.assertEqual(float(won.probability), 100.0)

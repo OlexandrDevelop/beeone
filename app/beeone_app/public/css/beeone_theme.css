@@ -1,4 +1,4 @@
-/* Copyright (c) 2026, HiveFirm contributors. License: MIT. See LICENSE */
+/* Copyright (c) 2026, BeeOne contributors. License: MIT. See LICENSE */
 
 /* NF-03: dark theme — the label of the list filter button (btn-primary-light) took the dark primary colour on a
    dark grey background (contrast 2.5:1, docs/тестування/сценарії-e2e.md:255); it follows the text colour instead. */

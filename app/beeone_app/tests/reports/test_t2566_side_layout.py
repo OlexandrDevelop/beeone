@@ -2,10 +2,10 @@
 another; Dr and Cr are always separate columns."""
 
 from beeone_app.ledger.report import structure
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestSideLayout(HiveFirmTestCase):
+class TestSideLayout(BeeOneTestCase):
     def test_dr_and_cr_are_separate_columns_with_the_measures_under_each_other(self):
         declared = structure.declare(
             [("account", "Account")],

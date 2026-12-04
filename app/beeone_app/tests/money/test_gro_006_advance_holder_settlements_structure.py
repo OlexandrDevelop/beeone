@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for GRO-006: Register «Advance Holder Settlements» (Accumulation: Balance) — structure and rights.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Advance Holder Settlements"
 OPTION = "use_advance_holders"
@@ -77,7 +77,7 @@ def _post(doc, amount_currency, **kwargs):
     )
 
 
-class TestGro006AdvanceHolderSettlementsStructure(HiveFirmTestCase):
+class TestGro006AdvanceHolderSettlementsStructure(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.set_option(1)

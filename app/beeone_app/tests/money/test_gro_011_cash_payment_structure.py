@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """GRO-011: Cash Payment (Видаток з каси, ВКО) and its table «Розшифровка платежу» — structure.
@@ -40,8 +40,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Cash Payment"
 CHILD = "Cash Payment Detail"
@@ -217,7 +217,7 @@ def _variant(template, **changes):
     return doc
 
 
-class TestGro011CashPaymentStructure(HiveFirmTestCase):
+class TestGro011CashPaymentStructure(BeeOneTestCase):
     """Structure contract for the Cash Payment document (GRO-011)."""
 
     def setUp(self):
@@ -238,7 +238,7 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
         self.assertEqual(meta.autoname, "numbering")
         self.assertNotIn("naming_series", _fields(), "the number comes from Numbering Setting, not a series")
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.CashPayment, HiveFirmDocument))
+        self.assertTrue(issubclass(module.CashPayment, BeeOneDocument))
         self.assertEqual(frappe.db.get_value("DocType", CHILD, "istable"), 1)
         self.assertEqual(frappe.db.get_value("DocType", CHILD, "module"), "Money")
         importlib.import_module("beeone_app.money.doctype.cash_payment_detail.cash_payment_detail")

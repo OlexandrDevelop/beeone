@@ -5,12 +5,12 @@ The obsolete CIN-007 task is not an expectation source.
 import json
 from pathlib import Path
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.pricing import make_discount_type
 from beeone_app.patches.t1011_discount_contract import execute
 
 
-class TestDiscountContract(HiveFirmTestCase):
+class TestDiscountContract(BeeOneTestCase):
     def test_documented_fields(self):
         source = Path(__file__).parents[2] / 'pricing/doctype/discount_type/discount_type.json'
         fields = {f['fieldname']: f for f in json.loads(source.read_text())['fields']}

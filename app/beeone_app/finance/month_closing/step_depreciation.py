@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Month closing step «Амортизація майна» (А5): the posted «Нарахування амортизації» of the month, created when absent."""

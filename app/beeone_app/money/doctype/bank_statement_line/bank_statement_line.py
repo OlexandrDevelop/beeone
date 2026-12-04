@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bank Statement Line: technical DocType of the bank exchange (GRO-008). Lines are created only by the exchange processing.
@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 DOCTYPE = "Bank Statement Line"
 # the document types are in GRO-012/013; the restriction is checked by name, so they need not exist yet
@@ -91,7 +91,7 @@ def get_matching_loan(line, organization=None, currency=None):
     return found[0] if len(found) == 1 else None
 
 
-class BankStatementLine(HiveFirmCatalog):
+class BankStatementLine(BeeOneCatalog):
     def check_permission(self, permtype="read", *args, **kwargs):
         # lines are created only by the exchange processing, which sets the flag
         if permtype == "create" and frappe.flags.get("bank_import"):

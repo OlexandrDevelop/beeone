@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Patch registering the daily archiving of bank statement lines as a Scheduled Job Type (GRO-270): idempotent."""

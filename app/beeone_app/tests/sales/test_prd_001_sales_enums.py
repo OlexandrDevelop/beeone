@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -6,18 +6,18 @@ from pathlib import Path
 import sys
 import unittest
 
-# Ensure HiveFirm repository root is in sys.path
+# Ensure BeeOne repository root is in sys.path
 _repo_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 try:
@@ -68,7 +68,7 @@ EXPECTED_DEFAULTS: dict[str, str] = {
 }
 
 
-class TestPrd001SalesEnums(HiveFirmTestCase):
+class TestPrd001SalesEnums(BeeOneTestCase):
     """Червоні тести для PRD-001: Перерахування підсистеми «Продажі» — структура.
 
     Вимоги:
@@ -459,7 +459,7 @@ class TestPrd001SalesEnums(HiveFirmTestCase):
             )
 
         # the platform format of uk.csv: source, translation[, context]; a row without a context is global
-        # (docs/05-платформа.md «Правила HiveFirm», UI-009-1: the module files are the source of the translations), so
+        # (docs/05-платформа.md «Правила BeeOne», UI-009-1: the module files are the source of the translations), so
         # a value of the enums is translated by a global row or by a row of the context «sales» (frappe._(…, context="sales"));
         # a row of another context does not translate it
         translations: dict[str, str] = {}

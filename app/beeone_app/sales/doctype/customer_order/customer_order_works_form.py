@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Order, kind «Замовлення-наряд»: extra header fields, the «Роботи і послуги» table and the totals (PRD-028).

@@ -1,8 +1,8 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 """ROZ-306. Source: docs/роздріб/програма-каси.md.
 
-Guest endpoints authenticate only X-HiveFirm-Agent-ID / X-HiveFirm-Agent-Key.
+Guest endpoints authenticate only X-BeeOne-Agent-ID / X-BeeOne-Agent-Key.
 They never establish a Frappe session or grant the paired user's permissions.
 The only log endpoint for agents is write(), scoped to the paired register.
 """
@@ -24,7 +24,7 @@ SERVER_WRITE = ContextVar("pos_agent_server_write", default=False)
 INVALID_KEY = "Недійсний ключ програми каси"
 INVALID_TOKEN = "Ключ сполучення недійсний або прострочений"
 DEVICE_CONFLICT = "Пристрій уже використовується іншою касою або має зміни"
-INSTALLERS = {"windows": "HiveFirm-Kasa-{version}.exe", "linux": "HiveFirm-Kasa-{version}.deb", "linux-appimage": "HiveFirm-Kasa-{version}.AppImage"}
+INSTALLERS = {"windows": "BeeOne-Kasa-{version}.exe", "linux": "BeeOne-Kasa-{version}.deb", "linux-appimage": "BeeOne-Kasa-{version}.AppImage"}
 
 
 def server_version():
@@ -87,8 +87,8 @@ def pair(token, agent_id, version, os, host):
 def authenticated_agent(required=False):
     """Resolve headers without impersonation; no headers is a normal browser request."""
     request = getattr(frappe.local, "request", None)
-    agent_id = request.headers.get("X-HiveFirm-Agent-ID") if request else None
-    key = request.headers.get("X-HiveFirm-Agent-Key") if request else None
+    agent_id = request.headers.get("X-BeeOne-Agent-ID") if request else None
+    key = request.headers.get("X-BeeOne-Agent-Key") if request else None
     if not agent_id and not key and not required:
         return None
     doc = frappe.get_doc("POS Agent", agent_id) if agent_id and frappe.db.exists("POS Agent", agent_id) else None

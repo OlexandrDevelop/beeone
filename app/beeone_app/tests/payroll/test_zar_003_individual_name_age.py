@@ -9,7 +9,7 @@ import random
 import frappe
 
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.payroll import make_tax_id
 
 CYRILLIC = "абвгдежзклмнопрстуфхцчшщ"
@@ -58,7 +58,7 @@ def _insert_logged(**values):
     return doc, " | ".join(str(m) for m in frappe.local.message_log)
 
 
-class TestIndividualNameAge(HiveFirmTestCase):
+class TestIndividualNameAge(BeeOneTestCase):
     # --- ПІБ ---
 
     def test_full_name_composed(self):

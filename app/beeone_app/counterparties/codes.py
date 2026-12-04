@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Counterparty codes: algorithm A2 (EDRPOU / RNOKPP / ITN checks, duplicate warnings)."""

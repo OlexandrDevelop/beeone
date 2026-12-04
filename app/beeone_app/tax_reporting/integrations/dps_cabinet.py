@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The REST API of the Electronic Cabinet of ДПС for reports, applications and the registration of tax invoices.

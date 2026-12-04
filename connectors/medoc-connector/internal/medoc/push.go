@@ -255,7 +255,7 @@ func CheckFirm(app App, edrpou, dept string, l Logger) (int, *Error) {
 	}
 	if normEdrpou(cur) != normEdrpou(edrpou) || normDept(curDept) != normDept(dept) {
 		return 0, Errf(CodeFirmMismatch,
-			"Підприємство відкрите в M.E.Doc (ЄДРПОУ %s, філія %s) не відповідає вибраному в HiveFirm (ЄДРПОУ %s, філія %s)",
+			"Підприємство відкрите в M.E.Doc (ЄДРПОУ %s, філія %s) не відповідає вибраному в BeeOne (ЄДРПОУ %s, філія %s)",
 			strings.TrimSpace(cur), showDept(curDept), strings.TrimSpace(edrpou), showDept(dept))
 	}
 	org, err := app.SeekOrg(edrpou, dept)

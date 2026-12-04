@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Card Payment: behaviour of the header — creation, copy, date and time, kind, organization, acquiring contract,

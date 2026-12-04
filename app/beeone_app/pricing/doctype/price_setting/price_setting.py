@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Controller for DocType Price Setting (CIN-006): the HiveFirm document «Встановлення цін».
+"""Controller for DocType Price Setting (CIN-006): the BeeOne document «Встановлення цін».
 
 Numbering, author, row numbers and the row counter (CIN-006); the current price of a row, its unit conversion and
 the price calculation (CIN-013, docs/ціноутворення/встановлення-цін.md А1, А2); write and posting checks and the
@@ -14,7 +14,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 import frappe
 from frappe.utils import get_datetime
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "ВЦ"
@@ -182,7 +182,7 @@ def calc_new_price(method, base, percent=0, amount=0, rounding_method="step_0_01
     return float(max((price / step).quantize(Decimal(1), rounding=rounding) * step, Decimal(0)))
 
 
-class PriceSetting(HiveFirmDocument):
+class PriceSetting(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Регламентована звітність» — the workplace of the regulated reports (user 2026-11-24: very convenient, works
@@ -44,7 +44,7 @@ def obligations(organization, date_from, date_to, pending_only=0):
     frappe.has_permission("Regulated Report", "read", throw=True)
     from beeone_app.company.settings import get_setting
 
-    # the reports of the periods before HiveFirm were filed by the previous program (1С)
+    # the reports of the periods before BeeOne were filed by the previous program (1С)
     since = get_setting("regulated_reporting_from")
     since = getdate(since) if since else None
     rows, setup = [], False
@@ -144,7 +144,7 @@ def fill_period(organization, date_from, date_to):
 
 @frappe.whitelist()
 def catalog(organization=None):
-    """The groups of 1С with their reports: the kind of HiveFirm (its periodicity, how many reports the organization has,
+    """The groups of 1С with their reports: the kind of BeeOne (its periodicity, how many reports the organization has,
     the last one) or where the report is now / why it is not filed."""
     frappe.has_permission("Regulated Report", "read", throw=True)
     from beeone_app.tax_reporting.forms.catalog import CATALOG, GROUPS
@@ -262,7 +262,7 @@ def preview(report):
 
 
 def _send_problem(organization):
-    """Why the report cannot be signed and sent from HiveFirm now (no setting, another provider, no key); None if it can."""
+    """Why the report cannot be signed and sent from BeeOne now (no setting, another provider, no key); None if it can."""
     from beeone_app.tax_reporting import e_filing
     from beeone_app.tax_reporting.integrations import sign_service
 
@@ -307,7 +307,7 @@ def send_to_dps(report):
 
 @frappe.whitelist()
 def mark_filed(report, filed_on=None, dps_reg_number=None, accepted=0):
-    """«Подано»: the report filed outside HiveFirm (the Electronic cabinet of ДПС, the site of the recipient, on paper) —
+    """«Подано»: the report filed outside BeeOne (the Electronic cabinet of ДПС, the site of the recipient, on paper) —
     the document is posted (the budget settlements) and gets the state «Надіслано» or «Прийнято», the date and the number
     of the receipt."""
     doc = frappe.get_doc("Regulated Report", report)

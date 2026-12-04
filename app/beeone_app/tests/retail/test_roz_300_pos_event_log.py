@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ROZ-300: the journal of the cashier workplace — structure, reception of the events, masking.
@@ -11,7 +11,7 @@ import json
 import frappe
 
 from beeone_app.retail import enums, pos_log
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_user
 from beeone_app.tests.factories.retail import make_pos_register
 
@@ -50,7 +50,7 @@ def _events(**values):
     return [event]
 
 
-class TestRoz300PosEventLog(HiveFirmTestCase):
+class TestRoz300PosEventLog(BeeOneTestCase):
     def setUp(self):
         from beeone_app.tests.factories.company import make_beeone_settings
 

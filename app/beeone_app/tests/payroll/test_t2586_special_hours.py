@@ -15,7 +15,7 @@ from beeone_app.payroll.doctype.timesheet.timesheet_form import (
     apply_mark,
     validate_special_hours,
 )
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import (
     make_accounting_policy,
     make_business_unit,
@@ -29,7 +29,7 @@ from beeone_app.tests.factories.payroll import (
 )
 
 
-class TestSpecialHours(HiveFirmTestCase):
+class TestSpecialHours(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         from beeone_app.company.settings import clear_settings_cache

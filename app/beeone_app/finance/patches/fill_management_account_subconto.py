@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Patch: the accounts 60 «Доходи» and 70 «Витрати» made by the 1С migration had no subconto (item, business line,

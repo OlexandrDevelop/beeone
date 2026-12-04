@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The presentation of a subconto value in the ledger reports, as in 1C (user 2026-11-26: «кругом представлення

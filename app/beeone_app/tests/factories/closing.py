@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Factories for the tests of the month closing and the period closing: a sale of June 2026 from a stock bought for 40 a piece."""

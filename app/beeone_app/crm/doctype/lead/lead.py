@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Контролер DocType «Lead» (CRM-006, CRM-014, CRM-015)."""
@@ -8,7 +8,7 @@ from frappe import _
 from frappe.model.naming import getseries
 from frappe.utils import cint, flt, getdate, now_datetime, validate_email_address
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.counterparties import contact_info as ci
 
 OWNER_TYPE = "lead"
@@ -100,7 +100,7 @@ def permission_query_conditions(user=None):
     return f"`tabLead`.`responsible` in ({in_list})"
 
 
-class Lead(HiveFirmCatalog):
+class Lead(BeeOneCatalog):
     """DocType Lead — потенційний покупець до кваліфікації."""
 
     def before_insert(self):

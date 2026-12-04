@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Розрахунки з ПФУ за лікарняними» (T-2596): what the organization accrued at the expense of the Pension Fund (Дт 377,

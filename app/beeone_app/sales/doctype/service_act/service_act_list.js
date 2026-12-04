@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Service Act (PRD-099): list indicator by the calculated status («Не проведено», «Проведено», «Оплачено»,

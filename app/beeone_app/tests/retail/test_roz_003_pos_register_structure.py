@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for DocType POS Register and its child table «Касири» (ROZ-003).
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 
 
 DOCTYPE = "POS Register"
@@ -66,7 +66,7 @@ CHILD_FIELDS = {
 }
 
 
-class TestRoz003PosRegisterStructure(HiveFirmTestCase):
+class TestRoz003PosRegisterStructure(BeeOneTestCase):
     """POS Register: structure, child table, rights, factory, desk."""
 
     def _app_root(self) -> Path:
@@ -160,7 +160,7 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
             self.assertTrue(by_role.get(role, {}).get("write"), f"{role} must write")
 
     def test_controller_class(self):
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         try:
             module = importlib.import_module("beeone_app.retail.doctype.pos_register.pos_register")
@@ -168,7 +168,7 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
             self.fail(f"controller module is not implemented: {exc}")
         controller = getattr(module, "POSRegister", None)
         self.assertIsNotNone(controller, "class POSRegister must exist")
-        self.assertTrue(issubclass(controller, HiveFirmCatalog))
+        self.assertTrue(issubclass(controller, BeeOneCatalog))
 
     # ---------------------------------------------------------------- behavior in practice
 

@@ -10,7 +10,7 @@ It drives a running site with Playwright, so `bench run-tests` does not collect 
 Opens a list window (ToDo) and a report window (Permitted Documents For User), then activates them alternately three
 times through the shell (beeone.shell.windows.focus, what a task bar click calls) and records the network.
 Environment: BEEONE_UI_URL, BEEONE_UI_USER (default Administrator), BEEONE_UI_PASSWORD, BEEONE_UI_LIST_ROUTE and
-BEEONE_UI_REPORT_ROUTE (slash-separated, to test HiveBooks "List/Надходження товарів та послуг/List" and the ОСВ report).
+BEEONE_UI_REPORT_ROUTE (slash-separated, to test ua_accounting "List/Надходження товарів та послуг/List" and the ОСВ report).
 """
 
 import os

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2719 (docs/бухоблік/партії-запасів-бухобліку.md): партії рахунку запасів як у 1С — FIFO за моментом документа партії,

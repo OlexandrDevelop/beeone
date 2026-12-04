@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ROZ-005: Register «POS Cash Register» (Accumulation: Balance) — structure and negative control.
@@ -21,7 +21,7 @@ from pathlib import Path
 import frappe
 from frappe.utils import flt
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "POS Cash Register"
 REGISTRAR = "HF Test POS Cash Doc"
@@ -110,9 +110,9 @@ def _ensure_registrar():
 
 
 def _bind_controller():
-    from beeone_app.core.document import HiveFirmDocument
+    from beeone_app.core.document import BeeOneDocument
 
-    class _CashDoc(HiveFirmDocument):
+    class _CashDoc(BeeOneDocument):
         def make_movements(self):
             register = frappe.get_doc("POS Register", self.pos_register)
             rows = []
@@ -160,7 +160,7 @@ def _post(register, direction, amount, shift=None, user=None):
     return doc
 
 
-class TestRoz005PosCashRegisterStructure(HiveFirmTestCase):
+class TestRoz005PosCashRegisterStructure(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Commands «Заповнити за графіком» (ZAR-040) and «Врахувати облік часу» (ZAR-041): the table «Дні» is changed by А1 / А2 on the server.

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Завантаження даних з файлу» (docs/адміністрування/завантаження-з-файлу.md): об'єкт, файл, режим, перегляд,

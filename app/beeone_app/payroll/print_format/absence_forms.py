@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Print forms of Vacation and Sick Leave (T-2559): the vacation order П-3 and the calculation of the average pay.

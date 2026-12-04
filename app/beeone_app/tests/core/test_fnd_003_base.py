@@ -14,9 +14,9 @@ except (ImportError, ModuleNotFoundError):
         pass
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
-    HiveFirmTestCase = None
+    BeeOneTestCase = None
 
 try:
     from beeone_app.tests.factories import make, make_tag
@@ -24,7 +24,7 @@ except (ImportError, ModuleNotFoundError):
     make = None
     make_tag = None
 
-_BaseClass = HiveFirmTestCase if HiveFirmTestCase is not None else FrappeTestCase
+_BaseClass = BeeOneTestCase if BeeOneTestCase is not None else FrappeTestCase
 
 
 class TestFnd003Base(_BaseClass):
@@ -32,18 +32,18 @@ class TestFnd003Base(_BaseClass):
 
     def test_rollback_between_tests(self):
         """test_rollback_between_tests — запис, створений у першому тесті, відсутній у другому."""
-        if HiveFirmTestCase is None:
-            raise NotImplementedError("HiveFirmTestCase is not implemented yet in beeone_app.tests.base")
+        if BeeOneTestCase is None:
+            raise NotImplementedError("BeeOneTestCase is not implemented yet in beeone_app.tests.base")
 
         if frappe is None:
             raise NotImplementedError("frappe is not available in host environment; run via dev/test.sh")
 
         self.assertTrue(
-            issubclass(HiveFirmTestCase, FrappeTestCase),
-            "HiveFirmTestCase must inherit from FrappeTestCase",
+            issubclass(BeeOneTestCase, FrappeTestCase),
+            "BeeOneTestCase must inherit from FrappeTestCase",
         )
 
-        class _RollbackProbeCase(HiveFirmTestCase):
+        class _RollbackProbeCase(BeeOneTestCase):
             created_todo_name = None
 
             def test_1_create_record(self):
@@ -97,11 +97,11 @@ class TestFnd003Base(_BaseClass):
 
     def test_on_date_freezes_today(self):
         """test_on_date_freezes_today — усередині on_date("2026-03-15") nowdate() == "2026-03-15"."""
-        if HiveFirmTestCase is None:
-            raise NotImplementedError("HiveFirmTestCase is not implemented yet in beeone_app.tests.base")
+        if BeeOneTestCase is None:
+            raise NotImplementedError("BeeOneTestCase is not implemented yet in beeone_app.tests.base")
 
-        if not hasattr(self, "on_date") and not hasattr(HiveFirmTestCase, "on_date"):
-            raise NotImplementedError("on_date method is not implemented on HiveFirmTestCase")
+        if not hasattr(self, "on_date") and not hasattr(BeeOneTestCase, "on_date"):
+            raise NotImplementedError("on_date method is not implemented on BeeOneTestCase")
 
         if frappe is None:
             raise NotImplementedError("frappe is not available in host environment; run via dev/test.sh")
@@ -111,7 +111,7 @@ class TestFnd003Base(_BaseClass):
 
         on_date_fn = getattr(self, "on_date", None)
         if on_date_fn is None:
-            on_date_fn = HiveFirmTestCase().on_date
+            on_date_fn = BeeOneTestCase().on_date
 
         with on_date_fn(target_date):
             self.assertEqual(
@@ -134,18 +134,18 @@ class TestFnd003Base(_BaseClass):
 
     def test_as_user_roles(self):
         """test_as_user_roles — усередині as_user(["Sales Manager"]) frappe.get_roles() містить роль і не містить System Manager."""
-        if HiveFirmTestCase is None:
-            raise NotImplementedError("HiveFirmTestCase is not implemented yet in beeone_app.tests.base")
+        if BeeOneTestCase is None:
+            raise NotImplementedError("BeeOneTestCase is not implemented yet in beeone_app.tests.base")
 
-        if not hasattr(self, "as_user") and not hasattr(HiveFirmTestCase, "as_user"):
-            raise NotImplementedError("as_user method is not implemented on HiveFirmTestCase")
+        if not hasattr(self, "as_user") and not hasattr(BeeOneTestCase, "as_user"):
+            raise NotImplementedError("as_user method is not implemented on BeeOneTestCase")
 
         if frappe is None:
             raise NotImplementedError("frappe is not available in host environment; run via dev/test.sh")
 
         as_user_fn = getattr(self, "as_user", None)
         if as_user_fn is None:
-            as_user_fn = HiveFirmTestCase().as_user
+            as_user_fn = BeeOneTestCase().as_user
 
         prev_user = frappe.session.user
         prev_lang = getattr(frappe.local, "lang", None)
@@ -189,18 +189,18 @@ class TestFnd003Base(_BaseClass):
 
     def test_assert_frappe_error_matches_text(self):
         """test_assert_frappe_error_matches_text — frappe.throw(_("X")) перевіряється дослівним текстом; інший текст — тест падає."""
-        if HiveFirmTestCase is None:
-            raise NotImplementedError("HiveFirmTestCase is not implemented yet in beeone_app.tests.base")
+        if BeeOneTestCase is None:
+            raise NotImplementedError("BeeOneTestCase is not implemented yet in beeone_app.tests.base")
 
-        if not hasattr(self, "assertFrappeError") and not hasattr(HiveFirmTestCase, "assertFrappeError"):
-            raise NotImplementedError("assertFrappeError method is not implemented on HiveFirmTestCase")
+        if not hasattr(self, "assertFrappeError") and not hasattr(BeeOneTestCase, "assertFrappeError"):
+            raise NotImplementedError("assertFrappeError method is not implemented on BeeOneTestCase")
 
         if frappe is None:
             raise NotImplementedError("frappe is not available in host environment; run via dev/test.sh")
 
         assert_err_fn = getattr(self, "assertFrappeError", None)
         if assert_err_fn is None:
-            assert_err_fn = HiveFirmTestCase().assertFrappeError
+            assert_err_fn = BeeOneTestCase().assertFrappeError
 
         error_text = "Тестова помилка перевірки"
 

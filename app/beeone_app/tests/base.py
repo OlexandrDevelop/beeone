@@ -32,8 +32,8 @@ def _restore_settings(owner, snapshot):
     clear_settings_cache()
 
 
-class HiveFirmTestCase(FrappeTestCase):
-    """Base test case for HiveFirm tests.
+class BeeOneTestCase(FrappeTestCase):
+    """Base test case for BeeOne tests.
     Rolls back transaction after each test, provides user context, frozen date,
     and exact error assertion.
     """
@@ -43,11 +43,11 @@ class HiveFirmTestCase(FrappeTestCase):
     @classmethod
     def setUpClass(cls):
         # the runner calls the before_tests hook only for IntegrationTestCase classes: fill the constants here, once
-        if not HiveFirmTestCase._bootstrapped:
+        if not BeeOneTestCase._bootstrapped:
             from beeone_app.tests.bootstrap import before_tests
 
             before_tests()
-            HiveFirmTestCase._bootstrapped = True
+            BeeOneTestCase._bootstrapped = True
         # the constants are cached in redis, which a rollback does not undo: a value a test switched on (use_*) stayed
         # in the cache for the next test files. Each class starts and ends with the cache of the database values.
         from beeone_app.company.settings import clear_settings_cache

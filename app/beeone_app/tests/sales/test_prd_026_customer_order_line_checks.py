@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-026: Customer Order — server checks of the rows of «Запаси» on save (ranges, amount, VAT, price).
@@ -21,7 +21,7 @@ compared with the contract values of A2.
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Customer Order"
 OPERATION_SALE = "Замовлення на продаж"
@@ -84,7 +84,7 @@ def _order(rows, **values):
     return _make_order(inventory=rows, **values)
 
 
-class TestPrd026CustomerOrderLineChecks(HiveFirmTestCase):
+class TestPrd026CustomerOrderLineChecks(BeeOneTestCase):
     def assertRejected(self, rows, message, **values):
         with self.assertRaises(frappe.ValidationError) as ctx:
             _order(rows, **values)

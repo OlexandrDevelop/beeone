@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Landed Cost (ZAK-008): the commands «Підібрати накладні» and «Розподілити» of the tab «Накладні та розподіл» (А13).

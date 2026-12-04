@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for PRD-003: Register «Customer Orders Register» (Accumulation: Balance) — structure and rights.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Customer Orders Register"
 APP = Path(__file__).resolve().parents[2]
@@ -60,7 +60,7 @@ def _balance(**dims):
     return balance(REGISTER, **dims)
 
 
-class TestPrd003CustomerOrdersRegisterStructure(HiveFirmTestCase):
+class TestPrd003CustomerOrdersRegisterStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

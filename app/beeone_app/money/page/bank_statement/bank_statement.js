@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Банківська виписка» (docs/гроші/банківська-виписка.md): the workplace of the bank statement. The account cards of the
@@ -86,7 +86,7 @@ frappe.pages["bank_statement"].on_page_load = function (wrapper) {
 	$(page.body).html(`<div class="bs">
 		<div class="bs-hero">
 			<div class="bs-brand"><div class="bs-logo">${BS_ICONS.logo}</div>
-				<div><h2>${__("Банківська виписка")}</h2><p>${__("Завантажте виписку — HiveFirm розпізнає контрагентів, договори й документи, а решту рознесете в два кліки")}</p></div></div>
+				<div><h2>${__("Банківська виписка")}</h2><p>${__("Завантажте виписку — BeeOne розпізнає контрагентів, договори й документи, а решту рознесете в два кліки")}</p></div></div>
 			<div class="bs-hero-acts">
 				<button class="bs-btn ghost bs-settings" title="${__("Обмін з банком через API")}">${BS_ICONS.settings}<span>${__("Банк-API")}</span></button>
 				<button class="bs-btn bs-fetch" style="display:none">${BS_ICONS.cloud}<span>${__("Отримати з банку")}</span></button>
@@ -816,7 +816,7 @@ frappe.pages["bank_statement"].on_page_load = function (wrapper) {
 			for (const w of p.warnings || []) $b.append(`<div class="bs-note warn">${BS_ICONS.alert}<div>${esc(w)}</div></div>`);
 			if (p.headers) render_mapping($b, p);
 			if (p.needs_mapping) {
-				$b.append(`<div class="bs-note warn">${BS_ICONS.alert}<div>${__("Не вдалося самостійно визначити колонки дати й суми. Вкажіть їх — HiveFirm запам'ятає це для рахунку.")}</div></div>`);
+				$b.append(`<div class="bs-note warn">${BS_ICONS.alert}<div>${__("Не вдалося самостійно визначити колонки дати й суми. Вкажіть їх — BeeOne запам'ятає це для рахунку.")}</div></div>`);
 				d.get_primary_btn().prop("disabled", true);
 				return;
 			}

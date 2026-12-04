@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """A regulated report on its approved blank (2026-11-24: «хіба податкова декларація так виглядає?»).

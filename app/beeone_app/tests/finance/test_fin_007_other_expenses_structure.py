@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """FIN-007: Other Expenses (Інші витрати, ІВ) and its table «Витрати» — structure.
@@ -26,8 +26,8 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Other Expenses"
 CHILD = "Other Expenses Item"
@@ -117,7 +117,7 @@ def make_other_expenses(**values):
     return factory(**values)
 
 
-class TestFin007OtherExpensesStructure(HiveFirmTestCase):
+class TestFin007OtherExpensesStructure(BeeOneTestCase):
     """Structure contract for the Other Expenses document (FIN-007)."""
 
     def setUp(self):
@@ -136,7 +136,7 @@ class TestFin007OtherExpensesStructure(HiveFirmTestCase):
         self.assertEqual(meta.title_field or "name", "name")
         self.assertNotIn("operation_kind", _fields(), "the only kind of operation: no field of the kind")
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.OtherExpenses, HiveFirmDocument))
+        self.assertTrue(issubclass(module.OtherExpenses, BeeOneDocument))
         self.assertEqual(frappe.db.get_value("DocType", CHILD, "istable"), 1)
         self.assertEqual(frappe.db.get_value("DocType", CHILD, "module"), "Finance")
         importlib.import_module("beeone_app.finance.doctype.other_expenses_item.other_expenses_item")

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-110: Ledger Period Closing header behaviour — defaults, organization/period handlers, choices, visibility.

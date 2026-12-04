@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Робоче місце працівника складу» — копія обробки 1С користувача (docs/склад/робоче-місце-працівника-складу.md):
@@ -151,7 +151,7 @@ frappe.pages["storekeeper-workplace"].on_page_load = function (wrapper) {
 		const rows = state.rows[state.tab] || [];
 		$root.find("tbody").html(rows.map((r, i) => `<tr data-name="${esc(r.name)}" class="${r.name === state.selected[state.tab] ? "is-sel" : ""}${r.docstatus === 0 ? " is-draft" : ""}" tabindex="-1">
 			<td class="r">${i + 1}</td>${tab.columns.map((c) => `<td class="${c[3] === "right" ? "r" : c[3] === "center" ? "c" : ""}">${esc(String(c[2](r) ?? ""))}</td>`).join("")}</tr>`).join(""));
-		$root.find(".skw-hint").text(state.warehouses.length ? "" : __("Не задано «Склади місця комірника» в налаштуваннях HiveFirm (Запаси)"));
+		$root.find(".skw-hint").text(state.warehouses.length ? "" : __("Не задано «Склади місця комірника» в налаштуваннях BeeOne (Запаси)"));
 		$root.find(".skw-buttons").html(tab.buttons.map((b, i) => `<button type="button" class="skw-btn" data-b="${i}">${esc(__(b[0]))}</button>`).join(""));
 		$root.find(".skw-bottom").html(tab.bottom.map((b, i) => `<button type="button" class="skw-btn" data-bottom="${i}">${esc(__(b[0]))}</button>`).join(""));
 	}

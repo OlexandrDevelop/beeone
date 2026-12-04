@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for DocType Driver (довідник, перенесений з доробки 1С УТП)."""
@@ -7,10 +7,10 @@ import frappe
 from frappe import _
 from frappe.model.naming import getseries
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class Driver(HiveFirmCatalog):
+class Driver(BeeOneCatalog):
     def autoname(self):
         if not self.code:
             self.code = "ВД" + getseries("ВД", 9 - len("ВД"))

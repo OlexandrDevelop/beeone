@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Вивантаження в M.E.Doc» (docs/звітність/вивантаження-medoc.md): the XML files of ДПС for the import into M.E.Doc
@@ -59,7 +59,7 @@ def _validator(xsd_name):
         path = os.path.join(folder, xsd_name)
         if os.path.isfile(path):
             return etree.XMLSchema(etree.parse(path))
-    raise MedocExportError(_("Схеми ДПС {0} немає в HiveFirm").format(xsd_name))
+    raise MedocExportError(_("Схеми ДПС {0} немає в BeeOne").format(xsd_name))
 
 
 def check_xsd(file_name, data):

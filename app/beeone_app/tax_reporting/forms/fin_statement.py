@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Фінансова звітність» — Ф1 «Баланс» and Ф2 «Звіт про фінансові результати» in one report (1С: Бухгалтерский баланс,

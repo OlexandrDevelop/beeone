@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // GRO-119: commands «Заповнити за боргом» and «Підбір документів розрахунків» — only for the kinds with the table.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Payroll Accrual: the command «Розрахувати утримання» and the recalculation of the following documents (ZAR-065).

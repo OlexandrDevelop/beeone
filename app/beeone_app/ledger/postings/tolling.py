@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of tolling: Processor Report (Звіт переробника) ПЕР-1…ПЕР-4 (BUH-262), Toller Report (Звіт давальцю) ДЗ-1…ДЗ-3 (BUH-263).

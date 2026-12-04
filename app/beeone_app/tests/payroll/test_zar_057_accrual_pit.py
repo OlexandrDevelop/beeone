@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ZAR-057: Payroll Accrual — A5 «ПДФО» (base, 18 % rate, cumulative total for the month).
@@ -31,7 +31,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.tests import forms as form_helpers
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 ACCOUNTANT = "Бухгалтер із зарплати"
@@ -85,7 +85,7 @@ def _post(organization, employee, kind, record_kind, amount, period="2026-03-01"
     )
 
 
-class TestZar057AccrualPit(HiveFirmTestCase):
+class TestZar057AccrualPit(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         previous_lang = getattr(frappe.local, "lang", None)

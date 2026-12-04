@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2259: movements of Debt Offset and Debt Adjustment (docs/взаєморозрахунки/взаємозалік.md, коригування-боргу.md).

@@ -4,12 +4,12 @@ from decimal import Decimal
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 BARCODE_RE = re.compile(r"^[0-9A-Za-z]{8,50}$")
 
 
-class DiscountCard(HiveFirmCatalog):
+class DiscountCard(BeeOneCatalog):
     def before_insert(self):
         # The code always comes from the counter; a copied or caller given value is replaced.
         self.code = getseries("HF-DCARD-", 9)

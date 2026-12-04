@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Tax Invoice Adjustment document (PDV-007): structure and numbering.
@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, getdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DEFAULT_PREFIX = "РК"
@@ -21,7 +21,7 @@ DEFAULT_PREFIX = "РК"
 BASE_DOCUMENT_TYPES = ("Customer Return", "Sales Shipment", "Service Act", "Debt Adjustment")
 
 
-class TaxInvoiceAdjustment(HiveFirmDocument):
+class TaxInvoiceAdjustment(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: КР-1, КР-2, КР-2б, КР-3 (кредити і позики), ІР-1, ІР-2 (інші розрахунки з контрагентами) — posting → Дт / Кт,

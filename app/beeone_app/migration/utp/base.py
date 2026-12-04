@@ -64,11 +64,11 @@ def safe_code(code):
 
 
 def upsert(ctx, src, doctype, values, name=None, children=None):
-	"""Створює або оновлює запис HiveFirm для об'єкта 1С `src` ({type, ref}); повертає ім'я."""
+	"""Створює або оновлює запис BeeOne для об'єкта 1С `src` ({type, ref}); повертає ім'я."""
 	existing = ctx.map.get(src, doctype)
 	if existing and frappe.db.exists(doctype, existing):
 		if ctx.sync is not None:
-			# обмін з 1С: лише змінений у 1С і не змінений у HiveFirm запис (інакше — питання обміну)
+			# обмін з 1С: лише змінений у 1С і не змінений у BeeOne запис (інакше — питання обміну)
 			ctx.skip_children = not ctx.sync.may_update(src, doctype, existing)
 			if ctx.skip_children:
 				return existing

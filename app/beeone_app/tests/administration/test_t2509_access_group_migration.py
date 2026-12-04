@@ -1,10 +1,10 @@
 """Upgrade evidence for group-generated permissions; source: групи-доступу.md."""
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.administration.access_group_migration import execute
 
 
-class TestAccessGroupMigration(HiveFirmTestCase):
+class TestAccessGroupMigration(BeeOneTestCase):
     def _permission(self):
         user = frappe.get_doc({
             "doctype": "User", "email": f"migration-{frappe.generate_hash(length=10)}@example.test",

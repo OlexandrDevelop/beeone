@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The PIN of the cashier manager (right `cashier_manager_pin`, docs/адміністрування/профілі-доступу.md).

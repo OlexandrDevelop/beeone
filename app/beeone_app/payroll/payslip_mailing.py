@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Payslips sent to the employees by e-mail after the month is counted (T-2592, ст. 110 КЗпП).

@@ -6,7 +6,7 @@
 | 1С | — (аналога немає) |
 | Ідентифікатор BeeOne | AI Assistant Settings, AI Assistant Log |
 | Файл | docs/адміністрування/ai-помічник.md |
-| Код | платформа: `frappe/beeone/ai/` (beeone); HiveFirm: `beeone_app/ai/`, довідка `docs/довідка/` |
+| Код | платформа: `frappe/beeone/ai/` (beeone); BeeOne: `beeone_app/ai/`, довідка `docs/довідка/` |
 
 ## Призначення
 
@@ -130,4 +130,4 @@
 ## Тести
 
 - beeone `frappe/tests/test_beeone_ai.py`: пошук у довідці, маскування, цикл із підставною моделлю, кеш, ліміти, відповідь без моделі й без підписки, права, клієнт сервера BeeOne та його помилки (402/429/401/503).
-- HiveFirm `beeone_app/tests/ai/test_ai_tools.py`: перевірка залишків на тестових рухах, права, опис інструментів, сторінки довідки.
+- BeeOne `beeone_app/tests/ai/test_ai_tools.py`: перевірка залишків на тестових рухах, права, опис інструментів, сторінки довідки.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-160: parameter behaviour of the «Income Statement F2» (Ф2 «Фінансові результати»).

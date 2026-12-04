@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Cash Flow Item tree (GRO-263): groups and items, filter by direction («Вид руху»), quick search by title.

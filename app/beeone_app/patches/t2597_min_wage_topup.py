@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2597: the minimum wage top-up kinds and the ст. 3-1 exclusions of the predefined kinds (нарахування-зарплати.md).

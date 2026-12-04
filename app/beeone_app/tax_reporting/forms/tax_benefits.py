@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 """Generator for the quarterly tax-benefits report (J0201406)."""
 
 import frappe

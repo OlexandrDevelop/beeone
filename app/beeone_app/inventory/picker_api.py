@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Підбір товарів» (user 2026-11-24: very fast, very convenient and clear; the mock-up approved): one window with the

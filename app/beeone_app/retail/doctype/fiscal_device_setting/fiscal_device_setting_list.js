@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Fiscal Device Setting list (ROZ-025): columns, filters, search, marked-for-deletion hidden by default.

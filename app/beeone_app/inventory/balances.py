@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Control of negative balances of the registers «Stock» (SKL-012) and «Stock In Warehouses» (SKL-013)."""

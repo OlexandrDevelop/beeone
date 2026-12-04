@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the finance lease: ФЛ-1, ФЛ-2, ФЛ-3 (BUH-223) and of the operating lease: ОР-1…ОР-4 (BUH-222).

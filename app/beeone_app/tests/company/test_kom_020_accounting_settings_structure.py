@@ -1,10 +1,10 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 
 PAGE = "accounting-settings"
 PAGE_MODULE = "beeone_app.company.page.accounting_settings.accounting_settings"
@@ -62,7 +62,7 @@ FOREIGN_LINKS = {
 ALL_IDS = [name for _, items in EXPECTED for name, _ in items]
 
 
-class TestKom020AccountingSettingsStructure(HiveFirmTestCase):
+class TestKom020AccountingSettingsStructure(BeeOneTestCase):
     """Structure and access contracts for KOM-020: page «Налаштування обліку»
     (docs/компанія/налаштування-обліку.md, tasks/компанія/KOM-020-налаштування-обліку.md)."""
 

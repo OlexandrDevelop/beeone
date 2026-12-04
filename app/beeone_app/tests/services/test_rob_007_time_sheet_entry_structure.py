@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for the Time Sheet Entry document structure (ROB-007).
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _factory():
@@ -25,7 +25,7 @@ def _factory():
     return make_time_sheet_entry
 
 
-class TestTimeSheetEntryStructure(HiveFirmTestCase):
+class TestTimeSheetEntryStructure(BeeOneTestCase):
     def test_time_sheet_submittable(self):
         """Time Sheet Entry існує, проводиться, модуль Services, клас контролера."""
         self.assertTrue(frappe.db.exists("DocType", "Time Sheet Entry"), "DocType 'Time Sheet Entry' must exist")

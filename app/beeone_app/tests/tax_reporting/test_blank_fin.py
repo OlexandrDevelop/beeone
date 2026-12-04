@@ -7,7 +7,7 @@ import frappe
 
 from beeone_app.tax_reporting.blanks import render
 from beeone_app.tax_reporting.blanks.forms import fin_cash_flow, fin_common, fin_equity, fin_notes, fin_statement
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.ledger import make_ledger_entry, make_ledger_policy
 
@@ -18,7 +18,7 @@ def _doc(org, kind, **values):
     return frappe._dict({**base, **values})
 
 
-class TestFinSheets(HiveFirmTestCase):
+class TestFinSheets(BeeOneTestCase):
     def test_amounts_of_the_form(self):
         self.assertEqual(fin_common.amount(1234.5, 1), "1 234,5")
         self.assertEqual(fin_common.amount(47, 0, brackets=True), "(47)")
@@ -53,7 +53,7 @@ class TestFinSheets(HiveFirmTestCase):
         self.assertLessEqual(max(sheet["rows"]), sheet["names"]["ОбластьПечатиПоВысоте"][3])
 
 
-class TestFinValues(HiveFirmTestCase):
+class TestFinValues(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization().name

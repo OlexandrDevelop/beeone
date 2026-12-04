@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -6,12 +6,12 @@ from pathlib import Path
 import unittest
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests import IntegrationTestCase as HiveFirmTestCase
+        from frappe.tests import IntegrationTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 try:
@@ -36,7 +36,7 @@ EXPECTED_ENUM_COUNTS = {
 }
 
 
-class TestZar001Enums(HiveFirmTestCase):
+class TestZar001Enums(BeeOneTestCase):
     """Червоні тести для ZAR-001: Перерахування зарплати — 11 переліків Select з перекладом."""
 
     def _require_enums(self):

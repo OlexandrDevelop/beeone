@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Typical reads of the «Cash Balance» register: balance at a date, turnovers by the requisites, balance of an

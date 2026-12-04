@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Choice filters shared by HiveFirm forms and server-side validation."""
+"""Choice filters shared by BeeOne forms and server-side validation."""
 
 try:
     import frappe

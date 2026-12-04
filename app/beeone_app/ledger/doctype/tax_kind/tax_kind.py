@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Контролер DocType «Tax Kind» (BUH-007)."""
@@ -8,7 +8,7 @@ import re
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 # Register choices for API inserts as well as sessions that have booted forms.
 from beeone_app.ledger.doctype.tax_kind import tax_kind_form  # noqa: F401
 
@@ -16,7 +16,7 @@ CODE_PATTERN = re.compile(r"^[a-z0-9_]+$")
 BUDGET_CODE_PATTERN = re.compile(r"^[0-9]{8}$")
 
 
-class TaxKind(HiveFirmCatalog):
+class TaxKind(BeeOneCatalog):
     """DocType Tax Kind — довідник видів податків і зборів."""
 
     def validate(self):

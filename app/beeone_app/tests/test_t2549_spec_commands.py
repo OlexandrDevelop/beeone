@@ -7,10 +7,10 @@ from unittest import mock
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestAssetCardCommands(HiveFirmTestCase):
+class TestAssetCardCommands(BeeOneTestCase):
     def test_acquisition_from_a_new_asset(self):
         from beeone_app.assets.platform import make_acquisition_from_asset
         from beeone_app.tests.factories.assets import make_fixed_asset
@@ -35,7 +35,7 @@ class TestAssetCardCommands(HiveFirmTestCase):
         self.assertTrue(doc.organization)
 
 
-class TestPickerOfTheInvoiceForPayment(HiveFirmTestCase):
+class TestPickerOfTheInvoiceForPayment(BeeOneTestCase):
     def test_the_invoice_for_payment_calls_the_picker(self):
         from beeone_app.inventory import picker
         from beeone_app.inventory.platform import PICKER_DOCTYPES
@@ -44,7 +44,7 @@ class TestPickerOfTheInvoiceForPayment(HiveFirmTestCase):
         self.assertFalse(picker.uses_warehouse("Sales Invoice for Payment"))
 
 
-class TestOrderReserve(HiveFirmTestCase):
+class TestOrderReserve(BeeOneTestCase):
     def test_reserve_is_the_free_balance_up_to_the_quantity(self):
         from beeone_app.sales.doctype.customer_order import customer_order_materials_form as form
 
@@ -66,7 +66,7 @@ class TestOrderReserve(HiveFirmTestCase):
             form.fill_inventory_reserve(frappe._dict(organization="ORG", inventory=[]))
 
 
-class TestReceiptCommands(HiveFirmTestCase):
+class TestReceiptCommands(BeeOneTestCase):
     def _receipt(self, **values):
         from beeone_app.tests.factories.purchases import make_purchase_receipt
 

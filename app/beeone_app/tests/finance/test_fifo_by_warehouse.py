@@ -11,7 +11,7 @@ from unittest.mock import patch
 import frappe
 
 from beeone_app.finance.month_closing import step_cost
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 ORG, A, B, ITEM = "ORG", "WH-A", "WH-B", "ITEM"
 
@@ -24,7 +24,7 @@ def _row(registrar_type, registrar, warehouse, qty, amount, day, time="10:00:00"
     )
 
 
-class TestFifoByWarehouse(HiveFirmTestCase):
+class TestFifoByWarehouse(BeeOneTestCase):
     doc = frappe._dict(organization=ORG, period_month="2026-03-01", cost_method="fifo")
 
     def _costs(self, rows, by_warehouse=True, stop=False, opening=None, history=None, landed=None):

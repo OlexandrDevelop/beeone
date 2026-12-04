@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Tax Invoice Adjustment form: «Сформувати XML» downloads the J1201216 file of a posted adjustment for ЄРПН

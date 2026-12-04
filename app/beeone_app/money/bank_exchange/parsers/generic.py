@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """General statement format: CSV (`;` or `,`), XLSX and XML with the columns mapped by the exchange rule (GRO-284).

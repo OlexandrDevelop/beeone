@@ -3,11 +3,11 @@ receipt, the correcting report."""
 
 from beeone_app.tax_reporting.data import report_kinds
 from beeone_app.tax_reporting.page.regulated_reporting import regulated_reporting as rr
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 
 
-class TestOneWindow(HiveFirmTestCase):
+class TestOneWindow(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         report_kinds.ensure_predefined()

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Retail amounts (ROZ-073): row and document amounts of a receipt, shared with POS Return and the retail report.

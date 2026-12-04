@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -25,7 +25,7 @@ from pathlib import Path
 import frappe
 
 from beeone_app.tax_reporting import enums
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Tax Book Entry"
 APP = Path(__file__).resolve().parents[2]
@@ -84,7 +84,7 @@ def _uk() -> dict:
     return result
 
 
-class TestZvt006TaxBookEntryStructure(HiveFirmTestCase):
+class TestZvt006TaxBookEntryStructure(BeeOneTestCase):
     """Contract tests for the turnover register Tax Book Entry (ZVT-006)."""
 
     # --------------------------------------------------------------- register

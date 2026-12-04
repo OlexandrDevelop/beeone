@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: ЗКН-1…6 (звіт комісіонера), ВЗ-1…13 (початкові залишки) —

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,7 +8,7 @@ import re
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 # Джерело: docs/бухоблік/види-субконто.md › Структура › Предвизначені елементи.
 # код: (найменування, тип значення, динамічний)
@@ -47,7 +47,7 @@ def _split(text):
     return [p.strip() for p in (text or "").replace("\n", ",").split(",") if p.strip()]
 
 
-class TestBuh021SubcontoKindData(HiveFirmTestCase):
+class TestBuh021SubcontoKindData(BeeOneTestCase):
     """Тести BUH-021: 15 предвизначених видів субконто."""
 
     def _predefined(self):

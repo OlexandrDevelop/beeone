@@ -1,9 +1,9 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Заповнити все» of a Regulated Report and the workplace «Регламентована звітність» (user 2026-11-24): the period
 from the dates, the requisites filled without the user, the VAT return filled from the registers with its checks and
-sums, a line changed by hand kept on a refill, the form on the screen; the reports of the periods before HiveFirm are
+sums, a line changed by hand kept on a refill, the form on the screen; the reports of the periods before BeeOne are
 «filed by the previous program»."""
 
 from datetime import date, datetime, timedelta
@@ -12,7 +12,7 @@ import frappe
 from frappe.beeone.registers.posting import Moment
 
 from beeone_app.tax_reporting import fill, view
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
 def _vat_payer():
@@ -35,7 +35,7 @@ def _put(register, organization, **values):
     return put_record(register, "receipt", moment=moment, organization=organization, tax_period=date(2026, 6, 1), **values)
 
 
-class TestFillAll(HiveFirmTestCase):
+class TestFillAll(BeeOneTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -117,7 +117,7 @@ class TestFillAll(HiveFirmTestCase):
         self.assertEqual([r["report"] for r in rows if r["period_label"] == "червень 2026"], [name])
 
 
-class TestVatCarry(HiveFirmTestCase):
+class TestVatCarry(BeeOneTestCase):
     """The negative value of the previous accepted declaration joins the credit; its rest is carried on (as 1С)."""
 
     def test_the_carried_negative_value_is_not_lost(self):

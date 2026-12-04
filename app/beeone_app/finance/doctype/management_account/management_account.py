@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Management Account catalog controller."""
 
 import frappe
 from frappe import _
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
-class ManagementAccount(HiveFirmCatalog):
+class ManagementAccount(BeeOneCatalog):
     """Hierarchical management account catalog."""
 
     nsm_parent_field = "parent_account"

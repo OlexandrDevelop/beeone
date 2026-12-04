@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Виконати обмін» of Клієнт-Банк (T-2549, docs/гроші/обмін-з-банком.md): the run is saved and `run` imports the

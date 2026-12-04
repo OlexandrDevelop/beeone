@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2716 (docs/пдв/податкова-накладна.md, A3): ПДВ рядка ПН з документа події береться з нього, як у 1С — округлення

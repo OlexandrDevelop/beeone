@@ -1,11 +1,11 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Additional Attribute Kind (Види додаткових реквізитів) catalog (KOM-011)."""
 
 import frappe
 from frappe import _
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 
 def ensure_characteristic_chart():
@@ -108,7 +108,7 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
     return [(r.name, f"{r.title} ({_(scope_label(r.scope))})") for r in rows]
 
 
-class AdditionalAttributeKind(HiveFirmCatalog):
+class AdditionalAttributeKind(BeeOneCatalog):
     """Catalog of additional attribute kinds (Characteristic Chart)."""
 
     @property

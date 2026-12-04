@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the corporate income tax declaration: J0100129 with the appendix РІ J0111829 (наказ МФУ № 897 у ред.
@@ -7,7 +7,7 @@
 The values are those of the blank (blanks/forms/profit_return.py): the declaration lines 01–04, 06, 16–19 and the totals
 of РІ (01, 02, 03, 3.2.4) — the money of the blank is read back into numbers, nothing is computed again. The appendix РІ
 goes with the declaration only when there are differences (as the blank prints it); a small payer without differences
-files the declaration alone. HiveFirm keeps no data of the other appendices (ПЗ, ЗП, АМ, ТЦ, ЦП, ВП …): a report with a
+files the declaration alone. BeeOne keeps no data of the other appendices (ПЗ, ЗП, АМ, ТЦ, ЦП, ВП …): a report with a
 reduction of the tax (line 16 ЗП) is not exported, the appendix ЗП is required for it.
 
 The period of the declaration is cumulative from the beginning of the year: the 2nd quarter is «півріччя» (PERIOD_TYPE 3),
@@ -68,7 +68,7 @@ def version(doc, versions, what):
         if end >= getdate(valid_from):
             found = forms
     if found is None:
-        raise XmlExportError(_("Форма {0} за період до {1} не формується в HiveFirm (немає схеми ДПС цієї версії)")
+        raise XmlExportError(_("Форма {0} за період до {1} не формується в BeeOne (немає схеми ДПС цієї версії)")
                              .format(what, frappe.utils.formatdate(versions[0][0])))
     return found
 
@@ -187,7 +187,7 @@ def documents(doc):
     form = blank.form_values(doc)
     ri = blank.ri_values(doc)
     if number(form.get("R016G3")):
-        raise XmlExportError(_("Рядок 16 ЗП (зменшення податку) потребує додатка ЗП, його HiveFirm не формує"))
+        raise XmlExportError(_("Рядок 16 ЗП (зменшення податку) потребує додатка ЗП, його BeeOne не формує"))
     annual_base = (doc.get("periodicity") or "quarter") == "year"
     periodicity = cumulative_periodicity(doc)
     mark = PERIOD_MARKS[periodicity]

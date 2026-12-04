@@ -12,7 +12,7 @@ from beeone_app.company.settings import clear_settings_cache
 from beeone_app.counterparties.contact_info import set_contact_info
 from beeone_app.payroll import payslip_mailing as m
 from beeone_app.payroll.report.payslip import payslip_print
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 PERIOD = "2026-03-01"
 
@@ -46,7 +46,7 @@ def _body(message):
     return "".join(part.get_payload(decode=True).decode() for part in message.walk() if part.get_content_type() == "text/html")
 
 
-class TestPayslipMailing(HiveFirmTestCase):
+class TestPayslipMailing(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.addCleanup(clear_settings_cache)

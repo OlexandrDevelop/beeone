@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of the subsystem «роздріб»: ЗРП-1…6, ПЧ-1…3, СВВ-1, СВВ-2 (T-2267).

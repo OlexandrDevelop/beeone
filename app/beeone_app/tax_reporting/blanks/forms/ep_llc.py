@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The single tax declaration of a legal entity (3rd group) on its blank (наказ МФУ № 578: ред. 2023 — 1С

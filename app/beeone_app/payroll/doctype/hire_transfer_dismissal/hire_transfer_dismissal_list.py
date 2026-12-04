@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Hire Transfer Dismissal list: employee summary, filter by employee, submit right (ZAR-029).

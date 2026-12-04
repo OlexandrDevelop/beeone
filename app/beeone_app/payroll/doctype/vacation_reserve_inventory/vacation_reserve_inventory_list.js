@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Vacation Reserve Inventory list (ZAR-098): date, number, required reserve, delta; status indicator

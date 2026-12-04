@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2558: the posted personnel orders become the basis of their Planned Earnings — the «Оклад» of a hire / transfer

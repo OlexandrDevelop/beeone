@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Month closing step «Блокування періоду» (А8): `Period Lock.lock_date` of the organization = the last day of the month.

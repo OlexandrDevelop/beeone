@@ -1,6 +1,6 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
-"""T-1328 / T-2268: navigation HiveFirm <-> BeeOne shell.
+"""T-1328 / T-2268: navigation BeeOne <-> BeeOne shell.
 
 Source of truth: docs/01-підсистеми.md, «Навігація: 8 хабів + Налаштування» (the 18 subsystems stay the
 keys of the DESK of the modules; the shell shows 9 sections: HUBS of beeone_app/core/desk.py) and the beeone
@@ -86,7 +86,7 @@ class TestDeskNavigationContract(IntegrationTestCase):
     def setUp(self):
         frappe.set_user("Administrator")
         self._lang = frappe.local.lang
-        frappe.local.lang = "uk"  # the interface language of HiveFirm
+        frappe.local.lang = "uk"  # the interface language of BeeOne
 
     def tearDown(self):
         frappe.local.lang = self._lang
@@ -209,7 +209,7 @@ class TestDeskNavigationContract(IntegrationTestCase):
                         continue
                     self.assertIn(target, commands, f"{hub_id}/{group}/{label}: {target} is not in the hub")
                     self.assertEqual((commands[target]["group"], commands[target]["label"]), (group, label), target)
-        # the objects the task names but HiveFirm has not (they are skipped, not invented)
+        # the objects the task names but BeeOne has not (they are skipped, not invented)
         print("T-2268 listed but absent on the site:", missing_on_site)
 
     def test_no_working_object_of_the_modules_disappears_from_the_menu(self):

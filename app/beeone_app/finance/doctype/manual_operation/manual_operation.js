@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Manual Operation form (FIN-479): header, «Проводки» with subconto columns shown by the accounts of the row,

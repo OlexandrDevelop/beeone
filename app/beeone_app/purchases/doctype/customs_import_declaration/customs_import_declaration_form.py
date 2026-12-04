@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customs Import Declaration: filling, «При зміні», duty and VAT (А1) and «Заповнити за накладними» (ZAK-044).

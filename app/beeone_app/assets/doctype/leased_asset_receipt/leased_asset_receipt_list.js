@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Leased Asset Receipt list (MAI-064): date, number, lease, lessor, kind, amount; standard states

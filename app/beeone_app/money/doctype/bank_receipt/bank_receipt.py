@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Bank Receipt document, «Надходження на рахунок» (GRO-012): structure, numbering, rights.
@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.money import settlement_account
 from beeone_app.payroll import pfu_settlements
@@ -149,7 +149,7 @@ def _money(value):
     return f"{float(value):,.2f}".replace(",", " ").replace(".", ",")
 
 
-class BankReceipt(HiveFirmDocument):
+class BankReceipt(BeeOneDocument):
     @property
     def document_state(self) -> str:
         """GRO-150: «Позначений на видалення» / «Проведений» / «Не проведений» (docs: Статуси)."""
@@ -170,7 +170,7 @@ class BankReceipt(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def check_permission(self, permtype="write", *args, **kwargs):
-        """A posted document is not deleted; the platform text is replaced with the HiveFirm one."""
+        """A posted document is not deleted; the platform text is replaced with the BeeOne one."""
         if permtype == "delete" and self.docstatus == 1:
             frappe.throw("Спочатку скасуйте проведення")
         return super().check_permission(permtype, *args, **kwargs)

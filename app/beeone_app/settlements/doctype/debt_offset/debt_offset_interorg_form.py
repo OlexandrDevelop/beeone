@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Debt Offset, kind «Між організаціями»: the second organization and the counterparties of both sides (VZR-021).

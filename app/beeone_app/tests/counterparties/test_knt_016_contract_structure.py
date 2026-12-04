@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import importlib
@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 import frappe
 
-from beeone_app.core.catalog import HiveFirmCatalog
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.catalog import BeeOneCatalog
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make
 from beeone_app.tests.factories.company import make_currency
 
@@ -29,7 +29,7 @@ def make_counterparty_contract(*args, **kwargs):
     return factory(*args, **kwargs)
 
 
-class TestKnt016ContractStructure(HiveFirmTestCase):
+class TestKnt016ContractStructure(BeeOneTestCase):
     """Contract tests for the Counterparty Contract catalog (KNT-016)."""
 
     def _load_doctype(self):
@@ -105,7 +105,7 @@ class TestKnt016ContractStructure(HiveFirmTestCase):
         module = importlib.import_module(
             "beeone_app.counterparties.doctype.counterparty_contract.counterparty_contract"
         )
-        self.assertTrue(issubclass(module.CounterpartyContract, HiveFirmCatalog))
+        self.assertTrue(issubclass(module.CounterpartyContract, BeeOneCatalog))
         self.assertEqual(meta.get("title_field"), "contract_name")
         search = [s.strip() for s in (meta.get("search_fields") or "").split(",")]
         self.assertIn("contract_name", search)

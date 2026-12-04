@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 """Preview rows for the annual controlled-transactions report."""
 
 import frappe

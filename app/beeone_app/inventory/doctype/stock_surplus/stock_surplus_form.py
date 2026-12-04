@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Stock Surplus: behaviour of the header — creation, copy, kind, date, organization, warehouse, stock count, totals (SKL-029).

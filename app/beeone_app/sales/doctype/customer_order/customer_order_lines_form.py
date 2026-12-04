@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Order: «При зміні» of the calculating columns of the «Запаси» table and the totals (PRD-023)."""

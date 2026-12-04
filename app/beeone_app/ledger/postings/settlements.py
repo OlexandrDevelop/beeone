@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """A4 «Борг і аванс» (docs/бухоблік/проводки-документів.md): entries from the movements of the settlement registers.

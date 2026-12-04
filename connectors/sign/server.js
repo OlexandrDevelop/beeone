@@ -1,7 +1,7 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 //
-// The КЕП signing service of HiveFirm (ДСТУ 4145, jkurwa): docs/інтеграції/підпис-кеп.md.
+// The КЕП signing service of BeeOne (ДСТУ 4145, jkurwa): docs/інтеграції/підпис-кеп.md.
 //
 // The key never stays here: every request brings the key container (Key-6.dat, .jks, .pfx), its password and the
 // certificates, the service signs and forgets them. All the binary values are base64. The service listens on the internal

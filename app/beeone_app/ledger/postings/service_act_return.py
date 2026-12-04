@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules for Service Act and Customer Return: АВР-1…АВР-4, ПП-1…ПП-4 (BUH-213).

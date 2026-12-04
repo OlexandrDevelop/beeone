@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // «Журнал дій каси» (ROZ-301): commands «Сеанс повністю» and «Лише помилки» (docs/роздріб/журнал-дій-каси.md).

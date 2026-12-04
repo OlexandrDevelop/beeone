@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Debt Offset: save checks of the kind «Між організаціями» — the sides and the mirror contracts (VZR-021).

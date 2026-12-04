@@ -1,14 +1,14 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import frappe
 
 from beeone_app.patches import t1017_supplier_order_state_contract
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.purchases import make_supplier_order_state
 
 
-class TestSupplierOrderStateContract(HiveFirmTestCase):
+class TestSupplierOrderStateContract(BeeOneTestCase):
     def test_auto_code_generation(self):
         tag = frappe.generate_hash(length=6)
         s1 = make_supplier_order_state(title=f"SOS Auto 1 {tag}")

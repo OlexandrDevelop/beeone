@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Payroll Settlements: accumulation register of the settlements with the personnel (ZAR-045). Rows are written only by posting documents."""

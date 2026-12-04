@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2267 AC3: ФЛ-1…3 (фінансова оренда), ОР-1…4 (операційна оренда) — posting → Дт / Кт, amounts, subconto;

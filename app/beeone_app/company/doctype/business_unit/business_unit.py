@@ -5,7 +5,7 @@ import json
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.core.choice import choice
 from beeone_app.company.utils import is_used, next_code
 
@@ -243,7 +243,7 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
     return [(r.name, r.title, _(UNIT_TYPE_TITLES.get(r.unit_type, "")) if r.unit_type else "") for r in rows]
 
 
-class BusinessUnit(HiveFirmCatalog):
+class BusinessUnit(BeeOneCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
         self.name = self.code

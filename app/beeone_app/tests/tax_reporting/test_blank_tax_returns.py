@@ -6,7 +6,7 @@ import frappe
 
 from beeone_app.tax_reporting.blanks import values
 from beeone_app.tax_reporting.blanks.forms import _common, ep_fop, ep_llc, excise_return, profit_return
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 
 
@@ -24,7 +24,7 @@ PROFIT = [("declaration", f"{i:02d}", v) for i, v in enumerate(
      228780, 150000, 78780, 300000], 1)] + [("adjustments", "loss_used", 100000)]
 
 
-class TestBlankTaxReturns(HiveFirmTestCase):
+class TestBlankTaxReturns(BeeOneTestCase):
     def test_profit_declaration_lines(self):
         v = profit_return.form_values(doc("profit_return", PROFIT))
         self.assertEqual(v["R001G3"], "34 051 000,00")  # 01 income

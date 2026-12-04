@@ -1,9 +1,9 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 """MG client tasks, never HTTP calls from the server. See the MG contract in docs.
 
 Money/quantity at the FiscalDevice boundary are kopecks/thousandths. The wire
-uses hryvnias/units. Task checksums belong to HiveFirm, not to the MG protocol.
+uses hryvnias/units. Task checksums belong to BeeOne, not to the MG protocol.
 """
 
 import copy
@@ -162,7 +162,7 @@ def card_number(pay):
 
 def receipt_json(receipt, kind="F"):
     rows = [
-        {"C": {"cm": f"HiveFirm: {receipt.get('document_number') or receipt['id']}"}},
+        {"C": {"cm": f"BeeOne: {receipt.get('document_number') or receipt['id']}"}},
         {"C": {"cm": f"Касир: {receipt.get('cashier') or ''}"}},
     ]
     for item in receipt["goods"]:
@@ -270,7 +270,7 @@ def _parse_result(task, response):
     """Validate the agent envelope and the MG tape object, not just HTTP success.
 
     Returned D rows differ from submitted D rows (sum/tax/subt); validate actual
-    totals separately. The comment binds the tape object to the HiveFirm receipt.
+    totals separately. The comment binds the tape object to the BeeOne receipt.
     """
     if (
         not isinstance(response, dict)

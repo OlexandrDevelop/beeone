@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the VAT return: J0200126 (Податкова декларація з ПДВ, наказ МФУ № 21 у редакції наказу № 400 від
@@ -13,7 +13,7 @@
   declarations 1С filed for the organization).
 
 Д3 (J0299826 заява про бюджетне відшкодування), Д4 (J0299326 пільги), Д5 (J0215726 частка використання) and Д6
-(J0215826) are not made: HiveFirm keeps no data of them (a refund, a privilege, a pro rata share are entered by hand).
+(J0215826) are not made: BeeOne keeps no data of them (a refund, a privilege, a pro rata share are entered by hand).
 The values come from the report (its rows by the map of the blank, `blanks.values.VAT_FIELDS`, its appendix rows by
 the blank module); nothing is recomputed. The amounts of the declaration and of the «Усього» lines are whole hryvnias
 (DGdecimal0), the rows of the tables keep the kopecks (Decimal2Column) — the builder formats both by the XSD.

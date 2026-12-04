@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for SKL-006: Register «Stock» (kind Accumulation: Balance) — structure, rights, test helper.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Stock"
 STOCK_JSON = Path(__file__).resolve().parents[2] / "inventory" / "doctype" / "stock" / "stock.json"
@@ -54,7 +54,7 @@ def _roles(reg):
     return {row.fieldname: (row.role, bool(row.restrict_rows)) for row in reg.fields}
 
 
-class TestSkl006StockRegisterStructure(HiveFirmTestCase):
+class TestSkl006StockRegisterStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles, warehouses=()):
         """Session user with the roles and a User Permission on each warehouse."""

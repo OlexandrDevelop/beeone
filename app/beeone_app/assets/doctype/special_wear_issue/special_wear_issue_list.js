@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Special Wear Issue list (MAI-068): date, number, warehouse, holder (employee or department), write-off method, amount;

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the Податковий розрахунок сум доходу … ПДФО, військового збору та ЄСВ — one package per MONTH:
@@ -17,11 +17,11 @@ The versions (the register of the forms of ДПС, spr_ver.xml of СКЗ 1.34.0.
   older); Д5 / Д6 v11 are the official unmodified schemas from SKZ 1.34.9.0 (see xsd/README.md).
   Д6 is emitted only for HR records of qualifying special service.
 
-The kinds `tax_calc_pit` (4ДФ) and `ssc_report` (Д1) of HiveFirm are two parts of ONE розрахунок: Д1 is never filed
+The kinds `tax_calc_pit` (4ДФ) and `ssc_report` (Д1) of BeeOne are two parts of ONE розрахунок: Д1 is never filed
 alone. Either of them gives the whole package; the part the report does not keep itself is taken from the report of the
 other kind of the same period (its stored rows) or counted by the generator for the month (unified_tax_calculation).
 
-A report of HiveFirm is quarterly (the generator counts quarters): `documents(doc)` builds a monthly report, a quarterly
+A report of BeeOne is quarterly (the generator counts quarters): `documents(doc)` builds a monthly report, a quarterly
 one gives its months with `month_files(doc)` (three packages; xml_export.download_xml knows only one package — see the
 report of the task). The values come from the blank module (blanks/forms/tax_calc_pit.py: the stored rows of Д1 / 4ДФ,
 the staff numbers, the days of the month), nothing of the tax is recomputed.
@@ -267,7 +267,7 @@ def organization(doc) -> dict:
 
 
 def katottg(doc) -> str:
-    """The code of КАТОТТГ of the place of the payer (line 032, HKATOTTG — required in the main form and 4ДФ). HiveFirm
+    """The code of КАТОТТГ of the place of the payer (line 032, HKATOTTG — required in the main form and 4ДФ). BeeOne
     keeps no field of it yet: a field `katottg` of the organization or of the filing setting when the site has one,
     else a code «UA…» written in the legal address."""
     for doctype, filters in (("Organization", doc.organization),

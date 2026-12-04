@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Electronic filing to ДПС: the XML of a document → КЕП → the transport container → the Electronic Cabinet → receipts.

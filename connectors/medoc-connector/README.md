@@ -1,6 +1,6 @@
-# HiveFirm Конектор (beeone-medoc.exe)
+# BeeOne Конектор (beeone-medoc.exe)
 
-Маленька програма для Windows: сторінка HiveFirm «Медове стикування» передає через неї документи в M.E.Doc,
+Маленька програма для Windows: сторінка BeeOne «Медове стикування» передає через неї документи в M.E.Doc,
 встановлений на тому ж комп'ютері (COM `MEDOC.ZApplication`, як обробка «Медова стиковка» для 1С).
 Протокол і послідовність викликів — [docs/звітність/медове-стикування.md](../../docs/звітність/медове-стикування.md),
 розділи «Протокол конектора (v1)», «v1.1», «v1.2» і «Встановлення конектора».
@@ -10,7 +10,7 @@
 далі `truncated: true`); `POST /v1/read` — документ за `card_code` (`OpenDocumentByCode`) або `id`
 (`OpenDocumentByExDocID`): тіло і таблиці `TAB1…TAB40` (пропуски як у калібруванні), `Close`, XML через
 `GetDocSign(card_code, id|"", 1)` (помилка → `null`), `char_code` з `Doc.CharCode` (немає → `null`); вкладення первинних
-документів у `/v1/push` (`attachments`: файли в `%TEMP%\HiveFirm\Medoc\<id>\`, `AddAppendix(шлях, id, 0)` після `Close`,
+документів у `/v1/push` (`attachments`: файли в `%TEMP%\BeeOne\Medoc\<id>\`, `AddAppendix(шлях, id, 0)` після `Close`,
 коди 1–6 — попередження, ім'я > 50 символів скорочується, разом > 20 МБ — `bad_request`). Значення VARIANT → JSON:
 `VT_DATE` → `"РРРР-ММ-ДД"`/`"РРРР-ММ-ДДTГГ:ХХ:СС"`, цілі → число, `VT_R4/R8/CY/DECIMAL` → число, `VT_BOOL`, `VT_BSTR`,
 `VT_NULL/EMPTY/ERROR` → `null` (`internal/comole/variant.go`, тестується на Linux). Тіло запиту — до 100 МБ.
@@ -32,16 +32,16 @@ VERSION=1.2.1 ./build.sh   # інша версія (типово 1.2.0) (main.ve
 
 ## Запуск
 
-- Перший запуск завантаженого файлу копіює його в `%LOCALAPPDATA%\HiveFirm\Medoc\beeone-medoc.exe`,
-  додає автозапуск `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `HiveFirmMedoc`, запускає копію
-  і показує «HiveFirm Конектор встановлено і запущено». Права адміністратора не потрібні.
+- Перший запуск завантаженого файлу копіює його в `%LOCALAPPDATA%\BeeOne\Medoc\beeone-medoc.exe`,
+  додає автозапуск `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `BeeOneMedoc`, запускає копію
+  і показує «BeeOne Конектор встановлено і запущено». Права адміністратора не потрібні.
 - Якщо конектор уже працює (порт 47321 відповідає як конектор) — друга копія тихо завершується.
   Нова версія поверх працюючої: файл замінюється, запрацює після «Вийти» в меню значка і повторного запуску (або після перезапуску Windows).
 - Значок біля годинника: «Відкрити журнал», «Відкрити теку програми», «Вийти».
 - `beeone-medoc.exe -console` — налагодження: без встановлення, журнал у консоль, з якої запущено.
-- `beeone-medoc.exe -uninstall` — прибрати автозапуск (теку `%LOCALAPPDATA%\HiveFirm\Medoc` видалити вручну).
+- `beeone-medoc.exe -uninstall` — прибрати автозапуск (теку `%LOCALAPPDATA%\BeeOne\Medoc` видалити вручну).
 
-Файли в `%LOCALAPPDATA%\HiveFirm\Medoc`:
+Файли в `%LOCALAPPDATA%\BeeOne\Medoc`:
 
 - `connector.log` — журнал (кожен запит, помилки COM з текстом M.E.Doc); понад ~5 МБ → `connector.log.1`.
 - `config.json` — `{"allowed_origins": [...], "denied_origins": [...], "medoc_dir": ""}`.

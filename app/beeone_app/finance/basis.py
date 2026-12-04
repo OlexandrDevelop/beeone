@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Other Expenses: create a payment on the basis — Cash Payment, Bank Payment, Payment Order (FIN-413).

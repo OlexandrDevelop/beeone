@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2717: ОП-ПДВ-1 / ОП-ПДВ-2 — ПДВ першої події в оплатах, як у 1С (docs/пдв/перша-подія-1С.md).

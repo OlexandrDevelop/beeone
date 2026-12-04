@@ -2,7 +2,7 @@
 {% include "beeone_app/retail/page/pos_workplace/pos_agent.js" %}
 {% include "beeone_app/retail/page/pos_workplace/pos_payment.js" %}
 {% include "beeone_app/retail/page/pos_workplace/pos_commands.js" %}
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // The cashier workplace «як у супермаркеті» (docs/роздріб/робоче-місце-касира.md, ROZ-303…ROZ-305).

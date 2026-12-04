@@ -1,10 +1,10 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of Ф5 «Примітки до річної фінансової звітності» for ДПС: J0901301 (наказ Мінфіну № 1591 від 09.12.2011,
 from 2012, the only version in СКЗ 1.34.0.0), the year only. The cells of the printed form (blanks/forms/fin_notes:
 «П<row>_<column>», hryvnias) in whole thousands as `R<row 4 digits>G<column>` («П951» — column 3); the sections
-HiveFirm has no data for stay empty."""
+BeeOne has no data for stay empty."""
 
 import re
 

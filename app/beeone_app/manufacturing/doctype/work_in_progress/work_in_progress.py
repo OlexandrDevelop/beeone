@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Work In Progress: accumulation register of work in progress (VYR-005). Rows are written only by posting documents."""

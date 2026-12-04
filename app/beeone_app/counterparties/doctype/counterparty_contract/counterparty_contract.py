@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Counterparty Contract catalog."""
@@ -6,7 +6,7 @@
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.counterparties import contract_warnings, contracts, roles, usage
 from beeone_app.counterparties.doctype.counterparty_contract.counterparty_contract_form import (
     COMMISSION_AGENT,
@@ -36,7 +36,7 @@ LOCKED_BY_DOCUMENTS = (
 WIDER_ROLES = {"Адміністратор", "Керівник", "Менеджер з продажу", "System Manager"}
 
 
-class CounterpartyContract(HiveFirmCatalog):
+class CounterpartyContract(BeeOneCatalog):
     """Flat catalog of contracts owned by a counterparty."""
 
     def validate_higher_perm_levels(self):

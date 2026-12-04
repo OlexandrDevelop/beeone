@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Patch: the form codes of the predefined Report Kinds by the official XSD of ДПС (СКЗ 1.34.0.0, 2026-11-27).

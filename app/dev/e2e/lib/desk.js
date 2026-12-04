@@ -446,7 +446,7 @@ class Desk {
 // Latin words that are not an untranslated interface: abbreviations, brands, units, formats (as in crawl.cjs)
 const ALLOWED_LATIN = (
 	"ID IBAN VIN PDF XML CSV XLSX HTML JSON URL API SQL UUID GUID QR IP SWIFT MFO МФО ПДВ OK Ok KB MB GB xlsx xls csv pdf xml json " +
-	"HiveFirm BeeOne Frappe Google Slack Telegram Viber WhatsApp Excel CRM KPI FIFO LIFO USD EUR UAH PLN GBP " +
+	"BeeOne BeeOne Frappe Google Slack Telegram Viber WhatsApp Excel CRM KPI FIFO LIFO USD EUR UAH PLN GBP " +
 	"e-mail E-mail email Email www http https Ctrl Shift Alt Enter Esc Tab Europe Kyiv Administrator Jinja git"
 ).split(" ");
 

@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Cash Box form (KOM-085): command «Залишки і обороти» opens the report with a filter on the cash box.

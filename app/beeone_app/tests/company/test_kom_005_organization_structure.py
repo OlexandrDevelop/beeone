@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 ALL_ROLES = [
     "Керівник",
@@ -31,7 +31,7 @@ def _delete_organizations():
         frappe.db.delete(doctype, {"organization": ["is", "set"]})
     frappe.db.delete("Organization")
 
-class TestKom005OrganizationStructure(HiveFirmTestCase):
+class TestKom005OrganizationStructure(BeeOneTestCase):
     """Structure, autonumbering, permission, utils and factory contracts for KOM-005: Organization."""
 
     # ------------------------------------------------------------------ helpers
@@ -203,11 +203,11 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
             mod = importlib.import_module("beeone_app.company.doctype.organization.organization")
         except ImportError as exc:
             self.fail(f"Organization controller module is missing: {exc}")
-        from beeone_app.core.catalog import HiveFirmCatalog
+        from beeone_app.core.catalog import BeeOneCatalog
 
         cls = getattr(mod, "Organization", None)
         self.assertIsNotNone(cls, "Class Organization is missing")
-        self.assertTrue(issubclass(cls, HiveFirmCatalog))
+        self.assertTrue(issubclass(cls, BeeOneCatalog))
 
     def test_legal_entity_kind_options(self):
         """Варіанти Select: legal_entity, individual_entrepreneur; за замовчуванням legal_entity."""

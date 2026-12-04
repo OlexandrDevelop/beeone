@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ROZ-301: report «Журнал дій каси», session chronology, retention cleanup, alerts on repeated errors.
@@ -11,7 +11,7 @@ from frappe.utils import add_days, now_datetime, nowdate
 
 from beeone_app.retail import pos_log
 from beeone_app.retail.report.pos_event_log_report import pos_event_log_report as report
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_beeone_settings, make_user
 from beeone_app.tests.factories.retail import make_pos_register
 
@@ -24,7 +24,7 @@ def _put(register, session="s-r", **values):
     pos_log.log_event(**{k: v for k, v in row.items() if k not in ("event",)}, event=row["event"])
 
 
-class TestRoz301PosEventLogReport(HiveFirmTestCase):
+class TestRoz301PosEventLogReport(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")

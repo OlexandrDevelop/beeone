@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Loan catalog (docs/гроші/кредити-і-позики.md, GRO-330)."""
@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.money.enums import LOAN_KIND
 
 HRYVNIA = "UAH"
@@ -48,7 +48,7 @@ def has_posted_documents(loan):
         where a.docstatus = 1 and r.loan = %s limit 1""", (loan,)))
 
 
-class Loan(HiveFirmCatalog):
+class Loan(BeeOneCatalog):
     """Received bank credits, loans and repayable financial aid: the terms of one loan contract."""
 
     def autoname(self):

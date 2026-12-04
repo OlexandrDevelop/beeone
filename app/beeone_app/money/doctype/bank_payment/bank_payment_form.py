@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Bank Payment: behaviour of the header — creation, copy, date, kind, organization, bank account, currency, rate (GRO-160),

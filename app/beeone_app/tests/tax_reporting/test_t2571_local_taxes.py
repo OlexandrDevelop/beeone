@@ -8,10 +8,10 @@ from beeone_app.tax_reporting.forms.local_taxes import amount, months_in_year
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.tax_reporting import make_reporting_setting
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestLocalTaxes(HiveFirmTestCase):
+class TestLocalTaxes(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization(legal_address="Україна, 03062, м. Київ, вул. Тестова, 1").name

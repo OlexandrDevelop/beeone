@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for Work Kind catalog structure (ROB-004).
@@ -12,11 +12,11 @@ import csv
 from pathlib import Path
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories import make_tag
 
 
-class TestWorkKindStructure(HiveFirmTestCase):
+class TestWorkKindStructure(BeeOneTestCase):
     """Test suite verifying DocType Work Kind structure and contracts against docs/."""
 
     def _get_factory(self):
@@ -41,14 +41,14 @@ class TestWorkKindStructure(HiveFirmTestCase):
         self.assertFalse(meta.istable, "Work Kind must not be a Child Table")
         self.assertFalse(meta.is_submittable, "Work Kind must not be Submittable")
 
-        # 2. Document Controller and HiveFirmCatalog base class
+        # 2. Document Controller and BeeOneCatalog base class
         try:
-            from beeone_app.core.catalog import HiveFirmCatalog
+            from beeone_app.core.catalog import BeeOneCatalog
             from beeone_app.services.doctype.work_kind.work_kind import WorkKind
 
             self.assertTrue(
-                issubclass(WorkKind, HiveFirmCatalog),
-                "WorkKind controller must inherit from HiveFirmCatalog",
+                issubclass(WorkKind, BeeOneCatalog),
+                "WorkKind controller must inherit from BeeOneCatalog",
             )
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"WorkKind controller class not found or import failed: {exc}")

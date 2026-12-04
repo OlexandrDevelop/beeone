@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Earning Deduction Kind catalog (ZAR-030)."""
@@ -10,7 +10,7 @@ from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
 from beeone_app.company.settings import is_enabled
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 CODE_PATTERN = re.compile(r"^[a-z0-9_]+$")
 METHODS_BY_CLASS = {
@@ -24,7 +24,7 @@ PAYEE_METHODS = ("fixed", "percent_of_base", "manual")
 USAGE_TABLES = ("Payroll Accrual Item", "Payroll Accrual Deduction", "Payroll Accrual Contribution")
 
 
-class EarningDeductionKind(HiveFirmCatalog):
+class EarningDeductionKind(BeeOneCatalog):
     """Catalog of earnings, deductions and employer contributions."""
 
     def _set_defaults(self):

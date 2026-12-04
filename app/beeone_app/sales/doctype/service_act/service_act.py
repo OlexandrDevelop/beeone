@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Service Act document (PRD-009): structure, numbering, registry of parts.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.forms import recalculate_totals
 from beeone_app.core.numbering import name_for
 from beeone_app.sales.doctype.service_act.service_act_registry import (
@@ -35,7 +35,7 @@ def _import_parts() -> None:
 _import_parts()
 
 
-class ServiceAct(HiveFirmDocument):
+class ServiceAct(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

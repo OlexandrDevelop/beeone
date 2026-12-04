@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Order: price of a row (A1), amounts of a row (A2), refill of prices (A3), totals (PRD-023).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for DocType POS Receipt and its tables (ROZ-006).
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase, desk_names
+from beeone_app.tests.base import BeeOneTestCase, desk_names
 
 DOCTYPE = "POS Receipt"
 ITEM_DT = "POS Receipt Item"
@@ -117,7 +117,7 @@ def _check_fields(case, meta, expected):
             case.assertEqual(int(field.length or 0), length, f"{meta.name}.{fieldname} length must be {length}")
 
 
-class TestRoz006PosReceiptStructure(HiveFirmTestCase):
+class TestRoz006PosReceiptStructure(BeeOneTestCase):
     """POS Receipt: structure, tables, numbering, rights, RLS, factories, platform."""
 
     def setUp(self):
@@ -247,7 +247,7 @@ class TestRoz006PosReceiptStructure(HiveFirmTestCase):
         self.assertEqual(meta.get_field("deletion_mark").fieldtype, "Check")
 
     def test_controller_class(self):
-        from beeone_app.core.document import HiveFirmDocument
+        from beeone_app.core.document import BeeOneDocument
 
         try:
             module = importlib.import_module("beeone_app.retail.doctype.pos_receipt.pos_receipt")
@@ -255,7 +255,7 @@ class TestRoz006PosReceiptStructure(HiveFirmTestCase):
             self.fail(f"controller module is not implemented: {exc}")
         controller = getattr(module, "POSReceipt", None)
         self.assertIsNotNone(controller, "class POSReceipt must exist")
-        self.assertTrue(issubclass(controller, HiveFirmDocument))
+        self.assertTrue(issubclass(controller, BeeOneDocument))
 
     def test_permissions_configuration(self):
         data, by_role = self._permissions()

@@ -6,7 +6,7 @@ from unittest.mock import patch
 import frappe
 
 from beeone_app.payroll.calc import indexation as ix
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 # the CPI of 1С (ИндексИнфляции) of 2026
 CPI_2026 = {1: "1.007", 2: "1.01", 3: "1.017", 4: "1.014", 5: "1.009", 6: "0.999", 7: "1.003", 8: "1.001", 9: "1.021"}
@@ -16,7 +16,7 @@ def _cpi():
     return {frappe.utils.getdate(f"2026-{m:02d}-01"): Decimal(v) for m, v in CPI_2026.items()}
 
 
-class TestIndexation(HiveFirmTestCase):
+class TestIndexation(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         patcher = patch.object(ix, "_cpi", _cpi)

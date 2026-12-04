@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """POS Shift (ROZ-004, ROZ-051): cash register shift; not posted, no movements.
@@ -15,7 +15,7 @@ from frappe.beeone.registers import posting
 from frappe.utils import flt, get_datetime, getdate, now_datetime, today
 
 from beeone_app.core.choice import choice
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.retail import shift_states
 
@@ -87,7 +87,7 @@ def cashier_choice(doc, row=None):
     return {"name": ["in", _register_cashiers(doc.get("pos_register")) or [""]]}
 
 
-class POSShift(HiveFirmDocument):
+class POSShift(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

@@ -15,7 +15,7 @@ func TestMaskingAndBuffer(t *testing.T) {
 	}
 	j.Secrets = func() []string { return []string{"agent-key-123456"} }
 	j.Info("x", "header Authorization: Digest username=\"1\", response=\"abc\"", map[string]any{
-		"password": "p", "device_password": "p2", "nested": []any{map[string]any{"X-HiveFirm-Agent-Key": "k"}},
+		"password": "p", "device_password": "p2", "nested": []any{map[string]any{"X-BeeOne-Agent-Key": "k"}},
 		"text": "key agent-key-123456 inside", "operator": 1,
 	})
 	j.Close()

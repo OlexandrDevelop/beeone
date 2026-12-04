@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Ф6 «Інформація за сегментами» on paper (no blank of 1С): the table of the form — the rows of the segment, every
@@ -13,7 +13,7 @@ from beeone_app.tax_reporting.blanks.forms import _staff_common as s
 from beeone_app.tax_reporting.blanks.forms import fin_common as fc
 from beeone_app.tax_reporting.forms import fin_segments as gen
 
-# the rows of the form HiveFirm fills: (row, title, how it follows from the rows of the segment)
+# the rows of the form BeeOne fills: (row, title, how it follows from the rows of the segment)
 FORM_ROWS = [
     ("010", "Доходи від операційної діяльності звітних сегментів", ("011",)),
     ("011", "з них: доходи від реалізації продукції (товарів, робіт, послуг) зовнішнім покупцям", ("011",)),

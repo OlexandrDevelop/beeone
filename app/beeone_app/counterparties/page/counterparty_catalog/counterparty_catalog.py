@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Контрагенти» — the catalog of counterparties with the settlements, sales, purchases and the accounting balance.

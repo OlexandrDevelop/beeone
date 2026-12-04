@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Consignment Stock: stock transferred to / accepted on commission (SKL-010). Rows are written only by posting documents."""

@@ -1,4 +1,4 @@
-"""Відповідність об'єктів 1С (тип + GUID) записам HiveFirm. Повторний запуск оновлює ті самі записи."""
+"""Відповідність об'єктів 1С (тип + GUID) записам BeeOne. Повторний запуск оновлює ті самі записи."""
 
 import frappe
 
@@ -26,7 +26,7 @@ class Map:
 			self.data[(t, r)] = (dt, dn)
 
 	def get(self, v, doctype=None):
-		"""Ім'я запису HiveFirm за посиланням 1С ({type, ref}) або None."""
+		"""Ім'я запису BeeOne за посиланням 1С ({type, ref}) або None."""
 		if not isinstance(v, dict) or "ref" not in v:
 			return None
 		hit = self.data.get((v["type"], v["ref"]))

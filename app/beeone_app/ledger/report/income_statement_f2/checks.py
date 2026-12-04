@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-168 checks of the financial statement F2 (docs/бухоблік/звіт-ф2-фінансові-результати.md › Перевірка правильності).

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XSD-driven builder of DECLAR (tax_reporting/xml_export.py) on the official schema J0200126 (СКЗ 1.34.0.0):
@@ -8,12 +8,12 @@ the inverse `parse`."""
 import datetime
 
 from beeone_app.tax_reporting import xml_export
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 HEAD = {
     "TIN": "45788114", "C_DOC": "J02", "C_DOC_SUB": "001", "C_DOC_VER": "26", "C_DOC_TYPE": 0, "C_DOC_CNT": 1,
     "C_REG": "26", "C_RAJ": "57", "PERIOD_MONTH": 8, "PERIOD_TYPE": 1, "PERIOD_YEAR": 2026, "C_STI_ORIG": "2657",
-    "C_DOC_STAN": 1, "D_FILL": datetime.date(2026, 9, 18), "SOFTWARE": "HiveFirm",
+    "C_DOC_STAN": 1, "D_FILL": datetime.date(2026, 9, 18), "SOFTWARE": "BeeOne",
 }
 BODY = {
     "HZ": 1, "HZY": 2026, "HZM": 8, "HNAME": 'ТОВ "ТЕСТ"', "HTIN": "45788114", "HNPDV": "457881126573", "HLOC": "Київ", "HSTI": "ДПІ",
@@ -22,7 +22,7 @@ BODY = {
 }
 
 
-class TestXmlExport(HiveFirmTestCase):
+class TestXmlExport(BeeOneTestCase):
     def test_a_declaration_is_built_in_the_order_of_the_xsd_and_parsed_back(self):
         data = xml_export.build("J0200126.xsd", HEAD, dict(reversed(list(BODY.items()))))
         text = data.decode("cp1251")

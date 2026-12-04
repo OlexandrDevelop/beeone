@@ -2,7 +2,7 @@
 
 bench --site <site> execute beeone_app.migration.utp.fix_management.run --kwargs "{'path': '/home/frappe/utp-dump', 'dry': 1}"
 
-1. Документи HiveFirm, перенесені з документів 1С без управлінського обліку (`management.off`: «Отражать в
+1. Документи BeeOne, перенесені з документів 1С без управлінського обліку (`management.off`: «Отражать в
    управленческом учете» = Ложь — серія БМ; платіжне доручення без «Оплачено»), втрачають рухи управлінських регістрів
    (запаси, розрахунки, гроші, продажі, замовлення, доходи й витрати); ПДВ і проводки лишаються. Документ із позначкою
    «Відображати в управлінському обліку» отримує її = 0 (`management_flags`), тож перепроведення рухів не повертає.
@@ -52,7 +52,7 @@ def run(path="/home/frappe/utp-dump", dry=True, commit_every=50):
 		frappe.db.commit()
 	print(f"management movements {'to remove' if dry else 'removed'}: {docs} documents, rows {stripped}", flush=True)
 
-	# 2. документи 1С без відповідника в HiveFirm
+	# 2. документи 1С без відповідника в BeeOne
 	from beeone_app.money import cash_limits
 
 	cash_limits.check_counterparty_daily_limit = lambda *args, **kwargs: None
@@ -77,5 +77,5 @@ def run(path="/home/frappe/utp-dump", dry=True, commit_every=50):
 		except Exception as e:
 			frappe.db.rollback()
 			ctx.log("doc", label, f"{type(e).__name__}: {cstr(e)}")
-	print(f"documents without HiveFirm match: {missing}, loaded {loaded}, errors {len(ctx.errors)}, {time.time() - t0:.0f}s", flush=True)
+	print(f"documents without BeeOne match: {missing}, loaded {loaded}, errors {len(ctx.errors)}, {time.time() - t0:.0f}s", flush=True)
 	return {"stripped_documents": docs, "stripped_rows": stripped, "missing": missing, "loaded": loaded, "errors": ctx.errors}

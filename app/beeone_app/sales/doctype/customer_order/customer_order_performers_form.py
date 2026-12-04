@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Order, kind «Замовлення-наряд»: behavior of the columns of the «Виконавці» table (PRD-030).

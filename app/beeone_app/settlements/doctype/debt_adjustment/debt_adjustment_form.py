@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Debt Adjustment: the mark «Безнадійна заборгованість (ПКУ ст. 14.1.11)» (VZR-030).

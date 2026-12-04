@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """ZAR-047: Payroll Accrual (Нарахування зарплати) structure.
@@ -29,8 +29,8 @@ import re
 
 import frappe
 
-from beeone_app.core.document import HiveFirmDocument
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.core.document import BeeOneDocument
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Payroll Accrual"
 APP = Path(__file__).resolve().parents[2]
@@ -143,7 +143,7 @@ def _session_user(roles, user_permissions=()):
         frappe.set_user(previous)
 
 
-class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
+class TestZar047PayrollAccrualStructure(BeeOneTestCase):
     """Structure contract for the Payroll Accrual document (ZAR-047)."""
 
     def setUp(self):
@@ -157,7 +157,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         self.assertFalse(meta.istable)
         self.assertEqual(meta.autoname, "numbering")
         module = importlib.import_module(CONTROLLER)
-        self.assertTrue(issubclass(module.PayrollAccrual, HiveFirmDocument))
+        self.assertTrue(issubclass(module.PayrollAccrual, BeeOneDocument))
         # no states and no operation kinds
         fields = _fields()
         for absent in ("status", "state", "operation_kind"):

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for SKL-011: Register «Serial Numbers Stock» (Accumulation: Balance) — structure, rights, helper.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Serial Numbers Stock"
 REGISTER_JSON = (
@@ -54,7 +54,7 @@ def _register():
     return frappe.get_doc("Register", REGISTER)
 
 
-class TestSkl011SerialNumbersStockStructure(HiveFirmTestCase):
+class TestSkl011SerialNumbersStockStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles, warehouses=()):
         from beeone_app.tests.factories.company import make_user

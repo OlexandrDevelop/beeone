@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Special Wear Monthly Writeoff document, «Списання вартості спецодягу за місяць» (MAI-048): structure, numbering, rights.
@@ -14,7 +14,7 @@ from frappe.utils import flt, getdate
 
 from beeone_app.assets.doctype.special_wear_monthly_writeoff import special_wear_monthly_writeoff_form as form
 from beeone_app.assets import special_wear
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Special Wear Monthly Writeoff"
@@ -22,7 +22,7 @@ DEFAULT_PREFIX = "ВС"
 REGISTERS = ["Special Wear In Use"]
 
 
-class SpecialWearMonthlyWriteoff(HiveFirmDocument):
+class SpecialWearMonthlyWriteoff(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

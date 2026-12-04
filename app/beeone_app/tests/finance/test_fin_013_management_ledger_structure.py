@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for FIN-013: Register «Management Entry» (Accounting) and the totals «Management Totals».
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 ENTRY = "Management Entry"
 TOTALS = "Management Totals"
@@ -81,7 +81,7 @@ def _mapping():
     return getattr(importlib.import_module(module), name)()
 
 
-class TestFin013ManagementLedgerStructure(HiveFirmTestCase):
+class TestFin013ManagementLedgerStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

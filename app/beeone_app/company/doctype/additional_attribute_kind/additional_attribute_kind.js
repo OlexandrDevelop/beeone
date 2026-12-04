@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Additional Attribute Kind form (KOM-144): tabs «Основне», «Типи значення», «Значення зі списку».

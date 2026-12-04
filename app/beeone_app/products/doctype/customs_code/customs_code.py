@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customs Code (УКТЗЕД) classifier controller according to docs/номенклатура/коди-уктзед.md."""
@@ -8,12 +8,12 @@ import re
 import frappe
 from frappe import _
 from frappe.model.delete_doc import get_dynamic_linked_docs, get_linked_docs
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 CODE_LENGTHS = (2, 4, 6, 8, 10)
 
 
-class CustomsCode(HiveFirmCatalog):
+class CustomsCode(BeeOneCatalog):
     """Hierarchical UKTZED classifier (NOM-013)."""
 
     def get_title(self):

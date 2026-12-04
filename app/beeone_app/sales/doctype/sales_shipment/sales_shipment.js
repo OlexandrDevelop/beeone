@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Sales Shipment form (PRD-076): commands of the tab «Товари» («Додати», «Підбір», «Сканер штрихкодів»,

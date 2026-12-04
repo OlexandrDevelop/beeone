@@ -1,12 +1,12 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestResourceKindStructure(HiveFirmTestCase):
+class TestResourceKindStructure(BeeOneTestCase):
     def test_resource_kind_fields(self):
         meta = frappe.get_meta("Resource Kind")
 

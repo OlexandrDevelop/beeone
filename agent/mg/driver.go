@@ -158,7 +158,7 @@ func (c *Client) send(ctx context.Context, method, resource string, body []byte,
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "HiveFirm-Kasa")
+	req.Header.Set("User-Agent", "BeeOne-Kasa")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

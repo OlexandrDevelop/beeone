@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for GRO-004: Register «Cash Balance» (Accumulation: Balance) — structure and rights.
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Cash Balance"
 APP = Path(__file__).resolve().parents[2]
@@ -72,7 +72,7 @@ def _post(box, amount_currency, **kwargs):
     return post_cash_balance(box.organization, "cash", box.name, box.currency, amount_currency, **kwargs)
 
 
-class TestGro004CashBalanceStructure(HiveFirmTestCase):
+class TestGro004CashBalanceStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

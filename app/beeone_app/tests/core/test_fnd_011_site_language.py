@@ -31,7 +31,7 @@ class TestFnd011SiteLanguage(IntegrationTestCase):
             install_hooks = frappe.get_hooks("after_install", app_name="beeone_app")
             if isinstance(install_hooks, str):
                 install_hooks = [install_hooks]
-            self.assertTrue(install_hooks, "HiveFirm must register its install hook")
+            self.assertTrue(install_hooks, "BeeOne must register its install hook")
             for hook in install_hooks:
                 frappe.get_attr(hook)()
             frappe.db.commit()

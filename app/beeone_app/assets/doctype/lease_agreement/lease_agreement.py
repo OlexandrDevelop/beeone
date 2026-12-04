@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Lease Agreement catalog (MAI-014).
@@ -13,12 +13,12 @@ from frappe import _
 from frappe.utils import flt, getdate
 
 from beeone_app.assets import enums
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 DOCTYPE = "Lease Agreement"
 
 
-class LeaseAgreement(HiveFirmCatalog):
+class LeaseAgreement(BeeOneCatalog):
     def autoname(self):
         self.assign_code()
         self.name = self.code

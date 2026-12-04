@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Expense Report line amounts (GRO-183): algorithm А2 for the «Запаси» rows, reused by the «Витрати» rows (GRO-184).

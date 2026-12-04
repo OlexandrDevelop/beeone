@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // POS Receipt (ROZ-070, ROZ-090): header behaviour is server-side (pos_receipt_form.py, driven by beeone_forms.js).

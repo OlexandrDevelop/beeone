@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for SKL-017: totals, indexes and reading functions of the «Stock» register.
@@ -14,7 +14,7 @@ import frappe
 from frappe.beeone import db
 from frappe.beeone.registers import totals
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 TOTALS_MODE = "Monthly turnovers + current balance"
 INDEXES = [
@@ -58,7 +58,7 @@ def _order(dims):
     return make_customer_order(organization=dims["organization"]).name
 
 
-class TestSkl017StockTotals(HiveFirmTestCase):
+class TestSkl017StockTotals(BeeOneTestCase):
     # ------------------------------------------------------------------ metadata
 
     def test_totals_mode_configured(self):

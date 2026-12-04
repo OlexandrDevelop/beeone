@@ -1,7 +1,7 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""HiveFirmDocument: base class for document doctypes posting to BeeOne registers.
+"""BeeOneDocument: base class for document doctypes posting to BeeOne registers.
 
 Features:
 - make_movements(self) -> dict[str, list[dict]]
@@ -63,8 +63,8 @@ def check_reflect_flags(doc) -> None:
     )
 
 
-class HiveFirmDocument(Document):
-    """Base class for HiveFirm submittable documents writing BeeOne registers."""
+class BeeOneDocument(Document):
+    """Base class for BeeOne submittable documents writing BeeOne registers."""
 
     def make_movements(self) -> dict[str, list[dict]]:
         """Override in subclasses to declare movements for registers.

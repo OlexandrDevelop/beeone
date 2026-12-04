@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Controller for the Payroll Statement document (ZAR-077): structure and numbering only.
@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import formatdate
 
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.payroll import statement_payments
 from beeone_app.payroll.doctype.payroll_statement.payroll_statement_form import (
@@ -45,7 +45,7 @@ def _format_amount(value):
     return f"{frappe.utils.flt(value, 2):,.2f}".replace(",", " ").replace(".", ",")
 
 
-class PayrollStatement(HiveFirmDocument):
+class PayrollStatement(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 

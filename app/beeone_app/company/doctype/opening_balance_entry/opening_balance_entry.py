@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Opening Balance Entry (KOM-021): structure; numbering and author (KOM-190).
@@ -27,7 +27,7 @@ from beeone_app.company.doctype.opening_balance_entry.opening_balance_posting im
     make_movements,
 )
 from beeone_app.company.settings import posted_edit_allowed
-from beeone_app.core.document import HiveFirmDocument
+from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
 DOCTYPE = "Opening Balance Entry"
@@ -78,7 +78,7 @@ def ensure_numbering():
         frappe.clear_cache(doctype=DOCTYPE)
     if frappe.db.exists("Numbering Setting", {"ref_doctype": DOCTYPE}):
         return
-    # the lowercase `reset` options of HiveFirm must be in force before the rule is validated (install order)
+    # the lowercase `reset` options of BeeOne must be in force before the rule is validated (install order)
     from beeone_app.company.doctype.numbering_setting.numbering_setting import ensure_fields
 
     ensure_fields()
@@ -101,7 +101,7 @@ def _ensure_organization_rule(organization):
     frappe.get_doc(values).insert(ignore_permissions=True)
 
 
-class OpeningBalanceEntry(HiveFirmDocument):
+class OpeningBalanceEntry(BeeOneDocument):
     def autoname(self):
         ensure_numbering()
         _ensure_organization_rule(self.get("organization"))

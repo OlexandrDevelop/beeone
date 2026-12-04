@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 # Джерело: docs/бухоблік/план-рахунків.md › Структура › Предвизначені рахунки (класи 5–6).
 # код: (найменування, вид, ознаки "КВЗГ", субконто [(код виду, лише обороти)])
@@ -68,7 +68,7 @@ def _sub(doc):
     return [r.subconto_kind for r in doc.subconto]
 
 
-class TestBuh033AccountsClass56(HiveFirmTestCase):
+class TestBuh033AccountsClass56(BeeOneTestCase):
     """Тести BUH-033: 24 предвизначені рахунки класів 5–6."""
 
     def _group(self):

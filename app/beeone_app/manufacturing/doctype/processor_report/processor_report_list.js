@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Processor Report list (VYR-023): columns date, number, processor, processing fee (docs/виробництво/звіт-переробника.md,

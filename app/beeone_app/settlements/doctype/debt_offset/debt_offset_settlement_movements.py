@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Debt Offset: movements of «Розрахунки з покупцями» and «Розрахунки з постачальниками» (T-2259).

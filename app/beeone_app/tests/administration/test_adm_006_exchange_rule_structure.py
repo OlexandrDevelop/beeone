@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """
@@ -17,17 +17,17 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
 
 try:
-    from beeone_app.tests.base import HiveFirmTestCase
+    from beeone_app.tests.base import BeeOneTestCase
 except (ImportError, ModuleNotFoundError):
     try:
-        from frappe.tests.utils import FrappeTestCase as HiveFirmTestCase
+        from frappe.tests.utils import FrappeTestCase as BeeOneTestCase
     except (ImportError, ModuleNotFoundError):
         import unittest
-        class HiveFirmTestCase(unittest.TestCase):
+        class BeeOneTestCase(unittest.TestCase):
             pass
 
 
-class TestAdm006ExchangeRuleStructure(HiveFirmTestCase):
+class TestAdm006ExchangeRuleStructure(BeeOneTestCase):
     def _metadata(self):
         path = (
             Path(__file__).resolve().parents[2]

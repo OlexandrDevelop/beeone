@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """«Заповнити все» of a Regulated Report (docs/звітність/регламентований-звіт.md, А1 + А2 in one command, user

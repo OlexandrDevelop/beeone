@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -9,10 +9,10 @@ from pathlib import Path
 import unittest
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 
-class TestNom014VatRateStructure(HiveFirmTestCase):
+class TestNom014VatRateStructure(BeeOneTestCase):
     """Тести для NOM-014: Ставки ПДВ — структура: довідник VAT Rate згідно з docs/номенклатура/ставки-пдв.md."""
 
     module = "Products"

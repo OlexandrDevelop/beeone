@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Planning Scenario catalog (BUD-002, BUD-003).
@@ -11,12 +11,12 @@ import frappe
 from frappe.utils import cint
 
 from beeone_app.budgeting.doctype.planning_scenario import planning_scenario_form as form
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 
 PREDEFINED_MESSAGE = "Предвизначений елемент видаляти не можна"
 
 
-class PlanningScenario(HiveFirmCatalog):
+class PlanningScenario(BeeOneCatalog):
 	def autoname(self):
 		form.assign_code(self)
 		self.name = self.code

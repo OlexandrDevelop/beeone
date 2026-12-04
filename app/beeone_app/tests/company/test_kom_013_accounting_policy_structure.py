@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 import csv
@@ -8,14 +8,14 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import frappe
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 DOCTYPE = "Accounting Policy"
 WRITE_ROLES = ["Бухгалтер-обліковець", "Керівник", "Адміністратор"]
 READ_ONLY_ROLE = "Менеджер з продажу"
 
 
-class TestKom013AccountingPolicyStructure(HiveFirmTestCase):
+class TestKom013AccountingPolicyStructure(BeeOneTestCase):
     """Structure, uniqueness, permission, RLS, desk and factory contracts for KOM-013, per docs/компанія/облікова-політика.md."""
 
     # ------------------------------------------------------------------ helpers

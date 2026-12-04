@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Posting rules of Customs Import Declaration (Митна декларація (імпорт)): МДІ-1, МДІ-2 (BUH-261).

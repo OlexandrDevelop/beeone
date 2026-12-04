@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Контролер DocType «Subconto Kind» (BUH-001, BUH-020)."""
@@ -8,12 +8,12 @@ import re
 import frappe
 from frappe import _
 
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 # Register choices for API inserts as well as sessions that have booted forms.
 from beeone_app.ledger.doctype.subconto_kind import subconto_kind_form  # noqa: F401
 
 
-class SubcontoKind(HiveFirmCatalog):
+class SubcontoKind(BeeOneCatalog):
     """DocType Subconto Kind — план видів характеристик субконто бухобліку."""
 
     def validate(self):

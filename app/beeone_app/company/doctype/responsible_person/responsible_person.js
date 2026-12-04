@@ -1,4 +1,4 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
 // Форма елемента (KOM-156): група «Призначення» (Організація, Вид, Діє з), група «Особа» (Співробітник, ПІБ, Посада),

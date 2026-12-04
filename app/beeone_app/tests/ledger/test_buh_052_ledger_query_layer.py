@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """BUH-052: the readers of the register «Ledger Entry» — turnover, balance, entries, corr_turnover, entry_balances.
@@ -28,7 +28,7 @@ import inspect
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization
 from beeone_app.tests.factories.ledger import make_ledger_account, make_ledger_entry, make_subconto_kind
 
@@ -47,7 +47,7 @@ def fn(name):
         raise AssertionError(f"beeone_app.ledger.queries.{name} does not exist") from None
 
 
-class TestLedgerQueryLayer(HiveFirmTestCase):
+class TestLedgerQueryLayer(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization().name

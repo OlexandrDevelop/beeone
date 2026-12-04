@@ -1,7 +1,7 @@
-// Copyright (c) 2026, HiveFirm contributors
+// Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
-// «Обмін з 1С» (docs/інтеграції/обмін-з-1С.md): стан обміну, питання (змінено в HiveFirm, закритий період, помилки) з
+// «Обмін з 1С» (docs/інтеграції/обмін-з-1С.md): стан обміну, питання (змінено в BeeOne, закритий період, помилки) з
 // «Застосувати» / «Пропустити», журнал пакетів, налаштування (увімкнення, ключ, файл стану, рядок запуску для
 // Планувальника завдань Windows). Методи — beeone_app.migration.utp.sync.
 const OS = "beeone_app.migration.utp.sync.";
@@ -13,7 +13,7 @@ const OS_ICONS = {
 	check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
 	skip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M4.9 4.9l14.2 14.2"/></svg>',
 };
-const OS_KIND = { conflict: ["Змінено в HiveFirm", "warn"], closed_period: ["Закритий період", "info"], error: ["Помилка", "bad"] };
+const OS_KIND = { conflict: ["Змінено в BeeOne", "warn"], closed_period: ["Закритий період", "info"], error: ["Помилка", "bad"] };
 const OS_STATE = { open: ["Відкрите", "warn"], applied: ["Застосовано", "ok"], skipped: ["Пропущено", ""], superseded: ["Замінено новішим", ""] };
 const OS_PACKET = { queued: ["В черзі", "info"], running: ["Завантажується", "info"], done: ["Готово", "ok"], partial: ["З питаннями", "warn"],
 	failed: ["Помилка", "bad"] };
@@ -27,7 +27,7 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 
 	$(page.body).html(`<div class="os">
 		<div class="os-hero"><div class="os-brand"><div class="os-logo">${OS_ICONS.logo}</div>
-			<div><h2>${__("Обмін з 1С")}</h2><p>${__("Зміни з бази 1С переносяться в HiveFirm за розкладом; те, що змінили в HiveFirm, і закриті місяці чекають вашого рішення")}</p></div></div>
+			<div><h2>${__("Обмін з 1С")}</h2><p>${__("Зміни з бази 1С переносяться в BeeOne за розкладом; те, що змінили в BeeOne, і закриті місяці чекають вашого рішення")}</p></div></div>
 			<button class="os-btn os-upload">${OS_ICONS.upload}<span>${__("Завантажити пакет")}</span></button>
 			<button class="os-btn ghost os-reload" title="${__("Оновити")}">${OS_ICONS.refresh}</button></div>
 		<div class="os-kpis"></div>
@@ -87,7 +87,7 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 			const $s = $body.find(".os-scroll");
 			if (!rows.length) return $s.html(`<div class="os-empty"><b>${__("Питань немає")}</b>${__("Усі зміни з 1С перенесено автоматично")}</div>`);
 			$s.html(`<table class="os-t"><thead><tr><th class="ck"><input type="checkbox" class="os-all"></th><th>${__("Об'єкт 1С")}</th><th>${__("Вид")}</th>
-				<th>${__("Запис HiveFirm")}</th><th>${__("Причина")}</th><th>${__("Стан")}</th><th>${__("Коли")}</th></tr></thead><tbody>${rows.map((r) => `<tr data-name="${esc(r.name)}">
+				<th>${__("Запис BeeOne")}</th><th>${__("Причина")}</th><th>${__("Стан")}</th><th>${__("Коли")}</th></tr></thead><tbody>${rows.map((r) => `<tr data-name="${esc(r.name)}">
 				<td class="ck">${r.state === "open" ? `<input type="checkbox">` : ""}</td>
 				<td><b>${esc(r.onec_title || r.onec_type)}</b><div class="sub">${esc(r.onec_type)}</div></td>
 				<td>${pill(OS_KIND, r.kind)}</td>
@@ -118,7 +118,7 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 			load();
 		});
 		if (action === "apply") {
-			frappe.confirm(__("Застосувати зміни з 1С до {0} записів? Зміни, зроблені в HiveFirm, буде перезаписано.", [names.length]), go);
+			frappe.confirm(__("Застосувати зміни з 1С до {0} записів? Зміни, зроблені в BeeOne, буде перезаписано.", [names.length]), go);
 		} else {
 			go();
 		}
@@ -152,7 +152,7 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 		const info = state.info;
 		// the address the browser uses: the server sees the inner port of the application (:8000) behind the proxy
 		const url = `${window.location.origin}/api/method/beeone_app.migration.utp.sync.receive`;
-		const line = `"C:\\Program Files\\1cv8\\<версія>\\bin\\1cv8.exe" ENTERPRISE /F"<каталог бази 1С>" /N"<користувач>" /P"<пароль>" /DisableStartupMessages /Execute"C:\\HiveFirmExchange\\ВыгрузкаДанныхДляHiveFirm.epf" /C"changes;C:\\HiveFirmExchange;${url};<ключ>"`;
+		const line = `"C:\\Program Files\\1cv8\\<версія>\\bin\\1cv8.exe" ENTERPRISE /F"<каталог бази 1С>" /N"<користувач>" /P"<пароль>" /DisableStartupMessages /Execute"C:\\BeeOneExchange\\ВыгрузкаДанныхДляBeeOne.epf" /C"changes;C:\\BeeOneExchange;${url};<ключ>"`;
 		$body.html(`<div class="os-grid">
 			<div class="os-panel"><h4>${__("Підключення")}</h4><p>${__("Обробка 1С надсилає пакети змін на цю адресу з ключем доступу.")}</p>
 				<div class="os-row" style="margin-bottom:10px">${info.is_admin ? `
@@ -162,9 +162,9 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 				<div class="os-muted" style="font-size:12px">${__("Адреса прийому")}</div><div class="os-code">${esc(url)}</div>
 				<div class="os-key"></div></div>
 			<div class="os-panel"><h4>${__("Запуск за розкладом у Windows")}</h4><p>${__("На комп'ютері, де працює 1С:")}</p>
-				<ol class="os-steps"><li>${__("Створіть каталог C:\\HiveFirmExchange і покладіть у нього обробку ВыгрузкаДанныхДляHiveFirm.epf та файл стану (кнопка «Файл стану»).")}</li>
+				<ol class="os-steps"><li>${__("Створіть каталог C:\\BeeOneExchange і покладіть у нього обробку ВыгрузкаДанныхДляBeeOne.epf та файл стану (кнопка «Файл стану»).")}</li>
 				<li>${__("Планувальник завдань → «Створити завдання» → тригер «Щодня, повторювати кожні 30 хвилин» → дія «Запуск програми» з рядком нижче (підставте свої шлях, базу, користувача й ключ).")}</li>
-				<li>${__("Після першого запуску тут з'явиться пакет; журнал запусків — C:\\HiveFirmExchange\\beeone-exchange.log.")}</li></ol>
+				<li>${__("Після першого запуску тут з'явиться пакет; журнал запусків — C:\\BeeOneExchange\\beeone-exchange.log.")}</li></ol>
 				<div class="os-code">${esc(line)}</div></div></div>`);
 		$body.find("[data-set=enable]").on("click", () => frappe.xcall(OS + "enable", { enabled: info.enabled ? 0 : 1 }).then(() => load()));
 		$body.find("[data-set=key]").on("click", () => {

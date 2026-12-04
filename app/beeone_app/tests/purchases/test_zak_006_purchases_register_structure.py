@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Contract tests for ZAK-006: Register «Purchases» (Accumulation: Turnover) — structure and rights.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import frappe
 
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 
 REGISTER = "Purchases Register"
 APP = Path(__file__).resolve().parents[2]
@@ -116,7 +116,7 @@ def _totals(**dims):
     return balance(REGISTER, **dims)
 
 
-class TestZak006PurchasesRegisterStructure(HiveFirmTestCase):
+class TestZak006PurchasesRegisterStructure(BeeOneTestCase):
     @contextmanager
     def _user(self, roles):
         from beeone_app.tests.factories.company import make_user

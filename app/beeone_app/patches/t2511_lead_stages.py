@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Predefined lead stages «Новий», «Виграно», «Втрачено» on an existing site (CRM-01-1, T-2511). Idempotent."""

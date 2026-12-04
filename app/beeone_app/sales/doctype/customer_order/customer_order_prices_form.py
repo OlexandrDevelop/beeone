@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Customer Order: «При зміні» and choices of the header — contract, price type, currency, rate, VAT, discounts (PRD-021).

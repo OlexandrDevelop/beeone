@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """T-2577: the consolidated statements of a group (fin_consolidated: Ф1-к J0901703 with Ф2-к J0901801, Ф3-к J0901902,
@@ -12,7 +12,7 @@ from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.data import report_kinds
 from beeone_app.tax_reporting.forms import fin_consolidated, fin_segments
 from beeone_app.tax_reporting.forms.catalog import CATALOG
-from beeone_app.tests.base import HiveFirmTestCase
+from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_organization, make_responsible_person
 from beeone_app.tests.factories.counterparties import make_counterparty
 from beeone_app.tests.factories.finance import make_business_line, make_income_expense_entry, make_income_expense_item
@@ -55,7 +55,7 @@ def _entry(org, dr, cr, amount, dr_cp=None, cr_cp=None, day="2026-03-10"):
     return make_ledger_entry(dr, cr, amount, org, day, **values)
 
 
-class TestKinds(HiveFirmTestCase):
+class TestKinds(BeeOneTestCase):
     def test_kinds_and_appendices(self):
         k = report_kinds.BY_CODE["fin_consolidated"]
         self.assertEqual((k["form_code"], k["form_sub"], k["form_version"], k["xsd_name"]), ("J09", "017", "03", "J0901703.xsd"))
@@ -85,7 +85,7 @@ class TestKinds(HiveFirmTestCase):
         self.assertRaises(frappe.ValidationError, make_organization, consolidation_parent=child.name)
 
 
-class TestConsolidated(HiveFirmTestCase):
+class TestConsolidated(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.parent = make_organization(phone="+38 (044) 123-45-67", katottg=KATOTTG).name
@@ -192,7 +192,7 @@ class TestConsolidated(HiveFirmTestCase):
         self.assertIn("За аналогічний період попереднього року", pages[1])
 
 
-class TestSegments(HiveFirmTestCase):
+class TestSegments(BeeOneTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_organization().name

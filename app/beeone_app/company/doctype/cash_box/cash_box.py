@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """Cash Box (Каси) catalog (KOM-007)."""
@@ -10,7 +10,7 @@ from frappe import _
 from frappe.utils import getdate
 from beeone_app.company.settings import get_setting, is_enabled
 from beeone_app.company.utils import cash_balance, has_cash_movements, next_code, used_in
-from beeone_app.core.catalog import HiveFirmCatalog
+from beeone_app.core.catalog import BeeOneCatalog
 from beeone_app.core.localization import format_number
 
 
@@ -86,7 +86,7 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
     return result
 
 
-class CashBox(HiveFirmCatalog):
+class CashBox(BeeOneCatalog):
     def onload(self):
         self.set_onload("use_multiple_organizations", bool(is_enabled("use_multiple_organizations")))
         self.set_onload("use_multi_currency", bool(is_enabled("use_multi_currency")))

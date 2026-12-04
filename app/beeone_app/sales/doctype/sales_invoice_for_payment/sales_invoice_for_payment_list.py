@@ -1,4 +1,4 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """PRD-049: Sales Invoice for Payment list data (docs/продажі/рахунок-на-оплату.md, «Форми › Форма списку», «Права»).

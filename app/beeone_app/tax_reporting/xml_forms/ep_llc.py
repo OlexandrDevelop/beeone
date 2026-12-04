@@ -1,9 +1,9 @@
-# Copyright (c) 2026, HiveFirm contributors
+# Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
 """The XML of the single tax declaration of a legal entity (3rd group): J0103509 (наказ МФУ № 578 у ред. № 57 від
 31.01.2025; СКЗ: v09 for the periods from 01.01.2025, no end date). The main form only: the appendix J0135709 (the
-minimal tax liability) is for the owners of agricultural land, HiveFirm keeps no such data.
+minimal tax liability) is for the owners of agricultural land, BeeOne keeps no such data.
 
 The lines 1, 2, 5, 6, 8, 9, 10, 12 are those of the blank (blanks/forms/ep_llc.py) in its column (3 — 3 % for a VAT
 payer, 4 — 5 %). Section V (the military levy of the 3rd group, 1 % of the income from 2025 — пп. 1.2 п. 16¹ підрозд. 10
