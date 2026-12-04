@@ -579,10 +579,11 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
         return
 
     # Перевірка прав читання
-    if data.get("functional_option"):
+    options = item_options(data)
+    if options:
         from beeone_app.company.settings import is_enabled
 
-        if not is_enabled(data["functional_option"]):
+        if not any(is_enabled(option) for option in options):
             return
     target_dt = data.get("doctype") or data.get("target")
     if target_dt and not _has_read_permission(target_dt, user=user):
@@ -596,6 +597,69 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
 
 
 get_sections = get_desk_sections
+
+
+# Функціональні можливості (T-2728): один продукт, розділи й об'єкти вмикають «Функціональні можливості» налаштувань.
+# Розділ меню, увесь підпорядкований можливості: об'єкти, що стоять у ньому в DESK модулів, сховані, коли її вимкнено.
+SECTION_OPTIONS: dict[str, str] = {
+    "crm": "use_crm",
+    "manufacturing": "use_production",
+    "retail": "use_retail",
+    "payroll": "use_payroll",
+    "assets": "use_fixed_assets",
+    "budgeting": "use_budgeting",
+    "vat": "use_vat_accounting",
+}
+# Спільні довідники не ховаються разом з розділом, де стоять у DESK (контрагенти — в CRM, співробітники — в зарплаті):
+# ними користуються й інші розділи
+SHARED_TARGETS = frozenset(("Counterparty", "counterparty-catalog", "Item", "item-catalog", "Employee", "Contact Person", "Individual"))
+# Окремі об'єкти, підпорядковані можливості
+ITEM_OPTIONS: dict[str, str] = {
+    "Work Order": "use_work_orders",
+    "Payment Request": "use_payment_requests",
+    "Discount Card": "use_discount_cards",
+    "Commission Agent Report": "use_commission_out",
+    "Consignor Report": "use_commission_in",
+    "Expense Report": "use_advance_holders",
+}
+
+
+def _target_sections() -> dict[str, set]:
+    """{ціль об'єкта: розділи DESK, де він стоїть} — для можливостей розділу (кеш на запит)."""
+    cache = getattr(frappe.local, "beeone_target_sections", None) if frappe else None
+    if cache is not None:
+        return cache
+    from beeone_app.core import platform as hf_platform
+
+    out: dict[str, set] = {}
+    modules = hf_platform._get_platform_modules() if hasattr(hf_platform, "_get_platform_modules") else []
+    for mod in modules:
+        for sec_name, sec_items in (getattr(mod, "DESK", None) or {}).items():
+            items = [x for v in sec_items.values() for x in (v if isinstance(v, (list, tuple)) else [v])] \
+                if isinstance(sec_items, dict) else list(sec_items or [])
+            for item in items:
+                target = item if isinstance(item, str) else (item.get("target") or item.get("doctype")) if isinstance(item, dict) else None
+                if target:
+                    out.setdefault(target, set()).add(sec_name)
+    if frappe:
+        frappe.local.beeone_target_sections = out
+    return out
+
+
+def item_options(data: dict[str, Any]) -> list[str]:
+    """Функціональні можливості пункту меню: пункт сховано, коли вимкнено всі. Власна можливість пункту чи об'єкта —
+    одна; інакше — можливості розділів, де об'єкт стоїть, якщо всі ці розділи підпорядковані можливостям (спільний
+    довідник, що стоїть і в розділі без можливості, не ховається)."""
+    target = data.get("target")
+    own = data.get("functional_option") or TARGET_OPTIONS.get(target) or ITEM_OPTIONS.get(target)
+    if own:
+        return [own]
+    if target in SHARED_TARGETS:
+        return []
+    sections = _target_sections().get(target) or set()
+    if sections and all(sec in SECTION_OPTIONS for sec in sections):
+        return sorted({SECTION_OPTIONS[sec] for sec in sections})
+    return []
 
 
 # Пункти хабів, що належать до вимкненої функціональної опції, в меню не показуються (UI-003: вони падають при відкритті)
@@ -625,7 +689,9 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
         column = next((k for k in ("docs", "refs", "reps", "svc") if k in columns), "docs")
         for cmd in members:
             if cmd.get("type") == "page" and not cmd.get("main"):
-                cmd["column"] = column
+                # каталог (сторінка замість списку довідника) — завжди серед довідників, навіть коли решту групи
+                # сховано функціональною можливістю
+                cmd["column"] = "refs" if cmd["target"] in set(REPLACED_BY_PAGE.values()) else column
     # «Головне» починається з робочого столу оболонки
     if hub_id == "dashboard":
         commands.insert(0, {**_home_command(), "group": group_order[0]})

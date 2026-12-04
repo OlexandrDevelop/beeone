@@ -187,12 +187,13 @@ class TestDeskNavigationContract(IntegrationTestCase):
 
     @staticmethod
     def _exists(target):
-        """The object is on the site and its functional option (core/desk.py TARGET_OPTIONS) is on."""
-        option = hf_desk.TARGET_OPTIONS.get(target)
-        if option:
+        """The object is on the site and one of its functional options (core/desk.py item_options, T-2728) is on."""
+        frappe.local.beeone_target_sections = None
+        options = hf_desk.item_options({"target": target})
+        if options:
             from beeone_app.company.settings import is_enabled
 
-            if not is_enabled(option):
+            if not any(is_enabled(option) for option in options):
                 return False
         return any(frappe.db.exists(kind, target) for kind in ("DocType", "Report", "Page"))
 
