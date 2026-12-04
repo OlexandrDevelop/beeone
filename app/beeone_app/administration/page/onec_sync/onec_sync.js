@@ -148,6 +148,9 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 	}
 
 	// ---------------------------------------------------------------- settings
+	// the external data processor of 1C, built from connectors/onec (connectors/onec/build)
+	const EXPORTER = "/assets/beeone_app/onec/ВыгрузкаДанныхДляBeeOne.epf";
+
 	function render_settings() {
 		const info = state.info;
 		// the address the browser uses: the server sees the inner port of the application (:8000) behind the proxy
@@ -159,10 +162,12 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 					<button class="os-btn ${info.enabled ? "" : "primary"}" data-set="enable">${info.enabled ? __("Вимкнути обмін") : __("Увімкнути обмін")}</button>
 					<button class="os-btn" data-set="key">${info.has_key ? __("Замінити ключ") : __("Створити ключ")}</button>
 					<button class="os-btn" data-set="state">${__("Файл стану")}</button>` : `<span class="os-muted">${__("Налаштування змінює адміністратор")}</span>`}</div>
+				<div class="os-row" style="margin-bottom:10px"><a class="os-btn" href="${encodeURI(EXPORTER)}" download="ВыгрузкаДанныхДляBeeOne.epf">${__("Завантажити обробку 1С")}</a>
+					<span class="os-muted" style="font-size:12px">${__("ВыгрузкаДанныхДляBeeOne.epf — 1С:Підприємство 8.3, звичайний застосунок")}</span></div>
 				<div class="os-muted" style="font-size:12px">${__("Адреса прийому")}</div><div class="os-code">${esc(url)}</div>
 				<div class="os-key"></div></div>
 			<div class="os-panel"><h4>${__("Запуск за розкладом у Windows")}</h4><p>${__("На комп'ютері, де працює 1С:")}</p>
-				<ol class="os-steps"><li>${__("Створіть каталог C:\\BeeOneExchange і покладіть у нього обробку ВыгрузкаДанныхДляBeeOne.epf та файл стану (кнопка «Файл стану»).")}</li>
+				<ol class="os-steps"><li>${__("Створіть каталог C:\\BeeOneExchange і покладіть у нього обробку ВыгрузкаДанныхДляBeeOne.epf (кнопка «Завантажити обробку 1С») та файл стану (кнопка «Файл стану»).")}</li>
 				<li>${__("Планувальник завдань → «Створити завдання» → тригер «Щодня, повторювати кожні 30 хвилин» → дія «Запуск програми» з рядком нижче (підставте свої шлях, базу, користувача й ключ).")}</li>
 				<li>${__("Після першого запуску тут з'явиться пакет; журнал запусків — C:\\BeeOneExchange\\beeone-exchange.log.")}</li></ol>
 				<div class="os-code">${esc(line)}</div></div></div>`);
