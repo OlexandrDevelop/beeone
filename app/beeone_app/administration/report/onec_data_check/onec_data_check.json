@@ -1,0 +1,16 @@
+{
+  "doctype": "Report",
+  "name": "OneC Data Check",
+  "report_name": "OneC Data Check",
+  "module": "Administration",
+  "report_type": "Script Report",
+  "ref_doctype": "OneC Sync Issue",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "System Manager"},
+    {"role": "Адміністратор"},
+    {"role": "Керівник"},
+    {"role": "Бухгалтер-обліковець"}
+  ]
+}

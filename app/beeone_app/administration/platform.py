@@ -27,3 +27,5 @@ DESK["administration"].append({"doctype": "Data Import Tool", "type": "page", "t
 # Обмін з 1С (docs/інтеграції/обмін-з-1С.md): пакети змін і питання обміну.
 DESK["administration"].append({"doctype": "OneC Sync", "type": "page", "target": "onec_sync", "subsection": "Обмін даними"})
 DESK["administration"].append({"doctype": "OneC Sync Issue", "subsection": "Обмін даними"})
+# T-2731: сумнівні місця в даних 1С (docs/інтеграції/перевірка-даних-1С.md)
+DESK["administration"].append({"doctype": "OneC Data Check", "subsection": "Обмін даними", "column": "reps"})
