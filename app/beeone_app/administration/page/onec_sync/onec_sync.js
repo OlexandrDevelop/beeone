@@ -31,6 +31,7 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 			<button class="os-btn os-upload">${OS_ICONS.upload}<span>${__("Завантажити пакет")}</span></button>
 			<button class="os-btn ghost os-reload" title="${__("Оновити")}">${OS_ICONS.refresh}</button></div>
 		<div class="os-kpis"></div>
+		<div class="os-run"></div>
 		<div class="os-tabs">
 			<button class="os-tab" data-tab="issues">${__("Питання")}<i class="os-count"></i></button>
 			<button class="os-tab" data-tab="packets">${__("Пакети")}</button>
@@ -55,10 +56,47 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 					<div class="s">${info.open_issues ? __("потрібне ваше рішення") : __("усе перенесено")}</div></div>
 				<div class="os-kpi ${m.exists ? "" : "bad"}"><div class="l">${__("Дзеркало 1С")}</div><div class="v">${m.exists ? (m.size / 1048576).toFixed(0) + " МБ" : __("немає")}</div>
 					<div class="s">${m.exists ? __("пакетів влито: {0}", [m.packets || 0]) : __("потрібне початкове заповнення")}</div></div>`);
+			render_run(info.run);
 			$os.find(".os-count").text(info.open_issues || "");
 			$os.find(".os-upload").toggle(!!info.is_admin);
 			show(state.tab);
 		});
+	}
+
+	// ---------------------------------------------------------------- the run of the 1C processing in parts
+	// «отримано N з M» (надсилає обробка 1С) і «завантажено K з M» (сервер), оцінка часу; поки перенесення йде,
+	// сторінка оновлюється сама кожні 10 с
+	const eta_text = (sec) => {
+		if (sec == null) return __("оцінка часу — після першої завантаженої частини");
+		if (sec < 60) return __("залишилось менше хвилини");
+		const min = Math.round(sec / 60);
+		return min < 90 ? __("залишилось ≈ {0} хв", [min]) : __("залишилось ≈ {0} год {1} хв", [Math.floor(min / 60), min % 60]);
+	};
+	const hm = (v) => (v ? String(v).slice(11, 16) : "");
+	function render_run(run) {
+		const $run = $os.find(".os-run");
+		clearTimeout(state.run_timer);
+		if (!run) return $run.empty();
+		const pct = (n) => Math.round((100 * n) / Math.max(run.parts, 1));
+		const head = run.done
+			? __("Перенесення з 1С завершено о {0}: {1} частин", [hm(run.finished_at), run.parts])
+			: __("Перенесення з 1С: завантажено {0} з {1} частин", [run.processed, run.parts]);
+		const sub = run.done
+			? (run.failed ? __("з помилками: {0} — див. вкладку «Пакети»", [run.failed]) : __("усі частини завантажено"))
+			: [run.received < run.parts ? __("обробка 1С надсилає: отримано {0} з {1}", [run.received, run.parts]) : __("усі частини отримано"),
+				eta_text(run.eta_seconds), run.failed ? __("помилок: {0}", [run.failed]) : ""].filter(Boolean).join(" · ");
+		$run.html(`<div class="os-run-card ${run.done ? (run.failed ? "bad" : "ok") : ""}">
+			<div class="os-run-head"><b>${esc(head)}</b><span>${pct(run.processed)} %</span></div>
+			<div class="os-run-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct(run.processed)}">
+				<i class="rcv" style="width:${pct(run.received)}%"></i><i class="done" style="width:${pct(run.processed)}%"></i></div>
+			<div class="os-run-sub">${esc(sub)}</div></div>`);
+		if (!run.done) {
+			state.run_timer = setTimeout(() => {
+				// the page lives in a desktop window: refresh while it is shown (closed or hidden — wait)
+				if ($os.is(":visible") && !document.hidden) load();
+				else render_run(run);
+			}, 10000);
+		}
 	}
 
 	function show(tab) {

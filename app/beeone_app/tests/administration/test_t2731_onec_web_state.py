@@ -96,3 +96,39 @@ class TestOneCPacketParts(BeeOneTestCase):
 			sync.remember_sent(_packet([("documents", "Документ.РеализацияТоваровУслуг", "s-1", "v1")],
 				deleted={"Справочник.Контрагенты": ["c-0"]}))
 			self.assertEqual(len(sync._read_sent_state()), 3)
+
+
+class TestOneCRunProgress(BeeOneTestCase):
+	"""Картка запуску на сторінці «Обмін з 1С»: отримано / завантажено частин і оцінка часу до кінця."""
+
+	def _part(self, n, parts, status, received, took=None):
+		from frappe.utils import add_to_date
+
+		values = {"doctype": sync.PACKET, "file_name": f"beeone-1c-changes-20991231T000000-{n:04d}-of-{parts:04d}.zip",
+			"file_path": "/tmp/none.zip", "source": "http", "status": status, "received_at": received}
+		if took is not None:
+			values.update(started_at=received, finished_at=add_to_date(received, seconds=took))
+		frappe.get_doc(values).insert(ignore_permissions=True)
+
+	def test_progress_and_estimate(self):
+		from frappe.utils import add_to_date, get_datetime
+
+		t0 = get_datetime("2099-12-31 10:00:00")
+		self._part(1, 6, "done", t0, took=60)
+		self._part(2, 6, "done", add_to_date(t0, seconds=30), took=120)
+		self._part(3, 6, "running", add_to_date(t0, seconds=60))
+		run = sync.run_progress(now=add_to_date(t0, minutes=3))
+		self.assertEqual((run["parts"], run["received"], run["processed"], run["running"], run["done"]), (6, 3, 2, True, False))
+		# 4 not loaded × 90 s = 360 s; 3 not received × 30 s + 90 s = 180 s → 360 s
+		self.assertEqual(run["eta_seconds"], 360)
+
+	def test_finished_run_is_shown_for_a_while(self):
+		from frappe.utils import add_to_date, get_datetime
+
+		t0 = get_datetime("2099-12-31 10:00:00")
+		self._part(1, 2, "done", t0, took=10)
+		self._part(2, 2, "failed", add_to_date(t0, seconds=5), took=10)
+		run = sync.run_progress(now=add_to_date(t0, minutes=5))
+		self.assertTrue(run["done"])
+		self.assertEqual((run["failed"], run["eta_seconds"]), (1, None))
+		self.assertIsNone(sync.run_progress(now=add_to_date(t0, hours=2)))

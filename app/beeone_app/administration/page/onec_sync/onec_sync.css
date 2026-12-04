@@ -74,3 +74,14 @@
 	.os-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.os-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* the run of the 1C processing in parts: received (light) and loaded (accent) parts */
+.os-run-card { border: 1px solid var(--bf-line, #e4e7ec); border-radius: 12px; padding: 11px 14px; background: var(--bf-surface, #fff); margin-bottom: 14px; }
+.os-run-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.os-run-head span { color: var(--bf-label, #64748b); font-weight: 650; }
+.os-run-bar { position: relative; height: 8px; border-radius: 99px; background: var(--bf-surface-2, #eef1f5); margin: 8px 0 6px; overflow: hidden; }
+.os-run-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; transition: width .4s ease; }
+.os-run-bar i.rcv { background: var(--bf-accent-weak, #c7d7fe); }
+.os-run-bar i.done { background: var(--bf-accent, #2563eb); }
+.os-run-card.ok .os-run-bar i.done { background: var(--bf-ok, #0f766e); }
+.os-run-card.bad .os-run-bar i.done { background: var(--bf-err, #b42318); }
+.os-run-sub { font-size: 11.5px; color: var(--bf-label, #64748b); }

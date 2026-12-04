@@ -970,6 +970,7 @@ def overview():
 		"queued": frappe.db.count(PACKET, {"status": ["in", ["queued", "running"]]}),
 		"url": frappe.utils.get_url("/api/method/beeone_app.migration.utp.sync.receive"),
 		"is_admin": frappe.session.user == "Administrator" or bool(set(frappe.get_roles()) & set(ADMIN_ROLES)),
+		"run": run_progress(),
 	}
 
 
@@ -984,6 +985,49 @@ def packets(limit=50):
 
 
 PART = re.compile(r"-(\d+)-of-(\d+)(?:\.zip)?$")
+FINISHED = ("done", "partial", "failed")
+# картка запуску лишається на сторінці ще стільки після завантаження останньої частини
+RUN_SHOWN = timedelta(minutes=30)
+
+
+def run_progress(now=None):
+	"""Поточний (останній) запуск обробки частинами: скільки частин отримано й завантажено, оцінка часу до кінця.
+
+	Оцінка: середній час завантаження частини × незавантажені частини; поки обробка 1С ще надсилає — ще й середній
+	проміжок між частинами × неотримані (береться більше). Перші частини дають грубу оцінку, далі вона уточнюється.
+	None — запусків частинами не було або останній завершився понад RUN_SHOWN тому."""
+	now = get_datetime(now or now_datetime())
+	last = frappe.get_all(PACKET, filters={"file_name": ["like", "%-of-%"]}, fields=["file_name"], order_by="creation desc", limit=1)
+	found = PART.search(last[0].file_name) if last else None
+	if not found:
+		return None
+	prefix, parts = last[0].file_name[: found.start()], int(found.group(2))
+	rows = frappe.get_all(PACKET, filters={"file_name": ["like", prefix + "-%-of-%"]},
+		fields=["file_name", "status", "received_at", "started_at", "finished_at"], order_by="creation asc")
+	received = len({packet_part(r.file_name)[0] for r in rows})
+	finished = [r for r in rows if r.status in FINISHED]
+	processed = len({packet_part(r.file_name)[0] for r in finished})
+	took = [(get_datetime(r.finished_at) - get_datetime(r.started_at)).total_seconds() for r in finished
+		if r.started_at and r.finished_at]
+	per_part = sum(took) / len(took) if took else None
+	times = sorted(get_datetime(r.received_at) for r in rows if r.received_at)
+	gap = (times[-1] - times[0]).total_seconds() / (len(times) - 1) if len(times) > 1 else None
+	done = processed >= parts
+	eta = None
+	if not done and per_part is not None:
+		eta = (parts - processed) * per_part
+		if received < parts and gap is not None:
+			eta = max(eta, (parts - received) * gap + per_part)
+	ended = max((get_datetime(r.finished_at) for r in finished if r.finished_at), default=None) if done else None
+	if done and ended and now - ended > RUN_SHOWN:
+		return None
+	return {
+		"parts": parts, "received": received, "processed": processed,
+		"failed": sum(1 for r in finished if r.status == "failed"),
+		"running": any(r.status == "running" for r in rows),
+		"eta_seconds": round(eta) if eta is not None else None,
+		"started_at": str(times[0]) if times else None, "finished_at": str(ended) if ended else None, "done": done,
+	}
 
 
 def packet_part(file_name):
