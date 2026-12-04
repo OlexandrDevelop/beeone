@@ -312,6 +312,26 @@ sync_beeone() {
   ' _ "$repo" "$branch"
 }
 
+# A bench made for the app under its old name «hivefirm» (T-2726): the first use of the renamed app converts it — the link
+# apps/beeone_app, the editable install, and every site (beeone_app.rename_site: apps.txt, site_config, the database) —
+# then the cache is flushed. Idempotent; a bench already on beeone_app is not touched.
+convert_bench() {
+  local wt="$1"
+  fexec bash -c '
+    cd "$FRAPPE_BENCH_ROOT" || exit 0
+    grep -qx hivefirm sites/apps.txt 2>/dev/null || exit 0
+    ln -sfn "$1" "$2" && ln -sfn "$2" apps/beeone_app && rm -f apps/hivefirm
+    ./env/bin/pip uninstall -q -y hivefirm >/dev/null 2>&1
+    ./env/bin/pip install -q -e apps/beeone_app >/dev/null
+    cd sites
+    for conf in */site_config.json; do
+      ../env/bin/python -m beeone_app.rename_site "${conf%/site_config.json}" >/dev/null 2>&1 || echo "site ${conf%/site_config.json}: not converted" >&2
+    done
+    ../env/bin/python -c "import json, redis; redis.from_url(json.load(open(\"common_site_config.json\"))[\"redis_cache\"]).flushall()" 2>/dev/null
+    echo converted
+  ' _ "$wt" "$LINK"
+}
+
 link_worktree() {
   local wt="$1"
   fexec bash -c "ln -sfn '$wt' '$LINK.new' && mv -T '$LINK.new' '$LINK'"
@@ -369,6 +389,10 @@ cmd_use() {
   acquire_lock
   local fp t0=$SECONDS
   fp="$(fingerprint "$wt")"
+  if [ "$(convert_bench "$wt")" = "converted" ]; then
+    log "bench converted from hivefirm to beeone_app"
+    force=1
+  fi
   if [ "$(sync_beeone "$wt")" = "changed" ]; then
     log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)"
     force=1
@@ -413,6 +437,7 @@ cmd_reset() {
   else
     wt="$(fexec readlink "$LINK")"
   fi
+  [ "$(convert_bench "$wt")" = "converted" ] && log "bench converted from hivefirm to beeone_app"
   if [ "$(sync_beeone "$wt")" = "changed" ]; then
     log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)"
   fi

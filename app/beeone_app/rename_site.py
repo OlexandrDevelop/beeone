@@ -8,7 +8,7 @@
 
 Що змінюється (повторний запуск нічого не змінює):
 - `apps.txt` бенча і `installed_apps` у `site_config.json`: hivefirm → beeone_app; ключі конфігурації `hivefirm_*` → `beeone_*`;
-- «Installed Application», «Module Def»: назва застосунку;
+- «Installed Application», «Module Def», список «installed_apps» (DefaultValue): назва застосунку;
 - «Patch Log», «Scheduled Job Type», «Report Kind», «Sequence»: шляхи методів `hivefirm.…` → `beeone_app.…`;
 - «DefaultValue»: ключі `hivefirm_…` → `beeone_…`;
 - DocType «HiveFirm Settings» → «BeeOne Settings»: точний збіг значення в усіх текстових колонках (назва DocType, parent /
@@ -57,51 +57,62 @@ def _rename_config(path, dry):
 	return changed
 
 
-def _text_columns(db):
-	return db.sql(
-		"""select c.table_name, c.column_name from information_schema.columns c
-		join information_schema.tables t on t.table_name = c.table_name and t.table_schema = c.table_schema
-		where c.table_schema = current_schema() and t.table_type = 'BASE TABLE'
-		and c.data_type in ('character varying', 'text')"""
-	)
+def _connect(sites, site):
+	"""З'єднання з базою сайту за site_config / common_site_config (PostgreSQL), без завантаження застосунків."""
+	import psycopg2
+
+	conf = {}
+	for path in (os.path.join(sites, "common_site_config.json"), os.path.join(sites, site, "site_config.json")):
+		if os.path.exists(path):
+			conf.update(json.load(open(path)))
+	if conf.get("db_type", "postgres") != "postgres":
+		raise SystemExit("лише PostgreSQL")
+	return psycopg2.connect(host=conf.get("db_host") or "localhost", port=conf.get("db_port") or 5432,
+		dbname=conf["db_name"], user=conf.get("db_user") or conf["db_name"], password=conf["db_password"])
 
 
 def run(site, dry=False):
-	import frappe
-
 	sites = os.getcwd()
 	result = {"apps.txt": _rename_list_file(os.path.join(sites, "apps.txt"), dry),
 		"site_config": _rename_config(os.path.join(sites, site, "site_config.json"), dry)}
-	frappe.init(site=site, sites_path=sites)
-	frappe.connect()
-	db, counts = frappe.db, {}
+	conn = _connect(sites, site)
+	cur, counts = conn.cursor(), {}
 	try:
 		def run_sql(label, query, values=()):
-			db.sql(query, values)
-			counts[label] = counts.get(label, 0) + (db._cursor.rowcount or 0)
+			cur.execute(query, values)
+			if cur.rowcount and cur.rowcount > 0:
+				counts[label] = counts.get(label, 0) + cur.rowcount
 
 		run_sql("Installed Application", 'update "tabInstalled Application" set app_name = %s where app_name = %s', (NEW, OLD))
 		run_sql("Module Def", 'update "tabModule Def" set app_name = %s where app_name = %s', (NEW, OLD))
+		# список застосунків сайту, який читає frappe.get_installed_apps (DefaultValue «installed_apps», JSON)
+		run_sql("DefaultValue.installed_apps", 'update "tabDefaultValue" set defvalue = replace(defvalue, %s, %s) '
+			'where defkey = %s and defvalue like %s', (f'"{OLD}"', f'"{NEW}"', "installed_apps", f'%"{OLD}"%'))
 		for table, column in METHOD_COLUMNS:
 			run_sql(f"{table}.{column}", f'update "{table}" set "{column}" = regexp_replace("{column}", %s, %s, \'g\') '
 				f'where "{column}" ~ %s', (r"\m" + OLD + r"\.", NEW + ".", r"\m" + OLD + r"\."))
 		run_sql("DefaultValue.defkey", 'update "tabDefaultValue" set defkey = regexp_replace(defkey, %s, %s) where defkey like %s',
 			("^" + OLD + "_", "beeone_", OLD + "\\_%"))
-		for table, column in _text_columns(db):
-			if table.startswith("__"):
-				continue
-			run_sql(f"{table}.{column} = {NEW_SETTINGS}", f'update "{table}" set "{column}" = %s where "{column}" = %s',
+		cur.execute(
+			"""select c.table_name, c.column_name from information_schema.columns c
+			join information_schema.tables t on t.table_name = c.table_name and t.table_schema = c.table_schema
+			where c.table_schema = current_schema() and t.table_type = 'BASE TABLE'
+			and c.data_type in ('character varying', 'text') and c.table_name not like '\\_\\_%%'"""
+		)
+		for table, column in cur.fetchall():
+			run_sql(f"{table}.{column}", f'update "{table}" set "{column}" = %s where "{column}" = %s',
 				(NEW_SETTINGS, OLD_SETTINGS))
-		if db.sql('select 1 from information_schema.tables where table_name = %s', ("tab" + OLD_SETTINGS,)):
-			db.sql(f'alter table "tab{OLD_SETTINGS}" rename to "tab{NEW_SETTINGS}"')
-			counts["table"] = 1
+		cur.execute("select 1 from information_schema.tables where table_name = %s", ("tab" + OLD_SETTINGS,))
+		if cur.fetchone():
+			cur.execute(f'alter table "tab{OLD_SETTINGS}" rename to "tab{NEW_SETTINGS}"')
+			counts["table renamed"] = 1
 		if dry:
-			db.rollback()
+			conn.rollback()
 		else:
-			db.commit()
+			conn.commit()
 	finally:
-		frappe.destroy()
-	result["db"] = {k: v for k, v in counts.items() if v}
+		conn.close()
+	result["db"] = counts
 	result["dry"] = dry
 	print(json.dumps(result, ensure_ascii=False, indent=1))
 	return result
