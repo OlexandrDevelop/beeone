@@ -12,6 +12,7 @@
 
 import hmac
 import io
+import re
 import json
 import os
 import secrets
@@ -975,8 +976,20 @@ def overview():
 @frappe.whitelist()
 def packets(limit=50):
 	_check_role()
-	return frappe.get_all(PACKET, fields=["name", "file_name", "created_in_1c", "received_at", "source", "status", "started_at",
+	rows = frappe.get_all(PACKET, fields=["name", "file_name", "created_in_1c", "received_at", "source", "status", "started_at",
 		"finished_at", *STAT_FIELDS, "error_message"], order_by="creation desc", limit=cint(limit) or 50)
+	for row in rows:
+		row.part, row.parts = packet_part(row.file_name)
+	return rows
+
+
+PART = re.compile(r"-(\d+)-of-(\d+)(?:\.zip)?$")
+
+
+def packet_part(file_name):
+	"""(частина, частин) запуску обробки з імені пакета `beeone-1c-changes-<час>-0003-of-0012.zip`, інакше (None, None)."""
+	found = PART.search(file_name or "")
+	return (int(found.group(1)), int(found.group(2))) if found else (None, None)
 
 
 @frappe.whitelist()

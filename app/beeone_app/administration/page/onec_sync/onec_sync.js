@@ -134,7 +134,7 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 				<th class="r">${__("Довідники")}</th><th class="r">${__("Документи")}</th><th class="r">${__("Питання")}</th><th class="r">${__("Помилки")}</th><th></th></tr></thead>
 				<tbody>${rows.map((r) => {
 					const took = r.started_at && r.finished_at ? Math.round((new Date(r.finished_at) - new Date(r.started_at)) / 1000) : null;
-					return `<tr><td><b>${esc(r.name)}</b><div class="sub">${esc(r.file_name)} · ${r.source === "manual" ? __("вручну") : __("з 1С")}</div></td>
+					return `<tr><td><b>${esc(r.name)}</b><div class="sub">${r.part ? `${__("частина {0} з {1}", [r.part, r.parts])} · ` : ""}${esc(r.file_name)} · ${r.source === "manual" ? __("вручну") : __("з 1С")}</div></td>
 					<td>${dt(r.received_at)}<div class="sub">${__("створено в 1С")} ${dt(r.created_in_1c)}</div></td>
 					<td>${pill(OS_PACKET, r.status)}${took != null ? `<div class="sub">${took} с</div>` : ""}${r.error_message ? `<div class="sub" style="color:var(--bf-err,#b42318);max-width:280px">${esc(r.error_message.slice(0, 300))}</div>` : ""}</td>
 					<td class="r">${r.objects || 0}<div class="sub">${__("без змін")} ${r.skipped || 0}</div></td>

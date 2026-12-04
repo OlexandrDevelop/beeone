@@ -77,3 +77,22 @@ class TestOneCWebState(BeeOneTestCase):
 		with patch.object(sync, "inbox_path", lambda: self.dir), patch.object(sync, "enqueue", lambda: None):
 			sync.save_packet(_packet([("documents", "Документ.РеализацияТоваровУслуг", "d-9", "v5")]), "p.zip", "http")
 		self.assertEqual(sync._read_sent_state().get("Документ.РеализацияТоваровУслуг\td-9"), "v5")
+
+
+class TestOneCPacketParts(BeeOneTestCase):
+	"""Обробка надсилає зміни частинами `…-0003-of-0012.zip`: сторінка показує «частина 3 з 12»; кожна прийнята частина
+	одразу додається до стану (обрив на частині N — наступний запуск продовжує з неї)."""
+
+	def test_part_from_file_name(self):
+		self.assertEqual(sync.packet_part("beeone-1c-changes-20261204T170000-0003-of-0012.zip"), (3, 12))
+		self.assertEqual(sync.packet_part("beeone-1c-changes-20261204T170000.zip"), (None, None))
+		self.assertEqual(sync.packet_part(None), (None, None))
+
+	def test_parts_add_up(self):
+		path = os.path.join(tempfile.mkdtemp(), "onec-sent-state.tsv")
+		with patch.object(sync, "sent_state_path", lambda: path), patch.object(sync, "_mirror_state", lambda: {}):
+			sync.remember_sent(_packet([("catalogs", "Справочник.Контрагенты", "c-1", "v1")]))
+			sync.remember_sent(_packet([("documents", "Документ.ЗаказПокупателя", "o-1", "v1")]))
+			sync.remember_sent(_packet([("documents", "Документ.РеализацияТоваровУслуг", "s-1", "v1")],
+				deleted={"Справочник.Контрагенты": ["c-0"]}))
+			self.assertEqual(len(sync._read_sent_state()), 3)
