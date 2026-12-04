@@ -78,7 +78,13 @@ def run(site, dry=False):
 	conn = _connect(sites, site)
 	cur, counts = conn.cursor(), {}
 	try:
+		cur.execute("select table_name from information_schema.tables where table_schema = current_schema()")
+		tables = {row[0] for row in cur.fetchall()}
+
 		def run_sql(label, query, values=()):
+			table = query.split('"')[1]
+			if table not in tables:
+				return
 			cur.execute(query, values)
 			if cur.rowcount and cur.rowcount > 0:
 				counts[label] = counts.get(label, 0) + cur.rowcount
