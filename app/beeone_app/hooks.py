@@ -145,6 +145,10 @@ def run_after_migrate():
 
     ensure_predefined_states()
 
+    from beeone_app.purchases.setup.supplier_order_states import ensure_predefined_states as ensure_supplier_order_states
+
+    ensure_supplier_order_states()
+
     from beeone_app.products.data_uom import ensure_predefined
 
     ensure_predefined()
@@ -668,3 +672,6 @@ characteristic_service_value_types = {"Additional Attribute Kind": ["List"]}
 # the states of «Медове стикування» (MEDoc Document State) link the documents: deleting a document (an imported draft
 # from M.E.Doc too) is not blocked by them (docs/звітність/медове-стикування.md)
 ignore_links_on_delete = [*(globals().get("ignore_links_on_delete") or []), "MEDoc Document State"]
+
+# T-2731: перший запуск порожньої бази (docs/адміністрування/перший-запуск.md)
+app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_first_run.js"]

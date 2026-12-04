@@ -339,6 +339,13 @@ def boot_session(bootinfo):
     except Exception:
         pass
 
+    try:
+        from beeone_app.company import first_run
+
+        first_run.boot_session(bootinfo)
+    except Exception:
+        pass
+
     for mod in _get_platform_modules():
         boot_path = getattr(mod, "BOOT", None)
         if boot_path:

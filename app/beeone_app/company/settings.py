@@ -183,7 +183,7 @@ def _save_values(values):
 
 def ensure_link_defaults():
     """Fill the empty constants-links with predefined elements (KOM-107); idempotent, never overwrites a value."""
-    if frappe.flags.in_ensure_settings_defaults or not frappe.db.table_exists(DOCTYPE):
+    if frappe.flags.in_ensure_settings_defaults or not frappe.db.exists("DocType", DOCTYPE):
         return
     frappe.flags.in_ensure_settings_defaults = True
     try:
@@ -199,7 +199,7 @@ def ensure_defaults():
 
     Written as a system record, without the Administrator role check; saved only when something changes.
     """
-    if frappe.flags.in_ensure_settings_defaults or not frappe.db.table_exists(DOCTYPE):
+    if frappe.flags.in_ensure_settings_defaults or not frappe.db.exists("DocType", DOCTYPE):
         return
     frappe.flags.in_ensure_settings_defaults = True
     try:

@@ -71,6 +71,7 @@ def ensure_seed_data():
     from beeone_app.money.patches.register_archive_job import ensure_archive_job
     from beeone_app.money.patches.seed_cash_limits import ensure_cash_limits
     from beeone_app.products.doctype.vat_rate.vat_rate import ensure_supplied_rates
+    from beeone_app.purchases.setup.supplier_order_states import ensure_predefined_states as ensure_supplier_order_states
 
     ensure_uah()
     ensure_predefined_business_lines()
@@ -84,4 +85,5 @@ def ensure_seed_data():
     ensure_archive_job()
     ensure_sequence()
     ensure_supplied_rates()
+    ensure_supplier_order_states()
     frappe.db.commit()
