@@ -5,8 +5,8 @@ kind: checks
 docs: пдв/податкова-накладна.md
 sections: Перевірки при записі і проведенні; Поведінка полів: Перевірки
 depends: PDV-005, PDV-010, PDV-011, FND-005
-files: hivefirm/vat/doctype/tax_invoice/tax_invoice.py
-tests: hivefirm/tests/vat/test_pdv_012_invoice_checks.py
+files: beeone_app/vat/doctype/tax_invoice/tax_invoice.py
+tests: beeone_app/tests/vat/test_pdv_012_invoice_checks.py
 ---
 
 # Податкова накладна — серверні перевірки

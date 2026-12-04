@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Поведінка полів › Обмеження вибору (шапка, ТЧ Запаси, Оплата)
 depends: ROZ-006, ROZ-070, FND-005
 needs: номенклатура/номенклатура.md, контрагенти/контрагенти.md, контрагенти/договори-контрагентів.md, ціноутворення/дисконтні-картки.md, номенклатура/одиниці-виміру.md, номенклатура/штрихкоди.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_form.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_077_pos_receipt_choice.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_form.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_077_pos_receipt_choice.py
 ---
 
 # Чек — обмеження вибору полів з серверною перевіркою

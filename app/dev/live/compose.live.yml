@@ -2,7 +2,7 @@
 # (/home/dev/projects/HiveFirm, /home/dev/projects/beeone) instead of the code baked into the image.
 # Applied by dev/live/live.sh on; an Easypanel Deploy drops it and returns to the image.
 x-live-volumes: &live-volumes
-  - /home/dev/projects/HiveFirm:/home/frappe/frappe-bench/apps/hivefirm
+  - /home/dev/projects/HiveFirm:/home/frappe/frappe-bench/apps/beeone_app
   - /home/dev/projects/beeone:/home/frappe/frappe-bench/apps/frappe
   # the host checkout has no node_modules; the named volume is seeded from the image on first use
   - frappe-node-modules:/home/frappe/frappe-bench/apps/frappe/node_modules
@@ -21,8 +21,8 @@ services:
     volumes: *live-volumes
   frontend:
     volumes:
-      # sites/assets/{frappe,hivefirm} are symlinks into the apps in live mode
-      - /home/dev/projects/HiveFirm:/home/frappe/frappe-bench/apps/hivefirm:ro
+      # sites/assets/{frappe,beeone_app} are symlinks into the apps in live mode
+      - /home/dev/projects/HiveFirm:/home/frappe/frappe-bench/apps/beeone_app:ro
       - /home/dev/projects/beeone:/home/frappe/frappe-bench/apps/frappe:ro
       - /home/dev/projects/HiveFirm/dev/live/nginx.conf:/etc/nginx/templates/default.conf.template:ro
 

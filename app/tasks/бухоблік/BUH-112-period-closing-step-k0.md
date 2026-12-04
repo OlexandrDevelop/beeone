@@ -6,8 +6,8 @@ docs: бухоблік/закриття-періоду.md
 sections: Алгоритми › К0. Перевірка
 depends: BUH-111, BUH-052, BUH-005
 needs: фінанси/закриття-місяця.md
-files: hivefirm/ledger/closing/step_k0.py
-tests: hivefirm/tests/ledger/test_buh_112_period_closing_step_k0.py
+files: beeone_app/ledger/closing/step_k0.py
+tests: beeone_app/tests/ledger/test_buh_112_period_closing_step_k0.py
 ---
 
 # Закриття періоду — крок К0 «Перевірка» (без проводок)
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_112_period_closing_step_k0.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Решта кроків — BUH-113…117.

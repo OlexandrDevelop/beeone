@@ -3,7 +3,7 @@
 
 A form of a 1С regulated report («ФормаОтчетаYYYY») keeps the blank as a spreadsheet document inside the form file of
 the unpacked configuration; its value cells are named by the fields of the XML of ДПС (R11GA — line 1.1 column A, HNAME —
-the payer…). This tool turns every spreadsheet of the form into a JSON blank of hivefirm/tax_reporting/blanks:
+the payer…). This tool turns every spreadsheet of the form into a JSON blank of beeone_app/tax_reporting/blanks:
 
     python3 dev/tools/onec_blank.py <form file> <out.json> [--sheet N]
 

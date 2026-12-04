@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"hivefirm/agent/core"
+	"beeone_app/agent/core"
 )
 
 // FirstPort and LastPort of the program.

@@ -6,8 +6,8 @@ docs: бухоблік/закриття-періоду.md
 sections: Алгоритми › К3. Розподіл виробничих витрат
 depends: BUH-111, BUH-052, BUH-051
 needs: фінанси/закриття-місяця.md, виробництво/виробництво.md
-files: hivefirm/ledger/closing/step_k3.py
-tests: hivefirm/tests/ledger/test_buh_115_period_closing_step_k3.py
+files: beeone_app/ledger/closing/step_k3.py
+tests: beeone_app/tests/ledger/test_buh_115_period_closing_step_k3.py
 ---
 
 # Закриття періоду — крок К3 «Розподіл виробничих витрат»
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_115_period_closing_step_k3.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Закриття 91 за каденцією розподілу — тільки цей крок.

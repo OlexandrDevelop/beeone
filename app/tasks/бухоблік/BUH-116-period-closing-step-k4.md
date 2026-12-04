@@ -5,8 +5,8 @@ kind: processing
 docs: бухоблік/закриття-періоду.md
 sections: Алгоритми › К4. Закриття доходів і витрат
 depends: BUH-111, BUH-052, BUH-051
-files: hivefirm/ledger/closing/step_k4.py
-tests: hivefirm/tests/ledger/test_buh_116_period_closing_step_k4.py
+files: beeone_app/ledger/closing/step_k4.py
+tests: beeone_app/tests/ledger/test_buh_116_period_closing_step_k4.py
 ---
 
 # Закриття періоду — крок К4 «Закриття доходів і витрат»
@@ -37,7 +37,7 @@ tests: hivefirm/tests/ledger/test_buh_116_period_closing_step_k4.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Закриття 79 — BUH-117.

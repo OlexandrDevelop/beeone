@@ -5,8 +5,8 @@ kind: checks
 docs: роздріб/чек.md
 sections: Поведінка полів › Шапка (Режим, Електронний чек, Отримано готівкою, Еквайрингова угода), ТЧ Оплата; Перевірки при записі і проведенні (Сума оплат, Еквайринг, Офлайн, Незмінність)
 depends: ROZ-075, ROZ-078, ROZ-056, ROZ-002
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_079_pos_receipt_checks_payments.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_079_pos_receipt_checks_payments.py
 ---
 
 # Чек — перевірки оплати, еквайрингу, офлайну, e-mail і незмінності після фіскалізації

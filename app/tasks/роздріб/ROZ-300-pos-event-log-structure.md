@@ -6,14 +6,14 @@ docs: роздріб/журнал-дій-каси.md
 sections: Призначення; Структура; Хто пише; Маскування; Права
 depends: ROZ-001, ROZ-003, ROZ-004, ROZ-006, ROZ-002, FND-007, FND-008
 needs: компанія/користувачі.md
-files: hivefirm/retail/doctype/pos_event_log/pos_event_log.json, hivefirm/retail/doctype/pos_event_log/pos_event_log.py, hivefirm/retail/pos_log.py, hivefirm/retail/enums.py, hivefirm/retail/platform.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_300_pos_event_log.py
+files: beeone_app/retail/doctype/pos_event_log/pos_event_log.json, beeone_app/retail/doctype/pos_event_log/pos_event_log.py, beeone_app/retail/pos_log.py, beeone_app/retail/enums.py, beeone_app/retail/platform.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_300_pos_event_log.py
 ---
 
 # Журнал дій каси — структура POS Event Log, перерахування, метод прийому подій, маскування
 
 ## Мета
-Серверний журнал POS Event Log за описом: структура, перерахування «Джерело події каси» і «Рівень події», метод `hivefirm.retail.pos_log.write(events)` і серверний помічник `log_event(...)` для методів РМК; маскування секретів; записи не змінюються.
+Серверний журнал POS Event Log за описом: структура, перерахування «Джерело події каси» і «Рівень події», метод `beeone_app.retail.pos_log.write(events)` і серверний помічник `log_event(...)` для методів РМК; маскування секретів; записи не змінюються.
 
 ## Що зробити
 1. DocType `POS Event Log` з полями розділу «Структура» (індекси за описом); записи лише додаються: зміна й видалення — помилка «Записи журналу дій каси не змінюються» (крім фонового очищення).

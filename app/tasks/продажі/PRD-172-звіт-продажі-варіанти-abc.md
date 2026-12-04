@@ -5,8 +5,8 @@ kind: report
 docs: продажі/звіт-продажі.md
 sections: Варіанти звіту; Відкриті питання (стандартні варіанти, відбір за карткою)
 depends: PRD-171
-files: hivefirm/sales/report/sales_report/variants.py, hivefirm/sales/report/sales_report/abc.py
-tests: hivefirm/tests/sales/test_prd_172_sales_report_variants.py
+files: beeone_app/sales/report/sales_report/variants.py, beeone_app/sales/report/sales_report/abc.py
+tests: beeone_app/tests/sales/test_prd_172_sales_report_variants.py
 ---
 
 # Звіт «Продажі (аналіз)» — варіанти

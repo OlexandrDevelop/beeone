@@ -1,0 +1,48 @@
+// Copyright (c) 2026, HiveFirm contributors
+// License: MIT. See LICENSE
+
+// Business Unit list (KOM-076): hierarchy «групи → елементи», quick filters by type,
+// marked ones hidden by default, sort by title, command «Створити групу».
+const BUSINESS_UNIT = "beeone_app.company.doctype.business_unit.business_unit";
+
+frappe.listview_settings["Business Unit"] = {
+	add_fields: ["title", "unit_type", "retail_price_type", "address", "is_group", "parent_business_unit", "deletion_mark"],
+	hide_name_column: true,
+	order_by: "title asc",
+	hierarchical: true,
+	get_picker_contents: `${BUSINESS_UNIT}.get_picker_contents`,
+
+	onload(listview) {
+		if (!listview.filter_area.exists(["Business Unit", "deletion_mark", "=", 1]) && !frappe.route_options) {
+			listview.filter_area.add([["Business Unit", "deletion_mark", "=", 0]]);
+		}
+		frappe.call({
+			method: `${BUSINESS_UNIT}.get_quick_filters`,
+			callback(r) {
+				(r.message || []).forEach((q) => {
+					listview.page.add_inner_button(
+						q.label,
+						() => {
+							listview.filter_area.remove("unit_type");
+							listview.filter_area.add([["Business Unit", "unit_type", "=", q.filters.unit_type]]);
+						},
+						__("Quick filters")
+					);
+				});
+			},
+		});
+		listview.page.add_inner_button(__("Створити групу"), () => {
+			frappe.call({
+				method: `${BUSINESS_UNIT}.new_group_defaults`,
+				callback(r) {
+					frappe.new_doc("Business Unit", r.message || { is_group: 1 });
+				},
+			});
+		});
+	},
+
+	// Picker: not marked ones
+	get_form_link_filters() {
+		return { deletion_mark: 0 };
+	},
+};

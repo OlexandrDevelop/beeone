@@ -5,8 +5,8 @@ kind: behavior
 docs: адміністрування/профілі-доступу.md
 sections: Синхронізація з платформою; Поведінка полів
 depends: ADM-002, ADM-003, ADM-012
-files: hivefirm/administration/doctype/access_profile/access_profile.py, hivefirm/administration/platform.py
-tests: hivefirm/tests/administration/test_adm_013_role_profile_sync.py
+files: beeone_app/administration/doctype/access_profile/access_profile.py, beeone_app/administration/platform.py
+tests: beeone_app/tests/administration/test_adm_013_role_profile_sync.py
 ---
 
 # Профілі доступу — Role Profile і синхронізація

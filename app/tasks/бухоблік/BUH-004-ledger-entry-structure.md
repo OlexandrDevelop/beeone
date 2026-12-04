@@ -6,8 +6,8 @@ docs: бухоблік/регістр-бухгалтерський.md
 sections: Призначення; Структура (записи); Підсумки та продуктивність (індекси)
 depends: BUH-002, BUH-001, FND-006, FND-007
 needs: компанія/організації.md, компанія/валюти.md
-files: hivefirm/ledger/doctype/ledger_entry/ledger_entry.json, hivefirm/ledger/doctype/ledger_entry/ledger_entry.py, hivefirm/ledger/chart.py, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py
-tests: hivefirm/tests/ledger/test_buh_004_ledger_entry_structure.py
+files: beeone_app/ledger/doctype/ledger_entry/ledger_entry.json, beeone_app/ledger/doctype/ledger_entry/ledger_entry.py, beeone_app/ledger/chart.py, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py
+tests: beeone_app/tests/ledger/test_buh_004_ledger_entry_structure.py
 ---
 
 # Регістр «Бухгалтерський» — DocType «Ledger Entry» (запис регістру бухгалтерії) і індекси
@@ -37,7 +37,7 @@ tests: hivefirm/tests/ledger/test_buh_004_ledger_entry_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Підсумки `Ledger Totals` — BUH-050; перевірки проводки — BUH-051; читання — BUH-052.

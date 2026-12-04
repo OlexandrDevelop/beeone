@@ -5,7 +5,7 @@ import (
 	"os"
 	"os/exec"
 
-	"hivefirm/agent/hf"
+	"beeone_app/agent/hf"
 )
 
 // Apply downloads the .exe of the server version, swaps it with the running one and restarts.

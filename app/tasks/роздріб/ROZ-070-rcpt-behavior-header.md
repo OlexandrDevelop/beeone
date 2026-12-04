@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Поведінка полів › Шапка › Номер та ідентифікатор, Дата, Організація і торгова точка, Каса РРО, Зміна, Склад, Касир, Статус чека, Валюта, Напрям діяльності, Еквайрингова угода
 depends: ROZ-006, ROZ-003, FND-004
 needs: компанія/облікова-політика.md, компанія/налаштування-користувачів.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_form.py, hivefirm/retail/doctype/pos_receipt/pos_receipt.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_070_pos_receipt_behavior_header.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_form.py, beeone_app/retail/doctype/pos_receipt/pos_receipt.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_070_pos_receipt_behavior_header.py
 ---
 
 # Чек — поведінка шапки: заповнення нового чека, зміна каси, копіювання

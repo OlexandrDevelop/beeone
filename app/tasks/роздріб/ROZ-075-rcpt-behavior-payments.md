@@ -5,8 +5,8 @@ kind: behavior
 docs: роздріб/чек.md
 sections: Підсумки документа (решта); Поведінка полів › Шапка › Отримано готівкою від покупця / Решта; ТЧ Оплата › Вид оплати, Сума, Код авторизації / RRN / маска
 depends: ROZ-073, ROZ-006
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_form.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_075_pos_receipt_behavior_payments.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_form.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_075_pos_receipt_behavior_payments.py
 ---
 
 # Чек — ТЧ «Оплата», отримано готівкою, решта

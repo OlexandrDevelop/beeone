@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/чек.md
 sections: Алгоритми › А4 Фіскалізація; Поведінка полів › Фіскальні поля відповіді, Режим, Електронний чек; Статуси
 depends: ROZ-079, ROZ-030, ROZ-082, ROZ-053
-files: hivefirm/retail/fiscalization.py, hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_080_pos_receipt_fiscalize.py
+files: beeone_app/retail/fiscalization.py, beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_080_pos_receipt_fiscalize.py
 ---
 
 # Чек — фіскалізація (А4): навантаження, sell, офлайн, помилки, повтор з тим самим receipt_uid
@@ -15,7 +15,7 @@ tests: hivefirm/tests/retail/test_roz_080_pos_receipt_fiscalize.py
 Команда «Фіскалізувати» формує навантаження, викликає `sell` провайдера і за відповіддю проводить чек, ставить «Очікує відправки» або «Помилка фіскалізації».
 
 ## Що зробити
-`@frappe.whitelist() fiscalize(receipt)` у `hivefirm/retail/fiscalization.py`:
+`@frappe.whitelist() fiscalize(receipt)` у `beeone_app/retail/fiscalization.py`:
 1. Попередні умови: статус `draft`/`awaiting_payment`/`fiscal_error`; усі перевірки ROZ-078/079; статус → `awaiting_payment`.
 2. `build_payload(doc) -> dict`: `{"id": receipt_uid, "goods": [{"code": <код номенклатури>, "name": <назва>, "quantity": тисячні, "price": копійки (ціна одиниці до знижки), "discount": копійки (знижка рядка), "vat_group": А|Б|В|Г}], "payments": {"cash": копійки (рядок cash, без решти), "card": копійки}, "total": копійки, "created_at": ISO}`; інваріант: `round(price × quantity / 1000) − discount == amount рядка (копійки)`. Групи ПДВ — `vat_group` (ROZ-030): 20 %→А, 7 %→Б, 0 %→В, «Без ПДВ»→Г.
 3. `resolve_device(register.fiscal_device).sell(payload)`; секрети не передаються й не логуються.

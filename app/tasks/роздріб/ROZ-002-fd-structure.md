@@ -6,8 +6,8 @@ docs: роздріб/фіскальні-пристрої.md
 sections: Призначення; Структура; Поля; Табличні частини; Права
 depends: ROZ-001, FND-003, FND-006, FND-007, FND-008, FND-010
 needs: компанія/організації.md, звітність/налаштування-подання.md, компанія/нумерація.md
-files: hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.json, hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, hivefirm/retail/platform.py, hivefirm/tests/factories/retail.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_002_fiscal_device_structure.py
+files: beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.json, beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, beeone_app/retail/platform.py, beeone_app/tests/factories/retail.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_002_fiscal_device_structure.py
 ---
 
 # Фіскальний пристрій / ПРРО — структура: DocType Fiscal Device Setting, секрети, права
@@ -17,11 +17,11 @@ tests: hivefirm/tests/retail/test_roz_002_fiscal_device_structure.py
 
 ## Що зробити
 1. DocType `Fiscal Device Setting` (клас від `HiveFirmCatalog`, не submittable, `autoname` — `code`, `title_field` = `title`, пошук за `title`, `fiscal_number`; подання в посиланнях «{title} ({провайдер})»). Модуль `retail`.
-2. Поля (ідентифікатор — тип Frappe — обов'язкове): `code` Data(9), read_only, автоматично; `title` Data(100) reqd; `organization` Link `Organization` reqd; `provider` Select (`hivefirm/retail/enums.py`, `FISCAL_PROVIDER`) reqd; `fiscal_number` Data(20) reqd; `serial_number` Data(20); `license_key` Password; `provider_login` Data(100); `provider_password` Password; `kep_setting` Link `Reporting Setting`; `api_url` Data(250); `test_mode` Check; `allow_offline` Check; `offline_limit_hours` Int; `auto_close_time` Time; `connection_state` Select (`FISCAL_MODE`), read_only; `last_check` Datetime, read_only; `deletion_mark` Check; `disabled` Check, hidden, read_only — дзеркало `deletion_mark` (опис називає це поле «Позначка на видалення» ідентифікатором `disabled`; обидва ідентифікатори підтримуються, `disabled` завжди дорівнює `deletion_mark`).
+2. Поля (ідентифікатор — тип Frappe — обов'язкове): `code` Data(9), read_only, автоматично; `title` Data(100) reqd; `organization` Link `Organization` reqd; `provider` Select (`beeone_app/retail/enums.py`, `FISCAL_PROVIDER`) reqd; `fiscal_number` Data(20) reqd; `serial_number` Data(20); `license_key` Password; `provider_login` Data(100); `provider_password` Password; `kep_setting` Link `Reporting Setting`; `api_url` Data(250); `test_mode` Check; `allow_offline` Check; `offline_limit_hours` Int; `auto_close_time` Time; `connection_state` Select (`FISCAL_MODE`), read_only; `last_check` Datetime, read_only; `deletion_mark` Check; `disabled` Check, hidden, read_only — дзеркало `deletion_mark` (опис називає це поле «Позначка на видалення» ідентифікатором `disabled`; обидва ідентифікатори підтримуються, `disabled` завжди дорівнює `deletion_mark`).
 3. Поля `license_key`, `provider_login`, `provider_password` та `kep_setting` — `permlevel` 1 (секрети, право лише в «Адміністратор» і «Керівник»); `api_url` — `permlevel` 2 (лише «Адміністратор»).
 4. Права: читання — «Бухгалтер», «Керівник», «Касир» (без полів `permlevel` ≥ 1); створення, зміна — «Адміністратор», «Керівник».
-5. Табличних частин немає. Запис у `DESK` розділу «Роздріб» у `hivefirm/retail/platform.py`. Журнал змін не вмикається.
-6. Фабрика `make_fiscal_device_setting(**values)` у `hivefirm/tests/factories/retail.py`: за замовчуванням `provider = "emulator"`, `fiscal_number = "1" + make_tag()` (цифри), `organization` = `make("Organization")`.
+5. Табличних частин немає. Запис у `DESK` розділу «Роздріб» у `beeone_app/retail/platform.py`. Журнал змін не вмикається.
+6. Фабрика `make_fiscal_device_setting(**values)` у `beeone_app/tests/factories/retail.py`: за замовчуванням `provider = "emulator"`, `fiscal_number = "1" + make_tag()` (цифри), `organization` = `make("Organization")`.
 7. Переклади назв полів і підписів у `uk.csv`.
 
 ## Тести

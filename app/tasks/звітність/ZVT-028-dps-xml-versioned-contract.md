@@ -5,8 +5,8 @@ kind: integration
 docs: звітність/xml-формати.md
 sections: Структура файла; Довідники кодів ДПС; Імена файлів; Кроки алгоритму; Перевірки
 depends: ZVT-022, ZVT-002, ZVT-003
-files: hivefirm/tax_reporting/integrations/tax_xml.py, hivefirm/tax_reporting/platform.py
-tests: hivefirm/tests/tax_reporting/test_zvt_028_dps_xml.py
+files: beeone_app/tax_reporting/integrations/tax_xml.py, beeone_app/tax_reporting/platform.py
+tests: beeone_app/tests/tax_reporting/test_zvt_028_dps_xml.py
 ---
 
 # XML ДПС — версійні XSD і перевірка пакетів

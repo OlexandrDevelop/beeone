@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/перерахування.md, роздріб/фіскальні-пристрої.md
 sections: Перерахування › Провайдер фіскалізації (ReceiptImporter)
 depends: ROZ-035
-files: hivefirm/retail/fiscal/dps_importer.py
-tests: hivefirm/tests/retail/test_roz_036_prov_dps_importer.py
+files: beeone_app/retail/fiscal/dps_importer.py
+tests: beeone_app/tests/retail/test_roz_036_prov_dps_importer.py
 ---
 
 # Провайдер ПРРО ДПС — ReceiptImporter: нормалізація чеків і Z-звітів

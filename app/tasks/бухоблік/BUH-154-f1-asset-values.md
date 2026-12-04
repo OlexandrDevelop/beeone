@@ -6,8 +6,8 @@ docs: бухоблік/звіт-ф1-баланс.md
 sections: Рядки (повна форма) — актив
 depends: BUH-153
 needs: компанія/організації.md
-files: hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1.py
-tests: hivefirm/tests/ledger/test_buh_154_f1_asset_values.py
+files: beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1.py
+tests: beeone_app/tests/ledger/test_buh_154_f1_asset_values.py
 ---
 
 # Ф1 «Баланс» — значення рядків активу на прикладах
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_154_f1_asset_values.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Пасив — BUH-155.

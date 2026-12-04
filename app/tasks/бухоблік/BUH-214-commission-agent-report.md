@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Таблиця «документ → проводки» › продажі (ЗКН)
 depends: BUH-016, BUH-205, BUH-046
 needs: продажі/звіт-комісіонера.md#posting, взаєморозрахунки/регістр-розрахунки-з-покупцями.md, склад/регістр-запаси.md
-files: hivefirm/ledger/postings/commission_agent_report.py
-tests: hivefirm/tests/ledger/test_buh_214_commission_agent_report.py
+files: beeone_app/ledger/postings/commission_agent_report.py
+tests: beeone_app/tests/ledger/test_buh_214_commission_agent_report.py
 ---
 
 # Проводки звіту комісіонера (ЗКН-1…ЗКН-6)
@@ -16,7 +16,7 @@ tests: hivefirm/tests/ledger/test_buh_214_commission_agent_report.py
 Документ(и) «звіт комісіонера» при проведенні формують проводки ЗКН-1…ЗКН-6 у регістрі «Бухгалтерський».
 
 ## Що зробити
-1. У `hivefirm/ledger/postings/commission_agent_report.py` зареєструвати правила ЗКН-1…ЗКН-6 через `@rule` (BUH-016); рахунки — `account_for` (BUH-046), суми в гривні — `to_base` (BUH-201), субконто — `subconto.build` (BUH-205). Рядки правил — з розділу таблиці «документ → проводки» (колонки Умова, Дт, Кт, Сума, К-сть, Джерело, Зміст).
+1. У `beeone_app/ledger/postings/commission_agent_report.py` зареєструвати правила ЗКН-1…ЗКН-6 через `@rule` (BUH-016); рахунки — `account_for` (BUH-046), суми в гривні — `to_base` (BUH-201), субконто — `subconto.build` (BUH-205). Рядки правил — з розділу таблиці «документ → проводки» (колонки Умова, Дт, Кт, Сума, К-сть, Джерело, Зміст).
 2. Скасування проведення видаляє проводки; перепроведення і редагування проведеного на місці замінюють набір цілком (механізм BUH-016); `rule_code` = код правила, `content` = колонка «Зміст».
 3. Проводки не пишуться, якщо організація не веде бухоблік на дату документа (BUH-005).
 
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_214_commission_agent_report.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Загальний механізм — BUH-016; рахунки — BUH-046; інші документи — свої задачі BUH-2xx.

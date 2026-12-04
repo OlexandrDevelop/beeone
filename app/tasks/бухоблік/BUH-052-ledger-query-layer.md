@@ -6,8 +6,8 @@ docs: бухоблік/регістр-бухгалтерський.md
 sections: Типові запити; Призначення (читання лише через accounting_query)
 depends: BUH-050, BUH-051
 needs: компанія/організації.md, компанія/валюти.md
-files: hivefirm/ledger/queries.py
-tests: hivefirm/tests/ledger/test_buh_052_ledger_query_layer.py
+files: beeone_app/ledger/queries.py
+tests: beeone_app/tests/ledger/test_buh_052_ledger_query_layer.py
 ---
 
 # Регістр «Бухгалтерський» — функції читання (обороти, сальдо, проводки, кореспонденція)
@@ -16,7 +16,7 @@ tests: hivefirm/tests/ledger/test_buh_052_ledger_query_layer.py
 Усі звіти й кроки закриття читають регістр через єдині обгортки над `accounting_query`.
 
 ## Що зробити
-1. `hivefirm/ledger/queries.py`: `turnover(organization, accounts, date_from, date_to, levels=(), currency=False)` → `acc_turnover` (обороти Дт/Кт, кількість, валюта за період, до 3 рівнів субконто і валюти); `balance(organization, accounts, on_date, levels=())` → `acc_balance` (сальдо на кінець дня); `entries(organization, account, date_from, date_to, limit)` → `acc_entries`; `corr_turnover(organization, account, date_from, date_to)` → `acc_corr_turnover` (з записів); `entry_balances(organization, accounts, on_date)` → `acc_entry_balances` (сальдо з видами субконто, розгорнуте).
+1. `beeone_app/ledger/queries.py`: `turnover(organization, accounts, date_from, date_to, levels=(), currency=False)` → `acc_turnover` (обороти Дт/Кт, кількість, валюта за період, до 3 рівнів субконто і валюти); `balance(organization, accounts, on_date, levels=())` → `acc_balance` (сальдо на кінець дня); `entries(organization, account, date_from, date_to, limit)` → `acc_entries`; `corr_turnover(organization, account, date_from, date_to)` → `acc_corr_turnover` (з записів); `entry_balances(organization, accounts, on_date)` → `acc_entry_balances` (сальдо з видами субконто, розгорнуте).
 2. Період ділиться на цілі місяці (з підсумків) і крайові дні (із записів) — перевіряється тим, що результат збігається з прямою сумою записів.
 3. Реалізація не пише SQL до `Ledger Entry` в обхід `accounting_query`.
 
@@ -34,7 +34,7 @@ tests: hivefirm/tests/ledger/test_buh_052_ledger_query_layer.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Побудова звітів — BUH-100…; закриття — BUH-1xx.

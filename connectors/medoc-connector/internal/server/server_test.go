@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"hivefirm/medoc-connector/internal/medoc"
-	"hivefirm/medoc-connector/internal/medoctest"
-	"hivefirm/medoc-connector/internal/sta"
+	"beeone_app/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoctest"
+	"beeone_app/medoc-connector/internal/sta"
 )
 
 const site = "https://firm.example.com"

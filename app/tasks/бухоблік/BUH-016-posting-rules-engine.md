@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Призначення; Параметри; Кроки алгоритму › А1; Позначення в таблиці; Поведінка при помилці; Права
 depends: BUH-051, BUH-005, BUH-004, FND-006, FND-007
 needs: компанія/організації.md
-files: hivefirm/ledger/postings/__init__.py, hivefirm/ledger/postings/engine.py, hivefirm/core/document.py, hivefirm/core/platform.py, hivefirm/ledger/platform.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_016_posting_rules_engine.py
+files: beeone_app/ledger/postings/__init__.py, beeone_app/ledger/postings/engine.py, beeone_app/core/document.py, beeone_app/core/platform.py, beeone_app/ledger/platform.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_016_posting_rules_engine.py
 ---
 
 # Правила проводок — реєстр правил і алгоритм А1 (формування проводок документа)
@@ -18,7 +18,7 @@ tests: hivefirm/tests/ledger/test_buh_016_posting_rules_engine.py
 ## Що зробити
 1. `postings/__init__.py`: декоратор `@rule(code, doctype, *, operation=None, when=None, source="header"|"table:<ТЧ>"|"register:<регістр>")` реєструє функцію правила; функція отримує `ctx` (документ, рядок джерела) і повертає список проводок-словників (`dr`, `cr`, `dr_subconto`, `cr_subconto`, `amount`, `qty_dr`, `qty_cr`, `currency_dr/cr`, `currency_amount_dr/cr`, `content`). Реєстр `rules_for(doctype, operation)` повертає правила в порядку реєстрації; `rule_code` проводки = код правила (кирилиця: «ВН-1», «ПДВ-3», «ОБ», «К1»).
 2. `engine.ledger_entries(doc)` (А1): 1) якщо організація документа на дату документа не веде бухоблік (`ledger_enabled_on` ≠ так) — повертає порожній набір (набір документа в регістрі очищується), кінець; 2) вибрати правила цього DocType і виду операції; для кожного перевірити умову; 3) для кожного рядка джерела обчислити проводки (рахунки — А2/BUH-046, суму в гривні — А3/BUH-201, кількість, валютну суму, зміст); 4) рядки з сумою 0 і кількістю 0 пропускаються; однакові проводки (усі поля, крім сум) згортаються в одну з сумою сум (рішення документа — як у 1С); 5) кожна проводка проходить `write_entries` (BUH-051); помилка → відміна проведення з текстом «Не вдалося сформувати проводку {Дт} — {Кт} ({зміст}): {причина}» (причина з платформи — перекладена); 6) набір записується заміною попереднього; документ з'являється в «Рухах документа» з регістром «Бухгалтерський».
-3. Підключення до проведення без зміни документів інших підсистем: `hivefirm/ledger/platform.py` задає `MOVEMENT_EXTENDERS = ["hivefirm.ledger.engine.extend_movements"]`; `hivefirm/core/platform.py` збирає їх з модулів, а `HiveFirmDocument` (`hivefirm/core/document.py`) після `make_movements()` викликає кожен розширювач і додає ключ `"Ledger Entry"` до рухів у тій самій транзакції (FND-006 цього не передбачає — мінімальне доповнення базового класу; наявні тести FND-006 не ламаються).
+3. Підключення до проведення без зміни документів інших підсистем: `beeone_app/ledger/platform.py` задає `MOVEMENT_EXTENDERS = ["beeone_app.ledger.engine.extend_movements"]`; `beeone_app/core/platform.py` збирає їх з модулів, а `HiveFirmDocument` (`beeone_app/core/document.py`) після `make_movements()` викликає кожен розширювач і додає ключ `"Ledger Entry"` до рухів у тій самій транзакції (FND-006 цього не передбачає — мінімальне доповнення базового класу; наявні тести FND-006 не ламаються).
 4. Виконується при проведенні, перепроведенні, записі проведеного документа на місці (П17) — після рухів управлінських регістрів; скасування видаляє проводки. Документи, проведені до ввімкнення бухобліку, отримують проводки лише після перепроведення.
 5. Помилка правила (немає рахунку обліку, рахунок не має потрібного субконто, відмова `normalize_accounting_entry`) відміняє проведення всього документа, включно з управлінськими рухами. Бухоблік вимкнено або не налаштовано — документ проводиться без проводок, помилки немає.
 6. Права: окремих прав немає; запис регістру з правами користувача, що проводить (`ignore_permissions` для запису регістру); перегляд проводок у «Рухах документа» — Бухгалтер, Керівник.
@@ -48,7 +48,7 @@ tests: hivefirm/tests/ledger/test_buh_016_posting_rules_engine.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Конкретні правила — задачі BUH-210…245; допоміжні алгоритми А3–А7 — BUH-201…205.

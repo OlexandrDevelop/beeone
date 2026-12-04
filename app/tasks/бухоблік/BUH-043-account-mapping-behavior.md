@@ -6,8 +6,8 @@ docs: бухоблік/рахунки-обліку.md
 sections: Форма запису › Призначення, Організація, Об'єкт обліку, Склад, Рахунок у валюті, Елемент витрат
 depends: BUH-003, FND-004, FND-005
 needs: компанія/організації.md, компанія/структурні-одиниці.md, номенклатура/номенклатура.md, номенклатура/категорії-номенклатури.md, контрагенти/контрагенти.md, контрагенти/договори-контрагентів.md, фінанси/статті-доходів-і-витрат.md, зарплата/види-нарахувань-і-утримань.md
-files: hivefirm/ledger/doctype/ledger_account_mapping/ledger_account_mapping_form.py, hivefirm/ledger/doctype/ledger_account_mapping/ledger_account_mapping.js, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_043_account_mapping_behavior.py
+files: beeone_app/ledger/doctype/ledger_account_mapping/ledger_account_mapping_form.py, beeone_app/ledger/doctype/ledger_account_mapping/ledger_account_mapping.js, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_043_account_mapping_behavior.py
 ---
 
 # Рахунки обліку — поведінка полів форми запису
@@ -42,7 +42,7 @@ tests: hivefirm/tests/ledger/test_buh_043_account_mapping_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Серверні перевірки — BUH-044.

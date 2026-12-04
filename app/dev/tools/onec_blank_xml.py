@@ -1,6 +1,6 @@
 """A blank of a regulated report from a 1С spreadsheet template in the XML format of the configuration dump
 (`Templates/<ФормаОтчетаYYYY…>/Ext/Template.xml`, http://v8.1c.ru/8.2/data/spreadsheet) — the same JSON as
-dev/tools/onec_blank.py makes from the internal format (hivefirm/tax_reporting/blanks/<kind>.json):
+dev/tools/onec_blank.py makes from the internal format (beeone_app/tax_reporting/blanks/<kind>.json):
 
     python3 dev/tools/onec_blank_xml.py <Template.xml> <out.json> [--title "Аркуш 1"] [--source "…"] [--append]
 

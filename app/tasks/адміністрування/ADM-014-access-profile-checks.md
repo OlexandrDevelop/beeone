@@ -5,8 +5,8 @@ kind: checks
 docs: адміністрування/профілі-доступу.md
 sections: Перевірки при записі; Права
 depends: ADM-002, ADM-012, FND-005
-files: hivefirm/administration/doctype/access_profile/access_profile.py
-tests: hivefirm/tests/administration/test_adm_014_profile_checks.py
+files: beeone_app/administration/doctype/access_profile/access_profile.py
+tests: beeone_app/tests/administration/test_adm_014_profile_checks.py
 ---
 
 # Профілі доступу — перевірки і захист системного профілю

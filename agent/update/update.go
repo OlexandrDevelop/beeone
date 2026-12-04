@@ -17,7 +17,7 @@ import (
 )
 
 // BinaryName of the program inside the .deb.
-const BinaryName = "hivefirm-kasa"
+const BinaryName = "beeone-kasa"
 
 // Home is the directory of the program in the profile of the user.
 func Home() string {

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HiveFirm Kasa
+Comment=Програма каси HiveFirm
+Exec=beeone-kasa
+Icon=beeone-kasa
+Categories=Office;Finance;
+Terminal=false
+NoDisplay=true

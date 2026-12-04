@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Поведінка полів › ТЧ Запаси › Характеристика, Партія; ТЧ Серійні номери
 depends: ROZ-072
 needs: номенклатура/характеристики.md, номенклатура/партії.md, номенклатура/серійні-номери.md, склад/регістр-запаси.md, склад/регістр-серійні-номери.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_form.py, hivefirm/retail/stock_adapter.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_076_pos_receipt_behavior_variants.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_form.py, beeone_app/retail/stock_adapter.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_076_pos_receipt_behavior_variants.py
 ---
 
 # Чек — характеристика, партія (FIFO) і серійні номери в рядках
@@ -16,7 +16,7 @@ tests: hivefirm/tests/retail/test_roz_076_pos_receipt_behavior_variants.py
 Для номенклатури з обліком за характеристиками, партіями чи серійними номерами рядок чека заповнюється за правилами опису.
 
 ## Що зробити
-1. `hivefirm/retail/stock_adapter.py` (шар до підсистеми `склад`, у тестах підміняється): `fifo_batch(warehouse, item, variant) -> batch | None` (найстаріша партія із залишком > 0), `batches_with_stock(warehouse, item, variant)`, `serials_in_stock(warehouse, item)`, `stock_balance(warehouse, item, variant, batch) -> Decimal`.
+1. `beeone_app/retail/stock_adapter.py` (шар до підсистеми `склад`, у тестах підміняється): `fifo_batch(warehouse, item, variant) -> batch | None` (найстаріша партія із залишком > 0), `batches_with_stock(warehouse, item, variant)`, `serials_in_stock(warehouse, item)`, `stock_balance(warehouse, item, variant, batch) -> Decimal`.
 2. `on_change("inventory.item_variant")`: `price` перераховується (ROZ-072), `batch` очищується, потім заповнюється за п. 3.
 3. Партія: якщо в номенклатури ведеться облік за партіями і метод списання — FIFO, `batch` = `fifo_batch(...)` при виборі номенклатури/характеристики; інакше — вибір вручну; штрихкод партії задає `batch`.
 4. `@choice("POS Receipt", "inventory.item_variant")` — характеристики вибраної номенклатури; `@choice("POS Receipt", "inventory.batch")` — партії номенклатури (і характеристики) із залишком на складі чека.

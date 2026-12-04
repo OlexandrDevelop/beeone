@@ -5,8 +5,8 @@ kind: integration
 docs: пдв/податкова-накладна.md
 sections: Підписання і подання; Реєстрація в ЄРПН; Журнал поданих звітів
 depends: PDV-005, PDV-012, PDV-013, ZVT-021, ZVT-022, ZVT-028, ZVT-029
-files: hivefirm/vat/doctype/tax_invoice/tax_invoice.py, hivefirm/vat/integrations/erpn.py
-tests: hivefirm/tests/vat/test_pdv_014_erpn_integration.py
+files: beeone_app/vat/doctype/tax_invoice/tax_invoice.py, beeone_app/vat/integrations/erpn.py
+tests: beeone_app/tests/vat/test_pdv_014_erpn_integration.py
 ---
 
 # Податкова накладна — подання до ЄРПН і квитанції

@@ -5,8 +5,8 @@ kind: checks
 docs: роздріб/чек.md
 sections: Поведінка полів (Перевірки: Дата, Каса РРО, Зміна, Валюта, Оподаткування ПДВ, Кількість, Ціна, Сума, Ставка ПДВ, Серійні номери); Перевірки при записі і проведенні
 depends: ROZ-006, ROZ-073, ROZ-056, FND-005
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_078_pos_receipt_checks_rows.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_078_pos_receipt_checks_rows.py
 ---
 
 # Чек — перевірки запису і проведення: зміна, рядки, кількість, ціна, знижка, сума, ПДВ, серійні номери

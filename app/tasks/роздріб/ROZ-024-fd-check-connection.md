@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/фіскальні-пристрої.md
 sections: Поведінка полів › Фіскальний номер, Стан зв'язку, Остання перевірка зв'язку; Форми
 depends: ROZ-002, ROZ-030, ROZ-023
-files: hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_024_fd_check_connection.py
+files: beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_024_fd_check_connection.py
 ---
 
 # Фіскальний пристрій — команди «Перевірити з'єднання» і «X-звіт»

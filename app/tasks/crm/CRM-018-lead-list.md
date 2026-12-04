@@ -5,8 +5,8 @@ kind: list
 docs: crm/ліди.md
 sections: Форми; Права
 depends: CRM-006, CRM-015, CRM-017
-files: hivefirm/crm/doctype/lead/lead_list.js, hivefirm/crm/platform.py
-tests: hivefirm/tests/crm/test_crm_018_lead_list.py
+files: beeone_app/crm/doctype/lead/lead_list.js, beeone_app/crm/platform.py
+tests: beeone_app/tests/crm/test_crm_018_lead_list.py
 ---
 
 # Ліди — список, відбори та команди

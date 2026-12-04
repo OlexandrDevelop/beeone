@@ -5,8 +5,8 @@ kind: behavior
 docs: бухоблік/звіт-журнал-проводок.md
 sections: Параметри і відбори › Поведінка
 depends: BUH-010
-files: hivefirm/ledger/report/ledger_journal/ledger_journal.js, hivefirm/ledger/report/ledger_journal/ledger_journal_form.py
-tests: hivefirm/tests/ledger/test_buh_132_journal_params_behavior.py
+files: beeone_app/ledger/report/ledger_journal/ledger_journal.js, beeone_app/ledger/report/ledger_journal/ledger_journal_form.py
+tests: beeone_app/tests/ledger/test_buh_132_journal_params_behavior.py
 ---
 
 # Журнал проводок — поведінка параметрів (документ → блокування періоду)
@@ -26,7 +26,7 @@ tests: hivefirm/tests/ledger/test_buh_132_journal_params_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Кроки алгоритму › А5. Курсові різниці при розрахунках; Відкриті питання (курсові різниці)
 depends: BUH-202, BUH-052
 needs: взаєморозрахунки/регістр-розрахунки-з-покупцями.md, взаєморозрахунки/регістр-розрахунки-з-постачальниками.md
-files: hivefirm/ledger/postings/fx.py
-tests: hivefirm/tests/ledger/test_buh_203_posting_a5_fx_settlement.py
+files: beeone_app/ledger/postings/fx.py
+tests: beeone_app/tests/ledger/test_buh_203_posting_a5_fx_settlement.py
 ---
 
 # Правила проводок — А5: курсові різниці при погашенні валютного боргу
@@ -34,7 +34,7 @@ tests: hivefirm/tests/ledger/test_buh_203_posting_a5_fx_settlement.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Переоцінка залишку на кінець місяця — BUH-114 (К2). Примітка: управлінське закриття місяця також пише переоцінку валютних боргів (оборот `amount`) у регістри розрахунків — бухоблік переоцінює лише К2, без дублювання.

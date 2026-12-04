@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"hivefirm/agent/mg"
+	"beeone_app/agent/mg"
 )
 
 // FixedAddress of the device over USB-RNDIS or a direct cable.

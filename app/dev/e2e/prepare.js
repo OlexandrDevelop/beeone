@@ -57,7 +57,7 @@ async function step(label, fn) {
 	// Константи обліку: заповнюються лише порожні (сайт після модульних тестів може не мати визначених елементів);
 	// валюта обліку — UAH, бо її ставить і майстер налаштування.
 	await step("налаштування обліку", async () => {
-		const s = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
+		const s = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
 		const valid = async (doctype, name) => name && (await admin.exists(doctype, { name }));
 		const state = async (doctype) =>
 			(await admin.list(doctype, { filters: { state_group: "open", deletion_mark: 0 }, order_by: "sort_order asc, name asc", limit: 1 }))[0]?.name ||
@@ -77,7 +77,7 @@ async function step(label, fn) {
 		if (s.accounting_currency !== "UAH") fix.accounting_currency = "UAH";
 		if (!s.accounting_start_date) fix.accounting_start_date = "2026-01-01";
 		for (const [field, [doctype, make]] of Object.entries(links)) if (!(await valid(doctype, s[field]))) fix[field] = await make();
-		if (Object.keys(fix).length) await admin.update("HiveFirm Settings", "HiveFirm Settings", fix);
+		if (Object.keys(fix).length) await admin.update("BeeOne Settings", "BeeOne Settings", fix);
 		return Object.keys(fix).length ? "змінено: " + Object.keys(fix).join(", ") : "без змін";
 	});
 
@@ -106,8 +106,8 @@ async function step(label, fn) {
 	await step("підрозділ", async () => {
 		const name = (await admin.ensure({ title: DATA.department }, { doctype: "Business Unit", title: DATA.department, unit_type: "department" })).name;
 		// the constant «Основний підрозділ» fills «Підрозділ» of a new document (docs/продажі/замовлення-покупця.md:333)
-		const s = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
-		if (!s.default_department || !(await admin.exists("Business Unit", { name: s.default_department }))) await admin.update("HiveFirm Settings", "HiveFirm Settings", { default_department: name });
+		const s = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
+		if (!s.default_department || !(await admin.exists("Business Unit", { name: s.default_department }))) await admin.update("BeeOne Settings", "BeeOne Settings", { default_department: name });
 		return name;
 	});
 

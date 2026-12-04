@@ -6,8 +6,8 @@ docs: бухоблік/параметри-бухобліку.md
 sections: Форма запису › Перевірки полів; Відкриті питання (Рішення щодо ledger_enabled)
 depends: BUH-005, BUH-040, FND-004
 needs: компанія/організації.md
-files: hivefirm/ledger/doctype/ledger_policy/ledger_policy.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_041_ledger_policy_checks.py
+files: beeone_app/ledger/doctype/ledger_policy/ledger_policy.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_041_ledger_policy_checks.py
 ---
 
 # Параметри бухобліку — серверні перевірки запису
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_041_ledger_policy_checks.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Рішення в тексті задачі: за дослівним описом `ledger_enabled` для ФОП — «ні», для юрособи — «так» (правило компанія/облікова-політика.md), поле заблоковане.

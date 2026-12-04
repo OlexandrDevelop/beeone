@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/перерахування.md, роздріб/фіскальні-пристрої.md
 sections: Перерахування › Провайдер фіскалізації (ReceiptImporter); Фіскальні пристрої › Призначення
 depends: ROZ-031
-files: hivefirm/retail/fiscal/checkbox_importer.py
-tests: hivefirm/tests/retail/test_roz_032_prov_checkbox_importer.py
+files: beeone_app/retail/fiscal/checkbox_importer.py
+tests: beeone_app/tests/retail/test_roz_032_prov_checkbox_importer.py
 ---
 
 # Провайдер Checkbox — ReceiptImporter: нормалізація чеків і Z-звітів

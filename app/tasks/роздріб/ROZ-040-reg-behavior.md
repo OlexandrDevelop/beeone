@@ -6,8 +6,8 @@ docs: роздріб/каси-рро.md
 sections: Поведінка полів › Шапка › Код, Найменування, Організація, Торгова точка, Склад, Фіскальний пристрій, Каса організації, Валюта, Вид цін, Еквайрингова угода, Контрагент та договір, Напрям діяльності, Дозволити продаж з від'ємним залишком, Друкувати чек
 depends: ROZ-003, FND-004
 needs: компанія/налаштування-користувачів.md, компанія/константи.md, контрагенти/договори-контрагентів.md, компанія/структурні-одиниці.md, ціноутворення/види-цін.md
-files: hivefirm/retail/doctype/pos_register/pos_register_form.py, hivefirm/retail/doctype/pos_register/pos_register.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_040_pos_register_behavior.py
+files: beeone_app/retail/doctype/pos_register/pos_register_form.py, beeone_app/retail/doctype/pos_register/pos_register.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_040_pos_register_behavior.py
 ---
 
 # Каса РРО — поведінка полів шапки: заповнення, копіювання, «При зміні» організації, магазину, валюти, контрагента

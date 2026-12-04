@@ -6,8 +6,8 @@ docs: роздріб/робоче-місце-касира.md
 sections: Екран («як у супермаркеті»); Клавіші; Сканер штрихкоду; Поле сканування / пошуку (`scan_input`); Кошик (рядки чека); Журнал дій
 depends: ROZ-011, ROZ-300, ROZ-302
 needs: роздріб/чек.md#behavior, номенклатура/штрихкоди.md
-files: hivefirm/retail/page/pos_workplace/pos_workplace.js, hivefirm/retail/page/pos_workplace/pos_workplace.py, hivefirm/retail/page/pos_workplace/pos_workplace.css, hivefirm/retail/page/pos_workplace/pos_log_client.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_303_rmk_screen.py
+files: beeone_app/retail/page/pos_workplace/pos_workplace.js, beeone_app/retail/page/pos_workplace/pos_workplace.py, beeone_app/retail/page/pos_workplace/pos_workplace.css, beeone_app/retail/page/pos_workplace/pos_log_client.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_303_rmk_screen.py
 ---
 
 # РМК — екран «як у супермаркеті», кошик, клавіші, сканер будь-якого типу, ваговий штрихкод, журнал дій

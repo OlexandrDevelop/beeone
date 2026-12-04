@@ -6,8 +6,8 @@ docs: бухоблік/звіт-картка-рахунку.md
 sections: Групування; Колонки (показники); Параметри (Сторона, Кор. рахунок, Ліміт)
 depends: BUH-011
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_account_card/ledger_account_card.py
-tests: hivefirm/tests/ledger/test_buh_135_card_lines_and_balance.py
+files: beeone_app/ledger/report/ledger_account_card/ledger_account_card.py
+tests: beeone_app/tests/ledger/test_buh_135_card_lines_and_balance.py
 ---
 
 # Картка рахунку — рядки проводок і наростаюче сальдо
@@ -39,7 +39,7 @@ tests: hivefirm/tests/ledger/test_buh_135_card_lines_and_balance.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Кількість/валюта — BUH-136; варіанти й перевірки — BUH-137.

@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Рухи по регістрах › Запаси, Запаси на складах; Перевірки (Залишок запасів)
 depends: ROZ-078, ROZ-082, FND-006
 needs: склад/регістр-запаси.md, склад/регістр-запаси-на-складах.md, номенклатура/набори.md, компанія/облікова-політика.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/posting_stock.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_083_pos_receipt_post_stock.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/posting_stock.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_083_pos_receipt_post_stock.py
 ---
 
 # Чек — рухи: Запаси і Запаси на складах (видаток), контроль залишків
@@ -16,7 +16,7 @@ tests: hivefirm/tests/retail/test_roz_083_pos_receipt_post_stock.py
 Фіскалізований чек списує запаси зі складу каси; без дозволу каси залишок не може піти в мінус.
 
 ## Що зробити
-`make_movements()` у `pos_receipt.py` (через `hivefirm/retail/posting_stock.py`), умова — статус `fiscalized` або `offline_pending`:
+`make_movements()` у `pos_receipt.py` (через `beeone_app/retail/posting_stock.py`), умова — статус `fiscalized` або `offline_pending`:
 1. **Stock** (`Stock`): Видаток; виміри `organization`, `warehouse`, `item`, `item_variant`, `batch`; `customer_order`, `production_order` порожні; `qty = qty × conversion_factor` (базові одиниці); `amount` = собівартість: для FIFO — вартість списаних шарів (`cost_adapter.fifo_cost`), для середньої — 0 (рахується при закритті місяця). Джерело: рядки ТЧ «Запаси» з номенклатурою типу «Запас» (власні запаси).
 2. **Stock In Warehouses**: Видаток; виміри `organization`, `warehouse`, `bin` (порожня), `item`, `item_variant`, `batch`; `qty`. Умова: склад каси не ордерний (`use_order_scheme = 0`; у іншому разі цей регістр чек не пише).
 3. Контроль від'ємних залишків (`check_negative` на «Stock», розріз організація/склад/номенклатура/характеристика/партія): повідомлення «Недостатньо „{н}“ на складі „{с}“: залишок {x}, потрібно {y}». Не діє, якщо `allow_negative_stock` каси = 1 (залишок піде в мінус).

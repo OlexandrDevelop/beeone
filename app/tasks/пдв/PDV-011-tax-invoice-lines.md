@@ -5,8 +5,8 @@ kind: behavior
 docs: пдв/податкова-накладна.md
 sections: Підсумки документа; Поведінка полів: ТЧ Рядки, ТЧ Основи; Алгоритми А3-А4а
 depends: PDV-005, PDV-010, FND-004
-files: hivefirm/vat/doctype/tax_invoice/tax_invoice_form.py, hivefirm/vat/doctype/tax_invoice/tax_invoice.py
-tests: hivefirm/tests/vat/test_pdv_011_invoice_lines.py
+files: beeone_app/vat/doctype/tax_invoice/tax_invoice_form.py, beeone_app/vat/doctype/tax_invoice/tax_invoice.py
+tests: beeone_app/tests/vat/test_pdv_011_invoice_lines.py
 ---
 
 # Податкова накладна — рядки, ставки і підсумки

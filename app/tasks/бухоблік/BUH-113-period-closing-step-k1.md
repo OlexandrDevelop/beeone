@@ -6,8 +6,8 @@ docs: бухоблік/закриття-періоду.md
 sections: Алгоритми › К1. Коригування собівартості
 depends: BUH-111, BUH-052, BUH-051
 needs: склад/регістр-запаси.md, фінанси/закриття-місяця.md, продажі/видаткова-накладна.md#posting, роздріб/звіт-про-роздрібні-продажі.md#posting, склад/переміщення-запасів.md#posting, склад/списання-запасів.md#posting, виробництво/виробництво.md#posting, закупівлі/повернення-постачальнику.md#posting
-files: hivefirm/ledger/closing/step_k1.py
-tests: hivefirm/tests/ledger/test_buh_113_period_closing_step_k1.py
+files: beeone_app/ledger/closing/step_k1.py
+tests: beeone_app/tests/ledger/test_buh_113_period_closing_step_k1.py
 ---
 
 # Закриття періоду — крок К1 «Коригування собівартості»
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_113_period_closing_step_k1.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Правила ВН-4… самі — задачі posting BUH-2xx.

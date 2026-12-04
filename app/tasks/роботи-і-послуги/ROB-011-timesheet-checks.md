@@ -5,8 +5,8 @@ kind: checks
 docs: роботи-і-послуги/облік-робочого-часу.md
 sections: Перевірки при записі і проведенні
 depends: ROB-007, ROB-005, FND-005
-files: hivefirm/services/doctype/time_sheet_entry/time_sheet_entry.py
-tests: hivefirm/tests/services/test_rob_011_time_checks.py
+files: beeone_app/services/doctype/time_sheet_entry/time_sheet_entry.py
+tests: beeone_app/tests/services/test_rob_011_time_checks.py
 ---
 
 # Облік робочого часу — server checks

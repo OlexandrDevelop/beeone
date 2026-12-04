@@ -635,7 +635,7 @@ type FieldsRequest struct {
 }
 
 // TempIDPrefix starts temporary ExDocIDs used by /v1/fields.
-const TempIDPrefix = "hivefirm-fields-"
+const TempIDPrefix = "beeone-fields-"
 
 // NewTempID is replaceable in tests.
 var NewTempID = func() string {

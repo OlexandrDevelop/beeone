@@ -6,8 +6,8 @@ docs: бухоблік/операція-бухгалтерська.md
 sections: Рухи по регістрах › Бухгалтерський; Скасування проведення і повторне проведення
 depends: BUH-104, BUH-051, BUH-050
 needs: компанія/організації.md, компанія/нумерація.md, зарплата/співробітники.md, компанія/користувачі.md, компанія/валюти.md
-files: hivefirm/ledger/doctype/ledger_operation/ledger_operation.py
-tests: hivefirm/tests/ledger/test_buh_105_ledger_operation_posting.py
+files: beeone_app/ledger/doctype/ledger_operation/ledger_operation.py
+tests: beeone_app/tests/ledger/test_buh_105_ledger_operation_posting.py
 ---
 
 # Операція (бухгалтерська) — проводки у регістр «Бухгалтерський»
@@ -34,7 +34,7 @@ tests: hivefirm/tests/ledger/test_buh_105_ledger_operation_posting.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Перевірки — BUH-104.

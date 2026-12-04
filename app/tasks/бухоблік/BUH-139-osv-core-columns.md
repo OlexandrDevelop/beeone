@@ -6,8 +6,8 @@ docs: бухоблік/звіт-осв.md
 sections: Групування; Колонки (показники); Підсумок «Разом»
 depends: BUH-012
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance.py
-tests: hivefirm/tests/ledger/test_buh_139_osv_core_columns.py
+files: beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance.py
+tests: beeone_app/tests/ledger/test_buh_139_osv_core_columns.py
 ---
 
 # ОСВ — рахунки, сальдо на початок, обороти, сальдо на кінець
@@ -37,7 +37,7 @@ tests: hivefirm/tests/ledger/test_buh_139_osv_core_columns.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Розгорнуте сальдо, забалансові, валюта, кількість — BUH-140, BUH-141.

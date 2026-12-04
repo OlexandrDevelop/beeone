@@ -5,8 +5,8 @@ kind: posting
 docs: пдв/податкова-накладна.md
 sections: Рухи по регістрах; Алгоритми А5; Перевірки при проведенні
 depends: PDV-005, PDV-002, PDV-003, PDV-010, PDV-011, PDV-012, FND-006
-files: hivefirm/vat/doctype/tax_invoice/tax_invoice.py
-tests: hivefirm/tests/vat/test_pdv_013_tax_invoice_posting.py
+files: beeone_app/vat/doctype/tax_invoice/tax_invoice.py
+tests: beeone_app/tests/vat/test_pdv_013_tax_invoice_posting.py
 ---
 
 # Податкова накладна — проведення і скасування рухів

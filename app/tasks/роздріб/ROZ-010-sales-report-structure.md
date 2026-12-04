@@ -6,8 +6,8 @@ docs: роздріб/звіт-роздрібні-продажі.md
 sections: Призначення; Параметри і відбори; Права
 depends: ROZ-001, ROZ-006, ROZ-007, ROZ-008, ROZ-009, ROZ-005, FND-003, FND-007, FND-008, FND-010
 needs: продажі/регістр-продажі.md, гроші/регістр-розрахунки-з-еквайрерами.md, компанія/організації.md, компанія/структурні-одиниці.md, номенклатура/номенклатура.md
-files: hivefirm/retail/report/retail_sales_report/retail_sales_report.json, hivefirm/retail/report/retail_sales_report/retail_sales_report.py, hivefirm/retail/report/retail_sales_report/retail_sales_report.js, hivefirm/retail/platform.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_010_sales_report_structure.py
+files: beeone_app/retail/report/retail_sales_report/retail_sales_report.json, beeone_app/retail/report/retail_sales_report/retail_sales_report.py, beeone_app/retail/report/retail_sales_report/retail_sales_report.js, beeone_app/retail/platform.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_010_sales_report_structure.py
 ---
 
 # Звіт «Роздрібні продажі» — каркас: Script Report Retail Sales Report, параметри, права

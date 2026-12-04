@@ -5,8 +5,8 @@ kind: print
 docs: звітність/декларація-пдв.md
 sections: Варіанти звіту; Розшифровка; Оформлення
 depends: ZVT-010, ZVT-024, ZVT-025
-files: hivefirm/tax_reporting/print_format/vat_return/vat_return.json, hivefirm/tax_reporting/print_format/vat_return/vat_return.html
-tests: hivefirm/tests/tax_reporting/test_zvt_027_vat_print.py
+files: beeone_app/tax_reporting/print_format/vat_return/vat_return.json, beeone_app/tax_reporting/print_format/vat_return/vat_return.html
+tests: beeone_app/tests/tax_reporting/test_zvt_027_vat_print.py
 ---
 
 # Декларація ПДВ — український друк та розшифровка

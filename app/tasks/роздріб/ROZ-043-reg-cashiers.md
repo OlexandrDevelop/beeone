@@ -6,8 +6,8 @@ docs: роздріб/каси-рро.md
 sections: Табличні частини › Касири; Поведінка полів › ТЧ Касири
 depends: ROZ-003, ROZ-040, FND-004, FND-005
 needs: зарплата/співробітники.md, компанія/користувачі.md
-files: hivefirm/retail/doctype/pos_register/pos_register_form.py, hivefirm/retail/doctype/pos_register/pos_register.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_043_pos_register_cashiers.py
+files: beeone_app/retail/doctype/pos_register/pos_register_form.py, beeone_app/retail/doctype/pos_register/pos_register.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_043_pos_register_cashiers.py
 ---
 
 # Каса РРО — ТЧ «Касири»: заповнення, обмеження вибору, перевірки

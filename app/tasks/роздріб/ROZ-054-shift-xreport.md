@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/зміна.md
 sections: Алгоритми › А2. X-звіт; Поведінка полів › Продано готівкою … Кількість повернень
 depends: ROZ-053
-files: hivefirm/retail/shift_service.py, hivefirm/retail/doctype/pos_shift/pos_shift.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_054_pos_shift_xreport.py
+files: beeone_app/retail/shift_service.py, beeone_app/retail/doctype/pos_shift/pos_shift.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_054_pos_shift_xreport.py
 ---
 
 # Зміна РРО — X-звіт (А2): знімок сум із фіскального пристрою

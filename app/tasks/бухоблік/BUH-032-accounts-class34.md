@@ -5,8 +5,8 @@ kind: data
 docs: бухоблік/план-рахунків.md
 sections: Структура › Предвизначені рахунки (класи 3–4)
 depends: BUH-002, BUH-021, BUH-006
-files: hivefirm/ledger/data/accounts_class34.py, hivefirm/ledger/install.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_032_accounts_class34.py
+files: beeone_app/ledger/data/accounts_class34.py, beeone_app/ledger/install.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_032_accounts_class34.py
 ---
 
 # Предвизначені рахунки — класи 3 і 4 (кошти, розрахунки, капітал)
@@ -15,7 +15,7 @@ tests: hivefirm/tests/ledger/test_buh_032_accounts_class34.py
 Після встановлення існують 27 предвизначених рахунків (класи 3–4) з видом, ознаками й субконто за таблицею «Предвизначені рахунки».
 
 ## Що зробити
-1. Дані — рядки таблиці «Предвизначені рахунки» документа `бухоблік/план-рахунків.md` для кодів: 30, 301, 302, 31, 311, 312, 33, 333, 334, 36, 361, 362, 37, 371, 372, 375, 377, 38, 39, 40, 401, 43, 44, 441, 442, 443, 46 (усі колонки: код, найменування, вид, ознаки К/В/З/Г, субконто 1–3 з позначкою «(о)» = `turnover_only`). Дані — у модулі `hivefirm/ledger/data/accounts_*.py` як список кортежів.
+1. Дані — рядки таблиці «Предвизначені рахунки» документа `бухоблік/план-рахунків.md` для кодів: 30, 301, 302, 31, 311, 312, 33, 333, 334, 36, 361, 362, 37, 371, 372, 375, 377, 38, 39, 40, 401, 43, 44, 441, 442, 443, 46 (усі колонки: код, найменування, вид, ознаки К/В/З/Г, субконто 1–3 з позначкою «(о)» = `turnover_only`). Дані — у модулі `beeone_app/ledger/data/accounts_*.py` як список кортежів.
 2. Функція `install_accounts_%s()` ідемпотентно створює рахунки в порядку «батько раніше нащадка» з `is_predefined = 1`, `parent_account` — за префіксом коду (найдовший існуючий; для двоцифрових груп батька немає); `is_group` розраховується (група, якщо є субрахунки); `description` — короткий зміст рахунку за Інструкцією № 291 (непорожній).
 3. Запис у `install.py`: виклик з `after_install` / `after_migrate` у порядку класів; найменування — у `uk.csv` (українські найменування — вихідні дані; англійський переклад — в `en.csv`).
 
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_032_accounts_class34.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Структура DocType — BUH-002; інші класи рахунків — задачі BUH-030…035.

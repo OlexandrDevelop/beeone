@@ -5,8 +5,8 @@ kind: posting
 docs: роздріб/чек.md
 sections: Рухи по регістрах › Скасування проведення і повторне проведення; Перевірки (Незмінність після фіскалізації)
 depends: ROZ-085, ROZ-086, ROZ-084
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/platform.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_087_pos_receipt_post_cancel.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/platform.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_087_pos_receipt_post_cancel.py
 ---
 
 # Чек — скасування проведення і редагування «на місці»: що заборонено, що дозволено

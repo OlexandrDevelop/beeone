@@ -17,7 +17,7 @@ module.exports = defineConfig({
 	snapshotPathTemplate: "{testDir}/../baselines/{arg}{ext}",
 	reporter: [["list"], ["html", { outputFolder: `${OUT}/report`, open: "never" }], ["junit", { outputFile: `${OUT}/junit.xml` }], ["json", { outputFile: `${OUT}/results.json` }], ["./lib/snapshot-reporter.js", { outputFile: `${OUT}/snapshot.json` }]],
 	// знімок прогону: коміти HiveFirm і beeone (у заголовку HTML-звіту)
-	metadata: { HiveFirm: SNAPSHOT.hivefirm, beeone: SNAPSHOT.beeone, "Сайт": SNAPSHOT.site },
+	metadata: { HiveFirm: SNAPSHOT.beeone_app, beeone: SNAPSHOT.beeone, "Сайт": SNAPSHOT.site },
 	use: {
 		baseURL: ENV.url,
 		viewport: { width: 1600, height: 960 },

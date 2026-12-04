@@ -6,8 +6,8 @@ docs: бухоблік/звіт-журнал-проводок.md
 sections: Колонки (показники); Групування; Параметри (відбори)
 depends: BUH-010
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_journal/ledger_journal.py
-tests: hivefirm/tests/ledger/test_buh_130_journal_columns.py
+files: beeone_app/ledger/report/ledger_journal/ledger_journal.py
+tests: beeone_app/tests/ledger/test_buh_130_journal_columns.py
 ---
 
 # Журнал проводок — вибірка проводок і колонки
@@ -37,7 +37,7 @@ tests: hivefirm/tests/ledger/test_buh_130_journal_columns.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Варіанти, розшифровка, оформлення — BUH-131.

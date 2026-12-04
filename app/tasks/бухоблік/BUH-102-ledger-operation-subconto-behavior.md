@@ -6,8 +6,8 @@ docs: бухоблік/операція-бухгалтерська.md
 sections: Поведінка полів › ТЧ «Проводки» › Субконто Дт 1, 2, 3; Субконто Кт 1, 2, 3
 depends: BUH-101, BUH-001, FND-004, FND-005
 needs: компанія/організації.md, компанія/нумерація.md, зарплата/співробітники.md, компанія/користувачі.md, компанія/валюти.md, контрагенти/контрагенти.md, контрагенти/договори-контрагентів.md, компанія/каси.md, компанія/банківські-рахунки.md
-files: hivefirm/ledger/doctype/ledger_operation/ledger_operation_form.py
-tests: hivefirm/tests/ledger/test_buh_102_ledger_operation_subconto_behavior.py
+files: beeone_app/ledger/doctype/ledger_operation/ledger_operation_form.py
+tests: beeone_app/tests/ledger/test_buh_102_ledger_operation_subconto_behavior.py
 ---
 
 # Операція (бухгалтерська) — ТЧ «Проводки»: субконто Дт/Кт
@@ -37,7 +37,7 @@ tests: hivefirm/tests/ledger/test_buh_102_ledger_operation_subconto_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Рахунки — BUH-101.

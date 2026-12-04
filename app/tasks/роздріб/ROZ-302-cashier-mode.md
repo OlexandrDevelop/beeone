@@ -6,8 +6,8 @@ docs: компанія/налаштування-користувачів.md, р�
 sections: Робоче місце касира (`pos_only`); Режим касира; Права
 depends: ROZ-011, ROZ-300, KOM-016
 needs: роздріб/каси-рро.md, компанія/структурні-одиниці.md
-files: hivefirm/company/doctype/user_default/user_default.json, hivefirm/retail/kiosk.py, hivefirm/public/js/hivefirm_kiosk.js, hivefirm/hooks.py, hivefirm/retail/platform.py, hivefirm/company/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_302_cashier_mode.py
+files: beeone_app/company/doctype/user_default/user_default.json, beeone_app/retail/kiosk.py, beeone_app/public/js/beeone_kiosk.js, beeone_app/hooks.py, beeone_app/retail/platform.py, beeone_app/company/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_302_cashier_mode.py
 ---
 
 # Режим касира — налаштування pos_only, вхід лише в РМК на весь екран, серверна заборона, автоналаштування каси РРО
@@ -17,8 +17,8 @@ tests: hivefirm/tests/retail/test_roz_302_cashier_mode.py
 
 ## Що зробити
 1. Поле `pos_only` (Булево) у `User Default` з перевірками й видимістю за описом; зміна — лише «Адміністратор»/«Керівник»; «так» завершує поточні сеанси користувача.
-2. Сервер (`before_request`): для користувача з `pos_only` дозволені лише методи РМК (`hivefirm.retail.page.pos_workplace.*`), журналу (`hivefirm.retail.pos_log.write`), програми каси (`hivefirm.retail.agent.*`), вихід, ресурси сторінки й методи платформи, без яких сторінка не працює (перелік — у `kiosk.py`); решта — 403 «Доступно лише робоче місце касира» і подія `kiosk.blocked` (метод/адреса).
-3. Boot: прапорець `pos_only`; `hivefirm_kiosk.js` відкриває `pos-workplace` на весь екран, приховує оболонку BeeOne (меню, робочий стіл, панель вікон, пошук), перехоплює зміну маршруту назад на РМК, подія `kiosk.enter`.
+2. Сервер (`before_request`): для користувача з `pos_only` дозволені лише методи РМК (`beeone_app.retail.page.pos_workplace.*`), журналу (`beeone_app.retail.pos_log.write`), програми каси (`beeone_app.retail.agent.*`), вихід, ресурси сторінки й методи платформи, без яких сторінка не працює (перелік — у `kiosk.py`); решта — 403 «Доступно лише робоче місце касира» і подія `kiosk.blocked` (метод/адреса).
+3. Boot: прапорець `pos_only`; `beeone_kiosk.js` відкриває `pos-workplace` на весь екран, приховує оболонку BeeOne (меню, робочий стіл, панель вікон, пошук), перехоплює зміну маршруту назад на РМК, подія `kiosk.enter`.
 4. Автоналаштування при першому вході (`kiosk.autosetup`): каса РРО «Каса <ім'я>» з організацією/складом/видом цін за описом, користувач — касир з `can_close_shift`; повторний вхід нічого не створює.
 5. Вихід — лише команда «Вийти» РМК (`kiosk.logout`).
 

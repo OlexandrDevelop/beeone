@@ -22,7 +22,7 @@ def container_running(name):
 
 def leased_stack():
     """Pool stack leased by this worktree (dev/stack.sh lease), or None."""
-    config_dir = os.path.join(os.path.expanduser("~"), ".config", "hivefirm")
+    config_dir = os.path.join(os.path.expanduser("~"), ".config", "beeone_app")
     pool_dir = os.environ.get("HF_POOL_DIR", os.path.join(config_dir, "pool"))
     prefix = os.environ.get("HF_POOL_PREFIX", "pool")
     roots = {os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))}
@@ -90,7 +90,7 @@ def lease_stack():
 def parse_module(target: str) -> str:
     target = target.strip()
     if target.endswith(".py"):
-        # e.g. hivefirm/tests/core/test_fnd_002_stack.py -> hivefirm.tests.core.test_fnd_002_stack
+        # e.g. beeone_app/tests/core/test_fnd_002_stack.py -> beeone_app.tests.core.test_fnd_002_stack
         target = target[:-3].replace("/", ".").replace("\\", ".")
         if target.startswith("."):
             target = target.lstrip(".")
@@ -145,7 +145,7 @@ class TimingTestResult(unittest.TextTestResult):
 
 try:
     runner = TestRunner(cfg=test_config)
-    discover_module_tests(module_name, runner, "hivefirm")
+    discover_module_tests(module_name, runner, "beeone_app")
 
     total_run = 0
     total_skipped = 0

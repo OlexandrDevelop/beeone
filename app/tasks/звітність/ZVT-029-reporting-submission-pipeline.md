@@ -5,8 +5,8 @@ kind: integration
 docs: звітність/подання-звітності.md
 sections: Команди та кроки алгоритму А1-А6; Права; Поведінка при помилці
 depends: ZVT-021, ZVT-028, ZVT-003, ZVT-020
-files: hivefirm/tax_reporting/integrations/eusign.py, hivefirm/tax_reporting/integrations/dps_gateway.py, hivefirm/tax_reporting/integrations/e_reporting.py
-tests: hivefirm/tests/tax_reporting/test_zvt_029_submission_pipeline.py
+files: beeone_app/tax_reporting/integrations/eusign.py, beeone_app/tax_reporting/integrations/dps_gateway.py, beeone_app/tax_reporting/integrations/e_reporting.py
+tests: beeone_app/tests/tax_reporting/test_zvt_029_submission_pipeline.py
 ---
 
 # Подання звітності — КЕП, шлюз ДПС і квитанції

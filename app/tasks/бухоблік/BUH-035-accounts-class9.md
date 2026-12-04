@@ -5,8 +5,8 @@ kind: data
 docs: бухоблік/план-рахунків.md
 sections: Структура › Предвизначені рахунки (клас 9)
 depends: BUH-002, BUH-021, BUH-006
-files: hivefirm/ledger/data/accounts_class9.py, hivefirm/ledger/install.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_035_accounts_class9.py
+files: beeone_app/ledger/data/accounts_class9.py, beeone_app/ledger/install.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_035_accounts_class9.py
 ---
 
 # Предвизначені рахунки — клас 9 (витрати) і 98
@@ -15,7 +15,7 @@ tests: hivefirm/tests/ledger/test_buh_035_accounts_class9.py
 Після встановлення існують 25 предвизначених рахунків (клас 9) з видом, ознаками й субконто за таблицею «Предвизначені рахунки».
 
 ## Що зробити
-1. Дані — рядки таблиці «Предвизначені рахунки» документа `бухоблік/план-рахунків.md` для кодів: 90, 901, 902, 903, 91, 92, 93, 94, 942, 943, 944, 945, 947, 948, 949, 95, 951, 952, 97, 972, 974, 976, 977, 98, 981 (усі колонки: код, найменування, вид, ознаки К/В/З/Г, субконто 1–3 з позначкою «(о)» = `turnover_only`). Дані — у модулі `hivefirm/ledger/data/accounts_*.py` як список кортежів.
+1. Дані — рядки таблиці «Предвизначені рахунки» документа `бухоблік/план-рахунків.md` для кодів: 90, 901, 902, 903, 91, 92, 93, 94, 942, 943, 944, 945, 947, 948, 949, 95, 951, 952, 97, 972, 974, 976, 977, 98, 981 (усі колонки: код, найменування, вид, ознаки К/В/З/Г, субконто 1–3 з позначкою «(о)» = `turnover_only`). Дані — у модулі `beeone_app/ledger/data/accounts_*.py` як список кортежів.
 2. Функція `install_accounts_%s()` ідемпотентно створює рахунки в порядку «батько раніше нащадка» з `is_predefined = 1`, `parent_account` — за префіксом коду (найдовший існуючий; для двоцифрових груп батька немає); `is_group` розраховується (група, якщо є субрахунки); `description` — короткий зміст рахунку за Інструкцією № 291 (непорожній).
 3. Запис у `install.py`: виклик з `after_install` / `after_migrate` у порядку класів; найменування — у `uk.csv` (українські найменування — вихідні дані; англійський переклад — в `en.csv`).
 
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_035_accounts_class9.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Структура DocType — BUH-002; інші класи рахунків — задачі BUH-030…035.

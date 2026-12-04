@@ -55,7 +55,7 @@ services:
       - ${BEEONE_SRC:?set BEEONE_SRC to the local beeone checkout}:/home/frappe/beeone_src:ro
       - ${BEEONE_SRC}:${BEEONE_SRC}:ro
       - ${BEEONE_REPO:-/home/dev/projects/beeone}:${BEEONE_REPO:-/home/dev/projects/beeone}:ro
-      - ${HIVEFIRM_SRC:?set HIVEFIRM_SRC to HiveFirm repo}:/home/frappe/hivefirm_src
+      - ${HIVEFIRM_SRC:?set HIVEFIRM_SRC to HiveFirm repo}:/home/frappe/beeone_src
       # Persistent stack: all worktrees under one root, at the same absolute path
       # as on the host. For "up <name>" stacks this is the same dir (harmless).
       - ${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}:${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}

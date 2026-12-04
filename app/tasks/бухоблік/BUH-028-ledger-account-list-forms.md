@@ -5,8 +5,8 @@ kind: list
 docs: бухоблік/план-рахунків.md
 sections: Форми
 depends: BUH-002, BUH-025
-files: hivefirm/ledger/doctype/ledger_account/ledger_account_list.js, hivefirm/ledger/doctype/ledger_account/ledger_account_tree.js, hivefirm/ledger/doctype/ledger_account/ledger_account.js, hivefirm/ledger/doctype/ledger_account/ledger_account_list.py
-tests: hivefirm/tests/ledger/test_buh_028_ledger_account_list_forms.py
+files: beeone_app/ledger/doctype/ledger_account/ledger_account_list.js, beeone_app/ledger/doctype/ledger_account/ledger_account_tree.js, beeone_app/ledger/doctype/ledger_account/ledger_account.js, beeone_app/ledger/doctype/ledger_account/ledger_account_list.py
+tests: beeone_app/tests/ledger/test_buh_028_ledger_account_list_forms.py
 ---
 
 # План рахунків — форма списку (дерево), форма елемента, вибір
@@ -34,7 +34,7 @@ tests: hivefirm/tests/ledger/test_buh_028_ledger_account_list_forms.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Звіти «Картка рахунку» та «ОСВ по рахунку» — BUH-011, BUH-013.

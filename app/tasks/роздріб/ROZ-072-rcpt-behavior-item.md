@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Алгоритми › А1 Додавання за штрихкодом, А2 Ціна рядка; Поведінка полів › ТЧ Запаси › № , Номенклатура, Штрихкод, Одиниця виміру, Ціна
 depends: ROZ-070, ROZ-073
 needs: номенклатура/штрихкоди.md, номенклатура/номенклатура.md, номенклатура/одиниці-виміру.md, ціноутворення/ціни-номенклатури.md, номенклатура/ставки-пдв.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_form.py, hivefirm/retail/pricing_adapter.py, hivefirm/retail/barcodes.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_072_pos_receipt_behavior_item.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_form.py, beeone_app/retail/pricing_adapter.py, beeone_app/retail/barcodes.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_072_pos_receipt_behavior_item.py
 ---
 
 # Чек — ТЧ «Запаси»: вибір номенклатури, одиниця, ціна за видом цін, штрихкод (А1, А2)
@@ -16,8 +16,8 @@ tests: hivefirm/tests/retail/test_roz_072_pos_receipt_behavior_item.py
 Рядок чека заповнюється при виборі товару або скануванні штрихкоду: одиниця, ціна з прайсу за видом цін каси, ставка ПДВ; ваговий штрихкод дає кількість.
 
 ## Що зробити
-1. `hivefirm/retail/pricing_adapter.py` (тонкий шар до підсистеми `ціноутворення`; у тестах підміняється): `get_price(price_type, item, variant, uom, date) -> Decimal | None` — ціна з ПДВ за алгоритмом `ціноутворення/ціни-номенклатури.md` (якщо для одиниці немає — ціна базової одиниці × `conversion_factor`; ціни немає — `None`).
-2. `hivefirm/retail/barcodes.py`: `parse_barcode(code) -> {item, item_variant, uom, qty}`: пошук у `Item Barcode`; ваговий EAN-13 (префікс `20`…`29`, 5 цифр коду, 5 цифр ваги в грамах, контрольна цифра): товар шукається за першими 7 цифрами, `qty = грами / 1000`; контрольна цифра перевіряється за EAN-13; не знайдено або контрольна цифра невірна — `frappe.throw("Штрихкод {к} не знайдено")`.
+1. `beeone_app/retail/pricing_adapter.py` (тонкий шар до підсистеми `ціноутворення`; у тестах підміняється): `get_price(price_type, item, variant, uom, date) -> Decimal | None` — ціна з ПДВ за алгоритмом `ціноутворення/ціни-номенклатури.md` (якщо для одиниці немає — ціна базової одиниці × `conversion_factor`; ціни немає — `None`).
+2. `beeone_app/retail/barcodes.py`: `parse_barcode(code) -> {item, item_variant, uom, qty}`: пошук у `Item Barcode`; ваговий EAN-13 (префікс `20`…`29`, 5 цифр коду, 5 цифр ваги в грамах, контрольна цифра): товар шукається за першими 7 цифрами, `qty = грами / 1000`; контрольна цифра перевіряється за EAN-13; не знайдено або контрольна цифра невірна — `frappe.throw("Штрихкод {к} не знайдено")`.
 3. `add_by_barcode(doc, code, qty=1)` (А1): додає рядок або збільшує кількість у наявному, якщо збігаються номенклатура, характеристика, одиниця й ціна, немає серійних номерів і ручної знижки; у іншому разі — новий рядок. Ціну рядка бере `get_price`; відсутня — рядок не додається: `frappe.throw("Для „{н}“ не задано ціну (вид цін „{в}“)")`.
 4. `on_change("inventory.item")`: `uom` та `conversion_factor` — одиниця за замовчуванням номенклатури (або одиниця штрихкоду); `item_variant`, `batch` очищаються; `price` — `get_price`; `vat_rate` — ставка номенклатури (при «Не оподатковується ПДВ» — «Без ПДВ»); `qty = 1`, якщо порожня; `barcode` — основний штрихкод номенклатури; перерахунок знижок, сум і підсумків.
 5. `on_change("inventory.barcode")`: повторне заповнення `item`, `item_variant`, `uom` за штрихкодом.

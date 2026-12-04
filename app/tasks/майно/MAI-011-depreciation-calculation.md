@@ -5,8 +5,8 @@ kind: behavior
 docs: майно/нарахування-амортизації.md
 sections: Алгоритми А1-А2; Поведінка полів: ТЧ Майно
 depends: MAI-006, MAI-003, MAI-004, FND-004
-files: hivefirm/assets/doctype/depreciation/depreciation_form.py, hivefirm/assets/doctype/depreciation/depreciation.py
-tests: hivefirm/tests/assets/test_mai_011_depreciation_methods.py
+files: beeone_app/assets/doctype/depreciation/depreciation_form.py, beeone_app/assets/doctype/depreciation/depreciation.py
+tests: beeone_app/tests/assets/test_mai_011_depreciation_methods.py
 ---
 
 # Амортизація — алгоритми нарахування по місяцях

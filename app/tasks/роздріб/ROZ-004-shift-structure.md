@@ -6,8 +6,8 @@ docs: роздріб/зміна.md
 sections: Призначення; Види операцій; Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Права
 depends: ROZ-001, ROZ-003, FND-003, FND-006, FND-007, FND-008, FND-010
 needs: компанія/організації.md, компанія/структурні-одиниці.md, компанія/користувачі.md, компанія/нумерація.md
-files: hivefirm/retail/doctype/pos_shift/pos_shift.json, hivefirm/retail/doctype/pos_shift/pos_shift.py, hivefirm/retail/platform.py, hivefirm/tests/factories/retail.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_004_pos_shift_structure.py
+files: beeone_app/retail/doctype/pos_shift/pos_shift.json, beeone_app/retail/doctype/pos_shift/pos_shift.py, beeone_app/retail/platform.py, beeone_app/tests/factories/retail.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_004_pos_shift_structure.py
 ---
 
 # Зміна РРО — структура: DocType POS Shift, нумерація «ЗМ», права

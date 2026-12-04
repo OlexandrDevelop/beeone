@@ -6,8 +6,8 @@ docs: бухоблік/рахунки-обліку.md
 sections: Типові запити (А2); Структура › Ресурс «Рахунок у валюті»
 depends: BUH-003, BUH-045, BUH-044
 needs: номенклатура/номенклатура.md, номенклатура/категорії-номенклатури.md, контрагенти/договори-контрагентів.md, компанія/структурні-одиниці.md, фінанси/статті-доходів-і-витрат.md
-files: hivefirm/ledger/resolver.py
-tests: hivefirm/tests/ledger/test_buh_046_account_resolver_a2.py
+files: beeone_app/ledger/resolver.py
+tests: beeone_app/tests/ledger/test_buh_046_account_resolver_a2.py
 ---
 
 # Рахунки обліку — пошук рахунку А2: ланцюжок ключів, батьківські об'єкти, валютний рахунок
@@ -16,7 +16,7 @@ tests: hivefirm/tests/ledger/test_buh_046_account_resolver_a2.py
 Функція `account_for(...)` повертає рахунок обліку за регістром «Рахунки обліку» з відкатом на батьківські об'єкти та значення за замовчуванням; нею користуються всі правила проводок.
 
 ## Що зробити
-1. `hivefirm/ledger/resolver.py`: `account_for(purpose, organization, obj=None, warehouse=None, *, contract=None, currency=False, sign=None) -> AccountResult(account, expense_element)` — шукає перший знайдений запис у порядку: (P, O, X, W); (P, O, X, порожній); (P, порожня, X, W); (P, порожня, X, порожній); те саме для «батьків» X (для номенклатури — її категорія, потім групи номенклатури вгору за ієрархією; для договору — його контрагент; для статті — групи статей вгору); (P, O, порожній, W); (P, O, порожній, порожній); (P, порожня, порожній, порожній); інакше `default_account(...)` (BUH-045).
+1. `beeone_app/ledger/resolver.py`: `account_for(purpose, organization, obj=None, warehouse=None, *, contract=None, currency=False, sign=None) -> AccountResult(account, expense_element)` — шукає перший знайдений запис у порядку: (P, O, X, W); (P, O, X, порожній); (P, порожня, X, W); (P, порожня, X, порожній); те саме для «батьків» X (для номенклатури — її категорія, потім групи номенклатури вгору за ієрархією; для договору — його контрагент; для статті — групи статей вгору); (P, O, порожній, W); (P, O, порожній, порожній); (P, порожня, порожній, порожній); інакше `default_account(...)` (BUH-045).
 2. Для договору у валюті, відмінній від валюти обліку (`currency=True`), береться `currency_account` знайденого запису; якщо порожній — валютний відповідник з таблиці за замовчуванням (362/632).
 3. Кеш результату на час проведення одного документа (`frappe.local.account_cache`, скидається на `on_submit`/`on_cancel` кінці).
 4. Результат несе `expense_element` знайденого запису (або `other`). Рішення: у Ф2 елемент береться з регістру «Рахунки обліку» (`income_expense`), а не з поля `expense_element` статті; поле статті — лише початкове значення при заведенні запису (найближче до BAS, де елемент витрат — реквізит рахунку/статті витрат, але обліковий).
@@ -40,7 +40,7 @@ tests: hivefirm/tests/ledger/test_buh_046_account_resolver_a2.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Таблиця вбудованих значень — BUH-045.

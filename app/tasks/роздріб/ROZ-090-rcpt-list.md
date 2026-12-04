@@ -5,8 +5,8 @@ kind: list
 docs: роздріб/чек.md
 sections: Форми; Права
 depends: ROZ-006, ROZ-082
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_list.js, hivefirm/retail/doctype/pos_receipt/pos_receipt.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_090_pos_receipt_list.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_list.js, beeone_app/retail/doctype/pos_receipt/pos_receipt.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_090_pos_receipt_list.py
 ---
 
 # Чек — форма списку, швидкі відбори, права і RLS

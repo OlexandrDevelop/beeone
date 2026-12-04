@@ -6,8 +6,8 @@ docs: бухоблік/звіт-ф2-фінансові-результати.md
 sections: Призначення; Параметри і відбори; Групування; Колонки (показники)
 depends: BUH-052, BUH-005, BUH-006
 needs: компанія/організації.md
-files: hivefirm/ledger/report/income_statement_f2/income_statement_f2.py, hivefirm/ledger/report/income_statement_f2/income_statement_f2.js, hivefirm/ledger/report/income_statement_f2/income_statement_f2.json, hivefirm/ledger/platform.py
-tests: hivefirm/tests/ledger/test_buh_015_f2_structure.py
+files: beeone_app/ledger/report/income_statement_f2/income_statement_f2.py, beeone_app/ledger/report/income_statement_f2/income_statement_f2.js, beeone_app/ledger/report/income_statement_f2/income_statement_f2.json, beeone_app/ledger/platform.py
+tests: beeone_app/tests/ledger/test_buh_015_f2_structure.py
 ---
 
 # Ф2 «Фінансові результати» — каркас звіту «Income Statement F2»: параметри, колонки
@@ -34,7 +34,7 @@ tests: hivefirm/tests/ledger/test_buh_015_f2_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Рядки — BUH-161, BUH-162; обчислення — BUH-163…168.

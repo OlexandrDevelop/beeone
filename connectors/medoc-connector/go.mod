@@ -1,4 +1,4 @@
-module hivefirm/medoc-connector
+module beeone_app/medoc-connector
 
 go 1.27.4
 

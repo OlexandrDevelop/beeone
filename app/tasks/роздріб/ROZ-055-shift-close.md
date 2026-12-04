@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/зміна.md
 sections: Алгоритми › А3. Закриття; Поведінка полів › Номер Z-звіту, Фактичний залишок готівки, Продано готівкою…; Перевірки при записі і проведенні
 depends: ROZ-054, ROZ-006, ROZ-007, ROZ-052
-files: hivefirm/retail/shift_service.py, hivefirm/retail/doctype/pos_shift/pos_shift.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_055_pos_shift_close.py
+files: beeone_app/retail/shift_service.py, beeone_app/retail/doctype/pos_shift/pos_shift.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_055_pos_shift_close.py
 ---
 
 # Зміна РРО — закриття (А3): перевірки, Z-звіт, розбіжність із чеками, повтор, офлайн

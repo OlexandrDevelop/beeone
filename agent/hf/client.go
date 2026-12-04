@@ -1,4 +1,4 @@
-// Package hf calls the server methods of the cash program (ROZ-306, hivefirm.retail.agent.*).
+// Package hf calls the server methods of the cash program (ROZ-306, beeone_app.retail.agent.*).
 //
 // Contract (tasks/роздріб/ROZ-306): pairing_token → pair(token, agent_id, version, os, host) returns
 // {agent_id, key}; afterwards the headers X-HiveFirm-Agent-ID / X-HiveFirm-Agent-Key authenticate the
@@ -110,7 +110,7 @@ func serverMessage(messages, exception string) string {
 
 // Pair exchanges the one-time pairing token for the program key.
 func (c *Client) Pair(ctx context.Context, token, version, osName, host string) (string, error) {
-	raw, err := c.call(ctx, "hivefirm.retail.agent.pair", map[string]any{
+	raw, err := c.call(ctx, "beeone_app.retail.agent.pair", map[string]any{
 		"token": token, "agent_id": c.AgentID, "version": version, "os": osName, "host": host,
 	}, false)
 	if err != nil {
@@ -129,7 +129,7 @@ func (c *Client) Pair(ctx context.Context, token, version, osName, host string) 
 
 // Heartbeat reports the version of the program and returns the version of the server.
 func (c *Client) Heartbeat(ctx context.Context, version string) (string, error) {
-	raw, err := c.call(ctx, "hivefirm.retail.agent.heartbeat", map[string]any{"version": version}, true)
+	raw, err := c.call(ctx, "beeone_app.retail.agent.heartbeat", map[string]any{"version": version}, true)
 	if err != nil {
 		return "", err
 	}
@@ -152,7 +152,7 @@ type DeviceInfo struct {
 
 // RegisterDevice creates or updates the MG fiscal device of the register of the program.
 func (c *Client) RegisterDevice(ctx context.Context, info DeviceInfo) (string, error) {
-	raw, err := c.call(ctx, "hivefirm.retail.agent.register_device", map[string]any{"info": info}, true)
+	raw, err := c.call(ctx, "beeone_app.retail.agent.register_device", map[string]any{"info": info}, true)
 	if err != nil {
 		return "", err
 	}
@@ -165,13 +165,13 @@ func (c *Client) RegisterDevice(ctx context.Context, info DeviceInfo) (string, e
 
 // Write sends a batch of journal events; the server returns {written, rejected}.
 func (c *Client) Write(ctx context.Context, events any, versions, client string) error {
-	_, err := c.call(ctx, "hivefirm.retail.agent.write", map[string]any{"events": events, "versions": versions, "client": client}, true)
+	_, err := c.call(ctx, "beeone_app.retail.agent.write", map[string]any{"events": events, "versions": versions, "client": client}, true)
 	return err
 }
 
 // Installer downloads the installer of the server version for the OS (windows, linux, linux-appimage).
 func (c *Client) Installer(ctx context.Context, osName string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Site+"/api/method/hivefirm.retail.agent.installer?os="+url.QueryEscape(osName), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Site+"/api/method/beeone_app.retail.agent.installer?os="+url.QueryEscape(osName), nil)
 	if err != nil {
 		return nil, err
 	}

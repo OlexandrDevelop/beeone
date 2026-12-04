@@ -1,0 +1,46 @@
+{%- set p = frappe.call("beeone_app.finance.print_format.manual_operation_note.manual_operation_note.get_print_context", name=doc.name) -%}
+<div class="manual-operation-note" style="position:relative">
+  {%- if p.watermark %}
+  <div class="watermark" style="position:absolute;top:30%;left:0;right:0;text-align:center;font-size:72px;color:#ddd;transform:rotate(-30deg);z-index:0">{{ p.watermark }}</div>
+  {%- endif %}
+  <h2 style="text-align:center">{{ p.title }}</h2>
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:25%"><b>{{ p.labels.organization }}</b></td><td>{{ p.organization }}</td></tr>
+    <tr><td><b>{{ p.labels.content }}</b></td><td>{{ p.content }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>{{ p.labels.number }}</th>
+        <th>{{ p.labels.debit }}</th>
+        <th>{{ p.labels.credit }}</th>
+        <th style="text-align:right">{{ p.labels.amount }}</th>
+        <th>{{ p.labels.entry_content }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in p.rows %}
+      <tr>
+        <td>{{ r.idx }}</td>
+        <td>{{ r.debit }}</td>
+        <td>{{ r.credit }}</td>
+        <td style="text-align:right">{{ r.amount }}</td>
+        <td>{{ r.content }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3"><b>{{ p.labels.total }}</b></td>
+        <td style="text-align:right"><b>{{ p.total }}</b></td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%">{{ p.labels.executor }}: ____________</td>
+      <td>{{ p.labels.chief_accountant }}: ____________</td>
+    </tr>
+  </table>
+</div>

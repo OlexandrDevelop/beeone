@@ -10,7 +10,7 @@ const S = require("../lib/sales");
 const M = require("../lib/money");
 
 // the amount in words of a print form: «Сто гривень 00 копійок»
-const settings = (api) => api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+const settings = (api) => api.get_doc("BeeOne Settings", "BeeOne Settings");
 
 // the preview of the print form (an iframe of the shell): its text
 const printed = async (page, desk) => {
@@ -139,7 +139,7 @@ test("GRO-02 Видаток з каси постачальнику: розшиф
 	});
 	await test.step("контроль: виплата понад залишок каси (50) не проводиться — «Недостатньо коштів у касі»", async () => {
 		// право проводити з від'ємними залишками грошей — лише роль «Керівник» (регістр-грошові-кошти.md, «Контроль»): касир його не має
-		const cashier = await S.user_with_roles(admin, `e2e-cash-${tag.toLowerCase()}@hivefirm.test`, ["Касир"]);
+		const cashier = await S.user_with_roles(admin, `e2e-cash-${tag.toLowerCase()}@beeone_app.test`, ["Касир"]);
 		const over = {
 			doctype: "Cash Payment", posting_date: today(), organization: m.organization, currency: "UAH", operation_kind: "supplier_payment", cash_box: cash_box.name,
 			counterparty: supplier.counterparty.name, cash_flow_item: m.cfi_payment, document_amount: 60, issued_to: supplier.counterparty.counterparty_name,
@@ -284,7 +284,7 @@ test("GRO-05 Списання з рахунку: оплата постачаль
 		expect(await M.cash_balance(api, account.name, "bank")).toBe(650);
 	});
 	await test.step("контроль: списання понад залишок рахунку не проводиться — «Недостатньо коштів на рахунку»", async () => {
-		const accountant = await S.user_with_roles(admin, `e2e-bank-${tag.toLowerCase()}@hivefirm.test`, ["Бухгалтер-обліковець"]);
+		const accountant = await S.user_with_roles(admin, `e2e-bank-${tag.toLowerCase()}@beeone_app.test`, ["Бухгалтер-обліковець"]);
 		await expect(
 			accountant.submit({ doctype: "Bank Payment", ...head, operation_kind: "other", document_amount: 700, payment_purpose: "Комісія банку", income_expense_item: m.bank_services, business_line: m.business_line })
 		).rejects.toThrow(/Недостатньо коштів/);
@@ -300,7 +300,7 @@ const transfer_doc = (m, cfi, from, to, amount, values = {}) => ({
 });
 
 test("GRO-06 Переміщення коштів: каса→банк, банк→каса, банк→банк, контроль залишку", async ({ page, desk, api, admin, tag }) => {
-	// BUG GRO-06-3: форма «Переміщення коштів» викликає неіснуючий hivefirm.core.periods.is_closed — серверна помилка в консолі (UI-014) — docs/тестування/дефекти/GRO-06-3.md
+	// BUG GRO-06-3: форма «Переміщення коштів» викликає неіснуючий beeone_app.core.periods.is_closed — серверна помилка в консолі (UI-014) — docs/тестування/дефекти/GRO-06-3.md
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
 	const bank_a = await M.make_bank_account(admin, `${tag}-А`);
@@ -327,7 +327,7 @@ test("GRO-06 Переміщення коштів: каса→банк, банк�
 	});
 	await test.step("контроль: переміщення понад залишок джерела не проводиться — «Недостатньо коштів»", async () => {
 		// BUG GRO-06-1: переміщення з рахунку без коштів проводиться (залишок рахунку стає від'ємним) — docs/тестування/дефекти/GRO-06-1.md
-		const accountant = await S.user_with_roles(admin, `e2e-move-${tag.toLowerCase()}@hivefirm.test`, ["Бухгалтер-обліковець"]);
+		const accountant = await S.user_with_roles(admin, `e2e-move-${tag.toLowerCase()}@beeone_app.test`, ["Бухгалтер-обліковець"]);
 		const empty = { kind: "bank", name: (await M.make_bank_account(admin, `${tag}-В`)).name };
 		const target = { kind: "cash", name: (await M.make_cash_box(admin, `${tag}-В`)).name };
 		const result = await accountant.submit(transfer_doc(m, cfi.name, empty, target, 10)).then((d) => d.name, (e) => e.message);
@@ -550,7 +550,7 @@ test("GRO-09 Платіжне доручення → вивантаження в
 				}),
 				"повторне вивантаження"
 			).rejects.toThrow(/не в стані „Підготовлено“/);
-			await api.call("hivefirm.money.doctype.payment_order.payment_order.return_order", { name: order.name });
+			await api.call("beeone_app.money.doctype.payment_order.payment_order.return_order", { name: order.name });
 			expect((await api.get_doc("Payment Order", order.name)).order_state).toBe("prepared");
 		});
 		await test.step("форма доручення: стан, сума, рахунки — як записано", async () => {
@@ -658,7 +658,7 @@ test("GRO-11 Заявка на витрачання коштів: погодже
 		const state = async (name) => (await api.get_doc("Payment Request", name)).approval_state;
 		const plan = (name) => M.register_sum(api, "Payment Calendar", { planning_document: name }, "amount_currency");
 		const req = await request();
-		const C = "hivefirm.money.doctype.payment_request.payment_request.";
+		const C = "beeone_app.money.doctype.payment_request.payment_request.";
 
 		await desk.open();
 		// BUG GRO-11-1: форма заявки не відкривається (порожнє вікно, JS-помилка «Cannot read properties of undefined (reading 'fieldtype')») — docs/тестування/дефекти/GRO-11-1.md;
@@ -685,7 +685,7 @@ test("GRO-11 Заявка на витрачання коштів: погодже
 			await command("Погодити", "approve");
 			await expect.poll(() => state(req.name), { message: "стан заявки" }).toBe("approved");
 			const doc = await api.get_doc("Payment Request", req.name);
-			expect(doc).toMatchObject({ docstatus: 1, approved_by: "e2e@hivefirm.test" });
+			expect(doc).toMatchObject({ docstatus: 1, approved_by: "e2e@beeone_app.test" });
 			expect(await moves(api, "Payment Calendar", req.name, ["payment_date", "amount", "direction", "planning_document"])).toEqual([
 				{ payment_date: today(), amount: 600, direction: "payment", planning_document: req.name },
 			]);
@@ -700,7 +700,7 @@ test("GRO-11 Заявка на витрачання коштів: погодже
 		});
 		let payment;
 		await test.step("оплата за заявкою: списання з рахунку на підставі заявки на 600, проведення", async () => {
-			const basis = await api.call("hivefirm.money.doctype.payment_request.payment_request_basis.create_payment", { source_name: req.name });
+			const basis = await api.call("beeone_app.money.doctype.payment_request.payment_request_basis.create_payment", { source_name: req.name });
 			expect(basis).toMatchObject({ doctype: "Bank Payment", operation_kind: "supplier_payment", counterparty: supplier.counterparty.name, document_amount: 600 });
 			const row = basis.payment_details[0];
 			expect(row, "рядок розшифровки: договір, заявка, сума платежу").toMatchObject({ contract: supplier.contract.name, payment_request: req.name, payment_amount: 600 });
@@ -867,7 +867,7 @@ test("GRO-13 Звіти: залишки грошових коштів, рух г
 					doctype: "Payment Request", posting_date: date < today() ? date : today(), organization: m.organization, requester: requester.name, counterparty: supplier.counterparty.name,
 					contract: supplier.contract.name, cash_kind: "bank", bank_account: account.name, currency: "UAH", cash_flow_item: cfi_out.name, document_amount: amount, payment_date: date, payment_purpose: "План",
 				});
-				const C = "hivefirm.money.doctype.payment_request.payment_request.";
+				const C = "beeone_app.money.doctype.payment_request.payment_request.";
 				await api.call(C + "submit_for_approval", { name: r.name });
 				await api.call(C + "approve", { name: r.name });
 				return r;
@@ -892,7 +892,7 @@ test("GRO-13 Звіти: залишки грошових коштів, рух г
 
 // «Банківська виписка» (docs/гроші/банківська-виписка.md): the workplace page of the statement in a window of the desk
 const statement_page = async (page, desk, m, account) => {
-	await page.evaluate(([org, acc]) => localStorage.setItem("hivefirm_bank_statement", JSON.stringify({ org, account: acc, quick: "today", view: "all", create_docs: 0, auto_post: 0, create_parties: 0 })), [m.organization, account]);
+	await page.evaluate(([org, acc]) => localStorage.setItem("beeone_bank_statement", JSON.stringify({ org, account: acc, quick: "today", view: "all", create_docs: 0, auto_post: 0, create_parties: 0 })), [m.organization, account]);
 	const win = await desk.open_route(["bank_statement"]);
 	await expect(win.locator(".bs-kpi.in")).toBeVisible();
 	await desk.idle();

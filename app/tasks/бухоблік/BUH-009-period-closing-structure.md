@@ -6,8 +6,8 @@ docs: бухоблік/закриття-періоду.md
 sections: Призначення; Види операцій; Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Права
 depends: BUH-004, BUH-005, BUH-006, FND-006, FND-007
 needs: компанія/організації.md, компанія/нумерація.md, зарплата/співробітники.md, фінанси/закриття-місяця.md
-files: hivefirm/ledger/doctype/ledger_period_closing/ledger_period_closing.json, hivefirm/ledger/doctype/ledger_period_closing/ledger_period_closing.py, hivefirm/ledger/doctype/ledger_period_closing_step/ledger_period_closing_step.json, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py
-tests: hivefirm/tests/ledger/test_buh_009_period_closing_structure.py
+files: beeone_app/ledger/doctype/ledger_period_closing/ledger_period_closing.json, beeone_app/ledger/doctype/ledger_period_closing/ledger_period_closing.py, beeone_app/ledger/doctype/ledger_period_closing_step/ledger_period_closing_step.json, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py
+tests: beeone_app/tests/ledger/test_buh_009_period_closing_structure.py
 ---
 
 # Закриття періоду (бухоблік) — DocType «Ledger Period Closing» і ТЧ «Кроки»
@@ -18,7 +18,7 @@ tests: hivefirm/tests/ledger/test_buh_009_period_closing_structure.py
 ## Що зробити
 1. DocType `Ledger Period Closing` (`HiveFirmDocument`, submittable, нумерація `Numbering Setting`: префікс організації + «ЗПБ-» + лічильник, скидання щороку): `organization` (Link `Organization`, обов'язкове), `period` (Date, перше число місяця, обов'язкове), `posting_date`, `posting_time` (розрахункові: останній день `period`, 23:59:59), `closing_state` (Select `CLOSING_STEP_STATE`, розрахункове), `responsible` (Link `Employee`), `owner`, `comment`. Один проведений документ на організацію і місяць. Копіювання заборонене.
 2. Дочірній DocType `Ledger Period Closing Step` (ТЧ `steps`): `step` (Select `CLOSING_STEP`, обов'язкове), `state` (Select `CLOSING_STEP_STATE`, обов'язкове), `entries_count` (Int 6), `entries_amount` (Currency 15,2), `message` (Text), `executed_at` (Datetime); `idx` автоматичний.
-3. `closing_state` = найгірший стан кроків (Помилка > Не виконано > Виконано з попередженнями > Виконано; «Не потрібен» не враховується) — функція `worst_state(states)` у `hivefirm/ledger/closing/__init__.py`.
+3. `closing_state` = найгірший стан кроків (Помилка > Не виконано > Виконано з попередженнями > Виконано; «Не потрібен» не враховується) — функція `worst_state(states)` у `beeone_app/ledger/closing/__init__.py`.
 4. Права: виконання і скасування — Бухгалтер; перегляд — Бухгалтер, Керівник. `POSTED_EDITABLE` не включає документ (перепроведення — командою закриття). `DESK`, фабрика `make_ledger_period_closing(**values)`.
 
 ## Тести
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_009_period_closing_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Заповнення — BUH-110/111; кроки — BUH-112…117; проведення — BUH-118.

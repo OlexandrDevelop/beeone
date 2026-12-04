@@ -6,8 +6,8 @@ docs: бухоблік/звіт-картка-рахунку.md
 sections: Призначення; Параметри і відбори; Права
 depends: BUH-052, BUH-002, BUH-006
 needs: компанія/організації.md, компанія/валюти.md
-files: hivefirm/ledger/report/ledger_account_card/ledger_account_card.py, hivefirm/ledger/report/ledger_account_card/ledger_account_card.js, hivefirm/ledger/report/ledger_account_card/ledger_account_card.json, hivefirm/ledger/platform.py
-tests: hivefirm/tests/ledger/test_buh_011_card_structure.py
+files: beeone_app/ledger/report/ledger_account_card/ledger_account_card.py, beeone_app/ledger/report/ledger_account_card/ledger_account_card.js, beeone_app/ledger/report/ledger_account_card/ledger_account_card.json, beeone_app/ledger/platform.py
+tests: beeone_app/tests/ledger/test_buh_011_card_structure.py
 ---
 
 # Картка рахунку — каркас звіту «Ledger Account Card»: параметри, права
@@ -29,7 +29,7 @@ tests: hivefirm/tests/ledger/test_buh_011_card_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Поведінка — BUH-134; обчислення — BUH-135…137.

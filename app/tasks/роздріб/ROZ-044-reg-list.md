@@ -5,8 +5,8 @@ kind: list
 docs: роздріб/каси-рро.md
 sections: Форми; Права
 depends: ROZ-003, ROZ-004
-files: hivefirm/retail/doctype/pos_register/pos_register_list.js, hivefirm/retail/doctype/pos_register/pos_register.js, hivefirm/retail/doctype/pos_register/pos_register.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_044_pos_register_list.py
+files: beeone_app/retail/doctype/pos_register/pos_register_list.js, beeone_app/retail/doctype/pos_register/pos_register.js, beeone_app/retail/doctype/pos_register/pos_register.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_044_pos_register_list.py
 ---
 
 # Каса РРО — форма списку і вибору, стан зміни, відбори, команди

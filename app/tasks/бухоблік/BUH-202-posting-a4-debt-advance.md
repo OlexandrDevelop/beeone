@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Кроки алгоритму › А4. Борг і аванс
 depends: BUH-016, BUH-046, BUH-201
 needs: взаєморозрахунки/регістр-розрахунки-з-покупцями.md, взаєморозрахунки/регістр-розрахунки-з-постачальниками.md
-files: hivefirm/ledger/postings/settlements.py
-tests: hivefirm/tests/ledger/test_buh_202_posting_a4_debt_advance.py
+files: beeone_app/ledger/postings/settlements.py
+tests: beeone_app/tests/ledger/test_buh_202_posting_a4_debt_advance.py
 ---
 
 # Правила проводок — А4: борг і аванс з рухів регістрів розрахунків
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_202_posting_a4_debt_advance.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Курсова різниця — BUH-203.

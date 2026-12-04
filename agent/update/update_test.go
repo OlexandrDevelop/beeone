@@ -8,7 +8,7 @@ import (
 
 // The published .deb of build.sh carries the program.
 func TestExtractDeb(t *testing.T) {
-	debs, _ := filepath.Glob("../../hivefirm/public/agent/HiveFirm-Kasa-*.deb")
+	debs, _ := filepath.Glob("../../beeone_app/public/agent/HiveFirm-Kasa-*.deb")
 	if len(debs) == 0 {
 		t.Skip("build.sh has not run")
 	}

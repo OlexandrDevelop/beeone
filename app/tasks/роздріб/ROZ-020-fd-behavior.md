@@ -6,8 +6,8 @@ docs: роздріб/фіскальні-пристрої.md
 sections: Поведінка полів › Шапка › Код, Найменування, Організація, Провайдер, Дозволити офлайн-режим, Максимальна тривалість офлайн, Ключ КЕП, Тестовий режим
 depends: ROZ-002, FND-004
 needs: звітність/регістр-параметри-податків.md, звітність/налаштування-подання.md, компанія/налаштування-користувачів.md
-files: hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting_form.py, hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_020_fd_behavior.py
+files: beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting_form.py, beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_020_fd_behavior.py
 ---
 
 # Фіскальний пристрій — поведінка полів: заповнення, копіювання, «При зміні» провайдера, організації, офлайну
@@ -16,7 +16,7 @@ tests: hivefirm/tests/retail/test_roz_020_fd_behavior.py
 Форма «Фіскальний пристрій» заповнюється й реагує на зміну полів за описом: назва, організація, провайдер, офлайн; копіювання не переносить секрети.
 
 ## Що зробити
-Обробники FND-004 у `fiscal_device_setting_form.py` (`hivefirm/tests/forms.py` для тестів):
+Обробники FND-004 у `fiscal_device_setting_form.py` (`beeone_app/tests/forms.py` для тестів):
 1. `on_create`: `organization` — основна організація користувача (`User Default`); `allow_offline = 0`; `test_mode = 0`; `code` присвоюється при першому записі як 9-значний порядковий номер із ведучими нулями («000000001»).
 2. `on_change("provider")`: `title` = «{назва провайдера} {fiscal_number}» (напр. «Checkbox 4000123456»), якщо `title` порожній або був автозаповнений; поля облікових даних показуються за провайдером (`depends_on`: `license_key` — checkbox/vchasno_kasa; `provider_login`, `provider_password` — checkbox; `kep_setting` — dps_prro). Якщо в полях іншого провайдера є значення — `confirm("Облікові дані іншого провайдера буде видалено")`; після підтвердження ці поля очищаються. Вибір `emulator` ставить `test_mode = 1`.
 3. `on_change("fiscal_number")`: перераховує автозаповнений `title` як у п. 2.

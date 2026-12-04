@@ -4,7 +4,7 @@ x-app: &app
     dockerfile: Dockerfile
     args:
       BEEONE_REF: ${BEEONE_REF:-beeone-16}
-  image: hivefirm-app:local
+  image: beeone-app:local
   restart: unless-stopped
   volumes:
     - sites:/home/frappe/frappe-bench/sites
@@ -98,10 +98,10 @@ services:
     logging: *logging
     command: [bench, schedule]
   # КЕП ДСТУ 4145 on the server (connectors/sign, docs/інтеграції/підпис-кеп.md): internal network only; the site config
-  # hivefirm_sign_token must equal HIVEFIRM_SIGN_TOKEN
+  # beeone_sign_token must equal HIVEFIRM_SIGN_TOKEN
   sign:
     build: ../connectors/sign
-    image: hivefirm-sign:local
+    image: beeone-sign:local
     restart: unless-stopped
     logging: *logging
     environment:
@@ -109,7 +109,7 @@ services:
     expose: ['8790']
     networks:
       default:
-        aliases: [hivefirm-sign]
+        aliases: [beeone-sign]
   frontend:
     image: nginx:1.28-alpine
     restart: unless-stopped

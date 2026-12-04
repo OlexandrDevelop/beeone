@@ -5,8 +5,8 @@ kind: behavior
 docs: бухоблік/звіт-ф2-фінансові-результати.md
 sections: Поведінка параметрів (як у Ф1)
 depends: BUH-015, BUH-005
-files: hivefirm/ledger/report/income_statement_f2/income_statement_f2.js, hivefirm/ledger/report/income_statement_f2/income_statement_f2_form.py
-tests: hivefirm/tests/ledger/test_buh_160_f2_params_behavior.py
+files: beeone_app/ledger/report/income_statement_f2/income_statement_f2.js, beeone_app/ledger/report/income_statement_f2/income_statement_f2_form.py
+tests: beeone_app/tests/ledger/test_buh_160_f2_params_behavior.py
 ---
 
 # Ф2 «Фінансові результати» — поведінка параметрів
@@ -24,7 +24,7 @@ tests: hivefirm/tests/ledger/test_buh_160_f2_params_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

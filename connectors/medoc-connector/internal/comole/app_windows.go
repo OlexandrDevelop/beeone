@@ -9,7 +9,7 @@ import (
 
 	ole "github.com/go-ole/go-ole"
 
-	"hivefirm/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoc"
 )
 
 // ProgID of the M.E.Doc automation object.

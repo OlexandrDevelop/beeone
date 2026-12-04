@@ -464,7 +464,7 @@ module.exports = { Desk, WIN, ACTIVE };
 // ---------------------------------------------------------------- helpers added for sections 5, 6 (ZAK, SKL)
 
 // «При зміні» of a field (a row column: "inventory.item" with the row number): the server handler
-// hivefirm.core.api.field_changed, as hivefirm.forms.triggerFieldChange calls it, applied to the form model. Only for a
+// beeone_app.core.api.field_changed, as beeone_app.forms.triggerFieldChange calls it, applied to the form model. Only for a
 // scenario that goes on past a defect of the form that does not call it (see the BUG note in the test).
 Desk.prototype.field_changed = async function (fieldname, idx = null) {
 	// the call goes from the test (REST, the same user): a document without handlers must not put a server error into
@@ -472,7 +472,7 @@ Desk.prototype.field_changed = async function (fieldname, idx = null) {
 	const doc = await this.page.evaluate(() => JSON.parse(JSON.stringify(cur_frm.doc)));
 	const table = fieldname.includes(".") ? fieldname.split(".")[0] : null;
 	const row_name = table ? ((doc[table] || [])[idx - 1] || {}).name : null;
-	const call = (confirmed) => this.api.call("hivefirm.core.api.field_changed", { doc, fieldname, row_name, confirmed }).catch(() => null);
+	const call = (confirmed) => this.api.call("beeone_app.core.api.field_changed", { doc, fieldname, row_name, confirmed }).catch(() => null);
 	let res = (await call([])) || {};
 	// a question of the handler («Перезаповнити ціни?»): the answer «Так»
 	if (res.need_confirmation || res.confirmation) res = (await call([(res.confirmation || res).key || "confirm"])) || {};
@@ -663,7 +663,7 @@ Desk.prototype.try_write = async function () {
 // ---------------------------------------------------------------- helper added for section 3 (NOM, CIN)
 
 // as `change`, for a field whose handler asks a question («Змінився вид цін. Перезаповнити ціни?»): when the form did not run
-// the handler, the answer «Так» goes to the server handler (hivefirm.core.api.field_changed, confirmed ["confirm"]) and the
+// the handler, the answer «Так» goes to the server handler (beeone_app.core.api.field_changed, confirmed ["confirm"]) and the
 // field is noted in desk.missed
 Desk.prototype.change_confirmed = async function (fieldname, idx, check) {
 	if (!this.missed) this.missed = [];
@@ -687,7 +687,7 @@ Desk.prototype.change_confirmed = async function (fieldname, idx, check) {
 	const doc = await this.page.evaluate(() => JSON.parse(JSON.stringify(cur_frm.doc)));
 	const table = fieldname.includes(".") ? fieldname.split(".")[0] : null;
 	const row_name = table ? ((doc[table] || [])[idx - 1] || {}).name : null;
-	const res = (await this.api.call("hivefirm.core.api.field_changed", { doc, fieldname, row_name, confirmed: ["confirm"] }).catch(() => null)) || {};
+	const res = (await this.api.call("beeone_app.core.api.field_changed", { doc, fieldname, row_name, confirmed: ["confirm"] }).catch(() => null)) || {};
 	if (!res.doc) return;
 	await this.page.evaluate((answer) => {
 		for (const [k, v] of Object.entries(answer)) {

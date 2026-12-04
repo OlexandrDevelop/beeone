@@ -5,8 +5,8 @@ kind: checks
 docs: бухоблік/податки-і-збори.md
 sections: Поведінка полів › Шапка; Перевірки при записі
 depends: BUH-007, FND-004, FND-005
-files: hivefirm/ledger/doctype/tax_kind/tax_kind.py, hivefirm/ledger/doctype/tax_kind/tax_kind_form.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_022_tax_kind_checks.py
+files: beeone_app/ledger/doctype/tax_kind/tax_kind.py, beeone_app/ledger/doctype/tax_kind/tax_kind_form.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_022_tax_kind_checks.py
 ---
 
 # Податки і збори — поведінка полів і перевірки
@@ -37,7 +37,7 @@ tests: hivefirm/tests/ledger/test_buh_022_tax_kind_checks.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 DocType — BUH-007; 6 предвизначених елементів — BUH-023.

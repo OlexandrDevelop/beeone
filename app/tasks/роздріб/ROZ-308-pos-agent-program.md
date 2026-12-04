@@ -7,13 +7,13 @@ sections: Встановлення; Зв'язок зі сторінкою РМК
 depends: ROZ-306, ROZ-307
 needs: 
 files: agent/main.go, agent/mg/driver.go, agent/discovery/discovery.go, agent/server/server.go, agent/emulator/emulator.go, agent/build.sh
-tests: hivefirm/tests/retail/test_roz_308_pos_agent_program.py
+tests: beeone_app/tests/retail/test_roz_308_pos_agent_program.py
 ---
 
 # Програма каси — localhost-агент (Go): автопошук MG, Digest, драйвер «Хелп Мікро», COM-сканери, журнал, оновлення, інсталятори, емулятор MG
 
 ## Мета
-Програма каси для Windows і Linux (один статичний виконуваний файл Go) за описом; емулятор MG за протоколом «Хелп Мікро» для тестів; інсталятори публікуються в `hivefirm/public/agent/`.
+Програма каси для Windows і Linux (один статичний виконуваний файл Go) за описом; емулятор MG за протоколом «Хелп Мікро» для тестів; інсталятори публікуються в `beeone_app/public/agent/`.
 
 ## Що зробити
 1. HTTP `127.0.0.1:17917…17927`, CORS лише для сайту, `Access-Control-Allow-Private-Network`; сполучення через `pairing_token`/`pair`; команди за таблицею «Команди програми»; WebSocket подій.
@@ -42,11 +42,11 @@ tests: hivefirm/tests/retail/test_roz_308_pos_agent_program.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен тест ≤ 20 с, увесь файл ≤ 2 хв (збирання бінарних файлів — один раз у фікстурі класу).
-- Інсталятори в `hivefirm/public/agent/` відповідають версії сервера.
+- Інсталятори в `beeone_app/public/agent/` відповідають версії сервера.
 
 ## Реалізація (T-2606, 28.11.2026)
 
-Програма — `agent/` (Go, лише стандартна бібліотека): `mg/driver.go` (Digest `HTROM`, `/cgi/state`, `dev_info`, `Tax`/`Pay`, лента, процедури, тексти помилок), `discovery/discovery.go` (А2), `server/server.go` (+`ws.go`), `core/` (сполучення, реєстрація, операції, дубль, оновлення, діагностика), `journal/` (кільце 10 МБ, пакети ≤ 200), `scanner/` (COM Linux/Windows), `update/`, `install/`, `emulator/emulator.go` + `cmd/mg-emulator`. `agent/build.sh` збирає Windows/Linux amd64 і публікує `hivefirm/public/agent/HiveFirm-Kasa-<версія>.exe|.deb|.AppImage` (відтворювано); емулятор Linux — `agent/dist/linux-amd64/mg-emulator` (у контейнері тестів немає Go).
+Програма — `agent/` (Go, лише стандартна бібліотека): `mg/driver.go` (Digest `HTROM`, `/cgi/state`, `dev_info`, `Tax`/`Pay`, лента, процедури, тексти помилок), `discovery/discovery.go` (А2), `server/server.go` (+`ws.go`), `core/` (сполучення, реєстрація, операції, дубль, оновлення, діагностика), `journal/` (кільце 10 МБ, пакети ≤ 200), `scanner/` (COM Linux/Windows), `update/`, `install/`, `emulator/emulator.go` + `cmd/mg-emulator`. `agent/build.sh` збирає Windows/Linux amd64 і публікує `beeone_app/public/agent/HiveFirm-Kasa-<версія>.exe|.deb|.AppImage` (відтворювано); емулятор Linux — `agent/dist/linux-amd64/mg-emulator` (у контейнері тестів немає Go).
 
 Рішення в межах опису:
 - Сайт програми — Origin сторінки першого успішного сполучення (до сполучення — лише `status`/`pair` з https-сторінки або localhost); потім CORS лише для нього. Повторне сполучення — новий `agent_id` (сервер ROZ-306 прив'язує запис до одного ідентифікатора).
@@ -56,4 +56,4 @@ tests: hivefirm/tests/retail/test_roz_308_pos_agent_program.py
 - Процедура скриньки — з переліку `GET /cgi/proc` (назва в документації виробника відсутня).
 - Сторінка може виконати лише виклики операцій контракту (`/cgi/chk` з F/R/IO/L, `printreport?0|1|10`, `/cgi/state`); завдання для іншого заводського номера відхиляється.
 
-Перевірено: `dev/test.sh hivefirm/tests/retail/test_roz_308_pos_agent_program.py` — 11 тестів PostgreSQL зелені, максимум 5,97 с, файл ≈ 51 с; `go test ./...` в `agent/` зелений.
+Перевірено: `dev/test.sh beeone_app/tests/retail/test_roz_308_pos_agent_program.py` — 11 тестів PostgreSQL зелені, максимум 5,97 с, файл ≈ 51 с; `go test ./...` в `agent/` зелений.

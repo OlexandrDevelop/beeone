@@ -1,0 +1,76 @@
+{%- set p = frappe.call("beeone_app.ledger.print_format.closing_statement.closing_statement.get_print_context", name=doc.name) -%}
+<div class="closing-statement" style="position:relative">
+  {%- if p.watermark %}
+  <div class="watermark" style="position:absolute;top:30%;left:0;right:0;text-align:center;font-size:72px;color:#ddd;transform:rotate(-30deg);z-index:0">{{ p.watermark }}</div>
+  {%- endif %}
+  <h2 style="text-align:center">{{ p.title }}</h2>
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:25%"><b>{{ p.labels.organization }}</b></td><td>{{ p.organization }}</td></tr>
+    <tr><td><b>{{ p.labels.period }}</b></td><td>{{ p.period }}</td></tr>
+    <tr><td><b>{{ p.labels.state }}</b></td><td>{{ p.state }}</td></tr>
+  </table>
+  {%- for b in p.blocks %}
+  <div class="closing-step" data-step="{{ b.code }}" style="margin-top:14px;page-break-inside:avoid">
+    <h4 style="margin:0 0 4px">{{ b.code }}. {{ b.title }}</h4>
+    <div>{{ p.labels.state }}: <b>{{ b.state }}</b>; {{ p.labels.entries_count }}: <b>{{ b.entries_count }}</b>; {{ p.labels.entries_amount }}: <b>{{ b.entries_amount }}</b></div>
+    {%- for m in b.messages %}
+    <div>{{ p.labels.message }}: {{ m }}</div>
+    {%- endfor %}
+    {%- if b.currency_rows %}
+    <table style="width:100%;border-collapse:collapse;margin-top:4px" border="1" cellpadding="4">
+      <thead>
+        <tr>
+          <th>{{ p.labels.currency }}</th>
+          <th style="text-align:right">{{ p.labels.currency_balance }}</th>
+          <th style="text-align:right">{{ p.labels.rate }}</th>
+          <th style="text-align:right">{{ p.labels.difference }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for c in b.currency_rows %}
+        <tr>
+          <td>{{ c.currency }} ({{ c.account }})</td>
+          <td style="text-align:right">{{ c.currency_balance }}</td>
+          <td style="text-align:right">{{ c.rate }}</td>
+          <td style="text-align:right">{{ c.difference }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+    {%- endif %}
+    {%- if b.result %}
+    <div style="margin-top:4px">{{ p.labels.result }}: <b>{{ b.result.amount }}</b>{% if b.result.kind %} ({{ b.result.kind }}){% endif %}</div>
+    {%- endif %}
+    {%- if b.rows %}
+    <table style="width:100%;border-collapse:collapse;margin-top:4px" border="1" cellpadding="4">
+      <thead>
+        <tr>
+          <th>№</th>
+          <th>{{ p.labels.debit }}</th>
+          <th>{{ p.labels.credit }}</th>
+          <th style="text-align:right">{{ p.labels.amount }}</th>
+          <th>{{ p.labels.content }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for r in b.rows %}
+        <tr>
+          <td>{{ r.idx }}</td>
+          <td>{{ r.debit }}</td>
+          <td>{{ r.credit }}</td>
+          <td style="text-align:right">{{ r.amount }}</td>
+          <td>{{ r.content }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+    {%- endif %}
+  </div>
+  {%- endfor %}
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%">{{ p.labels.executor }}: ____________ {{ p.executor }}</td>
+      <td>{{ p.labels.chief_accountant }}: ____________ {{ p.chief_accountant }}</td>
+    </tr>
+  </table>
+</div>

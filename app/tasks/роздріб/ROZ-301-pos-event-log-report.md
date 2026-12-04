@@ -6,8 +6,8 @@ docs: роздріб/журнал-дій-каси.md
 sections: Перегляд; Зберігання й продуктивність
 depends: ROZ-300
 needs: компанія/константи.md
-files: hivefirm/retail/report/pos_event_log_report/pos_event_log_report.json, hivefirm/retail/report/pos_event_log_report/pos_event_log_report.py, hivefirm/retail/report/pos_event_log_report/pos_event_log_report.js, hivefirm/retail/pos_log.py, hivefirm/retail/tasks.py, hivefirm/retail/platform.py
-tests: hivefirm/tests/retail/test_roz_301_pos_event_log_report.py
+files: beeone_app/retail/report/pos_event_log_report/pos_event_log_report.json, beeone_app/retail/report/pos_event_log_report/pos_event_log_report.py, beeone_app/retail/report/pos_event_log_report/pos_event_log_report.js, beeone_app/retail/pos_log.py, beeone_app/retail/tasks.py, beeone_app/retail/platform.py
+tests: beeone_app/tests/retail/test_roz_301_pos_event_log_report.py
 ---
 
 # Журнал дій каси — звіт, хронологія сеансу, очищення за строком, сповіщення про помилки

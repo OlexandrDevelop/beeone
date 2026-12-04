@@ -6,8 +6,8 @@ docs: бухоблік/звіт-осв-по-рахунку.md
 sections: Групування; Колонки (показники)
 depends: BUH-013
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.py
-tests: hivefirm/tests/ledger/test_buh_144_osva_grouping_columns.py
+files: beeone_app/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.py
+tests: beeone_app/tests/ledger/test_buh_144_osva_grouping_columns.py
 ---
 
 # ОСВ по рахунку — групування за субконто, сальдо й обороти
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_144_osva_grouping_columns.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Кількість, валюта, кореспонденція — BUH-145, BUH-146.

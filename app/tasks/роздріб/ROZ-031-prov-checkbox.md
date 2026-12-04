@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/фіскальні-пристрої.md, роздріб/перерахування.md
 sections: Фіскальні пристрої › Призначення, Ключ ліцензії, Логін, Пароль, Адреса API, Тестовий режим; Перерахування › Провайдер фіскалізації (Checkbox)
 depends: ROZ-030
-files: hivefirm/retail/fiscal/checkbox.py
-tests: hivefirm/tests/retail/test_roz_031_prov_checkbox.py
+files: beeone_app/retail/fiscal/checkbox.py
+tests: beeone_app/tests/retail/test_roz_031_prov_checkbox.py
 ---
 
 # Провайдер Checkbox — реалізація FiscalDevice (зміна, чек, повернення, службові операції, X/Z) на заглушці HTTP

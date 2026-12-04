@@ -6,8 +6,8 @@ docs: гроші/обмін-з-банком.md
 sections: Режими (Оновлення статусів); Параметри обробки › Період з/по; Алгоритм вивантаження п. 4; Налаштування обміну рахунку; Відкриті питання (Монобанк: 1 запит за 60 с)
 depends: GRO-283, GRO-290, GRO-014
 needs: адміністрування/правила-обміну.md
-files: hivefirm/money/bank_exchange/parsers/privat24.py, hivefirm/money/bank_exchange/parsers/monobank.py, hivefirm/money/bank_exchange/rate_limit.py, hivefirm/money/bank_exchange/refresh_status.py
-tests: hivefirm/tests/money/test_gro_285_bank_api.py
+files: beeone_app/money/bank_exchange/parsers/privat24.py, beeone_app/money/bank_exchange/parsers/monobank.py, beeone_app/money/bank_exchange/rate_limit.py, beeone_app/money/bank_exchange/refresh_status.py
+tests: beeone_app/tests/money/test_gro_285_bank_api.py
 ---
 
 # Обмін з банком — API Приват24 і Монобанк

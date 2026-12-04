@@ -5,8 +5,8 @@ kind: posting
 docs: майно/нарахування-амортизації.md
 sections: Рухи по регістрах; Скасування і повторне проведення
 depends: MAI-006, MAI-004, MAI-011, MAI-012, FND-006
-files: hivefirm/assets/doctype/depreciation/depreciation.py
-tests: hivefirm/tests/assets/test_mai_013_depreciation_posting.py
+files: beeone_app/assets/doctype/depreciation/depreciation.py
+tests: beeone_app/tests/assets/test_mai_013_depreciation_posting.py
 ---
 
 # Амортизація — рухи майна, витрат і відміна

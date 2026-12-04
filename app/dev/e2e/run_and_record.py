@@ -9,7 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-WORKTREE_DIR = Path("/home/dev/.beebox-server/data/worktrees/erp/e2e.hivefirm")
+WORKTREE_DIR = Path("/home/dev/.beebox-server/data/worktrees/erp/e2e.beeone_app")
 REPO_DIR = Path("/home/dev/projects/HiveFirm")
 OUT_DIR = Path("/tmp/hf-e2e")
 
@@ -100,7 +100,7 @@ def main():
         
     passed_tests = total_tests - total_failures - total_errors - total_skipped
     
-    hivefirm_sha = snapshot_data.get("hivefirm", "")
+    beeone_sha = snapshot_data.get("beeone_app", "")
     beeone_sha = snapshot_data.get("beeone", "")
     site_url = snapshot_data.get("site", "")
     started_iso = snapshot_data.get("started", start_time.isoformat())
@@ -111,7 +111,7 @@ def main():
     md = []
     md.append("# Результати повного прогону e2e-тестів HiveFirm\n")
     md.append(f"**Дата прогону**: {started_iso} — {finished_iso}  ")
-    md.append(f"**HiveFirm commit**: `{hivefirm_sha}`  ")
+    md.append(f"**HiveFirm commit**: `{beeone_sha}`  ")
     md.append(f"**BeeOne commit**: `{beeone_sha}`  ")
     md.append(f"**Сайт**: `{site_url}`  \n")
     

@@ -5,8 +5,8 @@ kind: behavior
 docs: ціноутворення/автоматичні-знижки.md
 sections: Алгоритм застосування знижок; Права
 depends: CIN-008, CIN-001, FND-004
-files: hivefirm/pricing/discount_engine.py
-tests: hivefirm/tests/pricing/test_cin_016_auto_discounts.py
+files: beeone_app/pricing/discount_engine.py
+tests: beeone_app/tests/pricing/test_cin_016_auto_discounts.py
 ---
 
 # Автоматичні знижки — єдиний механізм застосування

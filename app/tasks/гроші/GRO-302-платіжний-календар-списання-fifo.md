@@ -5,8 +5,8 @@ kind: posting
 docs: гроші/регістр-платіжний-календар.md
 sections: Хто пише; Типові запити
 depends: GRO-005, FND-006
-files: hivefirm/money/calendar.py
-tests: hivefirm/tests/money/test_gro_302_payment_calendar_fifo.py
+files: beeone_app/money/calendar.py
+tests: beeone_app/tests/money/test_gro_302_payment_calendar_fifo.py
 ---
 
 # Платіжний календар — списання плану FIFO
@@ -15,7 +15,7 @@ tests: hivefirm/tests/money/test_gro_302_payment_calendar_fifo.py
 Один спільний механізм, який документи оплати (ПКО, ВКО, надходження на рахунок, списання з рахунку, операція з карткою) і закриття замовлень використовують для зменшення плану.
 
 ## Що зробити
-У `hivefirm/money/calendar.py`:
+У `beeone_app/money/calendar.py`:
 1. `calendar_expense_rows(organization, planning_document, amount_currency, amount, currency, direction, cash_flow_item=None, counterparty=None, contract=None, payment_date=None)` повертає список рядків Видатку для `Payment Calendar`:
    - залишок читається за ключем (`organization`, `direction`, `planning_document`, `currency`) по датах `payment_date`;
    - якщо `payment_date` передано і за цим ключем є додатний залишок на цю дату — списується з цієї дати;

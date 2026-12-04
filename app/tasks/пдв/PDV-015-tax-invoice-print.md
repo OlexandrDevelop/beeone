@@ -5,8 +5,8 @@ kind: print
 docs: пдв/податкова-накладна.md
 sections: Друкована форма; Підсумки документа
 depends: PDV-005, PDV-011
-files: hivefirm/vat/print_format/tax_invoice/tax_invoice.json, hivefirm/vat/print_format/tax_invoice/tax_invoice.html
-tests: hivefirm/tests/vat/test_pdv_015_tax_invoice_print.py
+files: beeone_app/vat/print_format/tax_invoice/tax_invoice.json, beeone_app/vat/print_format/tax_invoice/tax_invoice.html
+tests: beeone_app/tests/vat/test_pdv_015_tax_invoice_print.py
 ---
 
 # Податкова накладна — друк ПН

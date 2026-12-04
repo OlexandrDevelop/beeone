@@ -6,8 +6,8 @@ docs: бухоблік/звіт-осв.md
 sections: Призначення; Параметри і відбори; Варіанти звіту (склад)
 depends: BUH-052, BUH-002, BUH-006
 needs: компанія/організації.md, компанія/структурні-одиниці.md
-files: hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance.py, hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance.js, hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance.json, hivefirm/ledger/platform.py
-tests: hivefirm/tests/ledger/test_buh_012_osv_structure.py
+files: beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance.py, beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance.js, beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance.json, beeone_app/ledger/platform.py
+tests: beeone_app/tests/ledger/test_buh_012_osv_structure.py
 ---
 
 # ОСВ — каркас звіту «Ledger Trial Balance»: параметри, права
@@ -30,7 +30,7 @@ tests: hivefirm/tests/ledger/test_buh_012_osv_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Поведінка параметрів — BUH-138; обчислення — BUH-139…142.

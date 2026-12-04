@@ -6,8 +6,8 @@ docs: бухоблік/звіт-ф1-баланс.md
 sections: Рядки (повна форма) — пасив; рядок 1420
 depends: BUH-153
 needs: компанія/організації.md
-files: hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1.py, hivefirm/ledger/report/balance_sheet_f1/formulas.py
-tests: hivefirm/tests/ledger/test_buh_155_f1_liability_values.py
+files: beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1.py, beeone_app/ledger/report/balance_sheet_f1/formulas.py
+tests: beeone_app/tests/ledger/test_buh_155_f1_liability_values.py
 ---
 
 # Ф1 «Баланс» — значення рядків пасиву, нерозподілений результат
@@ -38,7 +38,7 @@ tests: hivefirm/tests/ledger/test_buh_155_f1_liability_values.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

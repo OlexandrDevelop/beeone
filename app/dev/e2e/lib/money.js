@@ -8,9 +8,9 @@ const { DATA, refs, make_counterparty, make_contract, today, round2 } = require(
 // the element of a catalog by its predefined id (Cash Flow Item «customer_receipts», Income Expense Item «other_income» …)
 const predefined = (api, doctype, id) => api.exists(doctype, { predefined_id: id });
 
-// the value of a constant of «Налаштування обліку» (HiveFirm Settings); null when the user cannot read it
+// the value of a constant of «Налаштування обліку» (BeeOne Settings); null when the user cannot read it
 async function setting(api, field) {
-	const s = await api.get_doc("HiveFirm Settings", "HiveFirm Settings").catch(() => null);
+	const s = await api.get_doc("BeeOne Settings", "BeeOne Settings").catch(() => null);
 	return (s && s[field]) || null;
 }
 
@@ -161,7 +161,7 @@ function make_cash_flow_item(api, tag, direction, values = {}) {
 	return api.insert({ doctype: "Cash Flow Item", title: `Стаття ${direction} ${tag}`, direction, cash_flow_activity: "operating", ...values });
 }
 
-// the predefined accounts of the management chart (docs/фінанси/управлінський-план-рахунків.md), as hivefirm/finance/data/management_accounts.py
+// the predefined accounts of the management chart (docs/фінанси/управлінський-план-рахунків.md), as beeone_app/finance/data/management_accounts.py
 // makes them: code, title, parent, type (null for a group), quantity, currency, off balance, subconto (null — the settlement document)
 const MANAGEMENT_ACCOUNTS = [
 	["00", "Допоміжний рахунок", null, "active_passive", 0, 0, 0, []], ["10", "Грошові кошти", null, null, 0, 0, 0, []],

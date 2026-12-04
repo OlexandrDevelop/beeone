@@ -5,8 +5,8 @@ kind: checks
 docs: ціноутворення/встановлення-цін.md
 sections: Перевірки при записі і проведенні; Алгоритм А3
 depends: CIN-006, CIN-013, FND-005
-files: hivefirm/pricing/doctype/price_setting/price_setting.py
-tests: hivefirm/tests/pricing/test_cin_014_price_checks.py
+files: beeone_app/pricing/doctype/price_setting/price_setting.py
+tests: beeone_app/tests/pricing/test_cin_014_price_checks.py
 ---
 
 # Встановлення цін — серверні перевірки і попередження

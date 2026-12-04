@@ -5,8 +5,8 @@ kind: checks
 docs: бухоблік/план-рахунків.md
 sections: Поведінка полів › Код, Найменування, Батьківський рахунок › Перевірки; Перевірки при записі
 depends: BUH-002, FND-004, FND-005
-files: hivefirm/ledger/doctype/ledger_account/ledger_account.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_025_ledger_account_code_checks.py
+files: beeone_app/ledger/doctype/ledger_account/ledger_account.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_025_ledger_account_code_checks.py
 ---
 
 # План рахунків — перевірки коду, найменування, батьківського рахунку, рівнів
@@ -21,7 +21,7 @@ tests: hivefirm/tests/ledger/test_buh_025_ledger_account_code_checks.py
 4. Зміна коду рахунку з проводками заборонена («Рахунок {код} використовується в проводках; код змінити не можна»); `code` лише для читання в предвизначених і в рахунках з проводками.
 5. Предвизначений: код, вид, ознаки, батько — лише для читання на сервері; `account_name` редагується.
 6. Видалення: предвизначеного заборонено (`predefined_field`), використаного в проводках — «Рахунок {код} використовується в проводках і не може бути видалений».
-7. Наявність проводок — функція `has_entries(account)` в `hivefirm/ledger/chart.py` (існує запис `Ledger Entry` з рахунком у Дт або Кт; до появи регістру BUH-004 повертає False).
+7. Наявність проводок — функція `has_entries(account)` в `beeone_app/ledger/chart.py` (існує запис `Ledger Entry` з рахунком у Дт або Кт; до появи регістру BUH-004 повертає False).
 
 ## Тести
 - [x] `test_code_digits_only` — код `28A` → «Код рахунку може містити лише цифри».
@@ -39,7 +39,7 @@ tests: hivefirm/tests/ledger/test_buh_025_ledger_account_code_checks.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Ознаки обліку з проводками — BUH-026; ТЧ «Субконто» — BUH-027.

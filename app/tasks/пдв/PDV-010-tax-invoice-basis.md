@@ -5,8 +5,8 @@ kind: basis
 docs: пдв/податкова-накладна.md
 sections: Нумерація і дата; Алгоритми А1, А2, А5; Поведінка полів: основа
 depends: PDV-005, PDV-002, FND-004
-files: hivefirm/vat/doctype/tax_invoice/tax_invoice.py, hivefirm/vat/doctype/tax_invoice/tax_invoice_form.py
-tests: hivefirm/tests/vat/test_pdv_010_tax_invoice_basis.py
+files: beeone_app/vat/doctype/tax_invoice/tax_invoice.py, beeone_app/vat/doctype/tax_invoice/tax_invoice_form.py
+tests: beeone_app/tests/vat/test_pdv_010_tax_invoice_basis.py
 ---
 
 # Податкова накладна — номер, дата та заповнення за основою

@@ -19,7 +19,7 @@ async function make_sale(api, tag, { item_type = "stock", stock = 0, cost = 40, 
 	const ctr = await make_contract(api, counterparty.name, r.organization, contract);
 	const it = await make_item(api, tag, { item_type, ...item });
 	const rate = (await api.get_doc("VAT Rate", r.vat_rate)).rate;
-	const business_line = (await api.get_doc("HiveFirm Settings", "HiveFirm Settings")).default_business_line;
+	const business_line = (await api.get_doc("BeeOne Settings", "BeeOne Settings")).default_business_line;
 	const sale = { r, counterparty, contract: ctr, item: it, rate, business_line };
 	if (stock) await make_stock(api, sale, stock, cost, sale.item, stock_date);
 	return sale;
@@ -67,17 +67,17 @@ async function make_shipment(api, sale, rows, { post = false, values = {} } = {}
 
 // Видаткова накладна on the basis of the order (the server command of «Створити на підставі»), `qty` of its first row; posted
 async function ship_order(api, sale, order, qty) {
-	const doc = await api.call("hivefirm.sales.doctype.customer_order.customer_order_basis.make_sales_shipment", { source_name: order.name });
+	const doc = await api.call("beeone_app.sales.doctype.customer_order.customer_order_basis.make_sales_shipment", { source_name: order.name });
 	doc.business_line = doc.business_line || sale.business_line;
 	doc.warehouse = doc.warehouse || sale.r.warehouse;
 	if (qty !== undefined) Object.assign(doc.inventory[0], line(sale, qty, doc.inventory[0].price, { row_order: doc.inventory[0].row_order }));
 	return api.submit(doc);
 }
 
-// the values of HiveFirm Settings a scenario changes (as Administrator); returns the old ones to put back
+// the values of BeeOne Settings a scenario changes (as Administrator); returns the old ones to put back
 async function set_settings(admin, values) {
-	const old = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
-	await admin.update("HiveFirm Settings", "HiveFirm Settings", values);
+	const old = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
+	await admin.update("BeeOne Settings", "BeeOne Settings", values);
 	return Object.fromEntries(Object.keys(values).map((k) => [k, old[k] ?? null]));
 }
 

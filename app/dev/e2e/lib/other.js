@@ -3,7 +3,7 @@
 const { refs, make_item, make_contract } = require("./data");
 const { set_settings } = require("./sales");
 
-// runs `body` with the functional options on (HiveFirm Settings), puts the old values back afterwards
+// runs `body` with the functional options on (BeeOne Settings), puts the old values back afterwards
 async function with_options(admin, options, body) {
 	const old = await set_settings(admin, options);
 	try {
@@ -25,7 +25,7 @@ async function vat_zero(admin) {
 // a register of the test user (cashier with the right to close the shift)
 async function make_retail(admin, tag, cashier) {
 	const r = await refs(admin);
-	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
+	const settings = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
 	const device = await admin.insert({
 		doctype: "Fiscal Device Setting", title: `ФП ${tag}`, organization: r.organization, provider: "emulator", fiscal_number: "1" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0"),
 	});

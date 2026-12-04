@@ -7,7 +7,7 @@ const { refs, make_counterparty, make_contract, make_item, make_organization, ma
 const S = require("../lib/sales");
 const M = require("../lib/money");
 
-const settings = (api) => api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+const settings = (api) => api.get_doc("BeeOne Settings", "BeeOne Settings");
 
 // an organization of the test — a payer of VAT (a tax invoice is written only by a payer, docs/пдв/податкова-накладна.md)
 async function make_org(admin, tag, cost_method = "average_month") {
@@ -79,11 +79,11 @@ const has_field = async (api, doctype, field) =>
 async function fill_tax_invoice(api, base, base_document_type = "Sales Shipment", contract, manual_code) {
 	const operation_kind = base_document_type === "Sales Shipment" ? "shipment" : "prepayment";
 	const stub = { doctype: "Tax Invoice", organization: base.organization, operation_kind, tax_invoice_kind: "ordinary", base_document_type, base_document: base.name, posting_date: today() };
-	let res = await api.call("hivefirm.core.api.field_changed", { doc: stub, fieldname: "base_document", confirmed: [] });
-	if (res && (res.need_confirmation || res.confirmation)) res = await api.call("hivefirm.core.api.field_changed", { doc: stub, fieldname: "base_document", confirmed: [(res.confirmation || res).key || "confirm"] });
+	let res = await api.call("beeone_app.core.api.field_changed", { doc: stub, fieldname: "base_document", confirmed: [] });
+	if (res && (res.need_confirmation || res.confirmation)) res = await api.call("beeone_app.core.api.field_changed", { doc: stub, fieldname: "base_document", confirmed: [(res.confirmation || res).key || "confirm"] });
 	// the item of a row gives its description and УКТЗЕД code («Номенклатура › При зміні» of the row)
 	for (const [i, row] of (res.doc.items || []).entries()) {
-		const filled = await api.call("hivefirm.core.api.field_changed", { doc: res.doc, fieldname: "items.item", row_name: row.name || i, confirmed: [] }).catch(() => null);
+		const filled = await api.call("beeone_app.core.api.field_changed", { doc: res.doc, fieldname: "items.item", row_name: row.name || i, confirmed: [] }).catch(() => null);
 		if (filled && filled.doc) res.doc = filled.doc;
 	}
 	// a row of a payment has no item: its description is typed; a goods row without the code of the item gets the code typed
@@ -144,7 +144,7 @@ test("E2E-01 Торговий цикл: замовлення постачаль�
 	await test.step("замовлення покупця 6 × 100 з резервом → рахунок на оплату → оплата 720 від покупця (аванс)", async () => {
 		order = await S.make_order(api, sale, [{ qty: 6, price: 100, reserve: 6 }]);
 		expect(await S.balance(api, "Customer Orders Register", { customer_order: order.name }), "замовлено покупцем").toBe(6);
-		const invoice = await api.call("hivefirm.sales.doctype.customer_order.customer_order_basis.make_sales_invoice", { source_name: order.name });
+		const invoice = await api.call("beeone_app.sales.doctype.customer_order.customer_order_basis.make_sales_invoice", { source_name: order.name });
 		invoice.bank_account = invoice.bank_account || m.bank_account;
 		invoice.due_date = invoice.due_date || today();
 		const saved = await api.submit(invoice);
@@ -163,7 +163,7 @@ test("E2E-01 Торговий цикл: замовлення постачаль�
 	});
 
 	await test.step("видаткова накладна на підставі замовлення проводиться у формі: залишок 4, аванс зараховано, борг 0", async () => {
-		const draft = await api.call("hivefirm.sales.doctype.customer_order.customer_order_basis.make_sales_shipment", { source_name: order.name });
+		const draft = await api.call("beeone_app.sales.doctype.customer_order.customer_order_basis.make_sales_shipment", { source_name: order.name });
 		draft.business_line = draft.business_line || sale.business_line;
 		draft.warehouse = draft.warehouse || r.warehouse;
 		const saved = await api.insert(draft);
@@ -240,7 +240,7 @@ test("E2E-02 Повернення: продаж → повернення від 
 		expect(await vat_liability(api, sale.counterparty.name)).toBe(100);
 	});
 	await test.step("повернення від покупця 2 шт на підставі накладної проводиться у формі: склад 7, продано 3", async () => {
-		const draft = await api.call("hivefirm.sales.doctype.sales_shipment.sales_shipment_basis_out.make_customer_return", { source_name: shipment.name });
+		const draft = await api.call("beeone_app.sales.doctype.sales_shipment.sales_shipment_basis_out.make_customer_return", { source_name: shipment.name });
 		Object.assign(draft.inventory[0], S.line(sale, 2, 100, { row_order: draft.inventory[0].row_order }));
 		draft.business_line = draft.business_line || sale.business_line;
 		const saved = await api.insert(draft);

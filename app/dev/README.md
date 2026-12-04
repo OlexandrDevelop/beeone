@@ -5,8 +5,8 @@
 ## Склад стенду
 - **PostgreSQL 16**: база даних для сайту `hf-test.localhost`.
 - **Redis (cache & queue)**: кешування та черги завдань.
-- **BeeOne (frappe)**: контейнер на базі образу frappe/bench з ядром `beeone-16` та встановленим у режимі розробки застосунком `hivefirm` (`pip install -e`).
-- **Сайт**: `hf-test.localhost`, створений через `bench new-site` і підготовлений встановленням `hivefirm`. Під час встановлення HiveFirm задає стандартну мову `uk`, не фіксуючи мову сайту в `beeone_language`.
+- **BeeOne (frappe)**: контейнер на базі образу frappe/bench з ядром `beeone-16` та встановленим у режимі розробки застосунком `beeone_app` (`pip install -e`).
+- **Сайт**: `hf-test.localhost`, створений через `bench new-site` і підготовлений встановленням `beeone_app`. Під час встановлення HiveFirm задає стандартну мову `uk`, не фіксуючи мову сайту в `beeone_language`.
 
 ---
 
@@ -19,12 +19,12 @@ dev/stack.sh start [<worktree>]        # один раз: створити й п
 dev/stack.sh use [--force] [--restart] <worktree>   # перемкнути код + bench migrate
 dev/stack.sh reset [<worktree>]        # (перемкнути код) + bench reinstall (база з нуля) + migrate
 dev/stack.sh status                    # чи працює стенд і який worktree активний
-dev/test.sh hivefirm/tests/<...>/test_x.py          # тести йдуть на hf_dev
+dev/test.sh beeone_app/tests/<...>/test_x.py          # тести йдуть на hf_dev
 ```
 
 Як це працює:
 - Контейнер монтує корінь усіх worktree (`HF_WORKTREES_ROOT`, за замовчуванням `/home/dev/.beebox-server/data/worktrees`) за тим самим абсолютним шляхом, що й на хості. Worktree (задачі чи мердж-кандидат) мають лежати під цим коренем, інакше `use` скаже про це й зупиниться. Інший корінь: `HF_WORKTREES_ROOT=/шлях dev/stack.sh start`.
-- Застосунок `hivefirm` підключений через симлінк `/home/frappe/data/hivefirm-current` (на томі bench). `use` атомарно перемикає його на інший worktree, після чого виконує `bench migrate`. Контейнери не чіпаються.
+- Застосунок `beeone_app` підключений через симлінк `/home/frappe/data/beeone-current` (на томі bench). `use` атомарно перемикає його на інший worktree, після чого виконує `bench migrate`. Контейнери не чіпаються.
 - `use` ідемпотентний: стан коду (шлях, HEAD, незафіксовані зміни) зберігається після успішного migrate, повторний `use` того самого стану нічого не робить. `--force` примусово виконує migrate. `--restart` перезапускає контейнер, щоб web/worker підхопили новий код (для тестів не потрібно: кожен запуск `dev/test.sh` стартує свій процес).
 - `use` не видаляє DocType, яких немає в новому коді: `migrate` лише синхронізує наявні. Для чистої бази використовуйте `reset`.
 - `reset` робить `bench --site <site> reinstall --yes` (база сайту відтворюється з нуля, дані попередніх прогонів зникають), знову вмикає `allow_tests`/`developer_mode`, виконує `migrate` та `clear-cache`. Нових контейнерів немає.
@@ -32,18 +32,18 @@ dev/test.sh hivefirm/tests/<...>/test_x.py          # тести йдуть на
 - Ім'я стенду можна змінити змінною `HF_STACK` (за замовчуванням `dev`; проєкт `hf_<HF_STACK>`).
 - Знести постійний стенд: `dev/stack.sh down dev`.
 - `beeone` (ядро) береться з `BEEONE_SRC` під час створення стенду; `use` і `reset` підтягують ядро стенду вперед до гілки `beeone-16` (`HF_BEEONE_BRANCH`) з `BEEONE_REPO`, щоб пул-стенд не тестував HiveFirm на старому ядрі.
-- Тести (`HiveFirmTestCase`, хук `before_tests`) заповнюють порожні обовʼязкові константи HiveFirm Settings (`hivefirm/tests/bootstrap.py`): після `reset` вони порожні.
+- Тести (`HiveFirmTestCase`, хук `before_tests`) заповнюють порожні обовʼязкові константи BeeOne Settings (`beeone_app/tests/bootstrap.py`): після `reset` вони порожні.
 
 ### Порядок для задачі
 ```bash
-dev/stack.sh use /шлях/до/T-<id>.hivefirm
-dev/test.sh hivefirm/tests/<...>/test_x.py
+dev/stack.sh use /шлях/до/T-<id>.beeone_app
+dev/test.sh beeone_app/tests/<...>/test_x.py
 ```
 
 ### Порядок для мерджу
 ```bash
 dev/stack.sh reset <мердж-кандидат>
-for t in $(git diff --name-only main...HEAD | grep -E '^hivefirm/tests/.*test_[^/]*\.py$'); do dev/test.sh $t; done
+for t in $(git diff --name-only main...HEAD | grep -E '^beeone_app/tests/.*test_[^/]*\.py$'); do dev/test.sh $t; done
 ```
 
 `dev/test.sh` вибирає контейнер так: `HF_STACK` → `STACK_NAME`, якщо такий стенд запущений → `hf_dev` → будь-який запущений `hf_*-frappe-1`.
@@ -56,7 +56,7 @@ for t in $(git diff --name-only main...HEAD | grep -E '^hivefirm/tests/.*test_[^
 
 ```bash
 dev/stack.sh lease "$PWD"              # взяти вільний стек пулу (або вже орендований цим worktree), перемкнути код, надрукувати ім'я
-dev/test.sh hivefirm/tests/<...>/test_x.py   # без HF_STACK тести йдуть на орендованому стеку
+dev/test.sh beeone_app/tests/<...>/test_x.py   # без HF_STACK тести йдуть на орендованому стеку
 dev/stack.sh release "$PWD"            # перед передачею: зняти оренду (стек НЕ зупиняється)
 dev/stack.sh pool                      # хто який стек орендує
 ```
@@ -87,7 +87,7 @@ dev/stack.sh up fnd002
 - запускає docker compose проєкт `hf_<ім'я>`;
 - очікує готовності веб-сервера `hf-test.localhost`.
 
-Під час першого запуску `dev/entrypoint.sh` ініціалізує bench, встановлює HiveFirm у режимі editable, створює сайт через `bench new-site`, встановлює на ньому застосунок `hivefirm`, вмикає `allow_tests` і `developer_mode`, задає адресу сайту та виконує міграції. Початкова мова `uk` задається хуком встановлення HiveFirm.
+Під час першого запуску `dev/entrypoint.sh` ініціалізує bench, встановлює HiveFirm у режимі editable, створює сайт через `bench new-site`, встановлює на ньому застосунок `beeone_app`, вмикає `allow_tests` і `developer_mode`, задає адресу сайту та виконує міграції. Початкова мова `uk` задається хуком встановлення HiveFirm.
 
 Щоб переглянути конфігурацію запущеного стенду:
 ```bash
@@ -100,11 +100,11 @@ dev/stack.sh env <ім'я_задачі>
 
 Для запуску тестів конкретної задачі використовуйте `dev/test.sh`. Можна передавати як шлях до файлу, так і модуль:
 ```bash
-dev/test.sh hivefirm/tests/core/test_fnd_002_stack.py
+dev/test.sh beeone_app/tests/core/test_fnd_002_stack.py
 ```
 або
 ```bash
-dev/test.sh hivefirm.tests.core.test_fnd_002_stack
+dev/test.sh beeone_app.tests.core.test_fnd_002_stack
 ```
 
 Властивості запуску тестів:
@@ -116,7 +116,7 @@ dev/test.sh hivefirm.tests.core.test_fnd_002_stack
 
 ## 3. Як запустити всі тести
 
-Для запуску всіх наявних тестів застосунку (`hivefirm/tests/**/test_*.py`):
+Для запуску всіх наявних тестів застосунку (`beeone_app/tests/**/test_*.py`):
 ```bash
 dev/test-all.sh
 ```
@@ -140,4 +140,4 @@ dev/stack.sh down fnd002
 Це зупиняє контейнери та видаляє томи бази даних і сайту, запобігаючи накопиченню сміття на хост-системі.
 
 - `start` не чіпає стек, що вже працює: `dc up -d` викликається лише коли контейнер зупинено або його немає, тож контейнери не перестворюються (`StartedAt` не змінюється) і команда завершується за секунди.
-- Якщо worktree, на який вказує активне посилання `hivefirm-current`, видалено (BeeBox прибирає worktree після Done), `start` і `use` самі перемикають посилання на переданий worktree ДО очікування web. Ручні `ln -sfn` і `docker restart` не потрібні. Те саме робить entrypoint, коли `HF_INITIAL_SRC` ще існує.
+- Якщо worktree, на який вказує активне посилання `beeone-current`, видалено (BeeBox прибирає worktree після Done), `start` і `use` самі перемикають посилання на переданий worktree ДО очікування web. Ручні `ln -sfn` і `docker restart` не потрібні. Те саме робить entrypoint, коли `HF_INITIAL_SRC` ще існує.

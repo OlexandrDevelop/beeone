@@ -5,8 +5,8 @@ kind: list
 docs: бухоблік/рахунки-обліку.md
 sections: Хто пише; Форма запису › Призначення (відкриття списку з вкладками)
 depends: BUH-003, BUH-043
-files: hivefirm/ledger/doctype/ledger_account_mapping/ledger_account_mapping_list.js, hivefirm/ledger/doctype/ledger_account_mapping/ledger_account_mapping_list.py
-tests: hivefirm/tests/ledger/test_buh_047_account_mapping_list.py
+files: beeone_app/ledger/doctype/ledger_account_mapping/ledger_account_mapping_list.js, beeone_app/ledger/doctype/ledger_account_mapping/ledger_account_mapping_list.py
+tests: beeone_app/tests/ledger/test_buh_047_account_mapping_list.py
 ---
 
 # Рахунки обліку — форма списку з вкладками за призначеннями
@@ -29,7 +29,7 @@ tests: hivefirm/tests/ledger/test_buh_047_account_mapping_list.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Поведінка полів — BUH-043.

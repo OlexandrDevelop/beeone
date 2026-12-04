@@ -7,7 +7,7 @@ const { DATA, refs, make_item, make_counterparty, make_contract, make_supplier, 
 const S = require("../lib/sales");
 
 const soft = expect.configure({ soft: true });
-const FIELD_CHANGED = "hivefirm.core.api.field_changed";
+const FIELD_CHANGED = "beeone_app.core.api.field_changed";
 
 async function error_of(call) {
 	try {
@@ -24,7 +24,7 @@ async function with_settings(admin, values, body) {
 	try {
 		return await body();
 	} finally {
-		await admin.update("HiveFirm Settings", "HiveFirm Settings", old);
+		await admin.update("BeeOne Settings", "BeeOne Settings", old);
 	}
 }
 
@@ -173,7 +173,7 @@ test("CIN-02 Ціна підставляється в документ: з до�
 		expect(await desk.value("document_amount"), "сума документа").toBe(1200);
 	});
 	await test.step("упаковка 10 кг: ціна за упаковку = ціна за кг × коефіцієнт (крок C1), сума перераховується", async () => {
-		// «При зміні» одиниці рядка (hivefirm.core.api.field_changed, як його викликає форма)
+		// «При зміні» одиниці рядка (beeone_app.core.api.field_changed, як його викликає форма)
 		const counted = await counted_row(api, {
 			item: kg.name, price_type: wholesale.name, date: today(), fieldname: "inventory.uom", qty: 4, row: { uom_doctype: "Item UOM", uom: pack.name, price: 250 },
 		}).catch((e) => ({ error: e.message }));

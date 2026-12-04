@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/фіскальні-пристрої.md
 sections: Призначення; Поведінка полів › Ключ ліцензії, Пароль / PIN касира; Відкриті питання
 depends: ROZ-002, ROZ-020
-files: hivefirm/retail/fiscal/secrets.py, hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_023_fd_secrets.py
+files: beeone_app/retail/fiscal/secrets.py, beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_023_fd_secrets.py
 ---
 
 # Фіскальний пристрій — секрети: шифрування, маска, заборона повернення в API і журнали
@@ -16,7 +16,7 @@ tests: hivefirm/tests/retail/test_roz_023_fd_secrets.py
 
 ## Що зробити
 1. Поля `license_key`, `provider_password` — тип `Password` платформи (шифрування при збереженні). Після збереження форма показує лише маску «••••».
-2. `hivefirm/retail/fiscal/secrets.py`: `get_secret(name, fieldname) -> str` (лише серверний код, через `get_decrypted_password`; без права запису — `PermissionError` для виклику з HTTP-запиту, `frappe.local.request` заданий); `strip_secrets(text, name) -> str` — замінює у тексті всі наявні секрети (ключ, пароль, логін) на `***`; `public_dict(doc)` — словник документа без секретних полів.
+2. `beeone_app/retail/fiscal/secrets.py`: `get_secret(name, fieldname) -> str` (лише серверний код, через `get_decrypted_password`; без права запису — `PermissionError` для виклику з HTTP-запиту, `frappe.local.request` заданий); `strip_secrets(text, name) -> str` — замінює у тексті всі наявні секрети (ключ, пароль, логін) на `***`; `public_dict(doc)` — словник документа без секретних полів.
 3. Нове введення замінює значення; порожнє введення (поле не змінене) залишає без змін.
 4. Копіювання не переносить секрети (ROZ-020).
 5. Усі повідомлення провайдера (`provider_message`, виключення `FiscalError`) проходять `strip_secrets` у задачах інтеграції.

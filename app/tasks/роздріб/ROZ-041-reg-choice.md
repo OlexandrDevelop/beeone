@@ -6,8 +6,8 @@ docs: роздріб/каси-рро.md
 sections: Поведінка полів › Шапка › Обмеження вибору (Організація, Торгова точка, Склад, Фіскальний пристрій, Каса організації, Валюта, Вид цін, Еквайрингова угода, Контрагент та договір, Напрям діяльності)
 depends: ROZ-003, ROZ-002, FND-005
 needs: компанія/структурні-одиниці.md, ціноутворення/види-цін.md, гроші/еквайрингові-договори.md, компанія/каси.md, фінанси/напрями-діяльності.md
-files: hivefirm/retail/doctype/pos_register/pos_register_form.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_041_pos_register_choice.py
+files: beeone_app/retail/doctype/pos_register/pos_register_form.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_041_pos_register_choice.py
 ---
 
 # Каса РРО — обмеження вибору полів шапки з серверною перевіркою

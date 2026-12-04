@@ -9,7 +9,7 @@ const A = require("../lib/adm");
 const D = require("../lib/data");
 const M = require("../lib/money");
 
-const PAGE = "hivefirm.retail.page.pos_workplace.pos_workplace.";
+const PAGE = "beeone_app.retail.page.pos_workplace.pos_workplace.";
 
 // the refusals the scenarios expect: the server of the cashier mode refuses the other methods (kiosk.blocked),
 // «Копія чека» before the first receipt, «Відкрити скриньку» without the cash program
@@ -28,7 +28,7 @@ function ean13(seed) {
 async function make_cash_desk(api, admin, tag) {
 	const r = await D.refs(api);
 	const m = await M.money_refs(api);
-	const email = `pos305-${tag.toLowerCase()}@hivefirm.test`;
+	const email = `pos305-${tag.toLowerCase()}@beeone_app.test`;
 	await A.make_user(admin, email, ["Касир"]);
 	const price_type = await admin.insert({ doctype: "Price Type", title: `Роздрібна ${tag}`, for_sale: 1, amount_includes_vat: 1, currency: "UAH" });
 	const store = await api.insert({ doctype: "Business Unit", title: `Магазин ${tag}`, unit_type: "retail_store", retail_point_kind: "automated",
@@ -117,13 +117,13 @@ async function close_own_shift(desk) {
 async function restore_retail(admin, settings) {
 	if (settings.use_retail) return;
 	if ((await admin.list("POS Shift", { filters: { shift_state: "open" }, limit: 1 })).length) return;
-	await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 0 });
+	await admin.update("BeeOne Settings", "BeeOne Settings", { use_retail: 0 });
 }
 
 test("ROZ-02 РМК: вхід у режимі касира, зміна, скан двох товарів, оплата з рештою, повернення, внесення, X, закриття, журнал сеансу", async ({ page, api, admin, tag }) => {
 	test.setTimeout(240000);
-	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
-	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
+	const settings = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
+	if (!settings.use_retail) await admin.update("BeeOne Settings", "BeeOne Settings", { use_retail: 1 });
 	let desk;
 	try {
 		desk = await make_cash_desk(api, admin, tag);
@@ -240,8 +240,8 @@ test("ROZ-02 РМК: вхід у режимі касира, зміна, скан
 
 test("ROZ-03 РМК: копія чека, скринька, діагностика з номером сеансу", async ({ page, api, admin, tag }) => {
 	test.setTimeout(180000);
-	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
-	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
+	const settings = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
+	if (!settings.use_retail) await admin.update("BeeOne Settings", "BeeOne Settings", { use_retail: 1 });
 	let desk;
 	try {
 		desk = await make_cash_desk(api, admin, tag);
@@ -288,8 +288,8 @@ test("ROZ-03 РМК: копія чека, скринька, діагностик
 
 test("ROZ-04 Режим касира: спроба відкрити список → назад на РМК", async ({ page, api, admin, tag }) => {
 	test.setTimeout(180000);
-	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
-	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
+	const settings = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
+	if (!settings.use_retail) await admin.update("BeeOne Settings", "BeeOne Settings", { use_retail: 1 });
 	let desk;
 	try {
 		desk = await make_cash_desk(api, admin, tag);

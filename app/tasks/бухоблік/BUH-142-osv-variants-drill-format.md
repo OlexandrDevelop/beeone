@@ -6,8 +6,8 @@ docs: бухоблік/звіт-осв.md
 sections: Розшифровка; Варіанти звіту; Оформлення; Перевірка правильності
 depends: BUH-140, BUH-141
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance.py, hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance.js
-tests: hivefirm/tests/ledger/test_buh_142_osv_variants_drill_format.py
+files: beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance.py, beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance.js
+tests: beeone_app/tests/ledger/test_buh_142_osv_variants_drill_format.py
 ---
 
 # ОСВ — варіанти, розшифровка, оформлення, перевірки правильності
@@ -38,7 +38,7 @@ tests: hivefirm/tests/ledger/test_buh_142_osv_variants_drill_format.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

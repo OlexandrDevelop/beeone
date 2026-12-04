@@ -5,8 +5,8 @@ kind: posting
 docs: пдв/вхідна-податкова-накладна.md
 sections: Рухи по регістрах; Скасування проведення і повторне проведення
 depends: PDV-006, PDV-016, PDV-004, PDV-002, FND-006
-files: hivefirm/vat/doctype/incoming_tax_invoice/incoming_tax_invoice.py
-tests: hivefirm/tests/vat/test_pdv_017_incoming_vat_posting.py
+files: beeone_app/vat/doctype/incoming_tax_invoice/incoming_tax_invoice.py
+tests: beeone_app/tests/vat/test_pdv_017_incoming_vat_posting.py
 ---
 
 # Вхідна ПН — проведення податкового кредиту та undo

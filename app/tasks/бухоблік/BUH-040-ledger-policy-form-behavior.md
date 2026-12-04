@@ -6,8 +6,8 @@ docs: бухоблік/параметри-бухобліку.md
 sections: Форма запису › Організація, Діє з, Вести бухоблік, Форма фінансової звітності, Періодичність закриття, Коментар
 depends: BUH-005, FND-004, FND-005
 needs: компанія/організації.md, адміністрування/групове-перепроведення.md
-files: hivefirm/ledger/doctype/ledger_policy/ledger_policy_form.py, hivefirm/ledger/doctype/ledger_policy/ledger_policy.js, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_040_ledger_policy_form_behavior.py
+files: beeone_app/ledger/doctype/ledger_policy/ledger_policy_form.py, beeone_app/ledger/doctype/ledger_policy/ledger_policy.js, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_040_ledger_policy_form_behavior.py
 ---
 
 # Параметри бухобліку — заповнення й поведінка полів форми запису
@@ -39,7 +39,7 @@ tests: hivefirm/tests/ledger/test_buh_040_ledger_policy_form_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Серверні перевірки — BUH-041. Рішення: оскільки `ledger_enabled` визначається видом особи і заблоковане, підказка про перепроведення показується при першому записі параметрів юрособи або при зміні `period` — найближче до BAS, де початок ведення обліку задає дату початку проводок.

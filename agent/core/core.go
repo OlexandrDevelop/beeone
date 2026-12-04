@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"hivefirm/agent/discovery"
-	"hivefirm/agent/hf"
-	"hivefirm/agent/journal"
-	"hivefirm/agent/mg"
-	"hivefirm/agent/store"
+	"beeone_app/agent/discovery"
+	"beeone_app/agent/hf"
+	"beeone_app/agent/journal"
+	"beeone_app/agent/mg"
+	"beeone_app/agent/store"
 )
 
 // Texts for the cashier.
@@ -459,7 +459,7 @@ func (c *Core) accept(ctx context.Context, dev discovery.Device, password *strin
 	}
 }
 
-// register creates or updates the MG fiscal device of the register (hivefirm.retail.agent.register_device).
+// register creates or updates the MG fiscal device of the register (beeone_app.retail.agent.register_device).
 func (c *Core) register(ctx context.Context, dev discovery.Device, password *string) error {
 	srv := c.server()
 	if srv == nil {

@@ -7,7 +7,7 @@
 const { test, expect } = require("../lib/fixtures");
 const { DATA, refs, make_item, make_contract, make_supplier, make_warehouse, make_customer_order, make_organization, post_purchase_receipt, post_sales_shipment, moves, balance, today } = require("../lib/data");
 
-const settings = (api) => api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+const settings = (api) => api.get_doc("BeeOne Settings", "BeeOne Settings");
 
 // the element of a catalog by its predefined id (Income Expense Item «surplus_income» …)
 const predefined = (api, doctype, id) => api.exists(doctype, { predefined_id: id });
@@ -41,7 +41,7 @@ async function pick(desk, field, text) {
 // can be switched off again (an option with balances or open orders cannot be), then the option is restored
 async function restore_option(admin, made, values) {
 	for (const [doctype, name] of [...made].reverse()) await admin.call("frappe.client.cancel", { doctype, name }).catch(() => {});
-	await admin.update("HiveFirm Settings", "HiveFirm Settings", values).catch((e) => console.warn(`не вдалося повернути ${JSON.stringify(values)}: ${e.message}`));
+	await admin.update("BeeOne Settings", "BeeOne Settings", values).catch((e) => console.warn(`не вдалося повернути ${JSON.stringify(values)}: ${e.message}`));
 }
 
 // the row number of an item in a table of the form
@@ -271,7 +271,7 @@ test("SKL-05 Ордерна схема: прибутковий і видатко
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
 	// опція «Ордерна схема складів» і ордерний склад (ознака ставиться при створенні складу)
-	if (!s.use_order_scheme) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_order_scheme: 1 });
+	if (!s.use_order_scheme) await admin.update("BeeOne Settings", "BeeOne Settings", { use_order_scheme: 1 });
 	const made = [];
 	try {
 		const wh = await make_warehouse(api, tag, { use_order_scheme: 1, order_scheme_from: "2026-01-01" });
@@ -369,7 +369,7 @@ test("SKL-07 Комірки", async ({ page, desk, api, admin, tag }) => {
 	// BUG SKL-07-1: форма переміщення не виконує «При зміні» номенклатури (одиниця виміру) — docs/тестування/дефекти/SKL-07-1.md
 	const s = await settings(api);
 	const item = await make_item(api, tag);
-	if (!s.use_storage_bins) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_storage_bins: 1 });
+	if (!s.use_storage_bins) await admin.update("BeeOne Settings", "BeeOne Settings", { use_storage_bins: 1 });
 	const made = [];
 	try {
 		const wh = await make_warehouse(api, tag, { use_bins: 1 });

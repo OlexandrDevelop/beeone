@@ -18,13 +18,13 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
-	"hivefirm/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoc"
 )
 
 const (
 	runKeyPath = `Software\Microsoft\Windows\CurrentVersion\Run`
 	runValue   = "HiveFirmMedoc"
-	exeName    = "hivefirm-medoc.exe"
+	exeName    = "beeone-medoc.exe"
 	title      = "HiveFirm Конектор"
 
 	mbOK            = 0x00000000
@@ -94,7 +94,7 @@ func exePath() (string, error) {
 // InstalledPath is the exe inside dataDir.
 func InstalledPath(dataDir string) string { return filepath.Join(dataDir, exeName) }
 
-// RunningInstalled reports whether this exe already is dataDir\hivefirm-medoc.exe.
+// RunningInstalled reports whether this exe already is dataDir\beeone-medoc.exe.
 func RunningInstalled(dataDir string) bool {
 	p, err := exePath()
 	if err != nil {

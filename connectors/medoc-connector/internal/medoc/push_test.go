@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"hivefirm/medoc-connector/internal/medoc"
-	"hivefirm/medoc-connector/internal/medoctest"
+	"beeone_app/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoctest"
 )
 
 func parseReq(t *testing.T, js string) *medoc.PushRequest {
@@ -329,7 +329,7 @@ func TestStatuses(t *testing.T) {
 func TestFields(t *testing.T) {
 	f := medoctest.New()
 	f.Fields = map[string][]string{"": {"N11", "N2_1"}, "TAB1": {"TAB1_A1"}}
-	medoc.NewTempID = func() string { return "hivefirm-fields-T" }
+	medoc.NewTempID = func() string { return "beeone-fields-T" }
 	app, _ := f.Factory()
 	out, e := medoc.Fields(app, &medoc.FieldsRequest{Blank: "J1201016", Period: "2026-07-01", Datasets: []string{"", "TAB1"}}, nil)
 	app.Release()
@@ -341,11 +341,11 @@ func TestFields(t *testing.T) {
 	}
 	eqCalls(t, f.Log(), []string{
 		"CreateObject(MEDOC.ZApplication)",
-		"App.OpenOrCreateByExDocID(J1201016,0,2026-07-01,<missing>,hivefirm-fields-T,0)",
+		"App.OpenOrCreateByExDocID(J1201016,0,2026-07-01,<missing>,beeone-fields-T,0)",
 		"Doc.DataSets()", "RS[].Fields",
 		"Doc.DataSets(TAB1)", "RS[TAB1].Fields",
 		"Doc.Close()",
-		"App.MoveToTrash(hivefirm-fields-T)",
+		"App.MoveToTrash(beeone-fields-T)",
 	})
 	if f.Live() != 0 {
 		t.Errorf("leak %d", f.Live())

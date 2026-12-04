@@ -27,10 +27,10 @@ async function expect_rows(page, expected, table = "inventory", message = "ря�
 
 // server commands of «Створити на підставі» (hooks basis_map)
 const BASIS = {
-	invoice: "hivefirm.sales.doctype.customer_order.customer_order_basis.make_sales_invoice",
-	shipment: "hivefirm.sales.doctype.customer_order.customer_order_basis.make_sales_shipment",
-	act: "hivefirm.sales.doctype.customer_order.customer_order_basis.make_service_act",
-	return: "hivefirm.sales.doctype.sales_shipment.sales_shipment_basis_out.make_customer_return",
+	invoice: "beeone_app.sales.doctype.customer_order.customer_order_basis.make_sales_invoice",
+	shipment: "beeone_app.sales.doctype.customer_order.customer_order_basis.make_sales_shipment",
+	act: "beeone_app.sales.doctype.customer_order.customer_order_basis.make_service_act",
+	return: "beeone_app.sales.doctype.sales_shipment.sales_shipment_basis_out.make_customer_return",
 };
 
 // rows of a form made on a basis: the form holds the rows of the basis after it opens
@@ -319,7 +319,7 @@ test.describe("PRD-06 від'ємний залишок", () => {
 			await test.step("від'ємні залишки дозволено: користувач без права «Проведення з від'ємними залишками» — заборонено", async () => {
 				// docs/компанія/константи.md:402 — дозволено користувачам з правом, решті заборонено;
 				// менеджер з продажу права не має (docs/продажі/видаткова-накладна.md:652 — право в ролі «Керівник»)
-				const manager = await S.user_with_roles(admin, `manager-${tag.toLowerCase()}@hivefirm.test`, ["Менеджер з продажу"]);
+				const manager = await S.user_with_roles(admin, `manager-${tag.toLowerCase()}@beeone_app.test`, ["Менеджер з продажу"]);
 				const own = await S.make_shipment(manager, sale, [{ qty: 5, price: 100 }]);
 				const error = await manager.call("frappe.client.submit", { doc: own }).then(() => null, (e) => e.message);
 				expect(error, "проведення менеджером без права").toContain(text);
@@ -657,7 +657,7 @@ test("PRD-15 Друк накладної й рахунку: реквізити, 
 	const org = await api.get_doc("Organization", sale.r.organization);
 	const shipment = await S.make_shipment(api, sale, [{ qty: 2, price: 100 }], { post: true });
 	const order = await S.make_order(api, sale, [{ qty: 3, price: 125.5 }]);
-	const invoice = await api.call("hivefirm.sales.doctype.customer_order.customer_order_basis.make_sales_invoice", { source_name: order.name });
+	const invoice = await api.call("beeone_app.sales.doctype.customer_order.customer_order_basis.make_sales_invoice", { source_name: order.name });
 	invoice.bank_account = invoice.bank_account || (await api.exists("Bank Account", { title: DATA.bank_account }));
 	invoice.due_date = invoice.due_date || invoice.posting_date;
 	const posted_invoice = await api.submit(invoice);

@@ -6,11 +6,11 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"hivefirm/agent/update"
+	"beeone_app/agent/update"
 )
 
 // Unit is the systemd --user unit of the program.
-const Unit = "hivefirm-kasa.service"
+const Unit = "beeone-kasa.service"
 
 // Target is where the program of the user lives (the AppImage or the binary).
 func Target() string {
@@ -54,7 +54,7 @@ func Run() error {
 	}
 	os.Remove(unitPath)
 	desktop := fmt.Sprintf("[Desktop Entry]\nType=Application\nName=HiveFirm Kasa\nExec=%q\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n", target)
-	auto := filepath.Join(config, "autostart", "hivefirm-kasa.desktop")
+	auto := filepath.Join(config, "autostart", "beeone-kasa.desktop")
 	if err := os.MkdirAll(filepath.Dir(auto), 0o755); err != nil {
 		return err
 	}

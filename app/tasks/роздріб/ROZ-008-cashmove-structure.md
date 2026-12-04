@@ -6,8 +6,8 @@ docs: роздріб/службове-внесення-видача.md
 sections: Призначення; Види операцій; Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Права
 depends: ROZ-001, ROZ-004, FND-003, FND-006, FND-007, FND-008, FND-010
 needs: компанія/організації.md, компанія/каси.md, компанія/банківські-рахунки.md, компанія/валюти.md, компанія/користувачі.md
-files: hivefirm/retail/doctype/pos_cash_movement/pos_cash_movement.json, hivefirm/retail/doctype/pos_cash_movement/pos_cash_movement.py, hivefirm/retail/platform.py, hivefirm/tests/factories/retail.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_008_pos_cash_movement_structure.py
+files: beeone_app/retail/doctype/pos_cash_movement/pos_cash_movement.json, beeone_app/retail/doctype/pos_cash_movement/pos_cash_movement.py, beeone_app/retail/platform.py, beeone_app/tests/factories/retail.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_008_pos_cash_movement_structure.py
 ---
 
 # Службове внесення / видача — структура: DocType POS Cash Movement, нумерація «СВ», права

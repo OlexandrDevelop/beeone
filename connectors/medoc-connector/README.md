@@ -1,4 +1,4 @@
-# HiveFirm Конектор (hivefirm-medoc.exe)
+# HiveFirm Конектор (beeone-medoc.exe)
 
 Маленька програма для Windows: сторінка HiveFirm «Медове стикування» передає через неї документи в M.E.Doc,
 встановлений на тому ж комп'ютері (COM `MEDOC.ZApplication`, як обробка «Медова стиковка» для 1С).
@@ -26,20 +26,20 @@
 Потрібен Go (cgo не потрібен), збирати можна на Linux:
 
 ```sh
-./build.sh                 # dist/hivefirm-medoc.exe (64-bit) і dist/hivefirm-medoc-32.exe (32-bit)
+./build.sh                 # dist/beeone-medoc.exe (64-bit) і dist/beeone-medoc-32.exe (32-bit)
 VERSION=1.2.1 ./build.sh   # інша версія (типово 1.2.0) (main.version, її повертає /v1/info)
 ```
 
 ## Запуск
 
-- Перший запуск завантаженого файлу копіює його в `%LOCALAPPDATA%\HiveFirm\Medoc\hivefirm-medoc.exe`,
+- Перший запуск завантаженого файлу копіює його в `%LOCALAPPDATA%\HiveFirm\Medoc\beeone-medoc.exe`,
   додає автозапуск `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `HiveFirmMedoc`, запускає копію
   і показує «HiveFirm Конектор встановлено і запущено». Права адміністратора не потрібні.
 - Якщо конектор уже працює (порт 47321 відповідає як конектор) — друга копія тихо завершується.
   Нова версія поверх працюючої: файл замінюється, запрацює після «Вийти» в меню значка і повторного запуску (або після перезапуску Windows).
 - Значок біля годинника: «Відкрити журнал», «Відкрити теку програми», «Вийти».
-- `hivefirm-medoc.exe -console` — налагодження: без встановлення, журнал у консоль, з якої запущено.
-- `hivefirm-medoc.exe -uninstall` — прибрати автозапуск (теку `%LOCALAPPDATA%\HiveFirm\Medoc` видалити вручну).
+- `beeone-medoc.exe -console` — налагодження: без встановлення, журнал у консоль, з якої запущено.
+- `beeone-medoc.exe -uninstall` — прибрати автозапуск (теку `%LOCALAPPDATA%\HiveFirm\Medoc` видалити вручну).
 
 Файли в `%LOCALAPPDATA%\HiveFirm\Medoc`:
 

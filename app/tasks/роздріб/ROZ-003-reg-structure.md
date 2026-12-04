@@ -6,8 +6,8 @@ docs: роздріб/каси-рро.md
 sections: Призначення; Структура; Поля; Табличні частини; Права
 depends: ROZ-001, ROZ-002, FND-003, FND-006, FND-007, FND-008, FND-010
 needs: компанія/організації.md, компанія/структурні-одиниці.md, компанія/каси.md, компанія/валюти.md, ціноутворення/види-цін.md, гроші/еквайрингові-договори.md, контрагенти/контрагенти.md, контрагенти/договори-контрагентів.md, фінанси/напрями-діяльності.md, компанія/користувачі.md, зарплата/співробітники.md
-files: hivefirm/retail/doctype/pos_register/pos_register.json, hivefirm/retail/doctype/pos_register/pos_register.py, hivefirm/retail/doctype/pos_register_cashier/pos_register_cashier.json, hivefirm/retail/platform.py, hivefirm/tests/factories/retail.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_003_pos_register_structure.py
+files: beeone_app/retail/doctype/pos_register/pos_register.json, beeone_app/retail/doctype/pos_register/pos_register.py, beeone_app/retail/doctype/pos_register_cashier/pos_register_cashier.json, beeone_app/retail/platform.py, beeone_app/tests/factories/retail.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_003_pos_register_structure.py
 ---
 
 # Каса РРО — структура: DocType POS Register і ТЧ «Касири», права

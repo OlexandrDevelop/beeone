@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/фіскальні-пристрої.md, роздріб/перерахування.md
 sections: Фіскальні пристрої › Призначення, Ключ ліцензії / токен, Адреса API; Перерахування › Провайдер фіскалізації (Вчасно.Каса)
 depends: ROZ-030
-files: hivefirm/retail/fiscal/vchasno.py
-tests: hivefirm/tests/retail/test_roz_033_prov_vchasno.py
+files: beeone_app/retail/fiscal/vchasno.py
+tests: beeone_app/tests/retail/test_roz_033_prov_vchasno.py
 ---
 
 # Провайдер Вчасно.Каса — реалізація FiscalDevice на заглушці HTTP

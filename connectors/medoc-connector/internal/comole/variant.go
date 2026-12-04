@@ -10,7 +10,7 @@ import (
 	"math/big"
 	"strconv"
 
-	"hivefirm/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoc"
 )
 
 // VARTYPE values (oleauto.h / wtypes.h).

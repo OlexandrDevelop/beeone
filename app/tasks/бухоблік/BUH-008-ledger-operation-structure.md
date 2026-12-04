@@ -6,8 +6,8 @@ docs: бухоблік/операція-бухгалтерська.md
 sections: Призначення; Види операцій; Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Права
 depends: BUH-004, BUH-002, FND-006, FND-007, FND-008
 needs: компанія/організації.md, компанія/нумерація.md, зарплата/співробітники.md, компанія/користувачі.md, компанія/валюти.md
-files: hivefirm/ledger/doctype/ledger_operation/ledger_operation.json, hivefirm/ledger/doctype/ledger_operation/ledger_operation.py, hivefirm/ledger/doctype/ledger_operation_entry/ledger_operation_entry.json, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py
-tests: hivefirm/tests/ledger/test_buh_008_ledger_operation_structure.py
+files: beeone_app/ledger/doctype/ledger_operation/ledger_operation.json, beeone_app/ledger/doctype/ledger_operation/ledger_operation.py, beeone_app/ledger/doctype/ledger_operation_entry/ledger_operation_entry.json, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py
+tests: beeone_app/tests/ledger/test_buh_008_ledger_operation_structure.py
 ---
 
 # Операція (бухгалтерська) — DocType «Ledger Operation» і ТЧ «Проводки»
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_008_ledger_operation_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Поведінка полів — BUH-100…103; проведення — BUH-105; друк — BUH-107.

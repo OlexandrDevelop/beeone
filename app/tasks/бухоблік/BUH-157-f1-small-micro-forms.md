@@ -5,8 +5,8 @@ kind: report
 docs: бухоблік/звіт-ф1-баланс.md
 sections: Варіанти звіту; Відкриті питання (звірка форм 1-м і 1-мс)
 depends: BUH-154, BUH-155
-files: hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1.py, hivefirm/ledger/data/f1_small_forms.py
-tests: hivefirm/tests/ledger/test_buh_157_f1_small_micro_forms.py
+files: beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1.py, beeone_app/ledger/data/f1_small_forms.py
+tests: beeone_app/tests/ledger/test_buh_157_f1_small_micro_forms.py
 ---
 
 # Ф1 «Баланс» — варіанти «Мала (1-м)» і «Мікро (1-мс)»
@@ -31,7 +31,7 @@ tests: hivefirm/tests/ledger/test_buh_157_f1_small_micro_forms.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

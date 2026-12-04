@@ -6,8 +6,8 @@ docs: бухоблік/звіт-осв-по-рахунку.md
 sections: Розшифровка; Варіанти звіту; Оформлення; Перевірка правильності
 depends: BUH-144, BUH-145, BUH-146
 needs: компанія/організації.md, склад/регістр-запаси.md
-files: hivefirm/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.py, hivefirm/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.js
-tests: hivefirm/tests/ledger/test_buh_147_osva_variants_checks.py
+files: beeone_app/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.py, beeone_app/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.js
+tests: beeone_app/tests/ledger/test_buh_147_osva_variants_checks.py
 ---
 
 # ОСВ по рахунку — варіанти, розшифровка, оформлення, перевірки
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_147_osva_variants_checks.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

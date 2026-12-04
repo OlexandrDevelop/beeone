@@ -14,7 +14,7 @@ const admin_api = () => new Api(ENV.url).login("Administrator", ENV.admin_passwo
 // the functional option «Вести облік ПДВ» is on for the scenarios of the file (returns the function that puts it back)
 async function vat_accounting_on(admin) {
 	const old = await set_settings(admin, { use_vat_accounting: 1 });
-	return () => admin.update("HiveFirm Settings", "HiveFirm Settings", old);
+	return () => admin.update("BeeOne Settings", "BeeOne Settings", old);
 }
 
 // a unique 12-digit TIN (the site refuses a second organization or counterparty with the same TIN)
@@ -46,7 +46,7 @@ async function make_vat_world(api, admin, tag, { stock = 10, buyer_tin = true, v
 	// the UKTZED code of the item card (docs/номенклатура/номенклатура.md): the tax invoice takes it into the row
 	const customs = (await admin.list("Customs Code", { filters: { customs_code: "8471300000" }, fields: ["name"] }))[0] || (await insert_customs(admin));
 	await admin.update("Item", item.name, { customs_code: customs.name });
-	const business_line = (await api.get_doc("HiveFirm Settings", "HiveFirm Settings")).default_business_line;
+	const business_line = (await api.get_doc("BeeOne Settings", "BeeOne Settings")).default_business_line;
 	const w = { r: { ...r, organization: org.name }, org, buyer, contract, item, business_line, tag };
 	if (stock) await make_stock(api, w, stock, 40, item);
 	return w;
@@ -73,7 +73,7 @@ async function prepay(api, admin, w, amount, values = {}) {
 // `registered`: the invoice is saved already «Зареєстровано в ЄРПН» (number, date) and posted by the server method, as the invoice
 // can reach this state only by the receipt of the ERPN exchange, not by an edit (docs/пдв/податкова-накладна.md, «Статуси»)
 async function make_tax_invoice(api, w, base_type, base, { uktzed = "8471", post = true, registered = false, values = {} } = {}) {
-	const method = base_type === "Sales Shipment" ? "hivefirm.sales.doctype.sales_shipment.sales_shipment_basis_docs.make_tax_invoice" : null;
+	const method = base_type === "Sales Shipment" ? "beeone_app.sales.doctype.sales_shipment.sales_shipment_basis_docs.make_tax_invoice" : null;
 	const doc = await api.call(method, { source_name: base });
 	const rows = doc.items.map((x) => ({
 		item_description: "Товар E2E", uktzed_code: uktzed, uom: x.uom, qty: x.qty, price: x.price, vat_rate: x.vat_rate, base: x.base, vat_amount: x.vat_amount,

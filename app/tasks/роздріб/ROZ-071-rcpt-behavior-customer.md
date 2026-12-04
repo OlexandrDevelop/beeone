@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Поведінка полів › Шапка › Контрагент та договір, Дисконтна картка, Вид цін, Оподаткування ПДВ, Електронний чек на
 depends: ROZ-070, ROZ-073
 needs: ціноутворення/дисконтні-картки.md, контрагенти/договори-контрагентів.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_form.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_071_pos_receipt_behavior_customer.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_form.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_071_pos_receipt_behavior_customer.py
 ---
 
 # Чек — поведінка полів: контрагент, договір, дисконтна картка, вид цін, оподаткування ПДВ, електронний чек

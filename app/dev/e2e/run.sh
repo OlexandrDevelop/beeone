@@ -14,7 +14,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd -P)
 IMAGE=mcr.microsoft.com/playwright:v1.57.0-noble
-CACHE=${E2E_CACHE:-$HOME/.cache/hivefirm-e2e}
+CACHE=${E2E_CACHE:-$HOME/.cache/beeone-e2e}
 OUT=${OUT:-/tmp/hf-e2e}
 CMD=${1:-crawl}
 [ $# -gt 0 ] && shift
@@ -39,7 +39,7 @@ from_lease() {
 	E2E_NETWORK="container:hf_$stack-frappe-1"
 	export E2E_URL="http://localhost:$PORT"
 	export E2E_ADMIN_PASSWORD=${E2E_ADMIN_PASSWORD:-$(grep '^ADMIN_PASSWORD=' "$env" | cut -d= -f2)}
-	export E2E_USER=${E2E_USER:-e2e@hivefirm.test} E2E_PASSWORD=${E2E_PASSWORD:-E2e-Test-Pass-1}
+	export E2E_USER=${E2E_USER:-e2e@beeone_app.test} E2E_PASSWORD=${E2E_PASSWORD:-E2e-Test-Pass-1}
 	# знімок прогону: HiveFirm — код worktree, лізнутого стеком; beeone — apps/frappe у контейнері стеку
 	E2E_HIVEFIRM_SHA=${E2E_HIVEFIRM_SHA:-$(sha_of git -C "$REPO")}
 	E2E_BEEONE_SHA=${E2E_BEEONE_SHA:-$(sha_of docker exec -w /tmp "hf_$stack-frappe-1" git -C /home/frappe/data/frappe-bench/apps/frappe)}

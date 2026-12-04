@@ -5,8 +5,8 @@ kind: structure
 docs: бухоблік/види-субконто.md
 sections: Призначення; Структура; Поля; Форми; Права
 depends: FND-006, FND-007, FND-003
-files: hivefirm/ledger/doctype/subconto_kind/subconto_kind.json, hivefirm/ledger/doctype/subconto_kind/subconto_kind.py, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_001_subconto_kind_structure.py
+files: beeone_app/ledger/doctype/subconto_kind/subconto_kind.json, beeone_app/ledger/doctype/subconto_kind/subconto_kind.py, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_001_subconto_kind_structure.py
 ---
 
 # Види субконто — створення DocType «Subconto Kind»
@@ -20,7 +20,7 @@ tests: hivefirm/tests/ledger/test_buh_001_subconto_kind_structure.py
 3. Клас `SubcontoKind(HiveFirmCatalog)`; предвизначеність — через `is_predefined` (заборона зміни `reference_doctype`, `is_dynamic` і видалення — задача BUH-020).
 4. Форма списку: колонки «Код», «Найменування», «Тип значення», «Динамічний»; сортування за `kind_name`. Форма вибору: «Найменування», «Тип значення».
 5. Права: читання — ролі з доступом до бухобліку (Accounts User, Бухгалтер, Адміністратор); створення, зміна — Бухгалтер, Адміністратор; видалення — Адміністратор.
-6. `platform.py` модуля `ledger`: `DESK = {"ledger": ["Subconto Kind"]}`. Фабрика `make_subconto_kind(**values)` у `hivefirm/tests/factories/ledger.py` (унікальний код через `make_tag()`).
+6. `platform.py` модуля `ledger`: `DESK = {"ledger": ["Subconto Kind"]}`. Фабрика `make_subconto_kind(**values)` у `beeone_app/tests/factories/ledger.py` (унікальний код через `make_tag()`).
 7. Переклади назв DocType, міток полів у `uk.csv`.
 
 ## Тести
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_001_subconto_kind_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Перевірки полів — BUH-020; предвизначені 15 видів — BUH-021.

@@ -6,8 +6,8 @@ docs: бухоблік/звіт-осв-по-рахунку.md
 sections: Колонки (Кількість, Валютна сума); Параметри (Валюта, Кількість)
 depends: BUH-144
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.py
-tests: hivefirm/tests/ledger/test_buh_145_osva_quantity_currency.py
+files: beeone_app/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.py
+tests: beeone_app/tests/ledger/test_buh_145_osva_quantity_currency.py
 ---
 
 # ОСВ по рахунку — кількість і валютні суми
@@ -29,7 +29,7 @@ tests: hivefirm/tests/ledger/test_buh_145_osva_quantity_currency.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

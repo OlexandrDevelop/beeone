@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Позначення в таблиці (субконто); Кроки алгоритму; види-субконто › Допустимі типи (перевірка при проведенні)
 depends: BUH-016, BUH-021, BUH-020
 needs: контрагенти/контрагенти.md
-files: hivefirm/ledger/postings/subconto.py
-tests: hivefirm/tests/ledger/test_buh_205_posting_subconto_builders.py
+files: beeone_app/ledger/postings/subconto.py
+tests: beeone_app/tests/ledger/test_buh_205_posting_subconto_builders.py
 ---
 
 # Правила проводок — побудова субконто, динамічні типи та перевірка DocType значення
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_205_posting_subconto_builders.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

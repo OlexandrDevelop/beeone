@@ -5,8 +5,8 @@ kind: behavior
 docs: бухоблік/операція-бухгалтерська.md
 sections: Поведінка полів › ТЧ «Проводки» › №, Рахунок Дт, Рахунок Кт
 depends: BUH-008, FND-004, FND-005
-files: hivefirm/ledger/doctype/ledger_operation/ledger_operation_form.py, hivefirm/ledger/doctype/ledger_operation/ledger_operation.js
-tests: hivefirm/tests/ledger/test_buh_101_ledger_operation_accounts_behavior.py
+files: beeone_app/ledger/doctype/ledger_operation/ledger_operation_form.py, beeone_app/ledger/doctype/ledger_operation/ledger_operation.js
+tests: beeone_app/tests/ledger/test_buh_101_ledger_operation_accounts_behavior.py
 ---
 
 # Операція (бухгалтерська) — ТЧ «Проводки»: зміна рахунків Дт/Кт
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_101_ledger_operation_accounts_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Субконто — BUH-102; кількість/сума — BUH-103.

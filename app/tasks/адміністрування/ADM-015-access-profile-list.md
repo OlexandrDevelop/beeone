@@ -5,8 +5,8 @@ kind: list
 docs: адміністрування/профілі-доступу.md
 sections: Форми; Права
 depends: ADM-002, ADM-014
-files: hivefirm/administration/doctype/access_profile/access_profile_list.js
-tests: hivefirm/tests/administration/test_adm_015_profile_list.py
+files: beeone_app/administration/doctype/access_profile/access_profile_list.js
+tests: beeone_app/tests/administration/test_adm_015_profile_list.py
 ---
 
 # Профілі доступу — список і вибір

@@ -5,8 +5,8 @@ kind: status
 docs: роздріб/зміна.md
 sections: Поведінка полів › Стан зміни; Статуси
 depends: ROZ-004, ROZ-051, FND-007
-files: hivefirm/retail/platform.py, hivefirm/retail/shift_states.py, hivefirm/retail/doctype/pos_shift/pos_shift.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_052_pos_shift_status.py
+files: beeone_app/retail/platform.py, beeone_app/retail/shift_states.py, beeone_app/retail/doctype/pos_shift/pos_shift.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_052_pos_shift_status.py
 ---
 
 # Зміна РРО — стани і команди: Відкрита → Закривається → Закрита / Помилка закриття
@@ -16,7 +16,7 @@ tests: hivefirm/tests/retail/test_roz_052_pos_shift_status.py
 
 ## Що зробити
 1. Машина станів `STATUS_MACHINES["POS Shift"]` у `platform.py` (формат `beeone_status_machines`): `open → closing`; `closing → closed`; `closing → close_error`; `close_error → closing`; зі `closed` переходів немає. Команди: «Відкрити зміну» (створення), «X-звіт» (без переходу), «Закрити зміну» (`open → closing`), «Повторити закриття» (`close_error`/`closing → closing`).
-2. `hivefirm/retail/shift_states.py`: `set_state(shift, new_state)` — перевіряє перехід; недозволений — «Недозволений перехід стану зміни: {з} → {в}»; вручну поле `shift_state` змінювати не можна — «Стан зміни змінюється лише командами».
+2. `beeone_app/retail/shift_states.py`: `set_state(shift, new_state)` — перевіряє перехід; недозволений — «Недозволений перехід стану зміни: {з} → {в}»; вручну поле `shift_state` змінювати не можна — «Стан зміни змінюється лише командами».
 3. Права: «Закрити зміну» та «Повторити закриття» — касир із `can_close_shift` на цій касі або «Керівник»; інакше «У користувача немає права закривати зміну».
 4. Побічні дії «Закрита»: створення звіту про роздрібні продажі (ROZ-155), заборона проведення чеків (ROZ-078).
 

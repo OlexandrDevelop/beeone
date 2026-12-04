@@ -6,8 +6,8 @@ docs: бухоблік/закриття-періоду.md
 sections: Перевірки при записі і проведенні; Рухи по регістрах; Скасування проведення і повторне проведення; Права
 depends: BUH-112, BUH-113, BUH-114, BUH-115, BUH-116, BUH-117
 needs: фінанси/заборона-редагування.md, фінанси/закриття-місяця.md
-files: hivefirm/ledger/doctype/ledger_period_closing/ledger_period_closing.py, hivefirm/ledger/closing/runner.py, hivefirm/ledger/platform.py
-tests: hivefirm/tests/ledger/test_buh_118_period_closing_posting.py
+files: beeone_app/ledger/doctype/ledger_period_closing/ledger_period_closing.py, beeone_app/ledger/closing/runner.py, beeone_app/ledger/platform.py
+tests: beeone_app/tests/ledger/test_buh_118_period_closing_posting.py
 ---
 
 # Закриття періоду — проведення, виконання з кроку, скасування, перевірки, неактуальність
@@ -40,7 +40,7 @@ tests: hivefirm/tests/ledger/test_buh_118_period_closing_posting.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Зміст кроків — BUH-112…117; друк — BUH-119; список — BUH-120.

@@ -6,8 +6,8 @@ docs: роздріб/робоче-місце-касира.md
 sections: Команди (кнопки); Кроки алгоритму (сценарій); Права
 depends: ROZ-304, ROZ-007, ROZ-008
 needs: роздріб/зміна.md#behavior
-files: hivefirm/retail/page/pos_workplace/pos_workplace.js, hivefirm/retail/page/pos_workplace/pos_workplace.py, hivefirm/retail/page/pos_workplace/pos_commands.js, dev/e2e/scenarios/roz.spec.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_305_rmk_commands.py
+files: beeone_app/retail/page/pos_workplace/pos_workplace.js, beeone_app/retail/page/pos_workplace/pos_workplace.py, beeone_app/retail/page/pos_workplace/pos_commands.js, dev/e2e/scenarios/roz.spec.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_305_rmk_commands.py
 ---
 
 # РМК — зміна, X/Z, внесення/видача, повернення, копія чека, скринька, діагностика, вихід; e2e РМК

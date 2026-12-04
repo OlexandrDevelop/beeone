@@ -16,13 +16,13 @@ import (
 	"syscall"
 	"time"
 
-	"hivefirm/agent/core"
-	"hivefirm/agent/discovery"
-	"hivefirm/agent/hf"
-	"hivefirm/agent/install"
-	"hivefirm/agent/scanner"
-	"hivefirm/agent/server"
-	"hivefirm/agent/update"
+	"beeone_app/agent/core"
+	"beeone_app/agent/discovery"
+	"beeone_app/agent/hf"
+	"beeone_app/agent/install"
+	"beeone_app/agent/scanner"
+	"beeone_app/agent/server"
+	"beeone_app/agent/update"
 )
 
 // version is set by build.sh: -X main.version=<the version of the server>.
@@ -74,7 +74,7 @@ func exit(err error) {
 }
 
 func run(args []string) {
-	fs := flag.NewFlagSet("hivefirm-kasa", flag.ExitOnError)
+	fs := flag.NewFlagSet("beeone-kasa", flag.ExitOnError)
 	config, _ := os.UserConfigDir()
 	dataDir := fs.String("data-dir", filepath.Join(config, "HiveFirm", "Kasa"), "state, key and journal of the program")
 	port := fs.Int("port", server.FirstPort, "first port")

@@ -45,7 +45,7 @@ async function with_settings(admin, values, body) {
 	try {
 		return await body();
 	} finally {
-		await admin.update("HiveFirm Settings", "HiveFirm Settings", old);
+		await admin.update("BeeOne Settings", "BeeOne Settings", old);
 	}
 }
 
@@ -71,7 +71,7 @@ function shipment_doc(sale, rows) {
 test("NOM-01 Новий товар: базова одиниця, ставка ПДВ, група, артикул", async ({ page, desk, api, admin, tag }) => {
 	// BUG NOM-01-1: форма нової номенклатури не підставляє ставку ПДВ за замовчуванням і повне найменування — docs/тестування/дефекти/NOM-01-1.md
 	const r = await refs(api);
-	const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+	const settings = await api.get_doc("BeeOne Settings", "BeeOne Settings");
 	const sku = `АРТ-${tag.slice(-8)}`;
 	const group = await api.insert({ doctype: "Item", item_name: `Група ${tag}`, is_group: 1 });
 	const uom = await api.get_doc("UOM", "кілограм");
@@ -180,7 +180,7 @@ test("NOM-02 Послуга: тип «Послуга» не веде залиш�
 		const refused = await error_of(() => api.submit(shipment_doc(sale, [{ item: sale.item, qty: 1, price: 100 }])));
 		expect(refused, "послуга у видатковій накладній").toMatch(/не є запасом/);
 		const order = await S.make_order(api, sale, [{ qty: 2, price: 500 }]);
-		const act = await api.call("hivefirm.sales.doctype.customer_order.customer_order_basis.make_service_act", { source_name: order.name });
+		const act = await api.call("beeone_app.sales.doctype.customer_order.customer_order_basis.make_service_act", { source_name: order.name });
 		act.business_line = act.business_line || sale.business_line;
 		const posted = await api.submit(act);
 		// docs/продажі/акт-виконаних-робіт.md:296-316: регістр «Запаси» не рухається, борг покупця є
@@ -315,7 +315,7 @@ test("NOM-05 Штрихкоди: пошук товару в документі �
 		expect(await error_of(() => api.insert({ doctype: "Item Barcode", barcode: code, item: other.name, uom: "кілограм" })), "дубль штрихкоду").toBeTruthy();
 	});
 	const params = { caller_doctype: "Sales Shipment", warehouse: sale.r.warehouse, date: today() };
-	const scan = (barcode) => api.call("hivefirm.inventory.page.item_picker.item_picker.scan", { params: JSON.stringify(params), barcode });
+	const scan = (barcode) => api.call("beeone_app.inventory.page.item_picker.item_picker.scan", { params: JSON.stringify(params), barcode });
 	await test.step("сканер у документі: штрихкод → номенклатура й одиниця; невідомий штрихкод — сигнал", async () => {
 		const found = await scan(code);
 		expect(found.beep, "штрихкод знайдено").toBeFalsy();

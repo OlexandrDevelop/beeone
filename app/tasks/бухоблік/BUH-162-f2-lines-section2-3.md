@@ -5,8 +5,8 @@ kind: data
 docs: бухоблік/звіт-ф2-фінансові-результати.md
 sections: Розділ II. Сукупний дохід; Розділ III. Елементи операційних витрат; Варіанти звіту (Мала, Мікро)
 depends: BUH-015, BUH-006
-files: hivefirm/ledger/data/f2_lines_section2_3.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_162_f2_lines_section2_3.py
+files: beeone_app/ledger/data/f2_lines_section2_3.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_162_f2_lines_section2_3.py
 ---
 
 # Ф2 — каталог рядків розділів II і III та варіанта 2-м/2-мс (дані)
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_162_f2_lines_section2_3.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

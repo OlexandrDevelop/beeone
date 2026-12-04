@@ -6,8 +6,8 @@ docs: бухоблік/звіт-журнал-проводок.md
 sections: Призначення; Параметри і відбори; Права
 depends: BUH-052, BUH-004
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_journal/ledger_journal.py, hivefirm/ledger/report/ledger_journal/ledger_journal.js, hivefirm/ledger/report/ledger_journal/ledger_journal.json, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py
-tests: hivefirm/tests/ledger/test_buh_010_journal_structure.py
+files: beeone_app/ledger/report/ledger_journal/ledger_journal.py, beeone_app/ledger/report/ledger_journal/ledger_journal.js, beeone_app/ledger/report/ledger_journal/ledger_journal.json, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py
+tests: beeone_app/tests/ledger/test_buh_010_journal_structure.py
 ---
 
 # Журнал проводок — каркас звіту «Ledger Journal»: параметри, права
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_010_journal_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Обчислення — BUH-130, BUH-131; поведінка параметрів — BUH-132.

@@ -9,13 +9,13 @@
 3. **Build Path**: `/`; файл Compose: `docker-compose.yml`.
 4. Вкладка **Environment**:
    ```
-   SITE_NAME=hivefirm.example.com
+   SITE_NAME=beeone_app.example.com
    DB_ROOT_PASSWORD=<пароль PostgreSQL>
    ADMIN_PASSWORD=<пароль Administrator>
    ```
    Усі три змінні обов'язкові. `SITE_NAME` має збігатися з доменом. Необов'язково: `BEEONE_REF` (за замовчуванням `beeone-16`), `SITE_LANGUAGE` (`uk`), `SITE_COUNTRY`, `SITE_TIME_ZONE`, `SITE_CURRENCY`.
 5. **Domains**: додайте домен для сервісу `frontend`, порт `8080`. Публічні порти в compose не відкриваються.
-6. Натисніть **Deploy**. Перша збірка триває кілька хвилин. Контейнер `init` створює сайт, встановлює `hivefirm` і виходить з кодом 0; після цього стартують `backend`, `websocket`, `worker`, `scheduler` і `frontend`.
+6. Натисніть **Deploy**. Перша збірка триває кілька хвилин. Контейнер `init` створює сайт, встановлює `beeone_app` і виходить з кодом 0; після цього стартують `backend`, `websocket`, `worker`, `scheduler` і `frontend`.
 7. Відкрийте домен і увійдіть як `Administrator` з `ADMIN_PASSWORD`. Сайт порожній, мова — українська; демоданих немає.
 
 ## Оновлення
@@ -36,6 +36,6 @@ docker compose -f docker-compose.yml -f compose.ports.yaml up -d --build
 Сервіс `sign` (`services/sign`) підписує звіти, ПН / РК і чеки ПРРО ключем КЕП організації. Задайте в `.env` стеку
 `HIVEFIRM_SIGN_TOKEN` (довгий випадковий рядок, наприклад `openssl rand -hex 24`) і той самий токен у конфігурації сайту:
 
-    bench --site <site> set-config hivefirm_sign_token <token>
+    bench --site <site> set-config beeone_sign_token <token>
 
-Сервіс доступний лише у внутрішній мережі стеку (`http://hivefirm-sign:8790`). Без токена він відмовляє на всі виклики.
+Сервіс доступний лише у внутрішній мережі стеку (`http://beeone-sign:8790`). Без токена він відмовляє на всі виклики.

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"hivefirm/agent/discovery"
+	"beeone_app/agent/discovery"
 )
 
 // lock keeps one program per profile: the file is opened without sharing.

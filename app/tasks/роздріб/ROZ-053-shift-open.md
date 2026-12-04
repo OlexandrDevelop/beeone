@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/зміна.md
 sections: Алгоритми › А1. Відкриття; Поведінка полів › Номер зміни у провайдера, Режим
 depends: ROZ-004, ROZ-030, ROZ-050, ROZ-051, ROZ-052
-files: hivefirm/retail/shift_service.py, hivefirm/retail/doctype/pos_shift/pos_shift.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_053_pos_shift_open.py
+files: beeone_app/retail/shift_service.py, beeone_app/retail/doctype/pos_shift/pos_shift.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_053_pos_shift_open.py
 ---
 
 # Зміна РРО — відкриття зміни (А1): виклик open_shift провайдера, помилки, офлайн

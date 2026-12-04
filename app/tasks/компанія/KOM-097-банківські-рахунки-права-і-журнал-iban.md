@@ -6,8 +6,8 @@ docs: компанія/банківські-рахунки.md
 sections: Права; Поведінка полів › Шапка › Ліміт платежу (хто змінює)
 depends: KOM-008, KOM-091, KOM-093
 needs: контрагенти/контрагенти.md
-files: hivefirm/company/doctype/bank_account/bank_account.py, hivefirm/company/platform.py, hivefirm/company/translations/uk.csv
-tests: hivefirm/tests/company/test_kom_097_bank_account_rights.py
+files: beeone_app/company/doctype/bank_account/bank_account.py, beeone_app/company/platform.py, beeone_app/company/translations/uk.csv
+tests: beeone_app/tests/company/test_kom_097_bank_account_rights.py
 ---
 
 # Банківські рахунки — права і журнал IBAN

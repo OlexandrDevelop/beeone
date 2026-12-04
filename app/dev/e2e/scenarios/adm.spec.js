@@ -13,8 +13,8 @@ test.describe("ADM-01", () => {
 test.use({ logged_in: false, ignore_console: [/not permitted|Недостатньо|permission|403/i] });
 
 test("ADM-01 Профілі й групи доступу: менеджер не бачить зарплату й чужих контрагентів, бухгалтер не змінює ціни", async ({ page, desk, admin, tag }) => {
-	const mgr = `mgr-${tag}@hivefirm.test`.toLowerCase();
-	const acc = `acc-${tag}@hivefirm.test`.toLowerCase();
+	const mgr = `mgr-${tag}@beeone_app.test`.toLowerCase();
+	const acc = `acc-${tag}@beeone_app.test`.toLowerCase();
 
 	await test.step("постачувані профілі «Менеджер з продажу» і «Бухгалтер-обліковець» є (профілі-доступу.md: предвизначені елементи)", async () => {
 		const supplied = (await admin.list("Access Profile", { filters: { is_supplied: 1 }, fields: ["profile_name", "supplied_id"] })).map((p) => p.supplied_id);
@@ -99,12 +99,12 @@ test("ADM-02 Журнал змін і журнал реєстрації: хто,
 	await test.step("журнал змін об'єкта: створення і зміна, у зміні — поля з було/стало (журнал-змін.md: структура результату)", async () => {
 		const history = await admin.call("frappe.beeone.change_log.get_history", { doctype: "Counterparty", name: cp.name });
 		expect(history.map((h) => h.action), "від найновішої зміни до найстарішої").toEqual(["Update", "Create"]);
-		expect(history.every((h) => h.user === "e2e@hivefirm.test"), "користувач, що зробив зміну").toBeTruthy();
+		expect(history.every((h) => h.user === "e2e@beeone_app.test"), "користувач, що зробив зміну").toBeTruthy();
 		const rows = Object.fromEntries(history[0].rows.map((r) => [r.field, r]));
 		expect(rows.counterparty_name.old_value).toBe(`Контрагент ${tag}`);
 		expect(rows.counterparty_name.new_value).toBe(`Контрагент ${tag} (нова назва)`);
 		expect(rows.comment.new_value).toBe(`Зміна ${tag}`);
-		const log = await admin.call("frappe.beeone.change_log.get_log", { doctype: "Counterparty", user: "e2e@hivefirm.test", action: "Update", limit: 50 });
+		const log = await admin.call("frappe.beeone.change_log.get_log", { doctype: "Counterparty", user: "e2e@beeone_app.test", action: "Update", limit: 50 });
 		expect(log.map((l) => l.ref_name), "журнал за відбором: вид, користувач, дія").toContain(cp.name);
 		expect(log.every((l) => l.action === "Update" && l.ref_doctype === "Counterparty")).toBeTruthy();
 	});
@@ -159,7 +159,7 @@ async function reposting_run(page, desk, { org, scope, on_error, types }) {
 	await S.close_messages(page);
 	await expect(page.locator(".modal.show")).toHaveCount(0);
 	const params = { period_from: today(), period_to: today(), organization: org, scope, on_error };
-	await page.evaluate((p) => Object.entries(p).forEach(([k, v]) => hivefirm.batch_reposting.page.controls[k].set_value(v)), params);
+	await page.evaluate((p) => Object.entries(p).forEach(([k, v]) => beeone_app.batch_reposting.page.controls[k].set_value(v)), params);
 	await win.locator(".hf-br-links a[data-act=none]").click();
 	for (const t of types) {
 		await win.locator(".hf-br-search").fill(t);
@@ -209,7 +209,7 @@ test("ADM-03 Групове перепроведення: рахунок, пер
 	await expect(win.locator(".hf-br-type-list label").first()).toBeVisible();
 
 	await test.step("параметри за замовчуванням: період — сьогодні, «Проведені», «Пропустити і продовжити», відновлення послідовностей (групове-перепроведення.md: параметри)", async () => {
-		const v = await page.evaluate(() => hivefirm.batch_reposting.page.values());
+		const v = await page.evaluate(() => beeone_app.batch_reposting.page.values());
 		expect(v.scope).toBe("posted");
 		expect(v.on_error).toBe("continue");
 		expect(v.restore_sequences).toBe(1);
@@ -259,7 +259,7 @@ test("ADM-03 Групове перепроведення: рахунок, пер
 	});
 
 	await test.step("запуск і результат обробки — у журналі реєстрації (групове-перепроведення.md, алгоритм, п. 7)", async () => {
-		const log = await admin.list("Activity Log", { filters: { user: "e2e@hivefirm.test" }, fields: ["subject", "content"], order_by: "creation desc", limit: 30 });
+		const log = await admin.list("Activity Log", { filters: { user: "e2e@beeone_app.test" }, fields: ["subject", "content"], order_by: "creation desc", limit: 30 });
 		expect.soft(log.filter((l) => /перепровед|repost/i.test(`${l.subject} ${l.content}`)).length, "записи журналу реєстрації про обробку").toBeGreaterThanOrEqual(1);
 	});
 });
@@ -267,7 +267,7 @@ test("ADM-03 Групове перепроведення: рахунок, пер
 
 // ---------------------------------------------------------------- ADM-04
 
-const DEL = "hivefirm.administration.page.delete_marked_items.delete_marked_items.";
+const DEL = "beeone_app.administration.page.delete_marked_items.delete_marked_items.";
 
 test.describe("ADM-04", () => {
 test.use({ ignore_console: [/not permitted|Недостатньо|Немає прав|403/i] });
@@ -331,7 +331,7 @@ test("ADM-04 Видалення позначених: позначені без 
 	});
 
 	await test.step("права: користувач без ролі «Видалення позначених об'єктів» (менеджер з продажу) обробку не запускає", async () => {
-		const mgr = await S2.user_with_roles(admin, `adm04-${tag}@hivefirm.test`.toLowerCase(), ["Менеджер з продажу"]);
+		const mgr = await S2.user_with_roles(admin, `adm04-${tag}@beeone_app.test`.toLowerCase(), ["Менеджер з продажу"]);
 		const res = await A.attempt(() => mgr.call(DEL + "delete_marked_items", { mode: "all" }));
 		expect(res.ok, "запуск відхилено").toBeFalsy();
 		expect(res.status).toBe(403);
@@ -350,7 +350,7 @@ test("ADM-04 Видалення позначених: позначені без 
 
 // ---------------------------------------------------------------- ADM-05
 
-const DUP = "hivefirm.administration.page.duplicate_resolver.duplicate_resolver.";
+const DUP = "beeone_app.administration.page.duplicate_resolver.duplicate_resolver.";
 
 test.describe("ADM-05", () => {
 test.use({ ignore_console: [/not permitted|Недостатньо|Немає прав|403/i] });
@@ -405,7 +405,7 @@ test("ADM-05 Заміна дублів контрагентів: пошук за
 	});
 
 	await test.step("права: менеджер з продажу не шукає й не замінює дублі", async () => {
-		const mgr = await S2.user_with_roles(admin, `adm05-${tag}@hivefirm.test`.toLowerCase(), ["Менеджер з продажу"]);
+		const mgr = await S2.user_with_roles(admin, `adm05-${tag}@beeone_app.test`.toLowerCase(), ["Менеджер з продажу"]);
 		const res = await A.attempt(() => mgr.call(DUP + "find_duplicates", { criteria: "edrpou" }));
 		expect(res.ok).toBeFalsy();
 		expect(res.status).toBe(403);
@@ -449,7 +449,7 @@ test("ADM-05 Заміна дублів контрагентів: пошук за
 
 // ---------------------------------------------------------------- ADM-06
 
-const IMP = "hivefirm.administration.page.data_import_tool.data_import_tool.";
+const IMP = "beeone_app.administration.page.data_import_tool.data_import_tool.";
 
 test.describe("ADM-06", () => {
 test.use({ ignore_console: [/not permitted|Недостатньо|Немає прав|403/i] });
@@ -467,11 +467,11 @@ test("ADM-06 Завантаження з файлу (Excel/CSV): об'єкти, 
 	await test.step("об'єкти завантаження: адміністратору — номенклатура, контрагенти, ціни; менеджер з продажу не бачить цін, комірник — контрагентів (права)", async () => {
 		const targets = (await admin.call(IMP + "get_targets")).map((t) => t.target);
 		expect(targets.sort()).toEqual(["counterparty", "item", "item_price"]);
-		const mgr = await S2.user_with_roles(admin, `adm06m-${tag}@hivefirm.test`.toLowerCase(), ["Менеджер з продажу"]);
+		const mgr = await S2.user_with_roles(admin, `adm06m-${tag}@beeone_app.test`.toLowerCase(), ["Менеджер з продажу"]);
 		const mgr_targets = (await mgr.call(IMP + "get_targets")).map((t) => t.target);
 		expect(mgr_targets).toContain("counterparty");
 		expect(mgr_targets, "ціни — лише з правом «Встановлення цін»").not.toContain("item_price");
-		const keeper = await S2.user_with_roles(admin, `adm06k-${tag}@hivefirm.test`.toLowerCase(), ["Комірник"]);
+		const keeper = await S2.user_with_roles(admin, `adm06k-${tag}@beeone_app.test`.toLowerCase(), ["Комірник"]);
 		expect((await keeper.call(IMP + "get_targets")).map((t) => t.target), "комірник контрагентів не створює").not.toContain("counterparty");
 	});
 
@@ -512,7 +512,7 @@ test("ADM-06 Завантаження з файлу (Excel/CSV): об'єкти, 
 
 // ---------------------------------------------------------------- ADM-07
 
-const REG = "hivefirm.administration.page.register_integrity_check.register_integrity_check.";
+const REG = "beeone_app.administration.page.register_integrity_check.register_integrity_check.";
 
 test.describe("ADM-07", () => {
 test.use({ ignore_console: [/not permitted|Недостатньо|Немає прав|403|Місяць|Регістр/i] });
@@ -575,13 +575,13 @@ test("ADM-07 Перевірка регістрів: чотири перевір�
 	});
 
 	await test.step("права: бухгалтер-обліковець бачить результат без виправлення; виправляє лише адміністратор; менеджер з продажу не запускає", async () => {
-		const acc = await S2.user_with_roles(admin, `adm07a-${tag}@hivefirm.test`.toLowerCase(), ["Бухгалтер-обліковець"]);
+		const acc = await S2.user_with_roles(admin, `adm07a-${tag}@beeone_app.test`.toLowerCase(), ["Бухгалтер-обліковець"]);
 		const ok = await A.attempt(() => acc.call(REG + "run_check", { register: "Stock" }));
 		expect(ok.ok, "перевірка без виправлення").toBeTruthy();
 		const fix = await A.attempt(() => acc.call(REG + "run_check", { register: "Stock", fix_totals: 1 }));
 		expect(fix.ok, "виправлення підсумків бухгалтеру заборонене").toBeFalsy();
 		expect(fix.status).toBe(403);
-		const mgr = await S2.user_with_roles(admin, `adm07m-${tag}@hivefirm.test`.toLowerCase(), ["Менеджер з продажу"]);
+		const mgr = await S2.user_with_roles(admin, `adm07m-${tag}@beeone_app.test`.toLowerCase(), ["Менеджер з продажу"]);
 		const none = await A.attempt(() => mgr.call(REG + "run_check", { register: "Stock" }));
 		expect(none.ok).toBeFalsy();
 		expect(none.status).toBe(403);

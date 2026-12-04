@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Вибір номенклатури (тип «Набір» розкладається); Рухи по регістрах › Запаси, Продажі
 depends: ROZ-084
 needs: номенклатура/набори.md
-files: hivefirm/retail/posting_stock.py, hivefirm/retail/posting_sales.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_088_pos_receipt_post_bundle.py
+files: beeone_app/retail/posting_stock.py, beeone_app/retail/posting_sales.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_088_pos_receipt_post_bundle.py
 ---
 
 # Чек — набори: розкладання на компоненти в рухах запасів, розподіл суми в продажах

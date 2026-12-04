@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Алгоритми › А3 Знижки; Поведінка полів › ТЧ Запаси › % знижки / Сума знижки / Автоматична знижка; Відкриті питання (знижки не сумуються)
 depends: ROZ-073, ROZ-071
 needs: ціноутворення/автоматичні-знижки.md, ціноутворення/дисконтні-картки.md, адміністрування/профілі-доступу.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_form.py, hivefirm/retail/discounts.py, hivefirm/retail/pricing_adapter.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_074_pos_receipt_behavior_discounts.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_form.py, beeone_app/retail/discounts.py, beeone_app/retail/pricing_adapter.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_074_pos_receipt_behavior_discounts.py
 ---
 
 # Чек — знижки (А3): автоматичні, за дисконтною карткою, ручні; розподіл і ліміти
@@ -17,7 +17,7 @@ tests: hivefirm/tests/retail/test_roz_074_pos_receipt_behavior_discounts.py
 
 ## Що зробити
 1. `pricing_adapter.get_auto_discounts(doc) -> {row_idx: (percent, auto_discount_name)}` та `card_percent(card, date) -> percent` (поточний відсоток картки, `current_percent`); у тестах підміняються.
-2. `hivefirm/retail/discounts.py`: `recalc_discounts(doc)` — для кожного рядка без ручної знижки: `percent = max(auto_percent, card_percent)`; `auto_discount` = назва автоматичної знижки, якщо вона виграла (при рівності виграє автоматична), інакше порожнє; `discount_percent = percent`, `discount_amount` за ROZ-073. Рядок із ручною знижкою (поле `manual_discount` — службовий прапорець у `__dict__` рядка, не колонка БД; позначається, коли користувач сам змінив `discount_percent`/`discount_amount`) не перераховується: ручна знижка **замінює** автоматичну/карткову (рішення, найближче до 1С:УНФ).
+2. `beeone_app/retail/discounts.py`: `recalc_discounts(doc)` — для кожного рядка без ручної знижки: `percent = max(auto_percent, card_percent)`; `auto_discount` = назва автоматичної знижки, якщо вона виграла (при рівності виграє автоматична), інакше порожнє; `discount_percent = percent`, `discount_amount` за ROZ-073. Рядок із ручною знижкою (поле `manual_discount` — службовий прапорець у `__dict__` рядка, не колонка БД; позначається, коли користувач сам змінив `discount_percent`/`discount_amount`) не перераховується: ручна знижка **замінює** автоматичну/карткову (рішення, найближче до 1С:УНФ).
 3. `apply_document_discount(doc, percent=None, amount=None)` — знижка на весь чек: сума знижки розподіляється по рядках пропорційно сумі рядка (до знижки); округлення до копійки, залишок — на останній рядок; рядки стають «ручними».
 4. Ліміти ручної знижки: роль «Касир» — до 20 %, «Керівник» — до 100 % (за відсотком на рядок). Перевищення ліміту — `frappe.throw("Знижка {x} % перевищує дозволену для вашої ролі ({y} %)")`; підтвердження PIN керівника (ROZ-306) знімає обмеження для однієї дії: параметр `manager_override=True`.
 5. `auto_discount` — лише читання, вручну не вибирається (`@choice` порожній).

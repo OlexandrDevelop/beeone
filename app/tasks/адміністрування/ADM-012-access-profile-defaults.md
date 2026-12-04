@@ -5,8 +5,8 @@ kind: data
 docs: адміністрування/профілі-доступу.md
 sections: Структура: Предвизначені елементи; Відкриті питання
 depends: ADM-002, ADM-001
-files: hivefirm/administration/setup_profiles.py, hivefirm/administration/platform.py
-tests: hivefirm/tests/administration/test_adm_012_supplied_profiles.py
+files: beeone_app/administration/setup_profiles.py, beeone_app/administration/platform.py
+tests: beeone_app/tests/administration/test_adm_012_supplied_profiles.py
 ---
 
 # Профілі доступу — постачувані профілі і оновлення

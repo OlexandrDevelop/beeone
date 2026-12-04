@@ -5,8 +5,8 @@ kind: checks
 docs: майно/нарахування-амортизації.md
 sections: Перевірки при записі і проведенні
 depends: MAI-006, MAI-011, FND-005
-files: hivefirm/assets/doctype/depreciation/depreciation.py
-tests: hivefirm/tests/assets/test_mai_012_depreciation_checks.py
+files: beeone_app/assets/doctype/depreciation/depreciation.py
+tests: beeone_app/tests/assets/test_mai_012_depreciation_checks.py
 ---
 
 # Амортизація — перевірки періоду й активів

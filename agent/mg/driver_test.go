@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"hivefirm/agent/emulator"
-	"hivefirm/agent/mg"
+	"beeone_app/agent/emulator"
+	"beeone_app/agent/mg"
 )
 
 func TestDigestAgainstEmulator(t *testing.T) {

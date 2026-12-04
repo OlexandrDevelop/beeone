@@ -5,8 +5,8 @@ kind: data
 docs: бухоблік/види-субконто.md
 sections: Структура › Предвизначені елементи
 depends: BUH-001
-files: hivefirm/ledger/data/subconto_kinds.py, hivefirm/ledger/install.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_021_subconto_kind_data.py
+files: beeone_app/ledger/data/subconto_kinds.py, beeone_app/ledger/install.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_021_subconto_kind_data.py
 ---
 
 # Види субконто — 15 предвизначених елементів
@@ -31,7 +31,7 @@ tests: hivefirm/tests/ledger/test_buh_021_subconto_kind_data.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Створення DocType — BUH-001. DocType-и значень створюються задачами своїх підсистем (посилання перевіряються лише в тестах, що мають ці DocType).

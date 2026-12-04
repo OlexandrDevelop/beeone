@@ -1,7 +1,7 @@
 // pack builds the Linux packages of build.sh reproducibly (fixed times and owners):
 //
-//	pack deb    -bin <hivefirm-kasa> -version <v> -files <packaging/linux> -out <file.deb>
-//	pack appdir -bin <hivefirm-kasa> -files <packaging/linux> -out <AppDir>
+//	pack deb    -bin <beeone-kasa> -version <v> -files <packaging/linux> -out <file.deb>
+//	pack appdir -bin <beeone-kasa> -files <packaging/linux> -out <AppDir>
 package main
 
 import (
@@ -73,10 +73,10 @@ func arMember(buf *bytes.Buffer, name string, data []byte) {
 
 func deb(bin, version, files, out string) {
 	program := read(bin)
-	control := fmt.Sprintf(`Package: hivefirm-kasa
+	control := fmt.Sprintf(`Package: beeone-kasa
 Version: %s
 Architecture: amd64
-Maintainer: HiveFirm contributors <noreply@hivefirm.invalid>
+Maintainer: HiveFirm contributors <noreply@beeone_app.invalid>
 Installed-Size: %d
 Section: misc
 Priority: optional
@@ -91,8 +91,8 @@ Description: HiveFirm Kasa — програма каси
 		{"prerm", 0o755, read(filepath.Join(files, "prerm"))},
 	})
 	data := tgz([]entry{
-		{"usr/bin/hivefirm-kasa", 0o755, program},
-		{"usr/lib/systemd/user/hivefirm-kasa.service", 0o644, read(filepath.Join(files, "hivefirm-kasa.service"))},
+		{"usr/bin/beeone-kasa", 0o755, program},
+		{"usr/lib/systemd/user/beeone-kasa.service", 0o644, read(filepath.Join(files, "beeone-kasa.service"))},
 	})
 	var buf bytes.Buffer
 	buf.WriteString("!<arch>\n")
@@ -134,9 +134,9 @@ func appdir(bin, files, out string) {
 		os.Chmod(path, mode)
 	}
 	write("AppRun", 0o755, read(filepath.Join(files, "AppRun")))
-	write("hivefirm-kasa.desktop", 0o644, read(filepath.Join(files, "hivefirm-kasa.desktop")))
-	write("hivefirm-kasa.png", 0o644, icon())
-	write("usr/bin/hivefirm-kasa", 0o755, read(bin))
+	write("beeone-kasa.desktop", 0o644, read(filepath.Join(files, "beeone-kasa.desktop")))
+	write("beeone-kasa.png", 0o644, icon())
+	write("usr/bin/beeone-kasa", 0o755, read(bin))
 }
 
 func main() {

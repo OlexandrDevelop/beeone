@@ -5,8 +5,8 @@ kind: print
 docs: роздріб/зміна.md
 sections: Друковані форми
 depends: ROZ-004, ROZ-054
-files: hivefirm/retail/print_format/pos_shift_x_report/pos_shift_x_report.json, hivefirm/retail/print_format/pos_shift_z_report/pos_shift_z_report.json, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_057_pos_shift_print.py
+files: beeone_app/retail/print_format/pos_shift_x_report/pos_shift_x_report.json, beeone_app/retail/print_format/pos_shift_z_report/pos_shift_z_report.json, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_057_pos_shift_print.py
 ---
 
 # Зміна РРО — друковані форми «X-звіт» і «Z-звіт»

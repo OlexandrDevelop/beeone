@@ -5,8 +5,8 @@ kind: behavior
 docs: бухоблік/план-рахунків.md
 sections: Поведінка полів › Шапка › Код, Найменування, Батьківський рахунок, Вид, Опис; Форми › команда «Створити субрахунок»
 depends: BUH-002, FND-004, FND-005
-files: hivefirm/ledger/doctype/ledger_account/ledger_account_form.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_024_ledger_account_code_parent.py
+files: beeone_app/ledger/doctype/ledger_account/ledger_account_form.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_024_ledger_account_code_parent.py
 ---
 
 # План рахунків — поведінка полів «Код» і «Батьківський рахунок», успадкування ознак
@@ -38,7 +38,7 @@ tests: hivefirm/tests/ledger/test_buh_024_ledger_account_code_parent.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Серверні перевірки коду і батька — BUH-025; ознаки — BUH-026; ТЧ «Субконто» — BUH-027.

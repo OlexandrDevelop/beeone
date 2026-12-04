@@ -5,8 +5,8 @@ kind: checks
 docs: бухоблік/план-рахунків.md
 sections: Поведінка полів › Груповий, Забалансовий, Кількісний облік, Валютний облік, Предвизначений
 depends: BUH-002, BUH-025, FND-004
-files: hivefirm/ledger/doctype/ledger_account/ledger_account.py, hivefirm/ledger/doctype/ledger_account/ledger_account_form.py
-tests: hivefirm/tests/ledger/test_buh_026_ledger_account_flags.py
+files: beeone_app/ledger/doctype/ledger_account/ledger_account.py, beeone_app/ledger/doctype/ledger_account/ledger_account_form.py
+tests: beeone_app/tests/ledger/test_buh_026_ledger_account_flags.py
 ---
 
 # План рахунків — «Груповий», «Забалансовий», «Кількісний», «Валютний»
@@ -34,7 +34,7 @@ tests: hivefirm/tests/ledger/test_buh_026_ledger_account_flags.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Створення дерева й перевірки коду — BUH-025.

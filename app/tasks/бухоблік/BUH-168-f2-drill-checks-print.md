@@ -6,8 +6,8 @@ docs: бухоблік/звіт-ф2-фінансові-результати.md
 sections: Розшифровка; Оформлення; Перевірка правильності
 depends: BUH-164, BUH-165
 needs: компанія/організації.md, компанія/відповідальні-особи.md
-files: hivefirm/ledger/report/income_statement_f2/income_statement_f2.py, hivefirm/ledger/report/income_statement_f2/checks.py, hivefirm/ledger/print_format/income_statement_f2/income_statement_f2.html, hivefirm/ledger/print_format/income_statement_f2/income_statement_f2.json
-tests: hivefirm/tests/ledger/test_buh_168_f2_drill_checks_print.py
+files: beeone_app/ledger/report/income_statement_f2/income_statement_f2.py, beeone_app/ledger/report/income_statement_f2/checks.py, beeone_app/ledger/print_format/income_statement_f2/income_statement_f2.html, beeone_app/ledger/print_format/income_statement_f2/income_statement_f2.json
+tests: beeone_app/tests/ledger/test_buh_168_f2_drill_checks_print.py
 ---
 
 # Ф2 — розшифровка, перевірки правильності, друкована форма
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_168_f2_drill_checks_print.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

@@ -6,8 +6,8 @@ docs: роздріб/регістр-гроші-в-касах-рро.md
 sections: Призначення; Структура; Контроль; Підсумки та продуктивність
 depends: ROZ-001, ROZ-004, FND-003, FND-006, FND-007, FND-008
 needs: компанія/організації.md, компанія/валюти.md
-files: hivefirm/retail/doctype/pos_cash_register/pos_cash_register.json, hivefirm/retail/doctype/pos_cash_register/pos_cash_register.py, hivefirm/retail/balances.py, hivefirm/retail/translations/uk.csv, hivefirm/tests/factories/retail.py
-tests: hivefirm/tests/retail/test_roz_005_pos_cash_register_structure.py
+files: beeone_app/retail/doctype/pos_cash_register/pos_cash_register.json, beeone_app/retail/doctype/pos_cash_register/pos_cash_register.py, beeone_app/retail/balances.py, beeone_app/retail/translations/uk.csv, beeone_app/tests/factories/retail.py
+tests: beeone_app/tests/retail/test_roz_005_pos_cash_register_structure.py
 ---
 
 # Регістр «Гроші в касах РРО» — структура: Accumulation Balance POS Cash Register, контроль від'ємного залишку
@@ -18,7 +18,7 @@ tests: hivefirm/tests/retail/test_roz_005_pos_cash_register_structure.py
 ## Що зробити
 1. Регістр `POS Cash Register` (`Register`, вид `Accumulation: Balance`): виміри `organization` (Link `Organization`, RLS так), `pos_register` (Link `POS Register`), `currency` (Link `Currency`), `shift` (Link `POS Shift`); ресурс `amount` Currency(15,2); реквізит `movement_kind` Select `sale`/`return`/`service_in`/`service_out` (назви «Продаж», «Повернення», «Внесення», «Видача»).
 2. Підсумки: «Monthly turnovers + current balance»; індекси (`organization`, `pos_register`) та (`shift`).
-3. `hivefirm/retail/balances.py`: `check_pos_cash(doc, rows)` — викликає `core.balances.check_negative("POS Cash Register", dimensions=["organization","pos_register","currency"], resource="amount", message=_("У касі РРО недостатньо готівки: залишок {0}"))`; залишок читається **без** виміру `shift` (залишок наскрізний між змінами, рішення опису).
+3. `beeone_app/retail/balances.py`: `check_pos_cash(doc, rows)` — викликає `core.balances.check_negative("POS Cash Register", dimensions=["organization","pos_register","currency"], resource="amount", message=_("У касі РРО недостатньо готівки: залишок {0}"))`; залишок читається **без** виміру `shift` (залишок наскрізний між змінами, рішення опису).
 4. Перевищення неможливе навіть для користувача з правом проведення з від'ємним залишком; виняток — користувач з роллю «Адміністратор»: функція `allow` повертає істину лише для нього і при цьому пише запис у журнал реєстрації (`Activity Log`) з текстом «Проведення з від'ємним залишком каси РРО {каса}».
 5. Фабрика `make_pos_cash_balance(pos_register, amount)` — створює допоміжний документ-реєстратор, що додає `amount` у регістр (для тестів інших задач).
 6. Переклади.

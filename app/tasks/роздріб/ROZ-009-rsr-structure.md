@@ -6,8 +6,8 @@ docs: роздріб/звіт-про-роздрібні-продажі.md
 sections: Призначення; Види операцій; Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Права
 depends: ROZ-001, ROZ-004, ROZ-006, ROZ-007, FND-003, FND-006, FND-007, FND-008, FND-010
 needs: компанія/організації.md, компанія/структурні-одиниці.md, компанія/користувачі.md, контрагенти/контрагенти.md, контрагенти/договори-контрагентів.md, ціноутворення/види-цін.md, фінанси/напрями-діяльності.md, компанія/каси.md, гроші/еквайрингові-договори.md, номенклатура/номенклатура.md, номенклатура/характеристики.md, номенклатура/партії.md, номенклатура/ставки-пдв.md, номенклатура/класифікатор-одиниць.md
-files: hivefirm/retail/doctype/retail_sales_report_doc/retail_sales_report_doc.json, hivefirm/retail/doctype/retail_sales_report_doc/retail_sales_report_doc.py, hivefirm/retail/doctype/retail_sales_report_item/retail_sales_report_item.json, hivefirm/retail/doctype/retail_sales_report_card_payment/retail_sales_report_card_payment.json, hivefirm/retail/platform.py, hivefirm/tests/factories/retail.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_009_rsr_structure.py
+files: beeone_app/retail/doctype/retail_sales_report_doc/retail_sales_report_doc.json, beeone_app/retail/doctype/retail_sales_report_doc/retail_sales_report_doc.py, beeone_app/retail/doctype/retail_sales_report_item/retail_sales_report_item.json, beeone_app/retail/doctype/retail_sales_report_card_payment/retail_sales_report_card_payment.json, beeone_app/retail/platform.py, beeone_app/tests/factories/retail.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_009_rsr_structure.py
 ---
 
 # Звіт про роздрібні продажі — структура: DocType Retail Sales Report Doc, ТЧ «Запаси» і «Оплата карткою», нумерація «ЗР»

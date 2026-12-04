@@ -5,8 +5,8 @@ kind: integration
 docs: роздріб/перерахування.md, роздріб/фіскальні-пристрої.md
 sections: Перерахування › Провайдер фіскалізації (ReceiptImporter)
 depends: ROZ-033
-files: hivefirm/retail/fiscal/vchasno_importer.py
-tests: hivefirm/tests/retail/test_roz_034_prov_vchasno_importer.py
+files: beeone_app/retail/fiscal/vchasno_importer.py
+tests: beeone_app/tests/retail/test_roz_034_prov_vchasno_importer.py
 ---
 
 # Провайдер Вчасно.Каса — ReceiptImporter: нормалізація чеків і Z-звітів

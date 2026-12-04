@@ -6,8 +6,8 @@ docs: роздріб/фіскальні-пристрої.md
 sections: Поведінка полів › Шапка › Ключ ліцензії, Логін, Пароль, Ключ КЕП, Адреса API, Дозволити офлайн-режим, Автозакриття зміни о; Перевірки при записі
 depends: ROZ-002, ROZ-021, FND-005
 needs: звітність/налаштування-подання.md, звітність/регістр-параметри-податків.md
-files: hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, hivefirm/retail/fiscal/hosts.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_022_fd_checks_credentials.py
+files: beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, beeone_app/retail/fiscal/hosts.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_022_fd_checks_credentials.py
 ---
 
 # Фіскальний пристрій — перевірки: облікові дані за провайдером, адреса API, офлайн-режим, КЕП, автозакриття
@@ -18,7 +18,7 @@ tests: hivefirm/tests/retail/test_roz_022_fd_checks_credentials.py
 ## Що зробити
 1. Облікові дані (`validate`): `checkbox` — `license_key`, `provider_login`, `provider_password` обов'язкові; `vchasno_kasa` — `license_key`; `dps_prro` — `kep_setting`; `emulator` — нічого. Повідомлення: «Вкажіть ключ ліцензії»; «Вкажіть логін касира провайдера»; «Вкажіть пароль касира провайдера»; «Вкажіть ключ КЕП».
 2. `kep_setting` (для `dps_prro`): налаштування тієї ж організації; сертифікат чинний на сьогодні — інакше «Сертифікат КЕП недійсний (до {дата})», дата `ДД.ММ.РРРР`; ЄДРПОУ/РНОКПП сертифіката дорівнює коду організації — інакше «ЄДРПОУ/РНОКПП сертифіката не збігається з організацією». Дані сертифіката читає функція `cert_info(kep_setting) -> {valid_to: date, tax_id: str}` (у тестах підміняється).
-3. `api_url` (необов'язкове): лише `https://` — «Адреса має починатися з https»; хост — у списку дозволених провайдера (`hivefirm/retail/fiscal/hosts.py`, `ALLOWED_HOSTS`: `checkbox` — `api.checkbox.in.ua`, `dev-api.checkbox.in.ua`; `vchasno_kasa` — `kasa.vchasno.ua`, `kasa-test.vchasno.ua`; `dps_prro` — `cabinet.tax.gov.ua`, `test-cabinet.tax.gov.ua`) — інакше «Адреса не належить провайдеру». Значення — припущення до звірки з документацією провайдерів; для `emulator` адреса не перевіряється.
+3. `api_url` (необов'язкове): лише `https://` — «Адреса має починатися з https»; хост — у списку дозволених провайдера (`beeone_app/retail/fiscal/hosts.py`, `ALLOWED_HOSTS`: `checkbox` — `api.checkbox.in.ua`, `dev-api.checkbox.in.ua`; `vchasno_kasa` — `kasa.vchasno.ua`, `kasa-test.vchasno.ua`; `dps_prro` — `cabinet.tax.gov.ua`, `test-cabinet.tax.gov.ua`) — інакше «Адреса не належить провайдеру». Значення — припущення до звірки з документацією провайдерів; для `emulator` адреса не перевіряється.
 4. Офлайн: при `allow_offline` — `offline_limit_hours` заповнений («Вкажіть максимальну тривалість офлайн-режиму»), 1 ≤ значення ≤ 168 («Тривалість офлайн-режиму має бути від 1 до 168 годин»), для `dps_prro` не більше параметра `prro_offline_limit_hours` («Для ПРРО ДПС офлайн-режим не довший за {n} год», {n} = 36 за замовчуванням).
 5. `auto_close_time` порожнє — попередження (не помилка) «Автозакриття зміни не задано: зміна має бути закрита не рідше ніж раз на {n} год», {n} = параметр `shift_max_hours` (24).
 

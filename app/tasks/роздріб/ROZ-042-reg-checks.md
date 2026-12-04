@@ -5,8 +5,8 @@ kind: checks
 docs: роздріб/каси-рро.md
 sections: Поведінка полів › Шапка › Перевірки; Перевірки при записі
 depends: ROZ-003, ROZ-041, ROZ-004, FND-005
-files: hivefirm/retail/doctype/pos_register/pos_register.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_042_pos_register_checks.py
+files: beeone_app/retail/doctype/pos_register/pos_register.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_042_pos_register_checks.py
 ---
 
 # Каса РРО — перевірки при записі: унікальність, незмінність при змінах, еквайринг, права на від'ємний залишок

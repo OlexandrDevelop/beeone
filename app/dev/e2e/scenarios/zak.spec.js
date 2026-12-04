@@ -6,7 +6,7 @@
 const { test, expect } = require("../lib/fixtures");
 const { DATA, refs, make_item, make_supplier, goods_row, post_purchase_receipt, moves, balance, today } = require("../lib/data");
 
-const settings = (api) => api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+const settings = (api) => api.get_doc("BeeOne Settings", "BeeOne Settings");
 
 // a posted Supplier Order of the supplier: rows [{ item, qty, price }]
 async function post_supplier_order(api, supplier, rows, values = {}) {
@@ -62,7 +62,7 @@ test("ZAK-01 Замовлення постачальнику: ціни пост�
 	const item = await make_item(api, tag);
 	// остання ціна закупівлі цього постачальника — 123,45 (А1з, крок 2: вид цін у договорі не задано)
 	await post_purchase_receipt(api, tag, supplier, [{ item: item.name, qty: 1, price: 123.45 }]);
-	const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+	const settings = await api.get_doc("BeeOne Settings", "BeeOne Settings");
 
 	await desk.open();
 	await test.step("нове замовлення: стан нового замовлення; постачальник → договір «З постачальником»", async () => {
@@ -458,7 +458,7 @@ test("ZAK-08 Звіти закупівель і аналізу замовлен�
 	// отримано 3 з 5 за замовленням
 	const receipt = await api.call("frappe.beeone.basis.make_on_basis", {
 		source_doctype: "Supplier Order", source_name: order.name, target: "Purchase Receipt",
-		method: "hivefirm.purchases.doctype.purchase_receipt.purchase_receipt_basis.make_from_supplier_order",
+		method: "beeone_app.purchases.doctype.purchase_receipt.purchase_receipt_basis.make_from_supplier_order",
 	});
 	const r = await refs(api);
 	Object.assign(receipt.inventory[0], goods_row(r, item.name, 3, 100), { row_supplier_order: order.name });

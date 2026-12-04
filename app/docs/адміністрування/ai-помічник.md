@@ -6,7 +6,7 @@
 | 1С | — (аналога немає) |
 | Ідентифікатор BeeOne | AI Assistant Settings, AI Assistant Log |
 | Файл | docs/адміністрування/ai-помічник.md |
-| Код | платформа: `frappe/beeone/ai/` (beeone); HiveFirm: `hivefirm/ai/`, довідка `docs/довідка/` |
+| Код | платформа: `frappe/beeone/ai/` (beeone); HiveFirm: `beeone_app/ai/`, довідка `docs/довідка/` |
 
 ## Призначення
 
@@ -52,7 +52,7 @@
 | `stock_balance` | залишки товарів (кількість, вартість) за товаром і складом |
 | `counterparty_balances` | борги та аванси покупців або постачальників |
 
-Аналітичні представлення PostgreSQL (`hivefirm/ai/views.py`, доступні через `query_data`): `v_hf_stock_age`, `v_hf_debt_aging`, `v_hf_payment_plan`, `v_hf_unlinked_payments`, `v_hf_production_variance`, `v_hf_payroll_summary`.
+Аналітичні представлення PostgreSQL (`beeone_app/ai/views.py`, доступні через `query_data`): `v_hf_stock_age`, `v_hf_debt_aging`, `v_hf_payment_plan`, `v_hf_unlinked_payments`, `v_hf_production_variance`, `v_hf_payroll_summary`.
 
 Інструменти з позначкою перевірки (`check_*`, `slow_moving_stock`) мають кнопки в панелі й виконуються без моделі.
 
@@ -130,4 +130,4 @@
 ## Тести
 
 - beeone `frappe/tests/test_beeone_ai.py`: пошук у довідці, маскування, цикл із підставною моделлю, кеш, ліміти, відповідь без моделі й без підписки, права, клієнт сервера BeeOne та його помилки (402/429/401/503).
-- HiveFirm `hivefirm/tests/ai/test_ai_tools.py`: перевірка залишків на тестових рухах, права, опис інструментів, сторінки довідки.
+- HiveFirm `beeone_app/tests/ai/test_ai_tools.py`: перевірка залишків на тестових рухах, права, опис інструментів, сторінки довідки.

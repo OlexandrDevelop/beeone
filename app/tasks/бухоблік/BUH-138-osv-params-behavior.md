@@ -5,8 +5,8 @@ kind: behavior
 docs: бухоблік/звіт-осв.md
 sections: Параметри і відбори › Поведінка параметрів
 depends: BUH-012
-files: hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance.js, hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance_form.py
-tests: hivefirm/tests/ledger/test_buh_138_osv_params_behavior.py
+files: beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance.js, beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance_form.py
+tests: beeone_app/tests/ledger/test_buh_138_osv_params_behavior.py
 ---
 
 # ОСВ — поведінка параметрів (зміна періоду)
@@ -26,7 +26,7 @@ tests: hivefirm/tests/ledger/test_buh_138_osv_params_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

@@ -5,8 +5,8 @@ kind: report
 docs: бухоблік/звіт-ф1-баланс.md
 sections: Параметри (Одиниця виміру); Оформлення (Округлення до тис. грн)
 depends: BUH-154, BUH-155
-files: hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1.py, hivefirm/ledger/report/balance_sheet_f1/rounding.py
-tests: hivefirm/tests/ledger/test_buh_156_f1_units_rounding.py
+files: beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1.py, beeone_app/ledger/report/balance_sheet_f1/rounding.py
+tests: beeone_app/tests/ledger/test_buh_156_f1_units_rounding.py
 ---
 
 # Ф1 «Баланс» — одиниця виміру та узгодження округлення 1300/1900
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_156_f1_units_rounding.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

@@ -5,8 +5,8 @@ kind: status
 docs: роздріб/чек.md
 sections: Поведінка полів › Статус чека; Статуси
 depends: ROZ-006, FND-007
-files: hivefirm/retail/platform.py, hivefirm/retail/receipt_states.py, hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_082_pos_receipt_status.py
+files: beeone_app/retail/platform.py, beeone_app/retail/receipt_states.py, beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_082_pos_receipt_status.py
 ---
 
 # Чек — стани і команди: Чернетка → Очікує оплати → Фіскалізовано / Очікує відправки / Помилка; Скасовано; Повернено
@@ -16,7 +16,7 @@ tests: hivefirm/tests/retail/test_roz_082_pos_receipt_status.py
 
 ## Що зробити
 1. `STATUS_MACHINES["POS Receipt"]`: `draft → awaiting_payment`; `awaiting_payment → fiscalized | offline_pending | fiscal_error`; `fiscal_error → awaiting_payment`; `offline_pending → fiscalized`; `draft | awaiting_payment → cancelled`; `fiscalized → returned` (лише автоматично). Команди: «Фіскалізувати», «Повторити» (`fiscal_error`), «Скасувати чек» (`draft`, `awaiting_payment`; роль «Касир» своєї зміни), «Повернення».
-2. `hivefirm/retail/receipt_states.py`: `set_status(receipt, new)` — недозволений перехід «Недозволений перехід статусу чека: {з} → {в}»; `mark_returned_if_full(receipt)` — якщо за всіма рядками чека повернено всю кількість, статус `returned` (викликає проведення повернення, ROZ-110); `rows_editable(receipt) -> bool`.
+2. `beeone_app/retail/receipt_states.py`: `set_status(receipt, new)` — недозволений перехід «Недозволений перехід статусу чека: {з} → {в}»; `mark_returned_if_full(receipt)` — якщо за всіма рядками чека повернено всю кількість, статус `returned` (викликає проведення повернення, ROZ-110); `rows_editable(receipt) -> bool`.
 3. Вручну поле `receipt_status` змінювати не можна; єдине ручне — команда «Скасувати чек» → `cancelled` (для чернеток і «Очікує оплати»).
 4. Скасований чек: рухів немає; повторно не відкривається.
 5. Права: скасувати чужий чек — «Керівник»; скасувати чек із записаними рядками — з PIN керівника (ROZ-306), параметр `manager_override`.

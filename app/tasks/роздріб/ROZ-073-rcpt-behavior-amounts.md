@@ -5,8 +5,8 @@ kind: behavior
 docs: роздріб/чек.md
 sections: Підсумки документа; Поведінка полів › ТЧ Запаси › Кількість, % знижки та Сума знижки, Сума, Ставка ПДВ / Сума ПДВ / Всього; Шапка › Сума документа, Сума ПДВ, Сума знижки
 depends: ROZ-006, FND-004
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt_form.py, hivefirm/retail/amounts.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_073_pos_receipt_behavior_amounts.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt_form.py, beeone_app/retail/amounts.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_073_pos_receipt_behavior_amounts.py
 ---
 
 # Чек — ТЧ «Запаси»: кількість, сума, ПДВ, всього, підсумки документа
@@ -15,7 +15,7 @@ tests: hivefirm/tests/retail/test_roz_073_pos_receipt_behavior_amounts.py
 Суми рядків і чека рахуються за формулами опису з округленням до копійки при кожній зміні.
 
 ## Що зробити
-1. `hivefirm/retail/amounts.py` (використовується також Поверненням і Звітом): `row_amounts(qty, price, discount_amount, vat_rate_percent) -> {amount, vat_amount, total}` за формулами: `gross = round(qty × price, 2)`; `amount = gross − discount_amount`; `vat_amount = round(amount × rate / (100 + rate), 2)` (ціни з ПДВ, `rate` у відсотках; «Без ПДВ» → 0); `total = amount`. Округлення — «половина вгору» (`ROUND_HALF_UP`).
+1. `beeone_app/retail/amounts.py` (використовується також Поверненням і Звітом): `row_amounts(qty, price, discount_amount, vat_rate_percent) -> {amount, vat_amount, total}` за формулами: `gross = round(qty × price, 2)`; `amount = gross − discount_amount`; `vat_amount = round(amount × rate / (100 + rate), 2)` (ціни з ПДВ, `rate` у відсотках; «Без ПДВ» → 0); `total = amount`. Округлення — «половина вгору» (`ROUND_HALF_UP`).
 2. `discount_from_percent(gross, percent) -> amount` (`round(gross × percent / 100, 2)`) і `percent_from_amount(gross, amount) -> percent` (`round(amount / gross × 100, 2)`; `gross = 0` → 0).
 3. `on_change("inventory.qty")` і `on_change("inventory.price")`: перераховує `discount_amount` за `discount_percent`, `amount`, `vat_amount`, `total` рядка.
 4. `on_change("inventory.discount_percent")`: `discount_amount` = `discount_from_percent`; `on_change("inventory.discount_amount")`: `discount_percent` = `percent_from_amount`; далі суми рядка.

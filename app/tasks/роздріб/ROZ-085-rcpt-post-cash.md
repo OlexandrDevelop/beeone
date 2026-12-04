@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Рухи по регістрах › Гроші в касах РРО, Розрахунки з еквайрерами
 depends: ROZ-083, ROZ-005
 needs: гроші/регістр-розрахунки-з-еквайрерами.md, гроші/еквайрингові-договори.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/posting_cash.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_085_pos_receipt_post_cash.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/posting_cash.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_085_pos_receipt_post_cash.py
 ---
 
 # Чек — рухи: Гроші в касах РРО (прихід) і Розрахунки з еквайрерами (прихід)

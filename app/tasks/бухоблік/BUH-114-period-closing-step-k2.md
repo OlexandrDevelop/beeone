@@ -6,8 +6,8 @@ docs: бухоблік/закриття-періоду.md
 sections: Алгоритми › К2. Курсові різниці
 depends: BUH-111, BUH-052, BUH-051
 needs: компанія/курси-валют.md, компанія/валюти.md
-files: hivefirm/ledger/closing/step_k2.py
-tests: hivefirm/tests/ledger/test_buh_114_period_closing_step_k2.py
+files: beeone_app/ledger/closing/step_k2.py
+tests: beeone_app/tests/ledger/test_buh_114_period_closing_step_k2.py
 ---
 
 # Закриття періоду — крок К2 «Курсові різниці»
@@ -38,7 +38,7 @@ tests: hivefirm/tests/ledger/test_buh_114_period_closing_step_k2.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Курсові різниці при розрахунках (А5) — задачі проводок документів.

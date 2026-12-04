@@ -26,7 +26,7 @@ on)
     # the frappe bundles of the image (same beeone commit) seed the checkout once; later builds write there
     [ -d "$BEEONE/frappe/public/dist" ] || docker cp "$BACKEND:/home/frappe/frappe-bench/sites/assets/frappe/dist" "$BEEONE/frappe/public/dist"
     compose -f "$HERE/compose.live.yml" up -d --no-deps --no-build "${SERVICES[@]}"
-    in_bench bash -c 'cd sites/assets && for a in frappe hivefirm; do rm -rf "$a" && ln -s "/home/frappe/frappe-bench/apps/$a/$a/public" "$a"; done'
+    in_bench bash -c 'cd sites/assets && for a in frappe beeone_app; do rm -rf "$a" && ln -s "/home/frappe/frappe-bench/apps/$a/$a/public" "$a"; done'
     bench_site set-config -p developer_mode 1
     bench_site clear-cache
     echo "live: https://$SITE runs $(git -C /home/dev/projects/HiveFirm rev-parse --short HEAD) (HiveFirm) + $(git -C "$BEEONE" rev-parse --short HEAD) (beeone) with local changes"

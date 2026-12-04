@@ -8,7 +8,7 @@ const ENV = {
 
 // the commits the run goes on (run.sh: HiveFirm worktree of the lease, beeone in the frappe container of the stack)
 const SNAPSHOT = {
-	hivefirm: process.env.E2E_HIVEFIRM_SHA || "невідомо",
+	beeone_app: process.env.E2E_HIVEFIRM_SHA || "невідомо",
 	beeone: process.env.E2E_BEEONE_SHA || "невідомо",
 	site: ENV.url,
 };

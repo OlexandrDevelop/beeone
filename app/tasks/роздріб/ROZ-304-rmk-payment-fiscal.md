@@ -6,8 +6,8 @@ docs: роздріб/робоче-місце-касира.md
 sections: Оплата (діалог); Команди (кнопки); Кроки алгоритму (сценарій); Поведінка при помилці
 depends: ROZ-303
 needs: роздріб/чек.md#posting, роздріб/фіскальні-пристрої.md#integration
-files: hivefirm/retail/page/pos_workplace/pos_workplace.js, hivefirm/retail/page/pos_workplace/pos_workplace.py, hivefirm/retail/page/pos_workplace/pos_payment.js, hivefirm/retail/fiscalization.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_304_rmk_payment.py
+files: beeone_app/retail/page/pos_workplace/pos_workplace.js, beeone_app/retail/page/pos_workplace/pos_workplace.py, beeone_app/retail/page/pos_workplace/pos_payment.js, beeone_app/retail/fiscalization.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_304_rmk_payment.py
 ---
 
 # РМК — оплата готівкою/карткою, решта, фіскалізація, відкласти/поновити/скасувати чек, повтор без дублювання

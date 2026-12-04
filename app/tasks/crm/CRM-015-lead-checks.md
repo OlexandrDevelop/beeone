@@ -5,8 +5,8 @@ kind: checks
 docs: crm/ліди.md
 sections: Поведінка полів: Перевірки; Алгоритм А1; Перевірки при записі; Права
 depends: CRM-006, CRM-014, FND-005
-files: hivefirm/crm/doctype/lead/lead.py, hivefirm/crm/doctype/lead/lead_form.py
-tests: hivefirm/tests/crm/test_crm_015_lead_checks.py
+files: beeone_app/crm/doctype/lead/lead.py, beeone_app/crm/doctype/lead/lead_form.py
+tests: beeone_app/tests/crm/test_crm_015_lead_checks.py
 ---
 
 # Ліди — перевірки запису, дублікати і RLS

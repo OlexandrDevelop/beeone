@@ -5,8 +5,8 @@ kind: behavior
 docs: бухоблік/звіт-ф1-баланс.md
 sections: Поведінка параметрів; Параметри (Організація, Звітна дата)
 depends: BUH-014, BUH-005
-files: hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1.js, hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1_form.py
-tests: hivefirm/tests/ledger/test_buh_150_f1_params_behavior.py
+files: beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1.js, beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1_form.py
+tests: beeone_app/tests/ledger/test_buh_150_f1_params_behavior.py
 ---
 
 # Ф1 «Баланс» — поведінка параметрів і попередження про незакриті місяці
@@ -29,7 +29,7 @@ tests: hivefirm/tests/ledger/test_buh_150_f1_params_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

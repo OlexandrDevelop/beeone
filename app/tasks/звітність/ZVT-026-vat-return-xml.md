@@ -5,8 +5,8 @@ kind: integration
 docs: звітність/декларація-пдв.md
 sections: Додатки; XML; Строки
 depends: ZVT-010, ZVT-024, ZVT-025, ZVT-022, ZVT-028
-files: hivefirm/tax_reporting/report/vat_return/vat_return.py, hivefirm/tax_reporting/integrations/vat_package.py
-tests: hivefirm/tests/tax_reporting/test_zvt_026_vat_xml.py
+files: beeone_app/tax_reporting/report/vat_return/vat_return.py, beeone_app/tax_reporting/integrations/vat_package.py
+tests: beeone_app/tests/tax_reporting/test_zvt_026_vat_xml.py
 ---
 
 # Декларація ПДВ — Д1/Д5, пакети XML і валідація XSD

@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"hivefirm/medoc-connector/internal/medoc"
-	"hivefirm/medoc-connector/internal/sta"
+	"beeone_app/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/sta"
 )
 
 // Port and address the connector listens on.

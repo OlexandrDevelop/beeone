@@ -233,7 +233,7 @@ const MONTH_END = "2026-03-31";
 // written explicitly: the preconditions of ZAR-05, ZAR-06 do not depend on the calculation the ZAR-04 scenario checks
 async function post_accrual(api, staff, amount = 20000) {
 	const r = await refs(api);
-	const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+	const settings = await api.get_doc("BeeOne Settings", "BeeOne Settings");
 	const kind = (name) => api.get_doc("Earning Deduction Kind", name);
 	const salary = await kind("salary");
 	const e = staff.employee.name;
@@ -323,7 +323,7 @@ async function open_payout(desk, api, statement) {
 	const basis = desk.active().locator(".page-head").getByRole("button", { name: "Створити на підставі", exact: true }).filter({ visible: true }).first();
 	const offered = await basis.isVisible().catch(() => false);
 	expect.soft(offered, "BUG ZAR-05-2: у формі затвердженої відомості є команда «Створити на підставі» (Видаток з каси)").toBe(true);
-	const draft = await api.call("hivefirm.payroll.doctype.payroll_statement.payroll_statement.make_payout", { name: statement });
+	const draft = await api.call("beeone_app.payroll.doctype.payroll_statement.payroll_statement.make_payout", { name: statement });
 	if (offered) await desk.create_on_basis("Видаток з каси", "Cash Payment");
 	else {
 		await desk.new_doc("Cash Payment");
@@ -428,7 +428,7 @@ async function pay_through_cash(api, staff, accrual, paid) {
 		payroll_accrual: accrual.name, employees: [{ employee: staff.employee.name, amount: 15400 }],
 	});
 	await api.call("run_doc_method", { docs: JSON.stringify(statement), method: "approve" });
-	const draft = await api.call("hivefirm.payroll.doctype.payroll_statement.payroll_statement.make_payout", { name: statement.name });
+	const draft = await api.call("beeone_app.payroll.doctype.payroll_statement.payroll_statement.make_payout", { name: statement.name });
 	return api.submit({ ...draft, doctype: "Cash Payment", currency: "UAH", exchange_rate: 1, exchange_multiplicity: 1, issued_to: "за відомістю", document_amount: paid });
 }
 

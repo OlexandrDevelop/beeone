@@ -8,8 +8,8 @@ import (
 	"strings"
 	"syscall"
 
-	"hivefirm/agent/discovery"
-	"hivefirm/agent/update"
+	"beeone_app/agent/discovery"
+	"beeone_app/agent/update"
 )
 
 //go:embed driver
@@ -19,7 +19,7 @@ var driver embed.FS
 const RunKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
 
 // Target is the installed program.
-func Target() string { return filepath.Join(update.Home(), "hivefirm-kasa.exe") }
+func Target() string { return filepath.Join(update.Home(), "beeone-kasa.exe") }
 
 // Needed: the .exe started from elsewhere (the downloaded installer) installs itself.
 func Needed() bool {
@@ -41,7 +41,7 @@ func Run() error {
 		return err
 	}
 	target := Target()
-	hidden("taskkill", "/IM", "hivefirm-kasa.exe", "/F").Run()
+	hidden("taskkill", "/IM", "beeone-kasa.exe", "/F").Run()
 	if err := copyFile(self, target); err != nil {
 		return err
 	}
@@ -57,7 +57,7 @@ func Run() error {
 // System (elevated): installs the embedded driver files and the task that adds the address of the
 // RNDIS network to the adapter whenever a network is connected.
 func System() error {
-	dir, err := os.MkdirTemp("", "hivefirm-kasa-driver")
+	dir, err := os.MkdirTemp("", "beeone-kasa-driver")
 	if err != nil {
 		return err
 	}

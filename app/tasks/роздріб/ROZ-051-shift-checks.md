@@ -6,8 +6,8 @@ docs: роздріб/зміна.md
 sections: Поведінка полів › Шапка (Перевірки); Перевірки при записі і проведенні; Скасування проведення і повторне проведення
 depends: ROZ-004, ROZ-003, ROZ-050, FND-005
 needs: звітність/регістр-параметри-податків.md
-files: hivefirm/retail/doctype/pos_shift/pos_shift.py, hivefirm/retail/doctype/pos_shift/pos_shift_form.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_051_pos_shift_checks.py
+files: beeone_app/retail/doctype/pos_shift/pos_shift.py, beeone_app/retail/doctype/pos_shift/pos_shift_form.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_051_pos_shift_checks.py
 ---
 
 # Зміна РРО — перевірки: касир, єдина відкрита зміна, дата, залишок, Z-звіт, режим, редагування й видалення

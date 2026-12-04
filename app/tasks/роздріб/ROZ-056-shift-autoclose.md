@@ -6,8 +6,8 @@ docs: роздріб/зміна.md, роздріб/фіскальні-прист
 sections: Зміна › Призначення (фіскальні вимоги), Перевірки (24 години); Фіскальні пристрої › Автозакриття зміни о
 depends: ROZ-055, ROZ-002
 needs: звітність/регістр-параметри-податків.md
-files: hivefirm/retail/shift_service.py, hivefirm/retail/tasks.py
-tests: hivefirm/tests/retail/test_roz_056_pos_shift_autoclose.py
+files: beeone_app/retail/shift_service.py, beeone_app/retail/tasks.py
+tests: beeone_app/tests/retail/test_roz_056_pos_shift_autoclose.py
 ---
 
 # Зміна РРО — регламентне автозакриття за часом і попередження про тривалість
@@ -16,7 +16,7 @@ tests: hivefirm/tests/retail/test_roz_056_pos_shift_autoclose.py
 Зміни автоматично закриваються в `auto_close_time` пристрою; касир бачить попередження, коли зміна триває понад допустимі години.
 
 ## Що зробити
-1. `hivefirm/retail/tasks.py`: `auto_close_shifts()` (щохвилини через `scheduler_events`-реєстрацію модуля) — для кожної відкритої зміни, пристрій каси якої має `auto_close_time` ≤ поточний час доби і зміна відкрита до цього часу цієї доби, викликає `close_shift(shift, counted_cash=expected_cash)` від імені системи; помилки не зупиняють решту; успіх/помилка пишуться в `Activity Log`.
+1. `beeone_app/retail/tasks.py`: `auto_close_shifts()` (щохвилини через `scheduler_events`-реєстрацію модуля) — для кожної відкритої зміни, пристрій каси якої має `auto_close_time` ≤ поточний час доби і зміна відкрита до цього часу цієї доби, викликає `close_shift(shift, counted_cash=expected_cash)` від імені системи; помилки не зупиняють решту; успіх/помилка пишуться в `Activity Log`.
 2. Зміна з чеками `offline_pending` не закривається автоматично (лишається, запис «Автозакриття відкладено: є офлайн-чеки»).
 3. `shift_age_hours(shift) -> float`; `shift_too_long(shift) -> bool` (> `shift_max_hours`, 24).
 4. `check_shift_age(shift)` для відкриття чека: якщо зміна довша за `shift_max_hours` — `frappe.throw("Зміна триває понад 24 години: закрийте і відкрийте нову")` (текст дослівний з опису; поріг спрацювання — значення `shift_max_hours`).

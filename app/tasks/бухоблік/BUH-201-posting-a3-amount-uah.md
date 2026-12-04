@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Кроки алгоритму › А3. Сума в гривні
 depends: BUH-016
 needs: компанія/курси-валют.md, компанія/валюти.md
-files: hivefirm/ledger/postings/amounts.py
-tests: hivefirm/tests/ledger/test_buh_201_posting_a3_amount_uah.py
+files: beeone_app/ledger/postings/amounts.py
+tests: beeone_app/tests/ledger/test_buh_201_posting_a3_amount_uah.py
 ---
 
 # Правила проводок — А3: сума в гривні, курс і різниця округлення
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_201_posting_a3_amount_uah.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Курсові різниці при погашенні — BUH-203.

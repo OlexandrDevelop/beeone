@@ -195,8 +195,8 @@ wait_for_web() {
 # merge candidate must live under it (override with HF_WORKTREES_ROOT).
 DEFAULT_WORKTREES_ROOT="/home/dev/.beebox-server/data/worktrees"
 BENCH_VOL=/home/frappe/data
-LINK=$BENCH_VOL/hivefirm-current
-STAMP=$BENCH_VOL/hivefirm-use.stamp
+LINK=$BENCH_VOL/beeone-current
+STAMP=$BENCH_VOL/beeone-use.stamp
 
 env_get() { grep "^$1=" "$ENV_FILE" | head -n1 | cut -d= -f2-; }
 
@@ -246,7 +246,7 @@ heal_link() {
     fexec true >/dev/null 2>&1 && break
     sleep 1
   done
-  if ! fexec test -f "$LINK/hivefirm/hooks.py"; then
+  if ! fexec test -f "$LINK/beeone_app/hooks.py"; then
     log "active code $(fexec readlink "$LINK" 2>/dev/null || echo '(none)') is gone, switching the link to $wt"
     fexec rm -f "$STAMP"
     link_worktree "$wt"
@@ -258,7 +258,7 @@ resolve_worktree() {
   local wt root
   [ -n "${1:-}" ] || die "worktree path required"
   wt="$(cd "$1" 2>/dev/null && pwd -P)" || die "worktree $1 does not exist"
-  [ -f "$wt/hivefirm/hooks.py" ] || die "$wt is not a HiveFirm worktree (no hivefirm/hooks.py)"
+  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a HiveFirm worktree (no beeone_app/hooks.py)"
   root="$(env_get HF_WORKTREES_ROOT)"
   case "$wt/" in
     "$root"/*) ;;
@@ -332,7 +332,7 @@ cmd_start() {
     return 0
   fi
   wt="$(cd "$wt" && pwd -P)"
-  [ -f "$wt/hivefirm/hooks.py" ] || die "$wt is not a HiveFirm worktree"
+  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a HiveFirm worktree"
   log "persistent stack $PROJECT"
   mkdir -p "$CONFIG_DIR"
   if [ ! -f "$ENV_FILE" ]; then
@@ -517,7 +517,7 @@ pool_pick() {
 cmd_lease() {
   local wt owner="${2:-}" s="" deadline
   wt="$(pool_worktree "${1:-${ARGS[0]:-}}")"
-  [ -f "$wt/hivefirm/hooks.py" ] || die "$wt is not a HiveFirm worktree"
+  [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a HiveFirm worktree"
   deadline=$(( SECONDS + POOL_WAIT ))
   while :; do
     pool_lock

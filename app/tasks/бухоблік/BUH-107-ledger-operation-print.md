@@ -6,8 +6,8 @@ docs: бухоблік/операція-бухгалтерська.md
 sections: Друковані форми
 depends: BUH-008
 needs: компанія/відповідальні-особи.md, компанія/організації.md, компанія/нумерація.md, зарплата/співробітники.md, компанія/користувачі.md, компанія/валюти.md
-files: hivefirm/ledger/print_format/ledger_statement/ledger_statement.json, hivefirm/ledger/print_format/ledger_statement/ledger_statement.html, hivefirm/ledger/print_format/ledger_statement/ledger_statement.py
-tests: hivefirm/tests/ledger/test_buh_107_ledger_operation_print.py
+files: beeone_app/ledger/print_format/ledger_statement/ledger_statement.json, beeone_app/ledger/print_format/ledger_statement/ledger_statement.html, beeone_app/ledger/print_format/ledger_statement/ledger_statement.py
+tests: beeone_app/tests/ledger/test_buh_107_ledger_operation_print.py
 ---
 
 # Операція (бухгалтерська) — друкована форма «Бухгалтерська довідка»
@@ -29,7 +29,7 @@ tests: hivefirm/tests/ledger/test_buh_107_ledger_operation_print.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інших друкованих форм немає.

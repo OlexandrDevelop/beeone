@@ -6,8 +6,8 @@ docs: роздріб/звіт-про-роздрібні-продажі.md#рух
 sections: Рухи по регістрах
 depends: ROZ-009, FND-006
 needs: склад/регістр-запаси-на-складах.md, гроші/регістр-грошові-кошти.md
-files: hivefirm/retail/doctype/retail_sales_report/retail_sales_report_movements.py
-tests: hivefirm/tests/retail/test_roz_091_retail_sales_report_posting.py
+files: beeone_app/retail/doctype/retail_sales_report/retail_sales_report_movements.py
+tests: beeone_app/tests/retail/test_roz_091_retail_sales_report_posting.py
 ---
 
 # Звіт про роздрібні продажі — проведення: рухи по касі, запасах і доходах
@@ -27,7 +27,7 @@ tests: hivefirm/tests/retail/test_roz_091_retail_sales_report_posting.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади нових рядків — у `hivefirm/retail/translations/uk.csv`.
+- Переклади нових рядків — у `beeone_app/retail/translations/uk.csv`.
 
 ## Поза межами
 —

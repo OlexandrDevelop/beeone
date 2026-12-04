@@ -6,8 +6,8 @@ docs: роздріб/фіскальні-пристрої.md, роздріб/пе
 sections: Фіскальні пристрої › Ключ КЕП для ПРРО ДПС, Адреса API, Дозволити офлайн-режим; Перерахування › Провайдер фіскалізації (ПРРО ДПС); Відкриті питання
 depends: ROZ-030
 needs: звітність/налаштування-подання.md
-files: hivefirm/retail/fiscal/dps.py
-tests: hivefirm/tests/retail/test_roz_035_prov_dps.py
+files: beeone_app/retail/fiscal/dps.py
+tests: beeone_app/tests/retail/test_roz_035_prov_dps.py
 ---
 
 # Провайдер ПРРО ДПС — реалізація FiscalDevice: підписання КЕП, зміна, чек, повернення, службові операції, X/Z, офлайн

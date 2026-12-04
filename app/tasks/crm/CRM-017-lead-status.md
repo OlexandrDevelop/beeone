@@ -5,8 +5,8 @@ kind: status
 docs: crm/ліди.md
 sections: Поведінка полів: stage,status,last_activity; Алгоритм А3
 depends: CRM-006, CRM-004, CRM-014, CRM-016
-files: hivefirm/crm/doctype/lead/lead.py, hivefirm/crm/platform.py
-tests: hivefirm/tests/crm/test_crm_017_lead_status.py
+files: beeone_app/crm/doctype/lead/lead.py, beeone_app/crm/platform.py
+tests: beeone_app/tests/crm/test_crm_017_lead_status.py
 ---
 
 # Ліди — стани, етапи та регістр воронки

@@ -5,8 +5,8 @@ kind: checks
 docs: пдв/вхідна-податкова-накладна.md
 sections: Алгоритми А1-А2; Перевірки при записі і проведенні; Права
 depends: PDV-006, PDV-004, FND-005
-files: hivefirm/vat/doctype/incoming_tax_invoice/incoming_tax_invoice.py
-tests: hivefirm/tests/vat/test_pdv_016_incoming_tax_checks.py
+files: beeone_app/vat/doctype/incoming_tax_invoice/incoming_tax_invoice.py
+tests: beeone_app/tests/vat/test_pdv_016_incoming_tax_checks.py
 ---
 
 # Вхідна ПН — серверні перевірки реєстрації і кредиту

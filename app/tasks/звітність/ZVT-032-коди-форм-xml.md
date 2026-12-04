@@ -5,8 +5,8 @@ kind: data
 docs: звітність/види-звітів.md, звітність/xml-формати.md
 sections: види-звітів.md › Коди форм XML; xml-формати.md › Коди форм
 depends: ZVT-031, ZVT-022, ZVT-028
-files: hivefirm/tax_reporting/data/report_kinds.py, hivefirm/tax_reporting/page/tax_xml_export/tax_xml_export.py, hivefirm/patches/t2284_report_kinds.py
-tests: hivefirm/tests/tax_reporting/test_zvt_032_xml_form_codes.py
+files: beeone_app/tax_reporting/data/report_kinds.py, beeone_app/tax_reporting/page/tax_xml_export/tax_xml_export.py, beeone_app/patches/t2284_report_kinds.py
+tests: beeone_app/tests/tax_reporting/test_zvt_032_xml_form_codes.py
 ---
 
 # Види звітів — коди форм XML (C_DOC / C_DOC_SUB / C_DOC_VER, XSD) для всіх видів і додатків
@@ -31,7 +31,7 @@ tests: hivefirm/tests/tax_reporting/test_zvt_032_xml_form_codes.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен тест ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/tax_reporting/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/tax_reporting/translations/uk.csv`.
 
 ## Поза межами
 —

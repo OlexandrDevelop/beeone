@@ -6,8 +6,8 @@ docs: роздріб/робоче-місце-касира.md
 sections: Призначення; Параметри (поля сторінки); Права
 depends: ROZ-001, ROZ-003, ROZ-004, ROZ-006, FND-003, FND-007, FND-008, FND-010
 needs: компанія/константи.md, компанія/налаштування-користувачів.md, компанія/користувачі.md
-files: hivefirm/retail/page/pos_workplace/pos_workplace.json, hivefirm/retail/page/pos_workplace/pos_workplace.py, hivefirm/retail/page/pos_workplace/pos_workplace.js, hivefirm/retail/platform.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_011_rmk_structure.py
+files: beeone_app/retail/page/pos_workplace/pos_workplace.json, beeone_app/retail/page/pos_workplace/pos_workplace.py, beeone_app/retail/page/pos_workplace/pos_workplace.js, beeone_app/retail/platform.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_011_rmk_structure.py
 ---
 
 # Робоче місце касира — каркас: сторінка POS Workplace, доступ, функціональна опція use_retail
@@ -17,8 +17,8 @@ tests: hivefirm/tests/retail/test_roz_011_rmk_structure.py
 
 ## Що зробити
 1. Сторінка `pos-workplace`, роль «Касир» (лише свої каси) і «Керівник». Запис у `DESK`.
-2. Серверний метод `hivefirm.retail.page.pos_workplace.pos_workplace.get_state(pos_register=None)` → `{pos_register, shift, shift_state, online, pending_offline_count, shift_age_hours}`; `pos_register` за замовчуванням — остання каса користувача зі збережених налаштувань користувача (`User Default`, ключ `pos_register`), якщо вибір один — він.
-3. Доступ до `get_state` лише при ввімкненій функціональній опції `use_retail` (`HiveFirm Settings`), інакше помилка «Роздрібна торгівля вимкнена».
+2. Серверний метод `beeone_app.retail.page.pos_workplace.pos_workplace.get_state(pos_register=None)` → `{pos_register, shift, shift_state, online, pending_offline_count, shift_age_hours}`; `pos_register` за замовчуванням — остання каса користувача зі збережених налаштувань користувача (`User Default`, ключ `pos_register`), якщо вибір один — він.
+3. Доступ до `get_state` лише при ввімкненій функціональній опції `use_retail` (`BeeOne Settings`), інакше помилка «Роздрібна торгівля вимкнена».
 4. Якщо користувач не касир жодної каси — помилка «Користувач не є касиром жодної каси».
 
 ## Тести

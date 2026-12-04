@@ -6,8 +6,8 @@ docs: бухоблік/звіт-ф1-баланс.md
 sections: Позначення у формулах; Колонки (показники)
 depends: BUH-151, BUH-152, BUH-052
 needs: компанія/організації.md
-files: hivefirm/ledger/report/balance_sheet_f1/formulas.py
-tests: hivefirm/tests/ledger/test_buh_153_f1_formula_engine.py
+files: beeone_app/ledger/report/balance_sheet_f1/formulas.py
+tests: beeone_app/tests/ledger/test_buh_153_f1_formula_engine.py
 ---
 
 # Ф1 «Баланс» — рушій формул СД/СК/РСД/РСК і колонки на дату
@@ -40,7 +40,7 @@ tests: hivefirm/tests/ledger/test_buh_153_f1_formula_engine.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

@@ -272,7 +272,7 @@ if (require.main === module) {
     console.error("SIGN_TOKEN is not set: the service refuses every call");
   }
   const port = Number(process.env.PORT || 8790);
-  makeServer().listen(port, () => console.log(`hivefirm-sign ${VERSION} on :${port}`));
+  makeServer().listen(port, () => console.log(`beeone-sign ${VERSION} on :${port}`));
 }
 
 module.exports = { makeServer, certInfo };

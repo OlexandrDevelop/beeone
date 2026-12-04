@@ -5,8 +5,8 @@ kind: checks
 docs: роздріб/фіскальні-пристрої.md
 sections: Поведінка полів › Шапка › Найменування, Організація, Провайдер, Фіскальний номер, Тестовий режим, Позначка на видалення; Перевірки при записі
 depends: ROZ-002, ROZ-003, ROZ-004, FND-005
-files: hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting_form.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_021_fd_checks_identity.py
+files: beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting_form.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_021_fd_checks_identity.py
 ---
 
 # Фіскальний пристрій — перевірки: найменування, фіскальний номер, провайдер, організація, тестовий режим, позначка на видалення

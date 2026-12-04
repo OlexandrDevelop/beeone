@@ -30,7 +30,7 @@ class ContractTests(unittest.TestCase):
                 p = root / path
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(text)
-            rel = "hivefirm/demo/doctype/demo/demo.json"
+            rel = "beeone_app/demo/doctype/demo/demo.json"
             write(rel, json.dumps({"name": "Demo", "fields": [{"fieldname": "title", "fieldtype": "Data", "length": 9}]}))
             write("tasks/demo/D-001.md", f"---\nid: D-001\nkind: structure\ndocs: demo.md\nfiles: {rel}\ntests: test_demo.py\n---\n")
             write("test_demo.py", "# evidence requires actual CI run\n")

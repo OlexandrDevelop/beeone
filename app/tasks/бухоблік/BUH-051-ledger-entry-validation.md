@@ -6,8 +6,8 @@ docs: бухоблік/регістр-бухгалтерський.md
 sections: Контроль; Хто пише (спільні умови); Призначення
 depends: BUH-004, BUH-005, BUH-002
 needs: компанія/організації.md, компанія/валюти.md
-files: hivefirm/ledger/entry_writer.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_051_ledger_entry_validation.py
+files: beeone_app/ledger/entry_writer.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_051_ledger_entry_validation.py
 ---
 
 # Регістр «Бухгалтерський» — перевірка проводки перед записом (normalize_accounting_entry), дата, організація
@@ -16,7 +16,7 @@ tests: hivefirm/tests/ledger/test_buh_051_ledger_entry_validation.py
 Єдиний шлях запису проводок: кожна проводка нормалізується правилами платформи, перевіряється дата й організація; помилка відміняє проведення з дослівним текстом.
 
 ## Що зробити
-1. `hivefirm/ledger/entry_writer.py`: `write_entries(doc, entries: list[dict]) -> None` — для кожної проводки викликає `accounting_meta.normalize_accounting_entry(chart, debit, credit, amount, …, subconto_debit, subconto_credit)`; записує набір (заміна попереднього набору документа через `RecordSet`), заповнює `line_no`, `posting_date`/`posting_time` документа, види й типи субконто з ТЧ рахунку.
+1. `beeone_app/ledger/entry_writer.py`: `write_entries(doc, entries: list[dict]) -> None` — для кожної проводки викликає `accounting_meta.normalize_accounting_entry(chart, debit, credit, amount, …, subconto_debit, subconto_credit)`; записує набір (заміна попереднього набору документа через `RecordSet`), заповнює `line_no`, `posting_date`/`posting_time` документа, види й типи субконто з ТЧ рахунку.
 2. Помилка нормалізації → `frappe.throw("Не вдалося сформувати проводку {Дт} — {Кт} ({зміст}): {причина}")`, проведення відміняється.
 3. Від'ємні сальдо не контролюються (рахунки контролю немає).
 4. Дата проводки = дата документа; документ у закритому періоді організації (дата заборони) не проводиться (`check_period_lock`).
@@ -43,7 +43,7 @@ tests: hivefirm/tests/ledger/test_buh_051_ledger_entry_validation.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Правила, які проводки утворює, — задачі posting BUH-2xx; загальний алгоритм А1 — BUH-016/200.

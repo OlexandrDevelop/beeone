@@ -5,8 +5,8 @@ kind: report
 docs: бухоблік/звіт-ф2-фінансові-результати.md
 sections: Колонки (За аналогічний період попереднього року); Оформлення (округлення)
 depends: BUH-164
-files: hivefirm/ledger/report/income_statement_f2/income_statement_f2.py, hivefirm/ledger/report/income_statement_f2/rounding.py
-tests: hivefirm/tests/ledger/test_buh_166_f2_previous_units.py
+files: beeone_app/ledger/report/income_statement_f2/income_statement_f2.py, beeone_app/ledger/report/income_statement_f2/rounding.py
+tests: beeone_app/tests/ledger/test_buh_166_f2_previous_units.py
 ---
 
 # Ф2 — колонка попереднього року, одиниця виміру та округлення
@@ -28,7 +28,7 @@ tests: hivefirm/tests/ledger/test_buh_166_f2_previous_units.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

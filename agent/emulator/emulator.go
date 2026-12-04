@@ -22,7 +22,7 @@ import (
 	"sync"
 	"time"
 
-	"hivefirm/agent/mg"
+	"beeone_app/agent/mg"
 )
 
 // Realm of the device.

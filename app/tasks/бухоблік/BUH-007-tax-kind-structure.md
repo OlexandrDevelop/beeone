@@ -5,8 +5,8 @@ kind: structure
 docs: бухоблік/податки-і-збори.md
 sections: Призначення; Структура; Поля; Форми; Права
 depends: BUH-002, FND-006, FND-007
-files: hivefirm/ledger/doctype/tax_kind/tax_kind.json, hivefirm/ledger/doctype/tax_kind/tax_kind.py, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_007_tax_kind_structure.py
+files: beeone_app/ledger/doctype/tax_kind/tax_kind.json, beeone_app/ledger/doctype/tax_kind/tax_kind.py, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_007_tax_kind_structure.py
 ---
 
 # Податки і збори — створення DocType «Tax Kind»
@@ -30,7 +30,7 @@ tests: hivefirm/tests/ledger/test_buh_007_tax_kind_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Поведінка полів і перевірки — BUH-022; предвизначені елементи — BUH-023.

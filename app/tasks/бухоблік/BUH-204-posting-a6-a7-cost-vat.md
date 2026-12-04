@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Кроки алгоритму › А6. Собівартість, А7. ПДВ
 depends: BUH-016, BUH-046
 needs: склад/регістр-запаси.md, компанія/облікова-політика.md
-files: hivefirm/ledger/postings/cost.py, hivefirm/ledger/postings/vat_flags.py
-tests: hivefirm/tests/ledger/test_buh_204_posting_a6_a7_cost_vat.py
+files: beeone_app/ledger/postings/cost.py, beeone_app/ledger/postings/vat_flags.py
+tests: beeone_app/tests/ledger/test_buh_204_posting_a6_a7_cost_vat.py
 ---
 
 # Правила проводок — А6 собівартість з регістру «Запаси» і А7 ознака платника ПДВ
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_204_posting_a6_a7_cost_vat.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

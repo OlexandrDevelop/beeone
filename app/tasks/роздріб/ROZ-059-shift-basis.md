@@ -5,8 +5,8 @@ kind: basis
 docs: роздріб/зміна.md
 sections: Введення на підставі
 depends: ROZ-004, ROZ-008, ROZ-009, FND-007
-files: hivefirm/retail/platform.py, hivefirm/retail/basis.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_059_pos_shift_basis.py
+files: beeone_app/retail/platform.py, beeone_app/retail/basis.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_059_pos_shift_basis.py
 ---
 
 # Зміна РРО — введення на підставі: Звіт про роздрібні продажі та Службове внесення/видача
@@ -15,7 +15,7 @@ tests: hivefirm/tests/retail/test_roz_059_pos_shift_basis.py
 З форми зміни створюються звіт про роздрібні продажі та службова операція з перенесеними реквізитами.
 
 ## Що зробити
-Записи `BASIS` у `hivefirm/retail/platform.py`, методи у `hivefirm/retail/basis.py`:
+Записи `BASIS` у `beeone_app/retail/platform.py`, методи у `beeone_app/retail/basis.py`:
 1. `POS Shift → Retail Sales Report Doc` (`make_retail_report_from_shift`): `pos_register`, `shift`, `organization`, `store`, `warehouse` (з каси), `operation_kind = automated`, `period_from`/`period_to` = дати відкриття/закриття, Z-суми (`z_difference`), чеки зміни; умова `when`: зміна закрита і звіту ще немає.
 2. `POS Shift → POS Cash Movement` (`make_cash_movement_from_shift`): `pos_register`, `shift`, `organization`, `cashier`, `currency`, `cash_box` = каса інкасації каси; `operation_kind = service_out` (інкасація), `amount` = модуль `cash_difference`, якщо він ≠ 0, інакше `expected_cash` зміни (сума різниці при закритті — рішення найближче до 1С:УНФ); `purpose` = «Інкасація виручки»; умова `when`: зміна `open`.
 3. Кнопки «Створити на підставі» у формі зміни.

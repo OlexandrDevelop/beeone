@@ -1,0 +1,38 @@
+{%- set reg = register if register is defined else frappe.call("beeone_app.money.doctype.payment_order.payment_order.register_data", names=[doc.name]) -%}
+<div class="payment-order-register">
+  <h2 style="text-align:center">Реєстр платіжних доручень</h2>
+  <p><b>Організація:</b> {{ reg.organization }}<br><b>Дата друку:</b> {{ frappe.utils.formatdate(reg.print_date, "dd.mm.yyyy") }}</p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Дата</th><th>Отримувач</th><th>Рахунок отримувача (IBAN)</th>
+        <th>Призначення платежу</th><th>Черговість</th><th style="text-align:right">Сума</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for row in reg.rows %}
+      <tr>
+        <td>{{ row.name }}</td>
+        <td>{{ frappe.utils.formatdate(row.date, "dd.mm.yyyy") if row.date else "" }}</td>
+        <td>{{ row.recipient }}</td>
+        <td>{{ row.iban }}</td>
+        <td>{{ row.purpose }}</td>
+        <td>{{ row.priority or "" }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(row.amount or 0) }} {{ row.currency }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      {%- for total in reg.totals %}
+      <tr>
+        <td colspan="5"><b>Разом{% if reg.totals|length > 1 %} ({{ total.currency }}){% endif %}</b></td>
+        <td><b>Кількість: {{ total.count }}</b></td>
+        <td style="text-align:right"><b>{{ "%.2f"|format(total.amount) }} {{ total.currency }}</b></td>
+      </tr>
+      {%- endfor %}
+    </tfoot>
+  </table>
+  <p style="margin-top:8px">Всього доручень: <b>{{ reg.count }}</b></p>
+  <p style="margin-top:40px">Керівник ______________________ / ______________________ /</p>
+  <p style="margin-top:24px">Бухгалтер ______________________ / ______________________ /</p>
+</div>

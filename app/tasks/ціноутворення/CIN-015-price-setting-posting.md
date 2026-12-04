@@ -5,8 +5,8 @@ kind: posting
 docs: ціноутворення/встановлення-цін.md
 sections: Рухи по регістрах; Скасування проведення і повторне проведення
 depends: CIN-006, CIN-004, CIN-005, CIN-014, FND-006
-files: hivefirm/pricing/doctype/price_setting/price_setting.py
-tests: hivefirm/tests/pricing/test_cin_015_price_posting.py
+files: beeone_app/pricing/doctype/price_setting/price_setting.py
+tests: beeone_app/tests/pricing/test_cin_015_price_posting.py
 ---
 
 # Встановлення цін — історичні рухи й unpost/repost

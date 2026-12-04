@@ -177,7 +177,7 @@ test.describe("KNT-03", () => {
 			expect((await api.get_doc("Counterparty", buyer.name)).main_contract, "основний договір — перший").toBe(contract.name);
 			const second = await make_contract(api, buyer.name, r.organization, { contract_number: "2" });
 			expect((await api.get_doc("Counterparty", buyer.name)).main_contract, "другий договір основним не стає").toBe(contract.name);
-			await api.call("hivefirm.counterparties.contracts.make_main", { contract: second.name });
+			await api.call("beeone_app.counterparties.contracts.make_main", { contract: second.name });
 			expect((await api.get_doc("Counterparty", buyer.name)).main_contract).toBe(second.name);
 			// А1 (контрагенти.md): новий документ продажу з цим контрагентом підставляє основний договір
 			await desk.new_doc("Customer Order");
@@ -251,9 +251,9 @@ test.describe("KNT-04", () => {
 			expect(text, "e-mail видно в картці").toContain(rows[1].presentation);
 		});
 		await test.step("швидкий пошук контрагента за телефоном і e-mail", async () => {
-			const by_phone = await api.call("hivefirm.counterparties.api.search_counterparties", { text: "0441234567" });
+			const by_phone = await api.call("beeone_app.counterparties.api.search_counterparties", { text: "0441234567" });
 			expect(by_phone, "пошук за телефоном").toContain(cp.name);
-			const by_mail = await api.call("hivefirm.counterparties.api.search_counterparties", { text: rows[1].presentation });
+			const by_mail = await api.call("beeone_app.counterparties.api.search_counterparties", { text: rows[1].presentation });
 			expect(by_mail, "пошук за e-mail").toEqual([cp.name]);
 		});
 		await test.step("перевірки: некоректний e-mail, другий рядок «Юридична адреса», контактна інформація групи", async () => {
@@ -328,7 +328,7 @@ test("KNT-05 Досьє контрагента: борг, продажі, зам
 	await test.step("договори: єдиний, основний; «Перевірка правильності» не знаходить розбіжностей", async () => {
 		const contracts = (await sections()).contracts.rows;
 		expect(contracts.map((x) => [x.k_name, x.k_is_main])).toEqual([[sale.contract.name, true]]);
-		const found = await api.call("hivefirm.counterparties.dossier.run_verify", { filters: JSON.stringify(filters) });
+		const found = await api.call("beeone_app.counterparties.dossier.run_verify", { filters: JSON.stringify(filters) });
 		expect(found, "перевірка правильності").toEqual([]);
 	});
 	await test.step("відбір за іншим договором: розділи показують лише його (порожньо для чужого періоду)", async () => {
@@ -359,7 +359,7 @@ test("KNT-05 Досьє контрагента: борг, продажі, зам
 });
 
 test("KNT-06 Групи доступу контрагентів: менеджер бачить лише своїх", async ({ page, desk, api, admin, tag }) => {
-	const mail = `e2e-acc-${tag.toLowerCase()}@hivefirm.test`;
+	const mail = `e2e-acc-${tag.toLowerCase()}@beeone_app.test`;
 	const mine = await admin.insert({ doctype: "Counterparty Access Group", access_group_name: `Київ ${tag}` });
 	const other = await admin.insert({ doctype: "Counterparty Access Group", access_group_name: `Львів ${tag}` });
 	const own = await make_counterparty(api, `${tag}-своя`, { access_group: mine.name });
@@ -377,9 +377,9 @@ test("KNT-06 Групи доступу контрагентів: менедже�
 		await test.step("прямий доступ до чужого контрагента, його договору й пошук — заборонено", async () => {
 			expect(await manager.get_doc("Counterparty", foreign.name).catch((e) => e.status), "картка чужого контрагента").toBe(403);
 			expect(await manager.get_doc("Counterparty Contract", foreign_contract.name).catch((e) => e.status), "договір чужого контрагента").toBe(403);
-			const found = await manager.call("hivefirm.counterparties.api.search_counterparties", { text: foreign.counterparty_name });
+			const found = await manager.call("beeone_app.counterparties.api.search_counterparties", { text: foreign.counterparty_name });
 			expect.soft(found, "швидкий пошук не показує чужого контрагента").not.toContain(foreign.name);
-			const cp_list = await manager.call("hivefirm.counterparties.api.counterparty_list", {});
+			const cp_list = await manager.call("beeone_app.counterparties.api.counterparty_list", {});
 			expect(cp_list.map((x) => x.name), "список контрагентів").not.toContain(foreign.name);
 		});
 		await test.step("менеджер не змінює групу доступу контрагента (право лише в Керівника й Адміністратора)", async () => {

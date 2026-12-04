@@ -5,8 +5,8 @@ kind: print
 docs: роздріб/чек.md
 sections: Друковані форми
 depends: ROZ-080
-files: hivefirm/retail/print_format/pos_receipt_fiscal/pos_receipt_fiscal.json, hivefirm/retail/print_format/pos_receipt_copy/pos_receipt_copy.json, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_089_pos_receipt_print.py
+files: beeone_app/retail/print_format/pos_receipt_fiscal/pos_receipt_fiscal.json, beeone_app/retail/print_format/pos_receipt_copy/pos_receipt_copy.json, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_089_pos_receipt_print.py
 ---
 
 # Чек — друковані форми: фіскальний чек і внутрішня копія

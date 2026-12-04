@@ -5,8 +5,8 @@ kind: data
 docs: бухоблік/податки-і-збори.md
 sections: Структура › Предвизначені елементи; Поведінка полів › Код бюджетної класифікації
 depends: BUH-007, BUH-033
-files: hivefirm/ledger/data/tax_kinds.py, hivefirm/ledger/install.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_023_tax_kind_data.py
+files: beeone_app/ledger/data/tax_kinds.py, beeone_app/ledger/install.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_023_tax_kind_data.py
 ---
 
 # Податки і збори — 6 предвизначених елементів
@@ -27,7 +27,7 @@ tests: hivefirm/tests/ledger/test_buh_023_tax_kind_data.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Структура — BUH-007. Рішення щодо КБК: ЄП юросіб 18050300 не створюється окремим елементом (один `single_tax` з КБК ФОП 18050400, найближче до BAS; юросіб-платник міняє КБК вручну).

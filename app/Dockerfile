@@ -9,10 +9,10 @@ USER frappe
 RUN bench init --frappe-path "$BEEONE_REPOSITORY" --frappe-branch "$BEEONE_REF" \
         --no-procfile --no-backups --skip-redis-config-generation /home/frappe/frappe-bench
 WORKDIR /home/frappe/frappe-bench
-COPY --chown=frappe:frappe . /home/frappe/frappe-bench/apps/hivefirm
-RUN ./env/bin/pip install -e apps/hivefirm && \
-    printf '\n%s\n' hivefirm >> sites/apps.txt && \
-    bench build --app hivefirm && \
+COPY --chown=frappe:frappe . /home/frappe/frappe-bench/apps/beeone_app
+RUN ./env/bin/pip install -e apps/beeone_app && \
+    printf '\n%s\n' beeone_app >> sites/apps.txt && \
+    bench build --app beeone_app && \
     ./env/bin/python -c "import shutil; shutil.copytree('sites/assets', '/home/frappe/image-assets', ignore=shutil.ignore_patterns('node_modules'))"
 COPY --chown=frappe:frappe deploy/bootstrap.sh /home/frappe/bootstrap.sh
 EXPOSE 8000 9000

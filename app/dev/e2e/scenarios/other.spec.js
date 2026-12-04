@@ -11,13 +11,13 @@ const sum = (rows, f = "amount") => Math.round(rows.reduce((t, x) => t + Number(
 test("ROZ-01 Роздріб: зміна, чек, повернення по чеку, внесення/видача, звіт про роздрібні продажі", async ({ page, desk, api, admin, tag }) => {
 	// BUG ROZ-01-1: відкриття зміни падає: «'super' object has no attribute 'validate'» (POS Shift.validate) — docs/тестування/дефекти/ROZ-01-1.md
 	await O.with_options(admin, { use_retail: 1 }, async () => {
-		const me = DATA && "e2e@hivefirm.test";
+		const me = DATA && "e2e@beeone_app.test";
 		const x = await O.make_retail(admin, tag, me);
 		const { r, register, store, customer, contract, vat0 } = x;
 		const item = await make_item(api, tag, { vat_rate: vat0 });
 
 		// відкриття зміни (зміна.md, А1): документ з'являється лише після відповіді провайдера (емулятор)
-		const opened = await api.call("hivefirm.retail.shift_service.open_shift", { pos_register: register.name }).then((v) => v, (e) => ({ error: e.message }));
+		const opened = await api.call("beeone_app.retail.shift_service.open_shift", { pos_register: register.name }).then((v) => v, (e) => ({ error: e.message }));
 		expect.soft(opened.error, "BUG ROZ-01-1: зміну відкрито").toBeUndefined();
 		if (opened.error) return;
 		const shift = await api.get_doc("POS Shift", opened.name);
@@ -44,7 +44,7 @@ test("ROZ-01 Роздріб: зміна, чек, повернення по че�
 			inventory: [{ item: item.name, qty: 2, uom: r.uom, conversion_factor: 1, price: 120, amount: 240, vat_rate: vat0, vat_amount: 0, total: 240 }], payments: [{ payment_kind: "cash", amount: 240 }],
 		});
 		// BUG ROZ-01-2: фіскалізація чека падає: документ блокується командою і не зберігається — docs/тестування/дефекти/ROZ-01-2.md
-		const fiscal = await api.call("hivefirm.retail.fiscalization.fiscalize", { receipt: receipt.name }).then((v) => v, (e) => ({ error: e.message }));
+		const fiscal = await api.call("beeone_app.retail.fiscalization.fiscalize", { receipt: receipt.name }).then((v) => v, (e) => ({ error: e.message }));
 		expect.soft(fiscal.error, "BUG ROZ-01-2: чек фіскалізовано").toBeUndefined();
 		if (fiscal.error) return;
 		const fiscalized = await api.get_doc("POS Receipt", receipt.name);
@@ -72,7 +72,7 @@ test("ROZ-01 Роздріб: зміна, чек, повернення по че�
 		expect(await S.balance(api, "POS Cash Register", { pos_register: register.name }, "amount"), "гроші в касі РРО").toBe(520);
 
 		// закриття зміни: Z-звіт провайдера, стан «Закрита», розрахунок готівки за формулою зміна.md
-		const closed = await api.call("hivefirm.retail.shift_service.close_shift", { shift: shift.name, counted_cash: 520 });
+		const closed = await api.call("beeone_app.retail.shift_service.close_shift", { shift: shift.name, counted_cash: 520 });
 		const after = await api.get_doc("POS Shift", shift.name);
 		expect(after.shift_state).toBe("closed");
 		expect(after.z_report_no, "номер Z-звіту").toBeTruthy();
@@ -124,8 +124,8 @@ test("CRM-01 Лід → подія → замовлення, воронка пр
 		});
 
 		await test.step("«Кваліфікувати», потім «Перетворити на контрагента»: контрагент-покупець, етап «Виграно»", async () => {
-			expect(await api.call("hivefirm.crm.doctype.lead.lead.set_state", { lead: lead.name, command: "qualify" })).toBe("qualified");
-			const counterparty = await api.call("hivefirm.crm.doctype.lead.lead.convert_to_counterparty", { lead: lead.name });
+			expect(await api.call("beeone_app.crm.doctype.lead.lead.set_state", { lead: lead.name, command: "qualify" })).toBe("qualified");
+			const counterparty = await api.call("beeone_app.crm.doctype.lead.lead.convert_to_counterparty", { lead: lead.name });
 			const converted = await api.get_doc("Lead", lead.name);
 			expect(converted).toMatchObject({ status: "converted", stage: "Виграно", counterparty });
 			expect(converted.converted_on, "дата перетворення").toBeTruthy();
@@ -216,7 +216,7 @@ test("VYR-01 Виробництво: специфікація, замовлен�
 	// BUG VYR-01-2: після виробництва замовлення не отримує «Випущено» і стан «Виконано» (А3) — docs/тестування/дефекти/VYR-01-2.md
 	await O.with_options(admin, { use_production: 1 }, async () => {
 		const r = await refs(api);
-		const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+		const settings = await api.get_doc("BeeOne Settings", "BeeOne Settings");
 		const sale = { r, business_line: settings.default_business_line };
 		const product = await make_item(api, `${tag}P`);
 		const m1 = await make_item(api, `${tag}A`);
@@ -366,7 +366,7 @@ test("ROB-01 Роботи: замовлення-наряд, облік часу,
 test("BUD-01 Бюджетування: бюджет, план-факт грошей і доходів", async ({ page, desk, api, admin, tag }) => {
 	await O.with_options(admin, { use_budgeting: 1 }, async () => {
 		const r = await refs(api);
-		const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+		const settings = await api.get_doc("BeeOne Settings", "BeeOne Settings");
 		// предвизначений сценарій «Базовий» створюється при першому вмиканні бюджетування (сценарії-планування.md); власний сценарій — місячний
 		const scenario = await api.insert({ doctype: "Planning Scenario", code: `S${tag.slice(-6)}`, title: `Сценарій ${tag}`, periodicity: "month", is_active: 1 });
 		const income = await admin.insert({ doctype: "Income Expense Item", code: `I${tag.slice(-7)}`, title: `Дохід ${tag}`, is_group: 0, item_kind: "income", management_account: "60" });

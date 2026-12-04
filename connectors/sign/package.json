@@ -1,5 +1,5 @@
 {
-  "name": "hivefirm-sign",
+  "name": "beeone-sign",
   "version": "1.0.0",
   "private": true,
   "description": "КЕП (ДСТУ 4145) signing service of HiveFirm: CAdES, the transport container of ДПС, receipts",

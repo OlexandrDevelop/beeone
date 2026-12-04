@@ -5,8 +5,8 @@ kind: behavior
 docs: ціноутворення/встановлення-цін.md
 sections: Алгоритми А1–А4; Поведінка полів: ТЧ Ціни, Ціни контрагента
 depends: CIN-006, CIN-004, CIN-005, FND-004
-files: hivefirm/pricing/doctype/price_setting/price_setting_form.py, hivefirm/pricing/doctype/price_setting/price_setting.py
-tests: hivefirm/tests/pricing/test_cin_013_setting_behavior.py
+files: beeone_app/pricing/doctype/price_setting/price_setting_form.py, beeone_app/pricing/doctype/price_setting/price_setting.py
+tests: beeone_app/tests/pricing/test_cin_013_setting_behavior.py
 ---
 
 # Встановлення цін — поточна ціна, перерахунок і копіювання

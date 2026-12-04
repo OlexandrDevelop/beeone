@@ -5,8 +5,8 @@ kind: structure
 docs: роздріб/перерахування.md
 sections: Провайдер фіскалізації; Режим мережі провайдера; Статус чека; Вид оплати; Стан зміни; Вид службової операції; Вид операції чека
 depends: FND-001, FND-008
-files: hivefirm/retail/enums.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_001_enums.py
+files: beeone_app/retail/enums.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_001_enums.py
 ---
 
 # Перерахування роздрібу: провайдер, режим мережі, статус чека, вид оплати, стан зміни, вид службової операції, вид операції чека
@@ -15,9 +15,9 @@ tests: hivefirm/tests/retail/test_roz_001_enums.py
 Усі перерахування підсистеми «роздріб» існують як Python-словники з ідентифікаторами й українськими назвами та як рядки опцій для полів `Select`; інші задачі беруть значення лише звідси.
 
 ## Що зробити
-1. У `hivefirm/retail/enums.py` оголосити упорядковані списки пар `(ідентифікатор, назва)` для: `FISCAL_PROVIDER`, `FISCAL_MODE`, `RECEIPT_STATUS`, `PAYMENT_KIND`, `SHIFT_STATE`, `CASH_MOVEMENT_KIND`, `RECEIPT_KIND` (значення — у «Тестах»).
+1. У `beeone_app/retail/enums.py` оголосити упорядковані списки пар `(ідентифікатор, назва)` для: `FISCAL_PROVIDER`, `FISCAL_MODE`, `RECEIPT_STATUS`, `PAYMENT_KIND`, `SHIFT_STATE`, `CASH_MOVEMENT_KIND`, `RECEIPT_KIND` (значення — у «Тестах»).
 2. Функції `options(enum_name) -> str` (ідентифікатори через `\n`, для `Select.options`), `label(enum_name, value) -> str` (українська назва), `ids(enum_name) -> list[str]`; невідоме значення — `ValueError`.
-3. Додати переклади назв у `hivefirm/retail/translations/uk.csv` (англійське джерело — ідентифікатор у вигляді «Checkbox», «Online», … за правилами FND-008).
+3. Додати переклади назв у `beeone_app/retail/translations/uk.csv` (англійське джерело — ідентифікатор у вигляді «Checkbox», «Online», … за правилами FND-008).
 4. Значення «Бонуси / сертифікат» (`bonus`) існує в переліку, але не вибирається в документах першої версії (рішення в описі): це забезпечують задачі документів, не ця.
 
 ## Тести

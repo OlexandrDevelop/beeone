@@ -5,8 +5,8 @@ kind: list
 docs: роздріб/фіскальні-пристрої.md
 sections: Структура (подання, пошук); Форми
 depends: ROZ-002, ROZ-024
-files: hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting_list.js, hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_025_fd_list.py
+files: beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting_list.js, beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_025_fd_list.py
 ---
 
 # Фіскальний пристрій — форма списку і вибору, відбори, пошук

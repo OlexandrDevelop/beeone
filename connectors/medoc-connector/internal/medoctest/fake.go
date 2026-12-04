@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"hivefirm/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoc"
 )
 
 // Fake records calls as strings like

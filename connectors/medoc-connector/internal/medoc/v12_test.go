@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"hivefirm/medoc-connector/internal/medoc"
-	"hivefirm/medoc-connector/internal/medoctest"
+	"beeone_app/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoctest"
 )
 
 func rec(kv ...any) medoc.Record {

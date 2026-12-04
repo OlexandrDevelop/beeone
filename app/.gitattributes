@@ -1,5 +1,5 @@
 # Append-only translation files: concurrent task branches add rows at the end; union merge keeps both sides.
-hivefirm/**/translations/uk.csv merge=union
+beeone_app/**/translations/uk.csv merge=union
 # Append-only registration lists: concurrent task branches add entries at the same spot.
-hivefirm/core/registration.py merge=union
-hivefirm/ledger/platform.py merge=union
+beeone_app/core/registration.py merge=union
+beeone_app/ledger/platform.py merge=union

@@ -6,8 +6,8 @@ docs: роздріб/повернення-по-чеку.md
 sections: Призначення; Види операцій; Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Права
 depends: ROZ-001, ROZ-006, FND-003, FND-006, FND-007, FND-008, FND-010
 needs: компанія/організації.md, компанія/структурні-одиниці.md, компанія/користувачі.md, компанія/валюти.md, контрагенти/контрагенти.md, контрагенти/договори-контрагентів.md, номенклатура/номенклатура.md, номенклатура/характеристики.md, номенклатура/партії.md, номенклатура/ставки-пдв.md, номенклатура/серійні-номери.md, номенклатура/класифікатор-одиниць.md
-files: hivefirm/retail/doctype/pos_return/pos_return.json, hivefirm/retail/doctype/pos_return/pos_return.py, hivefirm/retail/doctype/pos_return_item/pos_return_item.json, hivefirm/retail/doctype/pos_return_serial/pos_return_serial.json, hivefirm/retail/doctype/pos_return_payment/pos_return_payment.json, hivefirm/retail/platform.py, hivefirm/tests/factories/retail.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_007_pos_return_structure.py
+files: beeone_app/retail/doctype/pos_return/pos_return.json, beeone_app/retail/doctype/pos_return/pos_return.py, beeone_app/retail/doctype/pos_return_item/pos_return_item.json, beeone_app/retail/doctype/pos_return_serial/pos_return_serial.json, beeone_app/retail/doctype/pos_return_payment/pos_return_payment.json, beeone_app/retail/platform.py, beeone_app/tests/factories/retail.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_007_pos_return_structure.py
 ---
 
 # Повернення по чеку — структура: DocType POS Return, ТЧ «Запаси», «Серійні номери», «Повернення коштів», нумерація «ЧП»

@@ -156,7 +156,7 @@ test("PDV-02 ПН на передоплату: перша подія — опл�
 	});
 });
 
-const GENERATION = "hivefirm.vat.page.tax_invoice_generation.tax_invoice_generation.fill_events";
+const GENERATION = "beeone_app.vat.page.tax_invoice_generation.tax_invoice_generation.fill_events";
 
 test("PDV-03 Формування ПН за період: обробка створює ПН за першими подіями без ПН", async ({ page, desk, api, admin, tag }) => {
 	// BUG PDV-03-1: обробка не має дій «Виконати»/«Створити» — лише перелік подій — docs/тестування/дефекти/PDV-03-1.md

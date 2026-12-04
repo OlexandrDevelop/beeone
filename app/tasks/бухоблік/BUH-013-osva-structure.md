@@ -6,8 +6,8 @@ docs: бухоблік/звіт-осв-по-рахунку.md
 sections: Призначення; Параметри і відбори; Права
 depends: BUH-052, BUH-002, BUH-001
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.py, hivefirm/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.js, hivefirm/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.json, hivefirm/ledger/platform.py
-tests: hivefirm/tests/ledger/test_buh_013_osva_structure.py
+files: beeone_app/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.py, beeone_app/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.js, beeone_app/ledger/report/ledger_account_trial_balance/ledger_account_trial_balance.json, beeone_app/ledger/platform.py
+tests: beeone_app/tests/ledger/test_buh_013_osva_structure.py
 ---
 
 # ОСВ по рахунку — каркас звіту «Ledger Account Trial Balance»: параметри, права
@@ -28,7 +28,7 @@ tests: hivefirm/tests/ledger/test_buh_013_osva_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

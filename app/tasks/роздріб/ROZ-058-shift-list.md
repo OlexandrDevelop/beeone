@@ -5,8 +5,8 @@ kind: list
 docs: роздріб/зміна.md
 sections: Форми; Права
 depends: ROZ-004, ROZ-055
-files: hivefirm/retail/doctype/pos_shift/pos_shift_list.js, hivefirm/retail/doctype/pos_shift/pos_shift.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_058_pos_shift_list.py
+files: beeone_app/retail/doctype/pos_shift/pos_shift_list.js, beeone_app/retail/doctype/pos_shift/pos_shift.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_058_pos_shift_list.py
 ---
 
 # Зміна РРО — форма списку, відбори, швидкий відбір «Відкриті», права

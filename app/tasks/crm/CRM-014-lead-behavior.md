@@ -5,8 +5,8 @@ kind: behavior
 docs: crm/ліди.md
 sections: Поведінка полів: code, lead_name, is_company, main_phone, main_email, responsible; контактний регістр
 depends: CRM-006, FND-004, CRM-003
-files: hivefirm/crm/doctype/lead/lead_form.py, hivefirm/crm/doctype/lead/lead.py
-tests: hivefirm/tests/crm/test_crm_014_lead_fields.py
+files: beeone_app/crm/doctype/lead/lead_form.py, beeone_app/crm/doctype/lead/lead.py
+tests: beeone_app/tests/crm/test_crm_014_lead_fields.py
 ---
 
 # Ліди — поведінка полів і контактна інформація

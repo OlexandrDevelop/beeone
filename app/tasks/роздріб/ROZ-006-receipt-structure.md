@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Призначення; Види операцій; Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Права
 depends: ROZ-001, ROZ-004, FND-003, FND-006, FND-007, FND-008, FND-010
 needs: компанія/організації.md, компанія/структурні-одиниці.md, компанія/користувачі.md, компанія/валюти.md, контрагенти/контрагенти.md, контрагенти/договори-контрагентів.md, ціноутворення/дисконтні-картки.md, ціноутворення/види-цін.md, фінанси/напрями-діяльності.md, гроші/еквайрингові-договори.md, номенклатура/номенклатура.md, номенклатура/характеристики.md, номенклатура/партії.md, номенклатура/ставки-пдв.md, номенклатура/серійні-номери.md, ціноутворення/автоматичні-знижки.md, номенклатура/класифікатор-одиниць.md, номенклатура/одиниці-виміру.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt.json, hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/doctype/pos_receipt_item/pos_receipt_item.json, hivefirm/retail/doctype/pos_receipt_serial/pos_receipt_serial.json, hivefirm/retail/doctype/pos_receipt_payment/pos_receipt_payment.json, hivefirm/retail/platform.py, hivefirm/tests/factories/retail.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_006_pos_receipt_structure.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt.json, beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/doctype/pos_receipt_item/pos_receipt_item.json, beeone_app/retail/doctype/pos_receipt_serial/pos_receipt_serial.json, beeone_app/retail/doctype/pos_receipt_payment/pos_receipt_payment.json, beeone_app/retail/platform.py, beeone_app/tests/factories/retail.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_006_pos_receipt_structure.py
 ---
 
 # Чек — структура: DocType POS Receipt, ТЧ «Запаси», «Серійні номери», «Оплата», нумерація «Ч», права

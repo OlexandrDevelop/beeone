@@ -6,8 +6,8 @@ docs: бухоблік/параметри-бухобліку.md
 sections: Призначення; Структура; Хто пише; Контроль; Підсумки та продуктивність; Типові запити
 depends: BUH-006, FND-006, FND-007
 needs: компанія/організації.md
-files: hivefirm/ledger/doctype/ledger_policy/ledger_policy.json, hivefirm/ledger/doctype/ledger_policy/ledger_policy.py, hivefirm/ledger/policy.py, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py
-tests: hivefirm/tests/ledger/test_buh_005_ledger_policy_structure.py
+files: beeone_app/ledger/doctype/ledger_policy/ledger_policy.json, beeone_app/ledger/doctype/ledger_policy/ledger_policy.py, beeone_app/ledger/policy.py, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py
+tests: beeone_app/tests/ledger/test_buh_005_ledger_policy_structure.py
 ---
 
 # Параметри бухобліку — регістр відомостей «Ledger Policy» і зріз на дату
@@ -18,8 +18,8 @@ tests: hivefirm/tests/ledger/test_buh_005_ledger_policy_structure.py
 ## Що зробити
 1. Регістр `Ledger Policy` (запис `Register`, вид `Information: Periodic`, незалежний — без реєстратора): вимір `organization` (Link `Organization`, обов'язковий, RLS за організаціями — `restrict_rows`), період `period` (Date, завжди перше число місяця), ресурси `ledger_enabled` (Check), `statement_form` (Select `STATEMENT_FORM`), `result_closing_period` (Select `RESULT_CLOSING_PERIOD`), реквізит `comment` (Data 250). Ключ — (`organization`, `period`) унікальний. Підсумків немає.
 2. Індекс (організація, період) — механізм платформи; права: читання — ролі бухобліку, запис — Бухгалтер, Адміністратор.
-3. `hivefirm/ledger/policy.py`: `policy_on(organization, date) -> dict | None` — зріз останніх (`slice_last`) на дату; немає запису — `None`; `ledger_enabled_on(organization, date) -> bool` (немає запису → `False`); кешується на час транзакції (`frappe.local`); `organizations_with_ledger(date) -> list[str]` — організації, що ведуть бухоблік на дату.
-4. `DESK["ledger"]` доповнити `Ledger Policy`; фабрика `make_ledger_policy(organization=None, period=None, **values)`; команда «Параметри бухобліку» в картці організації — рядок у `platform.py` (`FORM_LINKS` не потрібен: кнопка підключається `hivefirm/ledger/public/js/organization_policy.js`).
+3. `beeone_app/ledger/policy.py`: `policy_on(organization, date) -> dict | None` — зріз останніх (`slice_last`) на дату; немає запису — `None`; `ledger_enabled_on(organization, date) -> bool` (немає запису → `False`); кешується на час транзакції (`frappe.local`); `organizations_with_ledger(date) -> list[str]` — організації, що ведуть бухоблік на дату.
+4. `DESK["ledger"]` доповнити `Ledger Policy`; фабрика `make_ledger_policy(organization=None, period=None, **values)`; команда «Параметри бухобліку» в картці організації — рядок у `platform.py` (`FORM_LINKS` не потрібен: кнопка підключається `beeone_app/ledger/public/js/organization_policy.js`).
 
 ## Тести
 - [x] `test_register_kind_periodic` — регістр має вид `Information: Periodic`, без реєстратора; вимір `organization`, ресурси за описом.
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_005_ledger_policy_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Поведінка полів і перевірки форми запису — BUH-040, BUH-041.

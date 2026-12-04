@@ -7,7 +7,7 @@ import (
 	"os"
 	"syscall"
 
-	"hivefirm/agent/hf"
+	"beeone_app/agent/hf"
 )
 
 // Apply downloads the installer of the server version and execs the new program in place.

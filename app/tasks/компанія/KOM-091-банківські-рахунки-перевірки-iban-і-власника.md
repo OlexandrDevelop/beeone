@@ -6,8 +6,8 @@ docs: компанія/банківські-рахунки.md
 sections: Поведінка полів › Шапка › Тип власника, Власник, Номер рахунку (IBAN), Банк, Найменування; Перевірки при записі
 depends: KOM-003, KOM-008, KOM-090, FND-005, FND-009
 needs: контрагенти/контрагенти.md
-files: hivefirm/company/doctype/bank_account/bank_account.py, hivefirm/company/doctype/bank_account/bank_account_form.py, hivefirm/company/translations/uk.csv
-tests: hivefirm/tests/company/test_kom_091_bank_account_checks.py
+files: beeone_app/company/doctype/bank_account/bank_account.py, beeone_app/company/doctype/bank_account/bank_account_form.py, beeone_app/company/translations/uk.csv
+tests: beeone_app/tests/company/test_kom_091_bank_account_checks.py
 ---
 
 # Банківські рахунки — перевірки IBAN і власника

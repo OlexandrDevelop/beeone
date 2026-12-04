@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=HiveFirm Kasa
-Comment=Програма каси HiveFirm
-Exec=hivefirm-kasa
-Icon=hivefirm-kasa
-Categories=Office;Finance;
-Terminal=false
-NoDisplay=true

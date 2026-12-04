@@ -6,8 +6,8 @@ docs: бухоблік/рахунки-обліку.md
 sections: Призначення; Структура; Хто пише; Контроль; Підсумки та продуктивність
 depends: BUH-002, BUH-006, FND-006, FND-007
 needs: компанія/організації.md, компанія/структурні-одиниці.md, номенклатура/номенклатура.md, номенклатура/категорії-номенклатури.md, контрагенти/контрагенти.md, контрагенти/договори-контрагентів.md, фінанси/статті-доходів-і-витрат.md, зарплата/види-нарахувань-і-утримань.md
-files: hivefirm/ledger/doctype/ledger_account_mapping/ledger_account_mapping.json, hivefirm/ledger/doctype/ledger_account_mapping/ledger_account_mapping.py, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py
-tests: hivefirm/tests/ledger/test_buh_003_account_mapping_structure.py
+files: beeone_app/ledger/doctype/ledger_account_mapping/ledger_account_mapping.json, beeone_app/ledger/doctype/ledger_account_mapping/ledger_account_mapping.py, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py
+tests: beeone_app/tests/ledger/test_buh_003_account_mapping_structure.py
 ---
 
 # Рахунки обліку — регістр відомостей «Ledger Account Mapping»
@@ -31,7 +31,7 @@ tests: hivefirm/tests/ledger/test_buh_003_account_mapping_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Поведінка полів і перевірки — BUH-043, BUH-044; значення за замовчуванням і пошук А2 — BUH-045, BUH-046; список — BUH-047.

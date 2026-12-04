@@ -5,8 +5,8 @@ kind: behavior
 docs: бухоблік/закриття-періоду.md
 sections: Поведінка полів › ТЧ «Кроки»; Підсумки документа
 depends: BUH-110
-files: hivefirm/ledger/doctype/ledger_period_closing/ledger_period_closing_form.py, hivefirm/ledger/closing/__init__.py
-tests: hivefirm/tests/ledger/test_buh_111_period_closing_steps_behavior.py
+files: beeone_app/ledger/doctype/ledger_period_closing/ledger_period_closing_form.py, beeone_app/ledger/closing/__init__.py
+tests: beeone_app/tests/ledger/test_buh_111_period_closing_steps_behavior.py
 ---
 
 # Закриття періоду — ТЧ «Кроки»: склад, стани, лічильники, повідомлення
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_111_period_closing_steps_behavior.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Виконання кроків — BUH-112…118.

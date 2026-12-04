@@ -6,8 +6,8 @@ docs: бухоблік/звіт-ф2-фінансові-результати.md
 sections: Позначення у формулах (ЧК, ЧД); Колонки (формули за період)
 depends: BUH-161, BUH-052
 needs: компанія/організації.md
-files: hivefirm/ledger/report/income_statement_f2/formulas.py
-tests: hivefirm/tests/ledger/test_buh_163_f2_turnover_engine.py
+files: beeone_app/ledger/report/income_statement_f2/formulas.py
+tests: beeone_app/tests/ledger/test_buh_163_f2_turnover_engine.py
 ---
 
 # Ф2 — рушій ЧК/ЧД (чисті обороти без проводок закриття)
@@ -35,7 +35,7 @@ tests: hivefirm/tests/ledger/test_buh_163_f2_turnover_engine.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

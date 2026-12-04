@@ -5,8 +5,8 @@ kind: structure
 docs: звітність/xml-формати.md
 sections: Призначення; Формування файлів у форматах ДПС (XSD-валідація); Збереження на диск
 depends: FND-003, FND-006, FND-007, FND-008, ZVT-009
-files: hivefirm/tax_reporting/page/tax_xml_export/tax_xml_export.json, hivefirm/tax_reporting/page/tax_xml_export/tax_xml_export.py, hivefirm/tax_reporting/platform.py
-tests: hivefirm/tests/tax_reporting/test_zvt_022_tax_xml_export.py
+files: beeone_app/tax_reporting/page/tax_xml_export/tax_xml_export.json, beeone_app/tax_reporting/page/tax_xml_export/tax_xml_export.py, beeone_app/tax_reporting/platform.py
+tests: beeone_app/tests/tax_reporting/test_zvt_022_tax_xml_export.py
 ---
 
 # Експорт регламентованої звітності в XML — структура: сторінка Tax XML Export
@@ -26,7 +26,7 @@ tests: hivefirm/tests/tax_reporting/test_zvt_022_tax_xml_export.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади нових рядків — у `hivefirm/tax_reporting/translations/uk.csv`.
+- Переклади нових рядків — у `beeone_app/tax_reporting/translations/uk.csv`.
 
 ## Поза межами
 —

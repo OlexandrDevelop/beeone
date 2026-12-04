@@ -11,16 +11,16 @@ const M = require("../lib/money");
 const unique_edrpou = () => edrpou(1000000 + Math.floor(Math.random() * 1999999));
 const unique_rnokpp = () => rnokpp(100000000 + Math.floor(Math.random() * 800000000));
 
-// options of HiveFirm Settings put by Administrator for `body`; every option goes back on its own (a refused one does not keep the others)
+// options of BeeOne Settings put by Administrator for `body`; every option goes back on its own (a refused one does not keep the others)
 async function with_settings(admin, values, body) {
 	const old = Object.fromEntries(Object.keys(values).map((k) => [k, null]));
-	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
+	const settings = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
 	for (const k of Object.keys(values)) old[k] = settings[k];
 	try {
-		for (const [k, v] of Object.entries(values)) await admin.update("HiveFirm Settings", "HiveFirm Settings", { [k]: v });
+		for (const [k, v] of Object.entries(values)) await admin.update("BeeOne Settings", "BeeOne Settings", { [k]: v });
 		return await body();
 	} finally {
-		for (const [k, v] of Object.entries(old)) await admin.update("HiveFirm Settings", "HiveFirm Settings", { [k]: v }).catch(() => {});
+		for (const [k, v] of Object.entries(old)) await admin.update("BeeOne Settings", "BeeOne Settings", { [k]: v }).catch(() => {});
 	}
 }
 
@@ -49,9 +49,9 @@ test("KOM-05 Налаштування обліку: увімкнення/вим�
 	const orgs = await admin.list("Organization", { fields: ["name"] });
 	let can_disable_currency = false;
 	try {
-		await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multi_currency: 0 });
+		await admin.update("BeeOne Settings", "BeeOne Settings", { use_multi_currency: 0 });
 		can_disable_currency = true;
-		await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multi_currency: 1 });
+		await admin.update("BeeOne Settings", "BeeOne Settings", { use_multi_currency: 1 });
 	} catch {
 		can_disable_currency = false;
 	}
@@ -83,23 +83,23 @@ test("KOM-05 Налаштування обліку: увімкнення/вим�
 		}
 		let second;
 		try {
-			await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multiple_organizations: 1 });
+			await admin.update("BeeOne Settings", "BeeOne Settings", { use_multiple_organizations: 1 });
 			const state = await order_form_state(desk);
 			expect(state.header.organization, "поле «Організація» при ввімкненій опції").toBe(true);
 			second = await make_organization(admin, tag);
-			const refused = await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multiple_organizations: 0 }).catch((e) => e.message);
+			const refused = await admin.update("BeeOne Settings", "BeeOne Settings", { use_multiple_organizations: 0 }).catch((e) => e.message);
 			expect(typeof refused === "string" ? refused : "вимкнено", "вимкнення при двох організаціях").toContain("Вимкнути облік за кількома організаціями неможливо: у базі 2 організацій. Залиште одну");
 		} finally {
 			if (second) await drop_organization(admin, second.name);
-			await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multiple_organizations: 0 });
+			await admin.update("BeeOne Settings", "BeeOne Settings", { use_multiple_organizations: 0 });
 		}
 	});
 	await test.step("налаштування змінює лише Адміністратор: менеджер з продажу отримує відмову", async () => {
 		await with_settings(admin, { use_item_variants: 0 }, async () => {
-			const manager = await S.user_with_roles(admin, `e2e-set-${tag.toLowerCase()}@hivefirm.test`, ["Менеджер з продажу"]);
-			const res = await manager.update("HiveFirm Settings", "HiveFirm Settings", { use_item_variants: 1 }).catch((e) => e.status);
+			const manager = await S.user_with_roles(admin, `e2e-set-${tag.toLowerCase()}@beeone_app.test`, ["Менеджер з продажу"]);
+			const res = await manager.update("BeeOne Settings", "BeeOne Settings", { use_item_variants: 1 }).catch((e) => e.status);
 			expect(res, "зміна налаштувань обліку не-адміністратором").toBe(403);
-			expect((await admin.get_doc("HiveFirm Settings", "HiveFirm Settings")).use_item_variants, "налаштування не змінено").toBe(0);
+			expect((await admin.get_doc("BeeOne Settings", "BeeOne Settings")).use_item_variants, "налаштування не змінено").toBe(0);
 		});
 	});
 });
@@ -373,10 +373,10 @@ test.describe("KOM-07", () => {
 
 	test("KOM-07 Користувачі й основні значення: новий користувач, основна організація/склад/каса підставляються в документи", async ({ page, desk, api, admin, tag }) => {
 		const r = await refs(admin);
-		const mail = `e2e-usr-${tag.toLowerCase()}@hivefirm.test`;
+		const mail = `e2e-usr-${tag.toLowerCase()}@beeone_app.test`;
 		const boxes = await admin.list("Cash Box", { filters: { title: DATA.cash_box }, fields: ["name"] });
 		const account = await admin.exists("Bank Account", { title: DATA.bank_account });
-		const mine = await admin.get_doc("User Default", "e2e@hivefirm.test").catch(() => null);
+		const mine = await admin.get_doc("User Default", "e2e@beeone_app.test").catch(() => null);
 
 		await test.step("новий користувач: запис основних значень створюється разом із ним; організація — єдина організація бази, питати про перезаповнення цін — так", async () => {
 			await admin.insert({ doctype: "User", email: mail, first_name: "Користувач", last_name: tag, enabled: 1, user_type: "System User", language: "uk", send_welcome_email: 0, roles: [{ role: "Менеджер з продажу" }] });
@@ -402,7 +402,7 @@ test.describe("KOM-07", () => {
 			const cash_box = await M.make_cash_box(admin, tag);
 			const warehouse = (await admin.insert({ doctype: "Business Unit", title: `Склад ${tag}`, unit_type: "warehouse" })).name;
 			try {
-				await admin.update("User Default", "e2e@hivefirm.test", { organization: r.organization, warehouse, department: r.department, cash_box: cash_box.name });
+				await admin.update("User Default", "e2e@beeone_app.test", { organization: r.organization, warehouse, department: r.department, cash_box: cash_box.name });
 				await page.reload();
 				await desk.open();
 				await desk.new_doc("Customer Order");
@@ -415,7 +415,7 @@ test.describe("KOM-07", () => {
 				await desk.new_doc("Cash Receipt");
 				expect.soft(await desk.value("cash_box"), "нове надходження в касу: основна каса").toBe(cash_box.name);
 			} finally {
-				await admin.update("User Default", "e2e@hivefirm.test", original || { warehouse: null, department: null, cash_box: null });
+				await admin.update("User Default", "e2e@beeone_app.test", original || { warehouse: null, department: null, cash_box: null });
 				await admin.delete("Business Unit", warehouse).catch(() => {});
 			}
 		});
@@ -505,7 +505,7 @@ test.describe("KOM-08", () => {
 test("KOM-09 Введення початкових залишків: залишки запасів, грошей, розрахунків → звіти показують їх", async ({ page, desk, api, admin, tag }) => {
 	const m = await M.money_refs(api);
 	const { make_counterparty, make_contract, make_item, make_warehouse } = require("../lib/data");
-	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
+	const settings = await admin.get_doc("BeeOne Settings", "BeeOne Settings");
 	const start = new Date(`${settings.accounting_start_date}T12:00:00Z`);
 	start.setUTCDate(start.getUTCDate() - 1);
 	const before = start.toISOString().slice(0, 10); // кінець дня, що передує даті початку обліку
@@ -573,7 +573,7 @@ test.describe("KOM-06", () => {
 		const day = (offset) => M.days_ago(-offset);
 		const [d_manual, d_nbu, d_old] = [M.days_ago(0), M.days_ago(4), M.days_ago(5)];
 		const rates = (filters = {}) => admin.list("Currency Rate", { filters: { currency: "USD", ...filters }, fields: ["name", "rate_date", "rate", "multiplicity", "source", "loaded_at"] });
-		const classifier = await admin.call("hivefirm.company.doctype.currency.classifier.pick_from_classifier", { code: "USD" });
+		const classifier = await admin.call("beeone_app.company.doctype.currency.classifier.pick_from_classifier", { code: "USD" });
 		const before = await admin.get_doc("Currency", "USD");
 		// валюта USD із класифікатора (довідник валют сайту не містить її найменування й форм прописом); спосіб — «Завантаження з НБУ»
 		await admin.update("Currency", "USD", { ...classifier, rate_method: "nbu_download" });
@@ -587,9 +587,9 @@ test.describe("KOM-06", () => {
 		};
 		for (const x of await rates({ rate_date: ["in", [d_manual, d_nbu, d_old]] })) await admin.delete("Currency Rate", x.name);
 		await desk.open();
-		const multi_currency = (await admin.get_doc("HiveFirm Settings", "HiveFirm Settings")).use_multi_currency;
+		const multi_currency = (await admin.get_doc("BeeOne Settings", "BeeOne Settings")).use_multi_currency;
 		// курси валют доступні при ввімкненому «Обліку у валютах» (docs: курси-валют.md, константи.md)
-		await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multi_currency: 1 });
+		await admin.update("BeeOne Settings", "BeeOne Settings", { use_multi_currency: 1 });
 		await page.reload();
 		await desk.open();
 		try {
@@ -649,14 +649,14 @@ test.describe("KOM-06", () => {
 		} finally {
 			for (const x of await rates({ rate_date: ["in", [d_manual, d_nbu, d_old]] })) await admin.delete("Currency Rate", x.name).catch(() => {});
 			await admin.update("Currency", "USD", { rate_method: before.rate_method }).catch(() => {});
-			await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multi_currency: multi_currency }).catch(() => {});
+			await admin.update("BeeOne Settings", "BeeOne Settings", { use_multi_currency: multi_currency }).catch(() => {});
 		}
 	});
 });
 
 test("KOM-10 Додаткові реквізити: новий реквізит з'являється у формі й фільтрі списку", async ({ page, desk, api, admin, tag }) => {
-	const multi = (await admin.get_doc("HiveFirm Settings", "HiveFirm Settings")).use_additional_attributes;
-	await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_additional_attributes: 1 });
+	const multi = (await admin.get_doc("BeeOne Settings", "BeeOne Settings")).use_additional_attributes;
+	await admin.update("BeeOne Settings", "BeeOne Settings", { use_additional_attributes: 1 });
 	let kind, set, counterparty;
 	try {
 		await test.step("вид реквізиту «Рядок» для контрагентів у наборі «Загальні»: запис, перевірки", async () => {
@@ -669,7 +669,7 @@ test("KOM-10 Додаткові реквізити: новий реквізит 
 		});
 		counterparty = await make_cp(api, tag);
 		await test.step("сервер включає вид у картку контрагента (набір «Загальні»)", async () => {
-			const kinds = await admin.call("hivefirm.company.api.get_object_attributes", { doctype: "Counterparty", name: counterparty.name });
+			const kinds = await admin.call("beeone_app.company.api.get_object_attributes", { doctype: "Counterparty", name: counterparty.name });
 			expect(kinds.map((x) => x.title)).toContain(`Реквізит ${tag}`);
 		});
 		await desk.open();
@@ -687,7 +687,7 @@ test("KOM-10 Додаткові реквізити: новий реквізит 
 		if (set && kind) await admin.update("Additional Attribute", set.name, { attributes: ((await admin.get_doc("Additional Attribute", set.name)).attributes || []).filter((x) => x.attribute_kind !== kind.name) }).catch(() => {});
 		if (kind) await admin.delete("Additional Attribute Kind", kind.name).catch(() => {});
 		if (counterparty) await admin.delete("Counterparty", counterparty.name).catch(() => {});
-		await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_additional_attributes: multi });
+		await admin.update("BeeOne Settings", "BeeOne Settings", { use_additional_attributes: multi });
 	}
 });
 
@@ -698,7 +698,7 @@ test("KOM-11 Монітор керівника: показники грошей,
 	const m = await M.money_refs(api);
 	const first = `${today().slice(0, 8)}01`;
 	const dashboard = async () => {
-		const res = await admin.call("hivefirm.company.page.manager_dashboard.manager_dashboard.get_dashboard", { params: JSON.stringify({ period: "month", organization: m.organization }), refresh: 1 });
+		const res = await admin.call("beeone_app.company.page.manager_dashboard.manager_dashboard.get_dashboard", { params: JSON.stringify({ period: "month", organization: m.organization }), refresh: 1 });
 		return Object.fromEntries(res.widgets.map((w) => [w.id, w]));
 	};
 	const report = (name, filters) => admin.call("frappe.desk.query_report.run", { report_name: name, filters: { organization: m.organization, ...filters } });
@@ -747,7 +747,7 @@ test("KOM-11 Монітор керівника: показники грошей,
 		await desk.open_route(["manager-dashboard"]);
 		for (const title of ["Гроші", "Нам винні (покупці)", "Ми винні (постачальникам)", "Продажі", "Замовлення покупців", "Запаси"]) await expect(desk.active(), `віджет «${title}»`).toContainText(title, { timeout: 20000 });
 		// the page opens without a filter by organization: its figures are those of all organizations, not of the test one
-		const all = Object.fromEntries((await admin.call("hivefirm.company.page.manager_dashboard.manager_dashboard.get_dashboard", { params: JSON.stringify({ period: "month" }), refresh: 1 })).widgets.map((w) => [w.id, w]));
+		const all = Object.fromEntries((await admin.call("beeone_app.company.page.manager_dashboard.manager_dashboard.get_dashboard", { params: JSON.stringify({ period: "month" }), refresh: 1 })).widgets.map((w) => [w.id, w]));
 		const shown = (await desk.active().innerText()).replace(/[\s  ]+/g, " ");
 		const money = (v) => v.toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\s  ]+/g, " ");
 		expect.soft(shown, "суму виручки показано у форматі «# ##0,00» (docs: монітор-керівника.md, «Колонки»)").toContain(money(all.sales.indicators.revenue));

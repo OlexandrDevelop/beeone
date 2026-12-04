@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"hivefirm/agent/emulator"
+	"beeone_app/agent/emulator"
 )
 
 func main() {

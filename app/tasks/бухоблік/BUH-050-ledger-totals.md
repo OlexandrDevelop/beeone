@@ -6,8 +6,8 @@ docs: бухоблік/регістр-бухгалтерський.md
 sections: Структура (підсумки; відповідність для beeone_accounting_totals); Підсумки та продуктивність
 depends: BUH-004
 needs: компанія/організації.md, компанія/валюти.md
-files: hivefirm/ledger/doctype/ledger_totals/ledger_totals.json, hivefirm/ledger/totals.py, hivefirm/ledger/platform.py, hivefirm/tests/factories/ledger.py
-tests: hivefirm/tests/ledger/test_buh_050_ledger_totals.py
+files: beeone_app/ledger/doctype/ledger_totals/ledger_totals.json, beeone_app/ledger/totals.py, beeone_app/ledger/platform.py, beeone_app/tests/factories/ledger.py
+tests: beeone_app/tests/ledger/test_buh_050_ledger_totals.py
 ---
 
 # Регістр «Бухгалтерський» — DocType «Ledger Totals», хук підсумків, перебудова
@@ -17,7 +17,7 @@ tests: hivefirm/tests/ledger/test_buh_050_ledger_totals.py
 
 ## Що зробити
 1. DocType `Ledger Totals`: `period` (Date, перше число місяця), `organization`, `account`, `subconto_1..3` (Data), `currency`, `debit`, `credit`, `qty_debit`, `qty_credit`, `currency_debit`, `currency_credit`; ім'я рядка — хеш ключа (заповнює платформа).
-2. `hivefirm/ledger/totals.py`: `accounting_totals_mapping()` повертає `{chart: "Ledger Account", organization: "organization", amount: "amount", account: {debit: "account_dr", credit: "account_cr"}, subconto: {debit: [subconto_dr_1..3], credit: [subconto_cr_1..3]}, quantity: {debit: "qty_dr", credit: "qty_cr"}, currency: {debit: "currency_dr", credit: "currency_cr"}, currency_amount: {debit: "currency_amount_dr", credit: "currency_amount_cr"}, totals: <колонки Ledger Totals>}`; у `platform.py`: `ACCOUNTING_TOTALS = {"Ledger Entry": "hivefirm.ledger.totals.accounting_totals_mapping"}`.
+2. `beeone_app/ledger/totals.py`: `accounting_totals_mapping()` повертає `{chart: "Ledger Account", organization: "organization", amount: "amount", account: {debit: "account_dr", credit: "account_cr"}, subconto: {debit: [subconto_dr_1..3], credit: [subconto_cr_1..3]}, quantity: {debit: "qty_dr", credit: "qty_cr"}, currency: {debit: "currency_dr", credit: "currency_cr"}, currency_amount: {debit: "currency_amount_dr", credit: "currency_amount_cr"}, totals: <колонки Ledger Totals>}`; у `platform.py`: `ACCOUNTING_TOTALS = {"Ledger Entry": "beeone_app.ledger.totals.accounting_totals_mapping"}`.
 3. Субконто «лише обороти» (`turnover_only` у ТЧ рахунку) потрапляє в підсумки порожнім.
 4. `rebuild_totals(organization=None, from_period=None)` викликає `accounting_totals.rebuild("Ledger Entry", organization, from_period)`; використовується обробкою «Перевірка регістрів» та після зміни `turnover_only`.
 
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_050_ledger_totals.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Читання підсумків — BUH-052.

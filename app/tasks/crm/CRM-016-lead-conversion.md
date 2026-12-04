@@ -5,8 +5,8 @@ kind: processing
 docs: crm/ліди.md
 sections: Алгоритм А2. Перетворення на контрагента; Поведінка полів: counterparty, converted_on
 depends: CRM-006, CRM-014, CRM-015, CRM-004
-files: hivefirm/crm/doctype/lead/lead.py, hivefirm/crm/platform.py
-tests: hivefirm/tests/crm/test_crm_016_convert_lead.py
+files: beeone_app/crm/doctype/lead/lead.py, beeone_app/crm/platform.py
+tests: beeone_app/tests/crm/test_crm_016_convert_lead.py
 ---
 
 # Ліди — атомарне перетворення на контрагента

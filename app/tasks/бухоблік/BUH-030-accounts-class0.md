@@ -5,8 +5,8 @@ kind: data
 docs: бухоблік/план-рахунків.md
 sections: Структура › Предвизначені рахунки (рахунок 000 і клас 0)
 depends: BUH-002, BUH-021, BUH-006
-files: hivefirm/ledger/data/accounts_class0.py, hivefirm/ledger/install.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_030_accounts_class0.py
+files: beeone_app/ledger/data/accounts_class0.py, beeone_app/ledger/install.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_030_accounts_class0.py
 ---
 
 # Предвизначені рахунки — допоміжний 000 і забалансові класу 0
@@ -15,7 +15,7 @@ tests: hivefirm/tests/ledger/test_buh_030_accounts_class0.py
 Після встановлення існують 9 предвизначених рахунків (рахунок 000 і клас 0) з видом, ознаками й субконто за таблицею «Предвизначені рахунки».
 
 ## Що зробити
-1. Дані — рядки таблиці «Предвизначені рахунки» документа `бухоблік/план-рахунків.md` для кодів: 000, 01, 02, 021, 022, 023, 024, 07, 071 (усі колонки: код, найменування, вид, ознаки К/В/З/Г, субконто 1–3 з позначкою «(о)» = `turnover_only`). Дані — у модулі `hivefirm/ledger/data/accounts_*.py` як список кортежів.
+1. Дані — рядки таблиці «Предвизначені рахунки» документа `бухоблік/план-рахунків.md` для кодів: 000, 01, 02, 021, 022, 023, 024, 07, 071 (усі колонки: код, найменування, вид, ознаки К/В/З/Г, субконто 1–3 з позначкою «(о)» = `turnover_only`). Дані — у модулі `beeone_app/ledger/data/accounts_*.py` як список кортежів.
 2. Функція `install_accounts_%s()` ідемпотентно створює рахунки в порядку «батько раніше нащадка» з `is_predefined = 1`, `parent_account` — за префіксом коду (найдовший існуючий; для двоцифрових груп батька немає); `is_group` розраховується (група, якщо є субрахунки); `description` — короткий зміст рахунку за Інструкцією № 291 (непорожній).
 3. Запис у `install.py`: виклик з `after_install` / `after_migrate` у порядку класів; найменування — у `uk.csv` (українські найменування — вихідні дані; англійський переклад — в `en.csv`).
 
@@ -30,7 +30,7 @@ tests: hivefirm/tests/ledger/test_buh_030_accounts_class0.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Структура DocType — BUH-002; інші класи рахунків — задачі BUH-030…035.

@@ -6,8 +6,8 @@ docs: бухоблік/звіт-осв.md
 sections: Параметри (Розгорнуте сальдо, Забалансові рахунки, Підрозділ); Підсумок «Разом забалансові»
 depends: BUH-139, BUH-138
 needs: компанія/організації.md, компанія/структурні-одиниці.md
-files: hivefirm/ledger/report/ledger_trial_balance/ledger_trial_balance.py
-tests: hivefirm/tests/ledger/test_buh_140_osv_expanded_offbalance.py
+files: beeone_app/ledger/report/ledger_trial_balance/ledger_trial_balance.py
+tests: beeone_app/tests/ledger/test_buh_140_osv_expanded_offbalance.py
 ---
 
 # ОСВ — розгорнуте сальдо та забалансові рахунки
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_140_osv_expanded_offbalance.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

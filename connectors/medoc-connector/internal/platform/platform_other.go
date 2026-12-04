@@ -11,7 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 
-	"hivefirm/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoc"
 )
 
 // DataDir is <user cache>/HiveFirm/Medoc.
@@ -35,7 +35,7 @@ func Ask(origin string) bool {
 func Info(text string)     { fmt.Fprintln(os.Stderr, text) }
 func ErrorBox(text string) { fmt.Fprintln(os.Stderr, "ERROR:", text) }
 
-func InstalledPath(dataDir string) string  { return filepath.Join(dataDir, "hivefirm-medoc") }
+func InstalledPath(dataDir string) string  { return filepath.Join(dataDir, "beeone-medoc") }
 func RunningInstalled(dataDir string) bool { return true }
 func Install(dataDir string) (string, error) {
 	return "", fmt.Errorf("встановлення лише у Windows")

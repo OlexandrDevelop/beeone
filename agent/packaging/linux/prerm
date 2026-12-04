@@ -3,8 +3,8 @@ set -e
 if [ "$1" = "remove" ]; then
 	for uid in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $1}'); do
 		user=$(id -nu "$uid" 2>/dev/null) || continue
-		systemctl --user -M "$user@" stop hivefirm-kasa.service >/dev/null 2>&1 || true
+		systemctl --user -M "$user@" stop beeone-kasa.service >/dev/null 2>&1 || true
 	done
-	systemctl --global disable hivefirm-kasa.service >/dev/null 2>&1 || true
+	systemctl --global disable beeone-kasa.service >/dev/null 2>&1 || true
 fi
 exit 0

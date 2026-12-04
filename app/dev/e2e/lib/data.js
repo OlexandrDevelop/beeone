@@ -13,7 +13,7 @@ const DATA = {
 // names of the reference records on the site: {organization, warehouse, department, cash_box, vat_rate, customer_order_state, uom}
 async function refs(api) {
 	const one = async (doctype, filters) => (await api.exists(doctype, filters)) || null;
-	const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings").catch(() => ({}));
+	const settings = await api.get_doc("BeeOne Settings", "BeeOne Settings").catch(() => ({}));
 	return {
 		organization: await one("Organization", { title: DATA.organization }),
 		warehouse: await one("Business Unit", { title: DATA.warehouse }),
@@ -100,7 +100,7 @@ async function post_purchase_receipt(api, tag, supplier, rows, values = {}) {
 // a posted Sales Shipment (sale) of a new customer: rows [{ item, qty, price }] from the warehouse (DATA warehouse by default)
 async function post_sales_shipment(api, tag, rows, values = {}) {
 	const r = await refs(api);
-	const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+	const settings = await api.get_doc("BeeOne Settings", "BeeOne Settings");
 	const customer = await make_counterparty(api, `${tag}-К`, { counterparty_name: `Покупець ${tag}` });
 	const contract = await make_contract(api, customer.name, values.organization || r.organization);
 	return api.submit({

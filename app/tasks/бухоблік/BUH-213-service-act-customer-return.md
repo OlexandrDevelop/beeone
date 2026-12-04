@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Таблиця «документ → проводки» › продажі (АВР, ПП)
 depends: BUH-016, BUH-205, BUH-046
 needs: продажі/акт-виконаних-робіт.md#posting, продажі/повернення-від-покупця.md#posting, продажі/видаткова-накладна.md#posting
-files: hivefirm/ledger/postings/service_act_return.py
-tests: hivefirm/tests/ledger/test_buh_213_service_act_customer_return.py
+files: beeone_app/ledger/postings/service_act_return.py
+tests: beeone_app/tests/ledger/test_buh_213_service_act_customer_return.py
 ---
 
 # Проводки акта виконаних робіт і повернення від покупця (АВР-1…АВР-4, ПП-1…ПП-4)
@@ -16,7 +16,7 @@ tests: hivefirm/tests/ledger/test_buh_213_service_act_customer_return.py
 Документ(и) «акт виконаних робіт», «повернення від покупця» при проведенні формують проводки АВР-1…АВР-4, ПП-1…ПП-4 у регістрі «Бухгалтерський».
 
 ## Що зробити
-1. У `hivefirm/ledger/postings/service_act_return.py` зареєструвати правила АВР-1…АВР-4, ПП-1…ПП-4 через `@rule` (BUH-016); рахунки — `account_for` (BUH-046), суми в гривні — `to_base` (BUH-201), субконто — `subconto.build` (BUH-205). Рядки правил — з розділу таблиці «документ → проводки» (колонки Умова, Дт, Кт, Сума, К-сть, Джерело, Зміст).
+1. У `beeone_app/ledger/postings/service_act_return.py` зареєструвати правила АВР-1…АВР-4, ПП-1…ПП-4 через `@rule` (BUH-016); рахунки — `account_for` (BUH-046), суми в гривні — `to_base` (BUH-201), субконто — `subconto.build` (BUH-205). Рядки правил — з розділу таблиці «документ → проводки» (колонки Умова, Дт, Кт, Сума, К-сть, Джерело, Зміст).
 2. Місяць продажу береться з дати документа продажу (`Sales Shipment`/`Service Act`), на який посилається повернення; різниця місяців визначає ПП-1 чи ПП-2.
 3. Скасування проведення видаляє проводки; перепроведення і редагування проведеного на місці замінюють набір цілком (механізм BUH-016); `rule_code` = код правила, `content` = колонка «Зміст».
 4. Проводки не пишуться, якщо організація не веде бухоблік на дату документа (BUH-005).
@@ -38,7 +38,7 @@ tests: hivefirm/tests/ledger/test_buh_213_service_act_customer_return.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Загальний механізм — BUH-016; рахунки — BUH-046; інші документи — свої задачі BUH-2xx.

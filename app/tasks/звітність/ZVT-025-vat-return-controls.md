@@ -5,8 +5,8 @@ kind: checks
 docs: звітність/декларація-пдв.md
 sections: Контрольні співвідношення; Перевірка правильності; Додатки
 depends: ZVT-024, ZVT-010, FND-005
-files: hivefirm/tax_reporting/report/vat_return/vat_return.py
-tests: hivefirm/tests/tax_reporting/test_zvt_025_vat_controls.py
+files: beeone_app/tax_reporting/report/vat_return/vat_return.py
+tests: beeone_app/tests/tax_reporting/test_zvt_025_vat_controls.py
 ---
 
 # Декларація ПДВ — контрольні співвідношення VAT-1…VAT-7

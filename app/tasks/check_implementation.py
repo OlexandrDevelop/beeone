@@ -136,7 +136,7 @@ def inspect(root=ROOT):
     review_path = root / "tasks/implementation_reviews.json"
     reviews = json.loads(review_path.read_text()) if review_path.is_file() else {}
     inventory, errors = [], []
-    for path in sorted((root / "hivefirm").glob("**/doctype/*/*.json")):
+    for path in sorted((root / "beeone_app").glob("**/doctype/*/*.json")):
         data = json.loads(path.read_text())
         name, rel = data["name"], str(path.relative_to(root))
         owners = [(p, m) for p, m in tasks if rel in m.get("files", "").split(", ") and m.get("kind") == "structure"]
@@ -201,8 +201,8 @@ def inspect(root=ROOT):
                 # Authorization cannot be inferred safely from prose by a field parser.
                 findings.append("Permissions/business rules require reviewed runtime contract")
         paths = [rel, str(path.with_suffix(".py").relative_to(root))] + row["docs"] + row["tests"] + [str(p.relative_to(root)) for p, _ in owners]
-        paths += [str(p.relative_to(root)) for p in (root / "hivefirm/core").glob("*.py")]
-        for shared in ["hivefirm/hooks.py", str(path.parents[2].relative_to(root) / "platform.py")]:
+        paths += [str(p.relative_to(root)) for p in (root / "beeone_app/core").glob("*.py")]
+        for shared in ["beeone_app/hooks.py", str(path.parents[2].relative_to(root) / "platform.py")]:
             if (root / shared).is_file():
                 paths.append(shared)
         paths += [str(p.relative_to(root)) for p in (root / "docs").glob("**/перерахування.md")]
@@ -227,7 +227,7 @@ def inspect(root=ROOT):
     # platform adapters, reports and client code as well. Shared files may be
     # declared by future tasks; only existing tests are listed as candidates,
     # never interpreted as proof that the entire declaring task is implemented.
-    for path in sorted((root / "hivefirm").rglob("*")):
+    for path in sorted((root / "beeone_app").rglob("*")):
         rel = str(path.relative_to(root))
         if path.suffix not in {".py", ".js"} or path.name == "__init__.py" or "/tests/" in rel or "/doctype/" in rel:
             continue

@@ -6,8 +6,8 @@ docs: роздріб/фіскальні-пристрої.md, роздріб/пе
 sections: Провайдер «Апаратний РРО MG (Хелп Мікро)»; Адреса апарата в мережі (`device_address`); Номер оператора апарата (`device_operator`), Пароль оператора апарата (`device_password`); Програма каси (`agent_id`)
 depends: ROZ-002, ROZ-020, ROZ-306
 needs: 
-files: hivefirm/retail/doctype/fiscal_device_setting/fiscal_device_setting.json, hivefirm/retail/fiscal/mg_helpmicro.py, hivefirm/retail/fiscal/registry.py, hivefirm/retail/enums.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_307_fiscal_mg.py
+files: beeone_app/retail/doctype/fiscal_device_setting/fiscal_device_setting.json, beeone_app/retail/fiscal/mg_helpmicro.py, beeone_app/retail/fiscal/registry.py, beeone_app/retail/enums.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_307_fiscal_mg.py
 ---
 
 # Фіскальні пристрої — провайдер «Апаратний РРО MG (Хелп Мікро)»: поля, формування JSON чека, прийом результату

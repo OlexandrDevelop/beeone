@@ -6,8 +6,8 @@ docs: бухоблік/операція-бухгалтерська.md
 sections: Введення на підставі (команда «Сторнувати»); Відкриті питання (Заповнити за шаблоном)
 depends: BUH-105
 needs: компанія/організації.md, компанія/нумерація.md, зарплата/співробітники.md, компанія/користувачі.md, компанія/валюти.md
-files: hivefirm/ledger/platform.py, hivefirm/ledger/doctype/ledger_operation/ledger_operation_basis.py, hivefirm/ledger/doctype/ledger_operation/ledger_operation.js
-tests: hivefirm/tests/ledger/test_buh_106_ledger_operation_commands.py
+files: beeone_app/ledger/platform.py, beeone_app/ledger/doctype/ledger_operation/ledger_operation_basis.py, beeone_app/ledger/doctype/ledger_operation/ledger_operation.js
+tests: beeone_app/tests/ledger/test_buh_106_ledger_operation_commands.py
 ---
 
 # Операція (бухгалтерська) — команди «Сторнувати» і «Заповнити за шаблоном»
@@ -32,7 +32,7 @@ tests: hivefirm/tests/ledger/test_buh_106_ledger_operation_commands.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Решта введень на підставі відсутні.

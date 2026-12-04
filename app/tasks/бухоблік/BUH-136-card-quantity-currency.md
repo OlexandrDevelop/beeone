@@ -5,8 +5,8 @@ kind: report
 docs: бухоблік/звіт-картка-рахунку.md
 sections: Колонки (Кількість Дт/Кт, Валютна сума); Параметри (Валюта, Кількість)
 depends: BUH-135
-files: hivefirm/ledger/report/ledger_account_card/ledger_account_card.py
-tests: hivefirm/tests/ledger/test_buh_136_card_quantity_currency.py
+files: beeone_app/ledger/report/ledger_account_card/ledger_account_card.py
+tests: beeone_app/tests/ledger/test_buh_136_card_quantity_currency.py
 ---
 
 # Картка рахунку — колонки кількості та валюти
@@ -30,7 +30,7 @@ tests: hivefirm/tests/ledger/test_buh_136_card_quantity_currency.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

@@ -1,0 +1,224 @@
+{
+ "doctype": "DocType",
+ "name": "Business Unit",
+ "module": "Company",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "title_field": "title",
+ "search_fields": "title,code",
+ "show_title_field_in_link": 1,
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "field_order": [
+  "code",
+  "title",
+  "parent_business_unit",
+  "is_group",
+  "unit_type",
+  "tax_object_type",
+  "katottg",
+  "ownership",
+  "opp_registered_on",
+  "warehouse_store_section",
+  "use_order_scheme",
+  "order_scheme_from",
+  "use_bins",
+  "retail_price_type",
+  "retail_point_kind",
+  "address",
+  "comment",
+  "deletion_mark",
+  "predefined"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "depends_on": "eval:!doc.is_group",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "reqd": 1,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "parent_business_unit",
+   "fieldtype": "Link",
+   "label": "Parent Business Unit",
+   "options": "Business Unit",
+   "ignore_user_permissions": 1
+  },
+  {
+   "fieldname": "is_group",
+   "depends_on": "eval:!doc.is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "read_only_depends_on": "eval:!doc.__islocal"
+  },
+  {
+   "fieldname": "unit_type",
+   "fieldtype": "Select",
+   "label": "Unit Type",
+   "options": "\nwarehouse\nretail_store\ndepartment",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "tax_object_type",
+   "fieldtype": "Data",
+   "label": "Taxable Object Type (20-OPP)",
+   "depends_on": "eval:!doc.is_group && ['warehouse','retail_store','department'].includes(doc.unit_type)",
+   "get_query": "beeone_app.tax_reporting.forms.objects_20opp.object_types"
+  },
+  {
+   "fieldname": "katottg",
+   "fieldtype": "Data",
+   "label": "Код КАТОТТГ",
+   "length": 19,
+   "depends_on": "eval:!doc.is_group && ['warehouse','retail_store','department'].includes(doc.unit_type)"
+  },
+  {
+   "fieldname": "ownership",
+   "fieldtype": "Select",
+   "label": "Ownership",
+   "options": "\nown\nrent\nother",
+   "depends_on": "eval:!doc.is_group && ['warehouse','retail_store','department'].includes(doc.unit_type)"
+  },
+  {
+   "fieldname": "opp_registered_on",
+   "fieldtype": "Date",
+   "label": "Reported to STS (20-OPP)",
+   "read_only": 1,
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "retail_point_kind",
+   "fieldtype": "Select",
+   "label": "Retail Point Kind",
+   "options": "\nautomated\nnon_automated",
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='retail_store'",
+   "mandatory_depends_on": "eval:doc.unit_type=='retail_store'"
+  },
+  {
+   "fieldname": "retail_price_type",
+   "fieldtype": "Link",
+   "label": "Retail Price Type",
+   "options": "Price Type",
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='retail_store'",
+   "mandatory_depends_on": "eval:doc.unit_type=='retail_store'"
+  },
+  {
+   "fieldname": "warehouse_store_section",
+   "fieldtype": "Section Break",
+   "label": "Warehouse / Store",
+   "depends_on": "eval:!doc.is_group && doc.unit_type!='department'"
+  },
+  {
+   "fieldname": "use_order_scheme",
+   "fieldtype": "Check",
+   "label": "Use Order Scheme",
+   "depends_on": "eval:!doc.is_group && doc.unit_type!='department' && doc.__onload && doc.__onload.use_order_scheme_option"
+  },
+  {
+   "fieldname": "order_scheme_from",
+   "fieldtype": "Date",
+   "label": "Order Scheme From",
+   "depends_on": "eval:!doc.is_group && doc.use_order_scheme"
+  },
+  {
+   "fieldname": "use_bins",
+   "fieldtype": "Check",
+   "label": "Use Bins",
+   "depends_on": "eval:!doc.is_group && doc.unit_type!='department' && doc.__onload && doc.__onload.use_storage_bins_option"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Text",
+   "label": "Address",
+   "depends_on": "eval:!doc.is_group && ['warehouse','retail_store'].includes(doc.unit_type)"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "depends_on": "eval:!doc.is_group",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "predefined",
+   "fieldtype": "Data",
+   "label": "Predefined",
+   "hidden": 1,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1,
+   "reqd": 0
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
+ ]
+}

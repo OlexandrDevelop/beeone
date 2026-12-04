@@ -5,8 +5,8 @@ kind: posting
 docs: роботи-і-послуги/облік-робочого-часу.md
 sections: Рухи по регістрах; Скасування проведення і повторне проведення
 depends: ROB-007, ROB-005, ROB-011, FND-006
-files: hivefirm/services/doctype/time_sheet_entry/time_sheet_entry.py
-tests: hivefirm/tests/services/test_rob_012_time_posting.py
+files: beeone_app/services/doctype/time_sheet_entry/time_sheet_entry.py
+tests: beeone_app/tests/services/test_rob_012_time_posting.py
 ---
 
 # Облік робочого часу — проведення і скасування

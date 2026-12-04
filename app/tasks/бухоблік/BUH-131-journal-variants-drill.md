@@ -6,8 +6,8 @@ docs: бухоблік/звіт-журнал-проводок.md
 sections: Розшифровка; Варіанти звіту; Оформлення; Перевірка правильності
 depends: BUH-130
 needs: компанія/організації.md
-files: hivefirm/ledger/report/ledger_journal/ledger_journal.py, hivefirm/ledger/report/ledger_journal/ledger_journal.js
-tests: hivefirm/tests/ledger/test_buh_131_journal_variants_drill.py
+files: beeone_app/ledger/report/ledger_journal/ledger_journal.py, beeone_app/ledger/report/ledger_journal/ledger_journal.js
+tests: beeone_app/tests/ledger/test_buh_131_journal_variants_drill.py
 ---
 
 # Журнал проводок — варіанти, розшифровка, оформлення, перевірка правильності
@@ -34,7 +34,7 @@ tests: hivefirm/tests/ledger/test_buh_131_journal_variants_drill.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Інші задачі підсистеми (див. `depends`).

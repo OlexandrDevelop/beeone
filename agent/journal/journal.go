@@ -27,7 +27,7 @@ const Batch = 200
 // Mask replaces a secret value.
 const Mask = "••••"
 
-// Event is one line of the journal; the field names are those of hivefirm.retail.pos_log.write.
+// Event is one line of the journal; the field names are those of beeone_app.retail.pos_log.write.
 type Event struct {
 	Seq        int64  `json:"seq"`
 	ClientTime string `json:"client_time"`

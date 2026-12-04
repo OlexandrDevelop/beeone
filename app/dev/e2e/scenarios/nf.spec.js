@@ -140,7 +140,7 @@ test("NF-03 Темна тема: основні форми, список, зві
 	const { make_counterparty, make_customer_order } = require("../lib/data");
 	const S = require("../lib/sales");
 	const { order } = await make_customer_order(api, tag, { qty: 2, price: 100 });
-	const email = "e2e@hivefirm.test";
+	const email = "e2e@beeone_app.test";
 	const theme = (await admin.get_doc("User", email)).desk_theme;
 	const views = {};
 	// the measure of a view and its screenshot (the evidence of the report)

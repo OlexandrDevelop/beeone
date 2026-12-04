@@ -5,8 +5,8 @@ kind: checks
 docs: бухоблік/види-субконто.md
 sections: Поведінка полів › Шапка; Перевірки при записі
 depends: BUH-001, FND-004, FND-005
-files: hivefirm/ledger/doctype/subconto_kind/subconto_kind.py, hivefirm/ledger/doctype/subconto_kind/subconto_kind_form.py, hivefirm/ledger/translations/uk.csv
-tests: hivefirm/tests/ledger/test_buh_020_subconto_kind_checks.py
+files: beeone_app/ledger/doctype/subconto_kind/subconto_kind.py, beeone_app/ledger/doctype/subconto_kind/subconto_kind_form.py, beeone_app/ledger/translations/uk.csv
+tests: beeone_app/tests/ledger/test_buh_020_subconto_kind_checks.py
 ---
 
 # Види субконто — поведінка і перевірки полів, заборони
@@ -41,7 +41,7 @@ tests: hivefirm/tests/ledger/test_buh_020_subconto_kind_checks.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Створення DocType — BUH-001; перевірка DocType значення при проведенні (текст «Документ «{д}» не може бути субконто «{вид}»») — BUH-205.

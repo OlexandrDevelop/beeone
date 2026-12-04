@@ -6,8 +6,8 @@ docs: бухоблік/звіт-ф1-баланс.md
 sections: Призначення; Параметри і відбори; Групування; Колонки; Права (ролі звіту)
 depends: BUH-052, BUH-005, BUH-006, FND-009
 needs: компанія/організації.md, компанія/відповідальні-особи.md
-files: hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1.py, hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1.js, hivefirm/ledger/report/balance_sheet_f1/balance_sheet_f1.json, hivefirm/ledger/platform.py
-tests: hivefirm/tests/ledger/test_buh_014_f1_structure.py
+files: beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1.py, beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1.js, beeone_app/ledger/report/balance_sheet_f1/balance_sheet_f1.json, beeone_app/ledger/platform.py
+tests: beeone_app/tests/ledger/test_buh_014_f1_structure.py
 ---
 
 # Ф1 «Баланс» — каркас звіту «Balance Sheet F1»: параметри, права
@@ -33,7 +33,7 @@ tests: hivefirm/tests/ledger/test_buh_014_f1_structure.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Поведінка параметрів — BUH-150; рядки — BUH-151, BUH-152; розрахунок — BUH-153…158.

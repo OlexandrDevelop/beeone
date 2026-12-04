@@ -16,11 +16,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"hivefirm/medoc-connector/internal/comole"
-	"hivefirm/medoc-connector/internal/logx"
-	"hivefirm/medoc-connector/internal/platform"
-	"hivefirm/medoc-connector/internal/server"
-	"hivefirm/medoc-connector/internal/sta"
+	"beeone_app/medoc-connector/internal/comole"
+	"beeone_app/medoc-connector/internal/logx"
+	"beeone_app/medoc-connector/internal/platform"
+	"beeone_app/medoc-connector/internal/server"
+	"beeone_app/medoc-connector/internal/sta"
 )
 
 var version = "1.2.0"

@@ -6,8 +6,8 @@ docs: роздріб/чек.md
 sections: Рухи по регістрах › Серійні номери, Продажі
 depends: ROZ-083
 needs: склад/регістр-серійні-номери.md, продажі/регістр-продажі.md
-files: hivefirm/retail/doctype/pos_receipt/pos_receipt.py, hivefirm/retail/posting_sales.py, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_084_pos_receipt_post_sales.py
+files: beeone_app/retail/doctype/pos_receipt/pos_receipt.py, beeone_app/retail/posting_sales.py, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_084_pos_receipt_post_sales.py
 ---
 
 # Чек — рухи: Серійні номери (видаток) і Продажі (оборот)

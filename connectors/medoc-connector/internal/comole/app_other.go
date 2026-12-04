@@ -8,7 +8,7 @@ package comole
 import (
 	"fmt"
 
-	"hivefirm/medoc-connector/internal/medoc"
+	"beeone_app/medoc-connector/internal/medoc"
 )
 
 // InitThread is a no-op outside Windows.

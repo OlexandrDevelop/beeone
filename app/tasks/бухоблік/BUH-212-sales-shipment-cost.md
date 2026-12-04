@@ -6,8 +6,8 @@ docs: бухоблік/проводки-документів.md
 sections: Таблиця «документ → проводки» › продажі (ВН-4…ВН-8)
 depends: BUH-016, BUH-205, BUH-046, BUH-204
 needs: продажі/видаткова-накладна.md#posting, склад/регістр-запаси.md
-files: hivefirm/ledger/postings/sales_shipment_cost.py
-tests: hivefirm/tests/ledger/test_buh_212_sales_shipment_cost.py
+files: beeone_app/ledger/postings/sales_shipment_cost.py
+tests: beeone_app/tests/ledger/test_buh_212_sales_shipment_cost.py
 ---
 
 # Проводки видаткової накладної — собівартість, комісія, переробка, майно (ВН-4…ВН-8)
@@ -16,7 +16,7 @@ tests: hivefirm/tests/ledger/test_buh_212_sales_shipment_cost.py
 Документ(и) «видаткова накладна» при проведенні формують проводки ВН-4, ВН-5, ВН-6, ВН-7, ВН-8 у регістрі «Бухгалтерський».
 
 ## Що зробити
-1. У `hivefirm/ledger/postings/sales_shipment_cost.py` зареєструвати правила ВН-4, ВН-5, ВН-6, ВН-7, ВН-8 через `@rule` (BUH-016); рахунки — `account_for` (BUH-046), суми в гривні — `to_base` (BUH-201), субконто — `subconto.build` (BUH-205). Рядки правил — з розділу таблиці «документ → проводки» (колонки Умова, Дт, Кт, Сума, К-сть, Джерело, Зміст).
+1. У `beeone_app/ledger/postings/sales_shipment_cost.py` зареєструвати правила ВН-4, ВН-5, ВН-6, ВН-7, ВН-8 через `@rule` (BUH-016); рахунки — `account_for` (BUH-046), суми в гривні — `to_base` (BUH-201), субконто — `subconto.build` (BUH-205). Рядки правил — з розділу таблиці «документ → проводки» (колонки Умова, Дт, Кт, Сума, К-сть, Джерело, Зміст).
 2. Собівартість — `cost.stock_cost` (BUH-204) за рухом регістру «Запаси»; остаточну суму доводить К1 (BUH-113).
 3. Скасування проведення видаляє проводки; перепроведення і редагування проведеного на місці замінюють набір цілком (механізм BUH-016); `rule_code` = код правила, `content` = колонка «Зміст».
 4. Проводки не пишуться, якщо організація не веде бухоблік на дату документа (BUH-005).
@@ -40,7 +40,7 @@ tests: hivefirm/tests/ledger/test_buh_212_sales_shipment_cost.py
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
-- Переклади всіх нових рядків — у `hivefirm/ledger/translations/uk.csv`.
+- Переклади всіх нових рядків — у `beeone_app/ledger/translations/uk.csv`.
 
 ## Поза межами
 Загальний механізм — BUH-016; рахунки — BUH-046; інші документи — свої задачі BUH-2xx.

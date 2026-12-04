@@ -5,8 +5,8 @@ kind: behavior
 docs: роздріб/зміна.md
 sections: Підсумки документа; Поведінка полів › Шапка › Дата відкриття, Організація та торгова точка, Каса РРО, Касир, Залишок готівки на початок, Продано готівкою…, Розрахунковий залишок, Фактичний залишок, Режим, Коментар
 depends: ROZ-004, ROZ-005, FND-004
-files: hivefirm/retail/doctype/pos_shift/pos_shift_form.py, hivefirm/retail/doctype/pos_shift/pos_shift.js, hivefirm/retail/translations/uk.csv
-tests: hivefirm/tests/retail/test_roz_050_pos_shift_behavior.py
+files: beeone_app/retail/doctype/pos_shift/pos_shift_form.py, beeone_app/retail/doctype/pos_shift/pos_shift.js, beeone_app/retail/translations/uk.csv
+tests: beeone_app/tests/retail/test_roz_050_pos_shift_behavior.py
 ---
 
 # Зміна РРО — поведінка полів шапки: заповнення при відкритті, залишок на початок, підсумки готівки

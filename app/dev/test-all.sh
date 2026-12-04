@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run all hivefirm tests (hivefirm/tests/**/test_*.py) and print summary:
+"""Run all beeone_app tests (beeone_app/tests/**/test_*.py) and print summary:
 пройшло / впало / повільні.
 """
 
@@ -15,7 +15,7 @@ TEST_SH = os.path.join(SCRIPT_DIR, "test.sh")
 
 
 def main():
-    test_pattern = os.path.join(REPO_ROOT, "hivefirm", "tests", "**", "test_*.py")
+    test_pattern = os.path.join(REPO_ROOT, "beeone_app", "tests", "**", "test_*.py")
     test_files = sorted(glob.glob(test_pattern, recursive=True))
 
     if not test_files:
