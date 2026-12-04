@@ -149,7 +149,8 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 		const go = () => frappe.call({ method: OS + "resolve", args: { names, action }, freeze: true, freeze_message: __("Застосування змін з 1С…") }).then((r) => {
 			const res = r.message || {};
 			if (res.errors && res.errors.length) {
-				frappe.msgprint({ title: __("Не все вдалося"), indicator: "orange", message: res.errors.map((e) => `<div><b>${esc(e.issue)}</b>: ${esc(e.message)}</div>`).join("") });
+				frappe.msgprint({ title: __("Виконано {0}, не вдалося {1}", [res.done || 0, res.errors.length]), indicator: "orange",
+					message: res.errors.map((e) => `<div style="margin-bottom:6px"><b>${esc(e.title || e.issue)}</b><br>${esc(e.message)}</div>`).join("") });
 			} else {
 				frappe.show_alert({ message: __("Готово: {0}", [res.done]), indicator: "green" });
 			}

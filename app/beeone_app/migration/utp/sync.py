@@ -226,6 +226,15 @@ def _write_meta(values):
 		json.dump(data, fh, ensure_ascii=False)
 
 
+def content_digest(r):
+	"""Відбиток змісту запису 1С без службової версії: 1С змінює `ВерсияДанных` і без зміни даних (перепроведення,
+	відновлення бази з копії) — така «зміна» нічого не змінює."""
+	import hashlib
+
+	body = {k: v for k, v in r.items() if k != "ВерсияДанных"}
+	return hashlib.sha1(json.dumps(body, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+
+
 class OverlayPackage(Package):
 	"""Пакет змін поверх дзеркала: записи пакета замінюють записи дзеркала з тим самим посиланням, видалені зникають,
 	регістри відомостей пакета замінюють свої файли, рухи регістрів накопичення — рухи своїх реєстраторів."""
@@ -240,6 +249,14 @@ class OverlayPackage(Package):
 			for file in os.listdir(folder):
 				for r in read_jsonl(os.path.join(folder, file)):
 					self.registrars.add(r["Ссылка"]["ref"])
+
+	def mirror_digest(self, full_name, ref):
+		"""Відбиток запису дзеркала (до цього пакета) або None, якщо його там немає."""
+		cache = self.__dict__.setdefault("_digests", {})
+		if full_name not in cache:
+			cache[full_name] = {r["Ссылка"]["ref"]: content_digest(r) for r in Package.records(self, full_name)} \
+				if os.path.exists(self.file(full_name)) else {}
+		return cache[full_name].get(ref)
 
 	def delta_file(self, full_name):
 		kind, name = full_name.split(".", 1)
@@ -572,12 +589,14 @@ def _finish(name, status, stats, error=None):
 class Sync:
 	"""Рішення про оновлення, лічильники й питання одного прогону (пакета або застосування питання)."""
 
-	def __init__(self, packet=None, force=False):
+	def __init__(self, packet=None, force=False, interactive=False):
 		from collections import defaultdict
 
 		ensure_columns()
 		self.packet = packet
 		self.force = force
+		# «Застосувати» на сторінці: без фіксацій посеред запиту і без перехоплення помилок (їх бачить користувач)
+		self.interactive = interactive
 		self.stats = defaultdict(int)
 		self.ctx = None
 		self.record = None  # поточний запис 1С (для питань)
@@ -635,6 +654,17 @@ class Sync:
 		self.record = r
 		if r.get("ПометкаУдаления"):
 			self.delete(onec_type, r["Ссылка"]["ref"], r)
+			return
+		if self.unchanged(ctx, onec_type, r):
+			# лише нова службова версія 1С: запам'ятати її, документ BeeOne не чіпати (і не питати про закритий період)
+			frappe.db.sql("update utp_map set onec_version=%s where onec_type=%s and left(onec_ref, 36)=%s",
+				(cstr(r.get("ВерсияДанных"))[:80] or None, onec_type, r["Ссылка"]["ref"][:36]))
+			self.stats["skipped"] += 1
+			return
+		if self.interactive:
+			targets = self.targets(ctx, onec_type, r)
+			for doctype, values, adjust, before in targets or []:
+				self.document_target(ctx, r, doctype, values, adjust, before)
 			return
 		point = "onec_sync_doc"
 		frappe.db.savepoint(point)
@@ -870,6 +900,14 @@ class Sync:
 
 	# -------------------------------------------------- the decisions
 
+	def unchanged(self, ctx, onec_type, r):
+		"""Документ пакета з тим самим змістом, що в дзеркалі до пакета (змінилася лише `ВерсияДанных`)."""
+		pkg = getattr(ctx, "pkg", None) if ctx is not None else None
+		if self.force or not isinstance(pkg, OverlayPackage):
+			return False
+		old = pkg.mirror_digest(onec_type, r["Ссылка"]["ref"])
+		return old is not None and old == content_digest(r)
+
 	def may_update(self, src, doctype, name, version=None, any_version=False):
 		"""Чи можна змінити перенесений запис: є в пакеті, інша версія 1С, не змінений у BeeOne після синхронізації.
 		Змінений у BeeOne — питання «conflict»."""
@@ -1093,8 +1131,8 @@ def resolve(names, action):
 		issue = frappe.get_doc(ISSUE, name)
 		if issue.state != "open":
 			continue
-		point = "onec_sync_resolve"
-		frappe.db.savepoint(point)
+		# кожне питання — окремо: застосоване фіксується одразу, помилка одного відкочує лише його
+		frappe.db.commit()
 		try:
 			if action == "apply":
 				_apply(issue)
@@ -1104,11 +1142,12 @@ def resolve(names, action):
 				frappe.throw(_("Невідома дія {0}").format(action))
 			frappe.db.set_value(ISSUE, name, {"state": "applied" if action == "apply" else "skipped",
 				"resolved_by": frappe.session.user, "resolved_at": now_datetime()})
+			frappe.db.commit()
 			result["done"] += 1
 		except Exception as e:
-			frappe.db.rollback(save_point=point)
+			frappe.db.rollback()
 			frappe.local.message_log = []
-			result["errors"].append({"issue": name, "message": cstr(e)[:500]})
+			result["errors"].append({"issue": name, "title": issue.onec_title, "message": cstr(e)[:500]})
 	return result
 
 
@@ -1116,7 +1155,7 @@ def _apply(issue):
 	if not issue.payload:
 		frappe.throw(_("Немає даних 1С, які можна застосувати"))
 	r = json.loads(issue.payload)
-	sync = Sync(issue.packet, force=True)
+	sync = Sync(issue.packet, force=True, interactive=True)
 	from beeone_app.migration.utp.base import Context
 
 	ctx = Context(mirror_path())

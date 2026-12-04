@@ -140,3 +140,29 @@ class TestOneCRunProgress(BeeOneTestCase):
 		self.assertTrue(run["done"])
 		self.assertEqual((run["failed"], run["eta_seconds"]), (1, None))
 		self.assertIsNone(sync.run_progress(now=add_to_date(t0, hours=2)))
+
+
+class TestOneCSameContent(BeeOneTestCase):
+	"""1С перезаписує `ВерсияДанных` і без зміни даних (перепроведення, база з копії): документ з тим самим змістом, що
+	в дзеркалі, — не зміна (не питання про закритий період); інший зміст — зміна."""
+
+	def _pkg(self):
+		mirror, delta = tempfile.mkdtemp(), tempfile.mkdtemp()
+		os.makedirs(os.path.join(mirror, "documents"))
+		with open(os.path.join(mirror, "documents", "ЗаказПокупателя.jsonl"), "w", encoding="utf-8") as fh:
+			fh.write(json.dumps({"_type": "Документ.ЗаказПокупателя", "Ссылка": {"ref": "d-1"}, "Номер": "1",
+				"Товары": [{"Количество": 2}], "ВерсияДанных": "v1"}, ensure_ascii=False) + "\n")
+		return sync.OverlayPackage(mirror, delta, {})
+
+	def test_same_content_is_not_a_change(self):
+		ctx = frappe._dict(pkg=self._pkg())
+		same = {"_type": "Документ.ЗаказПокупателя", "Ссылка": {"ref": "d-1"}, "ВерсияДанных": "v2", "Номер": "1",
+			"Товары": [{"Количество": 2}]}
+		other = dict(same, Товары=[{"Количество": 3}])
+		new = dict(same, Ссылка={"ref": "d-2"})
+		self.assertTrue(sync.Sync().unchanged(ctx, "Документ.ЗаказПокупателя", same))
+		self.assertFalse(sync.Sync().unchanged(ctx, "Документ.ЗаказПокупателя", other))
+		self.assertFalse(sync.Sync().unchanged(ctx, "Документ.ЗаказПокупателя", new))
+		# «Застосувати» (force) завжди застосовує
+		self.assertFalse(sync.Sync(force=True).unchanged(ctx, "Документ.ЗаказПокупателя", same))
+		self.assertFalse(sync.Sync().unchanged(frappe._dict(pkg=None), "Документ.ЗаказПокупателя", same))
