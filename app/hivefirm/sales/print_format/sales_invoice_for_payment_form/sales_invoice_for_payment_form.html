@@ -1,0 +1,120 @@
+{%- set en = (print_language or "uk") == "en" -%}
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp", "vat_number", "legal_address"], as_dict=True) or {} -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name", "edrpou"], as_dict=True) or {} -%}
+{%- set contract_name = frappe.db.get_value("Counterparty Contract", doc.contract, "contract_name") if doc.contract else None -%}
+{%- set ba = frappe.get_doc("Bank Account", doc.bank_account) if doc.bank_account else None -%}
+{%- set draft = doc.docstatus == 0 -%}
+{%- set taxable = doc.vat_taxation != "not_taxable" -%}
+{%- set dt = frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") -%}
+{%- macro money(v) -%}{{ ("{:,.2f}".format(v or 0)).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro row_name(r) -%}
+  {%- if r.get("content") -%}{{ r.content }}
+  {%- else -%}
+    {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}
+    {%- set vn = frappe.db.get_value("Item Variant", r.item_variant, "variant_name") if r.item_variant else None -%}
+    {{ nm }}{% if vn %} ({{ vn }}){% endif %}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro signer(owner_doctype, owner) -%}
+  {%- if owner_doctype == "Organization" -%}
+    {%- set p = frappe.db.get_value("Responsible Person", {"organization": owner, "responsible_kind": "head", "deletion_mark": 0, "valid_from": ["<=", doc.posting_date]}, ["person_name", "position_name"], as_dict=True, order_by="valid_from desc") -%}
+    {%- if p %}{{ p.position_name or "" }}{% if p.position_name and p.person_name %} {% endif %}{{ p.person_name or "" }}{% endif -%}
+  {%- else -%}
+    {%- set p = frappe.db.get_value("Contact Person", {"counterparty": owner, "contact_role": "director", "deletion_mark": 0}, ["contact_name", "position"], as_dict=True, order_by="is_main desc") -%}
+    {%- if p %}{{ p.position or "" }}{% if p.position and p.contact_name %} {% endif %}{{ p.contact_name or "" }}{% endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- set total = doc.document_amount or 0 -%}
+{%- set vat = (doc.vat_amount or 0) if taxable else 0 -%}
+{%- set discount = doc.discount_amount or 0 -%}
+{%- set cols = 8 if taxable else 7 -%}
+{%- set qr_text = invoice_payment_qr(doc) -%}
+<div class="sales-invoice-for-payment">
+  <h2 style="text-align:center">{{ "Invoice for payment" if en else "Рахунок на оплату" }} № {{ doc.name }} {{ "dated" if en else "від" }} {{ dt }}{% if draft %} {{ "DRAFT" if en else "ПРОЕКТ" }}{% endif %}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr>
+      <td style="width:50%;vertical-align:top">
+        <b>{{ "Beneficiary" if en else "Одержувач" }}</b><br>
+        {{ org.full_name or org.title or doc.organization }}<br>
+        {%- if org.edrpou or org.rnokpp %}{{ "EDRPOU" if en else "Код ЄДРПОУ" }}: {{ org.edrpou or org.rnokpp }}<br>{% endif %}
+        {%- if org.vat_number %}{{ "Tax ID" if en else "ІПН" }}: {{ org.vat_number }}<br>{% endif %}
+        {%- if org.legal_address %}{{ "Address" if en else "Адреса" }}: {{ org.legal_address }}<br>{% endif %}
+        {%- if ba %}
+        IBAN: {{ ba.iban }}<br>
+        {{ "Bank" if en else "Банк" }}: {{ frappe.db.get_value("Bank", ba.bank, "title") or ba.bank }}<br>
+        {{ "MFO" if en else "МФО" }}: {{ ba.bank_mfo }}
+        {%- endif %}
+      </td>
+      <td style="vertical-align:top">
+        <b>{{ "Payer" if en else "Платник" }}</b><br>
+        {{ cp.full_name or cp.counterparty_name or doc.counterparty }}<br>
+        {%- if cp.edrpou %}{{ "EDRPOU" if en else "Код ЄДРПОУ" }}: {{ cp.edrpou }}<br>{% endif %}
+        {%- if doc.contract %}{{ "Contract" if en else "Договір" }}: {{ contract_name or doc.contract }}{% endif %}
+      </td>
+    </tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>{{ "Description" if en else "Найменування" }}</th><th>{{ "Qty" if en else "Кількість" }}</th><th>{{ "Unit" if en else "Од." }}</th><th style="text-align:right">{{ "Price" if en else "Ціна" }}</th><th style="text-align:right">{{ "Discount" if en else "Знижка" }}</th>
+        {%- if taxable %}<th style="text-align:right">{{ "VAT" if en else "ПДВ" }}</th>{% endif %}
+        <th style="text-align:right">{{ "Amount" if en else "Сума" }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.inventory %}
+      {%- set item_type = frappe.db.get_value("Item", r.item, "item_type") %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{% if item_type == "bundle" %}<b>{{ row_name(r) }}</b>{% else %}{{ row_name(r) }}{% endif %}</td>
+        <td style="text-align:right">{{ money(r.qty) }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ money(r.price) }}</td>
+        <td style="text-align:right">{{ money(r.discount_amount) }}</td>
+        {%- if taxable %}<td style="text-align:right">{{ money(r.vat_amount) }}</td>{% endif %}
+        <td style="text-align:right">{{ money(r.amount) }}</td>
+      </tr>
+      {%- if item_type == "bundle" %}
+      {%- for c in frappe.get_all("Item Bundle Item", filters={"parent": r.item, "parenttype": "Item Bundle"}, fields=["component", "item_variant", "qty", "uom"], order_by="idx asc") %}
+      <tr>
+        <td></td>
+        <td style="padding-left:20px">{{ frappe.db.get_value("Item", c.component, "item_name") or c.component }}{% if c.item_variant %} ({{ frappe.db.get_value("Item Variant", c.item_variant, "variant_name") or c.item_variant }}){% endif %}</td>
+        <td style="text-align:right">{{ money((c.qty or 1) * (r.qty or 1)) }}</td>
+        <td>{% if c.uom %}{{ frappe.db.get_value("UOM", c.uom, "symbol") or frappe.db.get_value("Item UOM", c.uom, "uom_name") or c.uom }}{% endif %}</td>
+        <td colspan="{{ cols - 4 }}"></td>
+      </tr>
+      {%- endfor %}
+      {%- endif %}
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      {%- if taxable %}
+      <tr><td colspan="{{ cols - 1 }}" style="text-align:right">{{ "Subtotal excl. VAT" if en else "Сума без ПДВ" }}</td><td style="text-align:right">{{ money(total - vat) }}</td></tr>
+      <tr><td colspan="{{ cols - 1 }}" style="text-align:right">{{ "VAT" if en else "ПДВ" }}</td><td style="text-align:right">{{ money(vat) }}</td></tr>
+      {%- endif %}
+      {%- if discount %}
+      <tr><td colspan="{{ cols - 1 }}" style="text-align:right">{{ "Discount" if en else "Знижка" }}</td><td style="text-align:right">{{ money(discount) }}</td></tr>
+      {%- endif %}
+      <tr><td colspan="{{ cols - 1 }}" style="text-align:right"><b>{{ "Total" if en else "Всього" }}</b></td><td style="text-align:right"><b>{{ money(total) }}</b></td></tr>
+    </tfoot>
+  </table>
+  <p>{{ "Amount in words" if en else "Сума прописом" }}: <b>{{ amount_in_words(total, doc.currency, "en" if en else "uk") }}</b></p>
+  {%- if doc.due_date %}
+  <p>{{ "Pay by" if en else "Оплатити до" }} {{ frappe.utils.formatdate(doc.due_date, "dd.mm.yyyy") }}</p>
+  {%- endif %}
+  {%- if qr_text %}
+  <p><img src="{{ qr(qr_text) }}" alt="QR"></p>
+  {%- endif %}
+  <table style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">{{ "Beneficiary" if en else "Одержувач" }}<br>{{ signer("Organization", doc.organization) }}<br>________________</td>
+      <td style="vertical-align:top">{{ "Payer" if en else "Платник" }}<br>{{ signer("Counterparty", doc.counterparty) }}<br>________________</td>
+    </tr>
+  </table>
+</div>

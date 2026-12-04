@@ -1,0 +1,460 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "",
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "last_name",
+  "first_name",
+  "middle_name",
+  "full_name",
+  "birth_date",
+  "gender",
+  "tax_id",
+  "tax_id_refusal",
+  "social_benefit",
+  "benefit_category",
+  "military_section",
+  "military_status",
+  "military_rank",
+  "military_specialty",
+  "military_category",
+  "military_document",
+  "tck",
+  "is_reserved",
+  "reserved_until",
+  "counterparty",
+  "comment",
+  "deletion_mark",
+  "documents_tab",
+  "documents",
+  "disability_periods",
+  "insurance_section",
+  "insurance_prior_years",
+  "insurance_prior_months",
+  "insurance_prior_days",
+  "sick_benefits",
+  "p2_tab",
+  "birth_place",
+  "citizenship",
+  "marital_status",
+  "registration_address",
+  "foreign_languages",
+  "pension_info",
+  "column_break_p2",
+  "last_workplace",
+  "last_position",
+  "last_dismissal_date",
+  "last_dismissal_reason",
+  "prior_experience_section",
+  "prior_experience_years",
+  "prior_experience_months",
+  "prior_experience_days",
+  "education_section",
+  "education",
+  "family_section",
+  "family"
+ ],
+ "fields": [
+  {
+   "fieldname": "military_section",
+   "fieldtype": "Section Break",
+   "label": "Military Registration"
+  },
+  {
+   "fieldname": "military_status",
+   "fieldtype": "Select",
+   "label": "Military Registration Status",
+   "options": "\nliable\nconscript\nreservist\nnot_liable"
+  },
+  {
+   "fieldname": "military_rank",
+   "fieldtype": "Data",
+   "label": "Military Rank",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "military_specialty",
+   "fieldtype": "Data",
+   "label": "Military Specialty",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "military_category",
+   "fieldtype": "Data",
+   "label": "Military Registration Category",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "military_document",
+   "fieldtype": "Data",
+   "label": "Military Registration Document",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "tck",
+   "fieldtype": "Data",
+   "label": "Territorial Recruitment Center",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "is_reserved",
+   "fieldtype": "Check",
+   "label": "Reserved From Mobilization",
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "reserved_until",
+   "fieldtype": "Date",
+   "label": "Reserved From Mobilization Until",
+   "depends_on": "eval:doc.is_reserved && doc.military_status"
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "unique": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "last_name",
+   "fieldtype": "Data",
+   "label": "Last Name",
+   "length": 50,
+   "reqd": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "label": "First Name",
+   "length": 50,
+   "reqd": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "middle_name",
+   "fieldtype": "Data",
+   "label": "Middle Name",
+   "length": 50,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Individual Full Name",
+   "length": 150,
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "birth_date",
+   "fieldtype": "Date",
+   "label": "Birth Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "gender",
+   "fieldtype": "Select",
+   "label": "Gender",
+   "options": "\nmale\nfemale",
+   "reqd": 1
+  },
+  {
+   "fieldname": "tax_id",
+   "fieldtype": "Data",
+   "label": "Tax ID",
+   "length": 10,
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "tax_id_refusal",
+   "fieldtype": "Check",
+   "label": "Tax ID Refusal"
+  },
+  {
+   "fieldname": "social_benefit",
+   "fieldtype": "Check",
+   "label": "Social Benefit",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "benefit_category",
+   "fieldtype": "Data",
+   "label": "Benefit Category",
+   "length": 100
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "documents_tab",
+   "fieldtype": "Tab Break",
+   "label": "Documents"
+  },
+  {
+   "fieldname": "documents",
+   "fieldtype": "Table",
+   "label": "Documents",
+   "options": "Individual Document"
+  },
+  {
+   "fieldname": "disability_periods",
+   "fieldtype": "Table",
+   "label": "Disability Periods",
+   "options": "Individual Disability Period"
+  },
+  {
+   "fieldname": "insurance_section",
+   "fieldtype": "Section Break",
+   "label": "Sick Leave Insurance"
+  },
+  {
+   "fieldname": "insurance_prior_years",
+   "fieldtype": "Int",
+   "label": "Prior Insurance Years",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "insurance_prior_months",
+   "fieldtype": "Int",
+   "label": "Prior Insurance Months",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "insurance_prior_days",
+   "fieldtype": "Int",
+   "label": "Prior Insurance Days",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "sick_benefits",
+   "fieldtype": "Table",
+   "label": "Sick Benefit Entitlements",
+   "options": "Individual Sick Benefit",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "p2_tab",
+   "fieldtype": "Tab Break",
+   "label": "Personal Card P-2"
+  },
+  {
+   "fieldname": "birth_place",
+   "fieldtype": "Data",
+   "label": "Birth Place",
+   "length": 250
+  },
+  {
+   "fieldname": "citizenship",
+   "fieldtype": "Data",
+   "label": "Citizenship",
+   "length": 100
+  },
+  {
+   "fieldname": "marital_status",
+   "fieldtype": "Select",
+   "label": "Marital Status",
+   "options": "\nsingle\nmarried\ndivorced\nwidowed"
+  },
+  {
+   "fieldname": "registration_address",
+   "fieldtype": "Data",
+   "label": "Registration Address",
+   "length": 250
+  },
+  {
+   "fieldname": "foreign_languages",
+   "fieldtype": "Data",
+   "label": "Foreign Languages",
+   "length": 250
+  },
+  {
+   "fieldname": "pension_info",
+   "fieldtype": "Data",
+   "label": "Pension Information",
+   "length": 250
+  },
+  {
+   "fieldname": "column_break_p2",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "last_workplace",
+   "fieldtype": "Data",
+   "label": "Last Workplace",
+   "length": 250
+  },
+  {
+   "fieldname": "last_position",
+   "fieldtype": "Data",
+   "label": "Last Position",
+   "length": 140
+  },
+  {
+   "fieldname": "last_dismissal_date",
+   "fieldtype": "Date",
+   "label": "Last Dismissal Date"
+  },
+  {
+   "fieldname": "last_dismissal_reason",
+   "fieldtype": "Data",
+   "label": "Last Dismissal Reason",
+   "length": 250
+  },
+  {
+   "fieldname": "prior_experience_section",
+   "fieldtype": "Section Break",
+   "label": "Work Experience Before Hire"
+  },
+  {
+   "fieldname": "prior_experience_years",
+   "fieldtype": "Int",
+   "label": "Prior Experience Years"
+  },
+  {
+   "fieldname": "prior_experience_months",
+   "fieldtype": "Int",
+   "label": "Prior Experience Months"
+  },
+  {
+   "fieldname": "prior_experience_days",
+   "fieldtype": "Int",
+   "label": "Prior Experience Days"
+  },
+  {
+   "fieldname": "education_section",
+   "fieldtype": "Section Break",
+   "label": "Education"
+  },
+  {
+   "fieldname": "education",
+   "fieldtype": "Table",
+   "label": "Education",
+   "options": "Individual Education"
+  },
+  {
+   "fieldname": "family_section",
+   "fieldtype": "Section Break",
+   "label": "Family"
+  },
+  {
+   "fieldname": "family",
+   "fieldtype": "Table",
+   "label": "Family",
+   "options": "Individual Family Member"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "istable": 0,
+ "is_tree": 0,
+ "links": [],
+ "module": "Payroll",
+ "name": "Individual",
+ "naming_rule": "Set by user",
+ "permissions": [
+  {
+   "role": "Кадровик",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0
+  },
+  {
+   "role": "Бухгалтер",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0
+  },
+  {
+   "role": "Керівник",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Персональні дані",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Кадровик",
+   "permlevel": 2,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Бухгалтер",
+   "permlevel": 2,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Керування кадровими даними",
+   "permlevel": 2,
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Позначення на видалення",
+   "permlevel": 3,
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0
+  }
+ ],
+ "search_fields": "full_name,tax_id,birth_date",
+ "sort_field": "full_name",
+ "sort_order": "ASC",
+ "states": [],
+ "show_title_field_in_link": 1,
+ "title_field": "full_name"
+}

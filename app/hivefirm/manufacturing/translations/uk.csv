@@ -1,0 +1,205 @@
+assembly,Складання
+disassembly,Розбирання
+planned,Планується,Production Order
+open,Планується,manufacturing
+in_progress,У виробництві,Production Order
+completed,Виконано,Production Order
+done,Виконано
+closed,Закрито,Bill of Materials
+closed,Закрито,Production Order
+canceled,Скасовано,Production Order
+cancelled,Скасовано
+draft,Чернетка
+active,Діюча,Bill of Materials
+per_unit,На одиницю продукції
+unit,На одиницю продукції
+fixed,На весь випуск,Bill of Materials Item
+total,На весь випуск
+materials,Матеріали,Material Allocation Cost
+materials,Матеріали,Work In Progress
+labour,Оплата праці,Material Allocation Cost
+labour,Оплата праці,Work In Progress
+labor,Оплата праці
+ssc,Внески ЄСВ,Material Allocation Cost
+ssc,Внески ЄСВ,Work In Progress
+esv,Внески ЄСВ
+other,Інші витрати,Material Allocation Cost
+other,Інші витрати,Work In Progress
+norms,За нормативом операцій
+norm,За нормативом операцій
+by_norms,За нормативом операцій
+wip,З незавершеного виробництва
+actual,З незавершеного виробництва
+Code,Код
+Title,Найменування
+Standard Time (Minutes),Типова норма часу (хвилини)
+Standard Rate,Типова розцінка
+Comment,Коментар
+Deletion Mark,Позначка на видалення,Bill of Materials
+Deletion Mark,Позначка на видалення,Material Allocation
+Deletion Mark,Позначка на видалення,Operation
+Deletion Mark,Позначка на видалення,Production
+Deletion Mark,Позначка на видалення,Production Order
+Operation,Технологічна операція,Operation
+Manufacturing,Виробництво
+Item,Номенклатура
+Norm Hours,Типова норма часу (год)
+Rate,Типова розцінка за годину,Operation
+Resource Kind,Вид ресурсу
+Work Kind,Вид робіт
+Description,Опис
+norm_hours,Типова норма часу (год)
+rate,Типова розцінка за годину,manufacturing
+Bill of Materials,Специфікація
+Bill of Materials Item,Матеріал специфікації
+Product,Продукція
+Item Variant,Характеристика номенклатури,Bill of Materials
+Item Variant,Характеристика номенклатури,Bill of Materials Item
+Item Variant,Характеристика номенклатури,Material Allocation Product
+Item Variant,Характеристика номенклатури,Production Material
+Item Variant,Характеристика номенклатури,Production Order Item
+Item Variant,Характеристика номенклатури,Production Orders Register
+Item Variant,Характеристика номенклатури,Production Product
+Output Qty,Кількість продукції
+UOM,Одиниця виміру
+Conversion Factor,Коефіцієнт
+State,Стан
+Valid From,Діє з
+Valid To,Діє по,Bill of Materials
+Materials,Матеріали
+Qty Kind,Вид кількості
+Qty,Кількість
+Wastage Percent,Відсоток відходів
+Nested BOM,Вкладена специфікація
+Production Order,Замовлення на виробництво
+Production Order Item,Замовлення на виробництво: продукція
+Posting Date,Дата
+Posting Time,Час
+Organization,Організація
+Customer Order,Замовлення покупця
+Department,Підрозділ
+Output Warehouse,Склад випуску
+Materials Warehouse,Склад матеріалів
+Start Date,Початок
+Finish Date,Закінчення
+Reserve Materials,Резервувати матеріали
+Business Line,Напрям діяльності
+Responsible,Відповідальний
+Planned Cost,Планова вартість
+Products,Номенклатура
+UOM Type,Вид одиниці виміру
+Produced Qty,Вироблено
+Work In Progress,Незавершене виробництво
+Product Variant,Характеристика продукції
+Cost Element,Елемент витрат
+Amount,Сума
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Line No,Номер рядка,Production Orders Register
+Line No,Номер рядка,Work In Progress
+Direction,Напрям руху,Production Orders Register
+Direction,Напрям руху,Work In Progress
+Material Allocation,Розподіл запасів
+Material Allocation Cost,Розподіл запасів: витрати до розподілу
+Material Allocation Product,Розподіл запасів: продукція
+Costs to Allocate,Витрати до розподілу
+Balance to Allocate,Залишок до розподілу
+Allocate,Розподілити
+Allocated,Розподілено
+Qty (base),Кількість (база)
+"Share, %","Частка, %"
+Production,Виробництво
+Production Product,Виробництво: продукція
+Production Material,Виробництво: матеріали
+Operation Kind,Вид операції
+Source Warehouse,Склад-джерело
+Target Warehouse,Склад-призначення
+Labour Source,Спосіб врахування оплати праці
+WIP Release Percent,"Частка НЗВ, що відноситься на випуск, %"
+Limit To Order,Не випускати більше замовленого
+Materials Cost,Вартість матеріалів
+Labour Cost,Вартість праці
+Total Cost,Собівартість випуску,Production
+Product Row,Рядок продукції
+Batch,Партія
+Bin,Комірка
+Cost Share,"Частка собівартості, %"
+Material Requirements,Потреби в матеріалах
+Production Orders Register,Замовлення на виробництво (регістр)
+Qty To Produce,Кількість до виробництва
+Products,Продукція,Production Order
+Products,Продукція,Material Allocation
+Products,Продукція,Production
+Production Order Material,Замовлення на виробництво: матеріали
+Reserve,Резерв,Production Order Material
+Toller Report,Звіт давальцю
+Toller Report Product,Звіт давальцю: готова продукція
+Toller Report Material,Звіт давальцю: витрачена сировина
+Customer,Замовник,Toller Report
+Contract,Договір,Toller Report
+Warehouse,Склад,Toller Report
+Service Item,Номенклатура послуги
+Processing Fee,Вартість переробки без ПДВ,Toller Report
+VAT Rate,Ставка ПДВ,Toller Report
+VAT Amount,ПДВ,Toller Report
+Reflect In Ledger,Відображати в бухобліку,Toller Report
+Business Line,Напрям діяльності,Toller Report
+Deletion Mark,Позначка на видалення,Toller Report
+Comment,Коментар,Toller Report
+Products,Готова продукція,Toller Report
+Materials Used,Витрачена сировина,Toller Report
+Item,Номенклатура,Toller Report Product
+Item,Номенклатура,Toller Report Material
+Quantity,Кількість,Toller Report Product
+Quantity,Кількість,Toller Report Material
+UOM,Одиниця,Toller Report Product
+UOM,Одиниця,Toller Report Material
+UOM Type,Вид одиниці виміру,Toller Report Product
+UOM Type,Вид одиниці виміру,Toller Report Material
+Book Value,Облікова вартість,Toller Report Material
+Processor Report,Звіт переробника
+Processor Report Product,Звіт переробника: продукція
+Processor Report Material,Звіт переробника: витрачена сировина
+Counterparty,Переробник,Processor Report
+Contract,Договір,Processor Report
+Processor Warehouse,Склад переробника
+Receiving Warehouse,Склад отримання
+Processing Fee,Вартість переробки без ПДВ
+VAT Rate,Ставка ПДВ,Processor Report
+VAT Amount,ПДВ,Processor Report
+Reflect In Ledger,Відображати в бухобліку,Processor Report
+Deletion Mark,Позначка на видалення,Processor Report
+Comment,Коментар,Processor Report
+Products,Продукція,Processor Report
+Materials Used,Витрачена сировина
+Item,Номенклатура,Processor Report Product
+Item,Номенклатура,Processor Report Material
+Quantity,Кількість
+UOM,Одиниця,Processor Report Product
+UOM,Одиниця,Processor Report Material
+UOM Type,Вид одиниці виміру,Processor Report Product
+UOM Type,Вид одиниці виміру,Processor Report Material
+Distribution Base,Частка розподілу
+Cost,Собівартість,Processor Report Product
+Cost,Вартість,Processor Report Material
+Processor,Переробник,Processor Report
+Fill with the customer's raw material balances,Заповнити залишками сировини замовника
+Fill in the organization and the customer first,Спершу заповніть організацію і замовника
+Fill with the balances at the processor,Заповнити залишками у переробника
+Fill in the organization and the processor's warehouse first,Спершу заповніть організацію і склад переробника
+Production Report,Звіт про виробництво
+Production Cost Report,Собівартість випуску
+toller_report,Звіт про використання давальницької сировини
+Charged To Output,Віднесено на випуск
+"Completion, %","Виконання, %"
+Costs For Period,Витрати за період
+"Element Share, %","Частка елемента, %"
+Materials Consumed,Витрачено матеріалів
+Ordered,Замовлено
+Output Cost,Собівартість випуску
+"Overdue, Days","Прострочено, дн."
+Planned Unit Cost,Планова собівартість одиниці
+Produced,Випущено
+Remaining To Produce,Залишилось випустити
+WIP Closing,НЗВ на кінець
+WIP Opening,НЗВ на початок

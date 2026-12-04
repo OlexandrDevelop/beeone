@@ -1,0 +1,124 @@
+{
+ "doctype": "DocType",
+ "name": "Tax Invoice Item",
+ "module": "VAT",
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "item_description",
+  "uktzed_code",
+  "uom",
+  "qty",
+  "price",
+  "vat_rate",
+  "base",
+  "vat_amount",
+  "total",
+  "exemption_code",
+  "source_row",
+  "event_document_type",
+  "event_document"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_description",
+   "fieldtype": "Small Text",
+   "label": "Supply Description",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uktzed_code",
+   "fieldtype": "Data",
+   "label": "Supply Goods Code",
+   "length": 15,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "precision": "3",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "price",
+   "fieldtype": "Currency",
+   "label": "Price",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "VAT Rate",
+   "options": "VAT Rate",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "base",
+   "fieldtype": "Currency",
+   "label": "Supply Base",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "Supply VAT Amount",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "total",
+   "fieldtype": "Currency",
+   "label": "Supply Total",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "exemption_code",
+   "fieldtype": "Data",
+   "label": "Exemption Code",
+   "length": 20
+  },
+  {
+   "fieldname": "source_row",
+   "fieldtype": "Int",
+   "label": "Source Row"
+  },
+  {
+   "fieldname": "event_document_type",
+   "fieldtype": "Link",
+   "label": "Event Document Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "event_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Event Document",
+   "options": "event_document_type",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "istable": 1,
+ "editable_grid": 1
+}

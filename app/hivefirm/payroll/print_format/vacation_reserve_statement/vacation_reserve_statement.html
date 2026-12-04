@@ -1,0 +1,37 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro days(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
+<div class="vacation-reserve-statement">
+  <p style="text-align:center">{{ org.full_name or org.title or doc.organization }}</p>
+  <h2 style="text-align:center">Розрахунок резерву відпусток на кінець року</h2>
+  <p style="text-align:center">№ {{ doc.name }} від {{ fmt_date(doc.posting_date) }}<br>Ставка ЄСВ: {{ money(doc.ssc_rate) }} %</p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Працівник</th>
+        <th style="text-align:right">Невикористані дні</th>
+        <th style="text-align:right">Середньоденна оплата</th>
+        <th style="text-align:right">ЄСВ, %</th>
+        <th style="text-align:right">Потрібний резерв</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.rows %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ frappe.db.get_value("Employee", r.employee, "title") or r.employee }}</td>
+        <td style="text-align:right">{{ days(r.unused_days) }}</td>
+        <td style="text-align:right">{{ money(r.average_daily_pay) }}</td>
+        <td style="text-align:right">{{ money(doc.ssc_rate) }}</td>
+        <td style="text-align:right">{{ money(r.required_amount) }}</td>
+      </tr>
+      {%- endfor %}
+      <tr><th colspan="5">Потрібний резерв разом</th><th style="text-align:right">{{ money(doc.required_amount) }}</th></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:10px">
+    Залишок резерву на {{ fmt_date(doc.posting_date) }}: {{ money(doc.current_balance) }}<br>
+    Коригування: {% if (doc.delta or 0) < 0 %}−{{ money((doc.delta)|abs) }} (сторно){% else %}{{ money(doc.delta) }}{% if (doc.delta or 0) > 0 %} (донарахування){% endif %}{% endif %}
+  </p>
+</div>

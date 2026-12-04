@@ -1,0 +1,51 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set dept = frappe.db.get_value("Business Unit", doc.department, "title") if doc.department else "" -%}
+{%- set emp = frappe.db.get_value("Employee", doc.employee, "title") if doc.employee else "" -%}
+{%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
+{%- set holder = emp or dept or doc.employee or doc.department or "" -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
+{%- macro item_name(r) -%}{{ frappe.db.get_value("Item", r.item, "item_name") or r.item }}{%- endmacro -%}
+{#- Стан: за розподілом по партіях — частка несписаної вартості -#}
+{%- set cost = {} -%}
+{%- set unexp = {} -%}
+{%- for a in doc.allocations or [] -%}
+  {%- if cost.update({a.item: (cost.get(a.item) or 0) + (a.cost or 0)}) -%}{%- endif -%}
+  {%- if unexp.update({a.item: (unexp.get(a.item) or 0) + (a.unexpensed or 0)}) -%}{%- endif -%}
+{%- endfor -%}
+<div class="special-wear-return-act">
+  <p>{{ org.full_name or org.title or doc.organization }}</p>
+  <h2 style="text-align:center">Акт повернення спецодягу на склад № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Утримувач</b></td><td class="holder">{{ holder }}</td></tr>
+    <tr><td><b>Склад</b></td><td class="warehouse">{{ wh or doc.warehouse or "" }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr><th>№</th><th>Номенклатура</th><th style="text-align:right">Кількість</th><th>Стан</th></tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.items %}
+      {%- set c = cost.get(r.item) or 0 -%}
+      {%- set u = unexp.get(r.item) or 0 -%}
+      {%- if not c -%}{%- set state = "" -%}
+      {%- elif u >= c -%}{%- set state = "Новий (не списано)" -%}
+      {%- elif u <= 0 -%}{%- set state = "Повністю списано" -%}
+      {%- else -%}{%- set state = "Частково списано" -%}{%- endif -%}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item_name(r) }}</td>
+        <td class="qty" style="text-align:right">{{ qty(r.quantity) }}</td>
+        <td class="state">{{ state }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2" style="text-align:right"><b>Разом:</b></td><td style="text-align:right"><b>{{ qty(doc.items | sum(attribute="quantity")) }}</b></td><td></td></tr>
+    </tfoot>
+  </table>
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr><td style="width:50%;padding-top:18px">Здав (утримувач): ____________________</td><td style="padding-top:18px">Підпис: ________________</td></tr>
+    <tr><td style="padding-top:18px">Прийняв (комірник): ____________________</td><td style="padding-top:18px">Підпис: ________________</td></tr>
+  </table>
+</div>

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:annotation>
+		<xs:documentation>Розрахунок сум податку на додану вартість по операціях з сільськогосподарськими товарами/ 
+послугами, що підлягають сплаті до державного бюджету та перерахуванню на спеціальний рахунок (ДС10)
+		(Наказ Міністерства фінансів України від 28 січня 2016 року № 21 із змінами і доповненнями, внесеними  наказом Міністерства фінансів України  від 25 травня 2016 року № 503)</xs:documentation>
+	</xs:annotation>
+	<xs:include schemaLocation="common_types.xsd"/>
+	<xs:element name="DECLAR" type="DeclarContent"/>
+	<xs:complexType name="DeclarContent">
+		<xs:sequence>
+			<xs:element name="DECLARHEAD" type="DHead"/>
+			<xs:element name="DECLARBODY" type="DBody"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DHead">
+		<xs:sequence>
+			<xs:element name="TIN" type="DGLong"/>
+			<xs:element name="C_DOC" type="xs:string" fixed="J02"/>
+			<xs:element name="C_DOC_SUB" type="xs:string" fixed="944"/>
+			<xs:element name="C_DOC_VER" type="xs:string" fixed="2"/>
+			<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_REG" type="DGsti"/>
+			<xs:element name="C_RAJ" type="DGsti"/>
+			<xs:element name="PERIOD_MONTH" type="DGMonth"/>
+			<xs:element name="PERIOD_TYPE" type="DGPType"/>
+			<xs:element name="PERIOD_YEAR" type="DGYear"/>
+			<xs:element name="C_STI_ORIG" type="DGc_dpi"/>
+			<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+			<xs:element name="LINKED_DOCS" nillable="true" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="DOC" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="C_DOC" type="DGC_DOC"/>
+									<xs:element name="C_DOC_SUB" type="DGC_DOC_SUB"/>
+									<xs:element name="C_DOC_VER" type="DGC_DOC_VER"/>
+									<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+									<xs:element name="FILENAME" type="DGFilename"/>
+								</xs:sequence>
+								<xs:attribute name="NUM" type="xs:nonNegativeInteger"/>
+								<xs:attribute name="TYPE" type="DGTypeLinkDoc"/>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+				<xs:unique name="UH_DOC_NUM">
+					<xs:selector xpath="DOC"/>
+					<xs:field xpath="@NUM"/>
+				</xs:unique>
+			</xs:element>
+			<xs:element name="D_FILL" type="DGDate"/>
+			<xs:element name="SOFTWARE" type="xs:string" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DBody">
+		<xs:sequence>
+			<!--HEAD-->
+			<xs:choice>
+				<xs:element name="HZ" type="DGchk"/>
+				<xs:element name="HZN" type="DGchk"/>
+				<xs:element name="HZU" type="DGchk"/>
+			</xs:choice>
+			<xs:element name="HZY" type="DGYear"/>
+			<xs:choice>
+				<xs:element name="HZKV" type="DGKv"/>
+				<xs:element name="HZM" type="DGMonth"/>
+			</xs:choice>
+			<xs:element name="HZYP" type="DGYear" nillable="true" minOccurs="0"/>
+			<xs:choice minOccurs="0">
+				<xs:element name="HZKVP" type="DGKv"/>
+				<xs:element name="HZMP" type="DGMonth"/>
+			</xs:choice>
+			<xs:element name="HNAME" type="DGHNAME"/>
+			<xs:element name="HTIN" type="DGHTINJ"/>
+			<xs:element name="HNPDV" type="DGHNPDV"/>
+			<xs:element name="HSTI" type="DGHSTI"/>
+			<!--BODY-->
+			<xs:element name="R0101GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0101GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0102GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0103GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0103GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0104GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01051GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01051GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01052GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01052GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01061GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01061GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01062GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01062GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01063GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01063GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0107GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0107GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0108GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0108GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0109GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0110GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0110GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0111GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01111GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01112GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01113GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0112GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0113GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01131GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01132GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0114GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0201GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0201GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0202GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0203GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0203GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0204GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02051GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02051GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02052GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02052GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02061GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02061GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02062GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02062GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02063GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02063GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0207GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0207GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0208GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0208GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0209GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0210GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0210GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0211GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02111GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02112GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02113GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0212GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0213GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02131GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02132GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0214GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0301GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0301GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0302GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0303GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0303GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0304GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03051GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03051GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03052GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03052GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03061GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03061GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03062GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03062GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03063GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03063GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0307GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0307GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0308GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0308GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0309GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0310GA" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0310GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0311GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03111GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03112GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03113GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0312GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0313GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03131GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03132GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0314GB" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<!--FOOTER-->
+			<xs:element name="HFILL" type="DGDate"/>
+			<xs:element name="HBOS" type="DGHBOS"/>
+			<xs:element name="HKBOS" type="DGLong" nillable="true" minOccurs="0"/>
+			<xs:element name="HBUH" type="DGHBUH" nillable="true" minOccurs="0"/>
+			<xs:element name="HKBUH" type="DGLong" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>

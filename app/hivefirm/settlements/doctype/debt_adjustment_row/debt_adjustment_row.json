@@ -1,0 +1,104 @@
+{
+ "doctype": "DocType",
+ "name": "Debt Adjustment Row",
+ "module": "Settlements",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "ledger_kind",
+  "contract",
+  "order_type",
+  "order",
+  "settlement_document_type",
+  "settlement_document",
+  "settlement_type",
+  "adjustment_direction",
+  "settlement_amount",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "ledger_kind",
+   "fieldtype": "Select",
+   "label": "Ledger Kind",
+   "options": "customer\nsupplier",
+   "default": "customer",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "order_type",
+   "fieldtype": "Link",
+   "label": "Order Type",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Dynamic Link",
+   "label": "Order",
+   "options": "order_type"
+  },
+  {
+   "fieldname": "settlement_document_type",
+   "fieldtype": "Link",
+   "label": "Settlement Document Type",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "settlement_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Settlement Document",
+   "options": "settlement_document_type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Select",
+   "label": "Settlement Type",
+   "options": "debt\nadvance",
+   "default": "debt",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "adjustment_direction",
+   "fieldtype": "Select",
+   "label": "Direction",
+   "options": "\nincrease\ndecrease",
+   "default": "decrease",
+   "depends_on": "eval:parent.operation_kind=='manual'",
+   "mandatory_depends_on": "eval:parent.operation_kind=='manual'"
+  },
+  {
+   "fieldname": "settlement_amount",
+   "fieldtype": "Currency",
+   "label": "Settlement Amount",
+   "reqd": 1,
+   "in_list_view": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "precision": "2"
+  }
+ ],
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

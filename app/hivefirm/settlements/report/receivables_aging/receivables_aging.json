@@ -1,0 +1,172 @@
+{
+  "doctype": "Report",
+  "name": "Receivables Aging",
+  "report_name": "Receivables Aging",
+  "module": "Settlements",
+  "report_type": "Script Report",
+  "ref_doctype": "Customer Settlements",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Менеджер з продажу"
+    },
+    {
+      "role": "Бухгалтер-обліковець"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "as_of_date",
+      "label": "As of Date",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "contract",
+      "label": "Contract",
+      "fieldtype": "Link",
+      "options": "Counterparty Contract"
+    },
+    {
+      "fieldname": "counterparty_group",
+      "label": "Counterparty Group",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "responsible",
+      "label": "Responsible",
+      "fieldtype": "Link",
+      "options": "Employee"
+    },
+    {
+      "fieldname": "aging_basis",
+      "label": "Aging Basis",
+      "fieldtype": "Select",
+      "options": "Due Date\nDocument Date",
+      "default": "Due Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "intervals",
+      "label": "Intervals (days)",
+      "fieldtype": "Data",
+      "default": "0,30,60,90",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "amount_in",
+      "label": "Show In",
+      "fieldtype": "Select",
+      "options": "Settlement Currency\nAccounting Currency",
+      "default": "Accounting Currency",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "only_overdue",
+      "label": "Only Overdue",
+      "fieldtype": "Check",
+      "default": "0"
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "width": 220,
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "contract",
+      "label": "Contract",
+      "fieldtype": "Link",
+      "width": 180,
+      "options": "Counterparty Contract"
+    },
+    {
+      "fieldname": "total",
+      "label": "Total Debt",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "not_due",
+      "label": "Not Due",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "bucket_1",
+      "label": "1-30",
+      "fieldtype": "Currency",
+      "width": 120,
+      "precision": 2
+    },
+    {
+      "fieldname": "bucket_2",
+      "label": "31-60",
+      "fieldtype": "Currency",
+      "width": 120,
+      "precision": 2
+    },
+    {
+      "fieldname": "bucket_3",
+      "label": "61-90",
+      "fieldtype": "Currency",
+      "width": 120,
+      "precision": 2
+    },
+    {
+      "fieldname": "bucket_4",
+      "label": ">90",
+      "fieldtype": "Currency",
+      "width": 120,
+      "precision": 2
+    },
+    {
+      "fieldname": "advance",
+      "label": "Advance",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "max_overdue_days",
+      "label": "Max Overdue Days",
+      "fieldtype": "Int",
+      "width": 110
+    },
+    {
+      "fieldname": "is_overdue",
+      "label": "Overdue",
+      "fieldtype": "Check",
+      "width": 90
+    }
+  ]
+}

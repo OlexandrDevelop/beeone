@@ -1,0 +1,50 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "valid_from",
+  "organization",
+  "asset",
+  "depreciation_method",
+  "useful_life_months",
+  "liquidation_value",
+  "production_volume_total",
+  "department",
+  "income_expense_item",
+  "business_line",
+  "non_production",
+  "comment"
+ ],
+ "fields": [
+  {"fieldname": "valid_from", "fieldtype": "Date", "label": "Valid From", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "asset", "fieldtype": "Link", "label": "Asset", "options": "Fixed Asset", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "depreciation_method", "fieldtype": "Select", "label": "Depreciation Method", "options": "straight_line\nreducing_balance\naccelerated_reducing\ncumulative\nproduction\nnone\nonce_100\nonce_50_50", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "useful_life_months", "fieldtype": "Int", "label": "Useful Life (Months)", "in_list_view": 1},
+  {"fieldname": "liquidation_value", "fieldtype": "Currency", "label": "Liquidation Value", "precision": "2"},
+  {"fieldname": "production_volume_total", "fieldtype": "Float", "label": "Total Production Volume", "precision": "3"},
+  {"fieldname": "department", "fieldtype": "Link", "label": "Cost Department", "options": "Business Unit"},
+  {"fieldname": "income_expense_item", "fieldtype": "Link", "label": "Expense Item", "options": "Income Expense Item", "reqd": 1},
+  {"fieldname": "business_line", "fieldtype": "Link", "label": "Business Line", "options": "Business Line", "reqd": 1},
+  {"fieldname": "non_production", "fieldtype": "Check", "label": "Non-Production Asset", "default": "0"},
+  {"fieldname": "comment", "fieldtype": "Small Text", "label": "Comment"}
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Assets",
+ "name": "Asset Depreciation Params",
+ "naming_rule": "Random",
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "read": 1, "write": 1, "create": 1, "delete": 1, "report": 1},
+  {"role": "Керівник", "read": 1, "write": 1, "create": 1, "delete": 1, "report": 1},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1, "report": 1}
+ ],
+ "sort_field": "valid_from",
+ "sort_order": "DESC",
+ "title_field": "asset"
+}

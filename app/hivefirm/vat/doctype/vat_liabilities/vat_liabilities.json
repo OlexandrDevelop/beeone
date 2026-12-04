@@ -1,0 +1,177 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "organization",
+  "tax_period",
+  "counterparty",
+  "vat_rate",
+  "operation_class",
+  "tax_document_type",
+  "tax_document",
+  "base",
+  "vat_amount",
+  "registered",
+  "registered_date",
+  "invoice_number",
+  "registrar_type",
+  "registrar",
+  "line_no",
+  "posting_date",
+  "posting_time",
+  "movement"
+ ],
+ "fields": [
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tax_period",
+   "fieldtype": "Date",
+   "label": "Tax Period",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "VAT Rate",
+   "options": "VAT Rate",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "operation_class",
+   "fieldtype": "Select",
+   "label": "Operation Class",
+   "options": "taxable_main\ntaxable_other\nzero_export\nzero_other\nexempt\nnot_object",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tax_document_type",
+   "fieldtype": "Link",
+   "label": "Tax Document Type",
+   "options": "DocType",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tax_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Tax Document",
+   "options": "tax_document_type",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "base",
+   "fieldtype": "Currency",
+   "label": "Base",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "VAT Amount",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "registered",
+   "fieldtype": "Check",
+   "label": "Registered in ERPN",
+   "default": "0"
+  },
+  {
+   "fieldname": "registered_date",
+   "fieldtype": "Date",
+   "label": "Registered Date"
+  },
+  {
+   "fieldname": "invoice_number",
+   "fieldtype": "Data",
+   "label": "Invoice Number",
+   "length": 20
+  },
+  {
+   "fieldname": "registrar_type",
+   "fieldtype": "Data",
+   "label": "Registrar Type",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "registrar",
+   "fieldtype": "Data",
+   "label": "Registrar",
+   "length": 140,
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "line_no",
+   "fieldtype": "Int",
+   "label": "Line No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "read_only": 1
+  },
+  {
+   "fieldname": "movement",
+   "fieldtype": "Select",
+   "label": "Movement",
+   "options": "receipt\nexpense",
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "VAT",
+ "name": "VAT Liabilities",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Бухгалтер-обліковець"
+  },
+  {
+   "read": 1,
+   "role": "Адміністратор"
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "tax_document"
+}

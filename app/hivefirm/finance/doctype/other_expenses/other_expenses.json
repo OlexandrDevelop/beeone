@@ -1,0 +1,201 @@
+{
+ "actions": [],
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "counterparty",
+  "contract",
+  "supplier_doc_number",
+  "supplier_doc_date",
+  "currency",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "amount_includes_vat",
+  "department",
+  "document_amount",
+  "vat_total",
+  "comment",
+  "deletion_mark",
+  "expenses"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1,
+   "default": "Now"
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "supplier_doc_number",
+   "fieldtype": "Data",
+   "label": "Supplier Document Number",
+   "length": 30
+  },
+  {
+   "fieldname": "supplier_doc_date",
+   "fieldtype": "Date",
+   "label": "Supplier Document Date"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount_includes_vat",
+   "fieldtype": "Check",
+   "label": "Amount Includes VAT",
+   "default": "1"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_total",
+   "fieldtype": "Currency",
+   "label": "VAT Total",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "expenses",
+   "fieldtype": "Table",
+   "label": "Expenses",
+   "options": "Other Expenses Item"
+  }
+ ],
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-11-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Finance",
+ "name": "Other Expenses",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "share": 1
+  },
+  {
+   "role": "Керівник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "share": 1
+  },
+  {
+   "role": "Адміністратор",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "share": 1
+  },
+  {
+   "role": "Закупівельник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

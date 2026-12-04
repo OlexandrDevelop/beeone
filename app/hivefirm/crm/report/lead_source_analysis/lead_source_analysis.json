@@ -1,0 +1,136 @@
+{
+  "doctype": "Report",
+  "name": "Lead Source Analysis",
+  "report_name": "Lead Source Analysis",
+  "module": "CRM",
+  "report_type": "Script Report",
+  "ref_doctype": "Lead",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "date_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "date_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "source",
+      "label": "Source",
+      "fieldtype": "MultiSelectList",
+      "options": "Lead Source"
+    },
+    {
+      "fieldname": "responsible",
+      "label": "Responsible",
+      "fieldtype": "Link",
+      "options": "Employee"
+    },
+    {
+      "fieldname": "sales_period_mode",
+      "label": "Sales Period",
+      "fieldtype": "Select",
+      "options": "For report period\nSince conversion",
+      "default": "Since conversion",
+      "reqd": 1, "mandatory": 1
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "source",
+      "label": "Source",
+      "fieldtype": "Link",
+      "options": "Lead Source",
+      "width": 200
+    },
+    {
+      "fieldname": "leads",
+      "label": "Leads",
+      "fieldtype": "Int",
+      "width": 90
+    },
+    {
+      "fieldname": "converted",
+      "label": "Converted",
+      "fieldtype": "Int",
+      "width": 100
+    },
+    {
+      "fieldname": "conversion",
+      "label": "Conversion, %",
+      "fieldtype": "Percent",
+      "width": 110
+    },
+    {
+      "fieldname": "lost",
+      "label": "Lost",
+      "fieldtype": "Int",
+      "width": 90
+    },
+    {
+      "fieldname": "new_customers",
+      "label": "New Customers",
+      "fieldtype": "Int",
+      "width": 120
+    },
+    {
+      "fieldname": "buyers",
+      "label": "Buyers With Sales",
+      "fieldtype": "Int",
+      "width": 140
+    },
+    {
+      "fieldname": "sales_amount",
+      "label": "Sales",
+      "fieldtype": "Currency",
+      "width": 130
+    },
+    {
+      "fieldname": "gross_profit",
+      "label": "Gross Profit",
+      "fieldtype": "Currency",
+      "width": 130
+    },
+    {
+      "fieldname": "avg_check",
+      "label": "Average Check",
+      "fieldtype": "Currency",
+      "width": 130
+    },
+    {
+      "fieldname": "acquisition_cost",
+      "label": "Acquisition Cost",
+      "fieldtype": "Currency",
+      "width": 140
+    },
+    {
+      "fieldname": "cost_per_customer",
+      "label": "Cost Per Customer",
+      "fieldtype": "Currency",
+      "width": 140
+    },
+    {
+      "fieldname": "roi",
+      "label": "ROI, %",
+      "fieldtype": "Percent",
+      "width": 100
+    }
+  ]
+}

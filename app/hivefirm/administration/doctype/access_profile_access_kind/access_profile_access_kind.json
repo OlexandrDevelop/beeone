@@ -1,0 +1,31 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "access_kind",
+  "all_allowed"
+ ],
+ "fields": [
+  {
+   "fieldname": "access_kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Access Kind",
+   "options": "organization\nwarehouse\ncounterparty_group",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "all_allowed",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "All Allowed"
+  }
+ ],
+ "istable": 1,
+ "module": "Administration",
+ "name": "Access Profile Access Kind"
+}

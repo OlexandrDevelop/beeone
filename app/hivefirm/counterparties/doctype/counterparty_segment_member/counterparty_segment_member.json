@@ -1,0 +1,15 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["idx", "counterparty", "added_on"],
+ "fields": [
+  {"fieldname": "idx", "fieldtype": "Int", "label": "No", "length": 5, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "counterparty", "fieldtype": "Link", "label": "Counterparty", "options": "Counterparty", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "added_on", "fieldtype": "Datetime", "label": "Added On", "reqd": 1, "read_only": 1, "in_list_view": 1}
+ ],
+ "istable": 1,
+ "module": "Counterparties",
+ "name": "Counterparty Segment Member",
+ "permissions": []
+}

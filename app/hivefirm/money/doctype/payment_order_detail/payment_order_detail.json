@@ -1,0 +1,25 @@
+{
+ "doctype": "DocType",
+ "name": "Payment Order Detail",
+ "module": "Money",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "contract",
+  "basis_document_type",
+  "basis_document",
+  "payment_amount",
+  "vat_rate",
+  "vat_amount"
+ ],
+ "fields": [
+  {"fieldname": "contract", "fieldtype": "Link", "label": "Contract", "options": "Counterparty Contract", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "basis_document_type", "fieldtype": "Select", "label": "Basis Document Type", "options": "Supplier Invoice for Payment\nPurchase Receipt\nSupplier Order\nPayment Request\nSales Invoice for Payment", "hidden": 1},
+  {"fieldname": "basis_document", "fieldtype": "Dynamic Link", "label": "Basis Document", "options": "basis_document_type", "in_list_view": 1},
+  {"fieldname": "payment_amount", "fieldtype": "Currency", "label": "Payment Amount", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "vat_rate", "fieldtype": "Link", "label": "VAT Rate", "options": "VAT Rate"},
+  {"fieldname": "vat_amount", "fieldtype": "Currency", "label": "VAT Amount", "reqd": 1}
+ ],
+ "permissions": []
+}

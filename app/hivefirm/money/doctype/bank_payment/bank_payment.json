@@ -1,0 +1,370 @@
+{
+ "doctype": "DocType",
+ "module": "Money",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "name": "Bank Payment",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "bank_account",
+  "currency",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "counterparty",
+  "ledger_account",
+  "contract_subconto",
+  "other_contract",
+  "counterparty_bank_account",
+  "payment_order",
+  "payroll_sheet",
+  "cash_box",
+  "currency_deal_kind",
+  "currency_account",
+  "loan",
+  "loan_contract",
+  "interest_amount",
+  "cash_flow_item",
+  "income_expense_item",
+  "business_line",
+  "document_amount",
+  "bank_document_number",
+  "bank_document_date",
+  "payment_purpose",
+  "statement_line",
+  "comment",
+  "deletion_mark",
+  "payment_details",
+  "taxes",
+  "payroll_employee",
+  "payroll_bank_export"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "supplier_payment\ncustomer_refund\ntax_payment\npayroll\ncash_withdrawal\ncurrency_exchange\nloan_repayment\nother\nother_settlements",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "bank_account",
+   "fieldtype": "Link",
+   "label": "Bank Account",
+   "options": "Bank Account",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "read_only_depends_on": "eval:doc.loan",
+   "depends_on": "eval:doc.operation_kind==='other_settlements' || doc.operation_kind==='supplier_payment' || doc.operation_kind==='customer_refund' || doc.operation_kind==='loan_repayment'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other_settlements' || doc.operation_kind==='supplier_payment' || doc.operation_kind==='customer_refund' || doc.operation_kind==='loan_repayment'",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "ledger_account",
+   "fieldtype": "Link",
+   "label": "Settlement Account",
+   "options": "Ledger Account",
+   "depends_on": "eval:doc.operation_kind==='other_settlements'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other_settlements'"
+  },
+  {
+   "fieldname": "contract_subconto",
+   "fieldtype": "Check",
+   "label": "Settlement Account Has Contract Subconto",
+   "default": "0",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "other_contract",
+   "fieldtype": "Link",
+   "label": "Contract (other settlements)",
+   "options": "Counterparty Contract",
+   "depends_on": "eval:doc.operation_kind==='other_settlements' && doc.ledger_account && doc.contract_subconto",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other_settlements' && doc.ledger_account && doc.contract_subconto"
+  },
+  {
+   "fieldname": "counterparty_bank_account",
+   "fieldtype": "Link",
+   "label": "Counterparty Bank Account",
+   "options": "Bank Account",
+   "depends_on": "eval:doc.operation_kind==='supplier_payment' || doc.operation_kind==='customer_refund' || doc.operation_kind==='loan_repayment'"
+  },
+  {
+   "fieldname": "payment_order",
+   "fieldtype": "Link",
+   "label": "Payment Order",
+   "options": "Payment Order",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payroll_sheet",
+   "fieldtype": "Link",
+   "label": "Payroll Sheet",
+   "options": "Payroll Statement",
+   "depends_on": "eval:doc.operation_kind==='payroll'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='payroll'"
+  },
+  {
+   "fieldname": "cash_box",
+   "fieldtype": "Link",
+   "label": "Cash Box Withdrawn To",
+   "options": "Cash Box",
+   "depends_on": "eval:doc.operation_kind==='cash_withdrawal'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='cash_withdrawal'"
+  },
+  {
+   "fieldname": "currency_deal_kind",
+   "fieldtype": "Select",
+   "label": "Currency Deal Kind",
+   "options": "\nbuy\nsell",
+   "depends_on": "eval:doc.operation_kind==='currency_exchange'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='currency_exchange'"
+  },
+  {
+   "fieldname": "currency_account",
+   "fieldtype": "Link",
+   "label": "Account In Currency",
+   "options": "Bank Account",
+   "depends_on": "eval:doc.operation_kind==='currency_exchange'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='currency_exchange'"
+  },
+  {
+   "fieldname": "loan",
+   "fieldtype": "Link",
+   "label": "Loan",
+   "options": "Loan",
+   "depends_on": "eval:doc.operation_kind==='loan_repayment'",
+   "mandatory_depends_on": "eval:doc.__islocal && doc.operation_kind==='loan_repayment'"
+  },
+  {
+   "fieldname": "loan_contract",
+   "fieldtype": "Link",
+   "label": "Loan Contract",
+   "options": "Counterparty Contract",
+   "read_only_depends_on": "eval:doc.loan",
+   "depends_on": "eval:doc.operation_kind==='loan_repayment'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='loan_repayment'"
+  },
+  {
+   "fieldname": "interest_amount",
+   "fieldtype": "Currency",
+   "label": "Loan Interest Amount",
+   "precision": "2",
+   "depends_on": "eval:doc.operation_kind==='loan_repayment'"
+  },
+  {
+   "fieldname": "cash_flow_item",
+   "fieldtype": "Link",
+   "label": "Cash Flow Item",
+   "options": "Cash Flow Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "income_expense_item",
+   "fieldtype": "Link",
+   "label": "Income Expense Item",
+   "options": "Income Expense Item",
+   "depends_on": "eval:doc.operation_kind==='other' || (doc.operation_kind==='loan_repayment' && doc.interest_amount > 0)",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other' || (doc.operation_kind==='loan_repayment' && doc.interest_amount > 0)"
+  },
+  {
+   "fieldname": "business_line",
+   "fieldtype": "Link",
+   "label": "Business Line",
+   "options": "Business Line",
+   "depends_on": "eval:doc.operation_kind==='other' || (doc.operation_kind==='loan_repayment' && doc.interest_amount > 0)",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other' || (doc.operation_kind==='loan_repayment' && doc.interest_amount > 0)"
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "precision": "2",
+   "reqd": 1,
+   "read_only_depends_on": "eval:['supplier_payment', 'customer_refund', 'tax_payment'].includes(doc.operation_kind)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "bank_document_number",
+   "fieldtype": "Data",
+   "label": "Bank Document Number",
+   "length": 20
+  },
+  {
+   "fieldname": "bank_document_date",
+   "fieldtype": "Date",
+   "label": "Bank Document Date"
+  },
+  {
+   "fieldname": "payment_purpose",
+   "fieldtype": "Data",
+   "label": "Payment Purpose",
+   "length": 250,
+   "reqd": 1
+  },
+  {
+   "fieldname": "statement_line",
+   "fieldtype": "Link",
+   "label": "Statement Line",
+   "options": "Bank Statement Line",
+   "read_only": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "payment_details",
+   "fieldtype": "Table",
+   "label": "Payment Details",
+   "options": "Bank Payment Detail",
+   "depends_on": "eval:doc.operation_kind==='supplier_payment' || doc.operation_kind==='customer_refund'"
+  },
+  {
+   "fieldname": "taxes",
+   "fieldtype": "Table",
+   "label": "Taxes",
+   "options": "Bank Payment Tax",
+   "depends_on": "eval:doc.operation_kind==='tax_payment'"
+  },
+  {
+   "fieldname": "payroll_employee",
+   "fieldtype": "Link",
+   "label": "Payroll Employee",
+   "options": "Employee",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payroll_bank_export",
+   "fieldtype": "Link",
+   "label": "Payroll Bank Export",
+   "options": "Payroll Bank Export",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Закупівельник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1
+  },
+  {
+   "role": "System Manager",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  }
+ ]
+}

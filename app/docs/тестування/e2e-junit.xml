@@ -1,0 +1,357 @@
+<testsuites id="" name="" tests="148" failures="0" skipped="0" errors="0" time="6078.447921">
+<testsuite name="adm.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="7" failures="0" skipped="0" time="224.888" errors="0">
+<testcase name="ADM-01 › ADM-01 Профілі й групи доступу: менеджер не бачить зарплату й чужих контрагентів, бухгалтер не змінює ціни" classname="adm.spec.js" time="19.317">
+</testcase>
+<testcase name="ADM-02 › ADM-02 Журнал змін і журнал реєстрації: хто, коли і що змінив; входи й помилки входу" classname="adm.spec.js" time="26.042">
+</testcase>
+<testcase name="ADM-03 › ADM-03 Групове перепроведення: рахунок, перепроведення за період, непроведені, помилка й «Зупинитися»" classname="adm.spec.js" time="28.468">
+</testcase>
+<testcase name="ADM-04 › ADM-04 Видалення позначених: позначені без посилань видаляються, з посиланням від непозначених — ні" classname="adm.spec.js" time="36.028">
+</testcase>
+<testcase name="ADM-05 › ADM-05 Заміна дублів контрагентів: пошук за ЄДРПОУ й за найменуванням, основний, перенесення посилань, доповнення, позначка" classname="adm.spec.js" time="61.301">
+</testcase>
+<testcase name="ADM-06 › ADM-06 Завантаження з файлу (Excel/CSV): об&apos;єкти, параметри за замовчуванням, права, завантаження номенклатури з перевіркою рядків" classname="adm.spec.js" time="11.105">
+</testcase>
+<testcase name="ADM-07 › ADM-07 Перевірка регістрів: чотири перевірки без розбіжностей після проведення й скасування, параметри, права, журнал реєстрації" classname="adm.spec.js" time="42.627">
+</testcase>
+</testsuite>
+<testsuite name="buh.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="4" failures="0" skipped="0" time="138.155" errors="0">
+<testcase name="BUH-01 Проводки документів: кожен основний документ формує бухгалтерські проводки" classname="buh.spec.js" time="24.948">
+</testcase>
+<testcase name="BUH-02 ОСВ, ОСВ по рахунку, картка рахунку, журнал проводок" classname="buh.spec.js" time="38.28">
+</testcase>
+<testcase name="BUH-03 Бухгалтерська операція: ручні проводки" classname="buh.spec.js" time="30.762">
+</testcase>
+<testcase name="BUH-04 Закриття періоду, Ф1 і Ф2" classname="buh.spec.js" time="44.165">
+</testcase>
+</testsuite>
+<testsuite name="cin.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="6" failures="0" skipped="0" time="148.652" errors="0">
+<testcase name="CIN-01 Встановлення цін: документ записує ціни виду цін з дати" classname="cin.spec.js" time="21.848">
+</testcase>
+<testcase name="CIN-02 Ціна підставляється в документ: з договору / виду цін на дату, перерахунок суми" classname="cin.spec.js" time="34.116">
+</testcase>
+<testcase name="CIN-03 Розрахунковий вид цін: ціна = базова × (1 + націнка) з округленням" classname="cin.spec.js" time="17.214">
+</testcase>
+<testcase name="CIN-04 Ціни постачальника: реєструються з прибуткової накладної, підставляються в замовлення постачальнику" classname="cin.spec.js" time="29.7">
+</testcase>
+<testcase name="CIN-05 Знижки ручні й автоматичні, дисконтні картки" classname="cin.spec.js" time="26.809">
+</testcase>
+<testcase name="CIN-06 Прайс-лист: формується з цінами й залишками" classname="cin.spec.js" time="18.965">
+</testcase>
+</testsuite>
+<testsuite name="e2e.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="4" failures="0" skipped="0" time="132.663" errors="0">
+<testcase name="E2E-01 Торговий цикл: замовлення постачальнику → прибуткова → замовлення покупця → рахунок → оплата → видаткова → ПН → звіти" classname="e2e.spec.js" time="40.704">
+</testcase>
+<testcase name="E2E-02 Повернення: продаж → повернення від покупця → повернення коштів → коригування ПН" classname="e2e.spec.js" time="31.205">
+</testcase>
+<testcase name="E2E-03 Місяць роботи: серія документів → закриття місяця → прибутки і збитки, баланс" classname="e2e.spec.js" time="28.294">
+</testcase>
+<testcase name="E2E-04 Новий користувач з нуля: організація, склад, каса, довідники → перший продаж" classname="e2e.spec.js" time="32.46">
+</testcase>
+</testsuite>
+<testsuite name="fin.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="5" failures="0" skipped="0" time="139.666" errors="0">
+<testcase name="FIN-01 Інші витрати: стаття, напрям, витрати у звіті" classname="fin.spec.js" time="36.132">
+</testcase>
+<testcase name="FIN-02 Закриття місяця: кроки, собівартість, фінрезультат, заборона редагування" classname="fin.spec.js" time="22.233">
+</testcase>
+<testcase name="FIN-03 Прибутки і збитки, баланс (управлінські)" classname="fin.spec.js" time="32.155">
+</testcase>
+<testcase name="FIN-04 ОСВ управлінська: залишки рахунків = звітам підсистем" classname="fin.spec.js" time="22.666">
+</testcase>
+<testcase name="FIN-05 Ручна операція: проводка в управлінський облік без регістрів і бухобліку" classname="fin.spec.js" time="26.48">
+</testcase>
+</testsuite>
+<testsuite name="gro.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="13" failures="0" skipped="0" time="280.994" errors="0">
+<testcase name="GRO-01 Надходження в касу від покупця: розшифровка за договором, зменшення боргу, друк ПКО" classname="gro.spec.js" time="27.055">
+</testcase>
+<testcase name="GRO-02 Видаток з каси постачальнику: розшифровка за договором, зменшення боргу, контроль залишку каси, друк ВКО" classname="gro.spec.js" time="28.826">
+</testcase>
+<testcase name="GRO-03 Інші надходження й витрати з каси: стаття доходів і витрат, рух у регістрі «Доходи і витрати»" classname="gro.spec.js" time="11.897">
+</testcase>
+<testcase name="GRO-04 Надходження на рахунок від покупця: розшифровка за договором, зменшення боргу, аванс понад борг" classname="gro.spec.js" time="25.539">
+</testcase>
+<testcase name="GRO-05 Списання з рахунку: оплата постачальнику, податки, зарплата, інше" classname="gro.spec.js" time="14.868">
+</testcase>
+<testcase name="GRO-06 Переміщення коштів: каса→банк, банк→каса, банк→банк, контроль залишку" classname="gro.spec.js" time="12.024">
+</testcase>
+<testcase name="GRO-07 › GRO-07 Ліміт готівкових розрахунків: заборона понад добовий ліміт з контрагентом" classname="gro.spec.js" time="26.518">
+</testcase>
+<testcase name="GRO-08 › GRO-08 Обмін з клієнт-банком: завантаження виписки, розпізнавання контрагентів, створення документів" classname="gro.spec.js" time="22.211">
+</testcase>
+<testcase name="GRO-09 Платіжне доручення → вивантаження в банк: доручення на підставі накладної, файл iBank2, стан «Передано в банк»" classname="gro.spec.js" time="26.724">
+</testcase>
+<testcase name="GRO-10 Авансовий звіт і видача під звіт: видача, звіт про витрати, повернення залишку" classname="gro.spec.js" time="15.923">
+</testcase>
+<testcase name="GRO-11 Заявка на витрачання коштів: погодження, оплата за заявкою, стан «Оплачено»" classname="gro.spec.js" time="24.383">
+</testcase>
+<testcase name="GRO-12 Оплата карткою, еквайринг: операція з карткою, борг покупця, зарахування від еквайрера з комісією" classname="gro.spec.js" time="13.935">
+</testcase>
+<testcase name="GRO-13 Звіти: залишки грошових коштів, рух грошових коштів, платіжний календар" classname="gro.spec.js" time="31.091">
+</testcase>
+</testsuite>
+<testsuite name="knt.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="6" failures="0" skipped="0" time="133.564" errors="0">
+<testcase name="KNT-01 › KNT-01 Новий контрагент-юрособа: перевірка ЄДРПОУ, попередження про дубль" classname="knt.spec.js" time="31.478">
+</testcase>
+<testcase name="KNT-02 › KNT-02 ФОП і фізособа: РНОКПП, вид контрагента" classname="knt.spec.js" time="29.119">
+</testcase>
+<testcase name="KNT-03 › KNT-03 Договір з покупцем / постачальником: основний договір, вид цін, розрахунки за договором / за документами" classname="knt.spec.js" time="31.022">
+</testcase>
+<testcase name="KNT-04 › KNT-04 Контактні особи й контактна інформація: телефони, e-mail, адреси" classname="knt.spec.js" time="12.372">
+</testcase>
+<testcase name="KNT-05 Досьє контрагента: борг, продажі, замовлення збігаються з документами" classname="knt.spec.js" time="17.598">
+</testcase>
+<testcase name="KNT-06 Групи доступу контрагентів: менеджер бачить лише своїх" classname="knt.spec.js" time="11.975">
+</testcase>
+</testsuite>
+<testsuite name="kom.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="11" failures="0" skipped="0" time="282.726" errors="0">
+<testcase name="KOM-05 Налаштування обліку: увімкнення/вимкнення опцій (кілька організацій, валюти, характеристики) змінює видимість полів" classname="kom.spec.js" time="40.437">
+<properties>
+<property name="note" value="на сайті 204 організацій: опцію не вмикаємо, щоб не залишити її ввімкненою">
+</property>
+</properties>
+</testcase>
+<testcase name="KOM-01 › KOM-01 Організація ТОВ: створення з ЄДРПОУ, адресою, банківським рахунком, касою" classname="kom.spec.js" time="28.836">
+</testcase>
+<testcase name="KOM-02 › KOM-02 Організація ФОП: РНОКПП, дата початку діяльності, ЄП 3 група" classname="kom.spec.js" time="20.035">
+</testcase>
+<testcase name="KOM-03 › KOM-03 Облікова політика: запис з дати, платник ПДВ, метод собівартості; поточна система в картці" classname="kom.spec.js" time="11.458">
+</testcase>
+<testcase name="KOM-04 › KOM-04 Структурні одиниці: склад, підрозділ, ієрархія, заборона дублю назви в групі" classname="kom.spec.js" time="18.468">
+</testcase>
+<testcase name="KOM-07 › KOM-07 Користувачі й основні значення: новий користувач, основна організація/склад/каса підставляються в документи" classname="kom.spec.js" time="14.751">
+</testcase>
+<testcase name="KOM-08 › KOM-08 Нумерація: префікс організації в номері документа, нумерація з нового року" classname="kom.spec.js" time="14.09">
+</testcase>
+<testcase name="KOM-09 Введення початкових залишків: залишки запасів, грошей, розрахунків → звіти показують їх" classname="kom.spec.js" time="26.071">
+</testcase>
+<testcase name="KOM-06 › KOM-06 Курси валют: ручне введення, завантаження НБУ" classname="kom.spec.js" time="57.059">
+</testcase>
+<testcase name="KOM-10 Додаткові реквізити: новий реквізит з&apos;являється у формі й фільтрі списку" classname="kom.spec.js" time="30.756">
+</testcase>
+<testcase name="KOM-11 Монітор керівника: показники грошей, боргів, продажів відповідають звітам" classname="kom.spec.js" time="20.765">
+</testcase>
+</testsuite>
+<testsuite name="may.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="4" failures="0" skipped="0" time="109.046" errors="0">
+<testcase name="MAY-01 Прийняття до обліку: актив із запасів, регістр «Майно», списання запасу, проводки" classname="may.spec.js" time="30.107">
+</testcase>
+<testcase name="MAY-02 Нарахування амортизації: суми за методами, регістр «Майно», витрати, проводки" classname="may.spec.js" time="27.686">
+</testcase>
+<testcase name="MAY-03 Переміщення, списання, інвентаризація майна" classname="may.spec.js" time="34.412">
+</testcase>
+<testcase name="MAY-04 Відомість майна: вартість, знос, залишкова вартість за період" classname="may.spec.js" time="16.841">
+</testcase>
+</testsuite>
+<testsuite name="nf.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="3" failures="0" skipped="0" time="73.96" errors="0">
+<testcase name="NF-01 › NF-01 Візуальна регресія: меню, список, форми контрагента й замовлення порівнюються з еталоном" classname="nf.spec.js" time="19.332">
+</testcase>
+<testcase name="NF-02 › NF-02 Швидкодія: відкриття списку документів і форми — до 2 с, звіт за рік — до 5 с" classname="nf.spec.js" time="28.413">
+<system-out>
+<![CDATA[NF-02 timings: {"список «Замовлення покупця»":{"ms":[693,343,337],"median":343,"limit":2000},"форма «Замовлення покупця»":{"ms":[937,484,535],"median":535,"limit":2000},"звіт «Stock Balance Report» за 2026 рік":{"ms":[364,346,392],"median":364,"limit":5000},"звіт «Sales Report» за 2026 рік":{"ms":[481,1478,1481],"median":1478,"limit":5000},"звіт «Gross Profit Report» за 2026 рік":{"ms":[405,967,990],"median":967,"limit":5000}}
+]]>
+</system-out>
+</testcase>
+<testcase name="NF-03 › NF-03 Темна тема: основні форми, список, звіт і меню читабельні (контраст тексту, немає світлих плям)" classname="nf.spec.js" time="26.215">
+</testcase>
+</testsuite>
+<testsuite name="nom.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="6" failures="0" skipped="0" time="82.71" errors="0">
+<testcase name="NOM-01 Новий товар: базова одиниця, ставка ПДВ, група, артикул" classname="nom.spec.js" time="16.986">
+</testcase>
+<testcase name="NOM-02 Послуга: тип «Послуга» не веде залишків" classname="nom.spec.js" time="16.487">
+</testcase>
+<testcase name="NOM-03 Одиниці виміру товару: пакування з коефіцієнтом, у документах лише одиниці цього товару" classname="nom.spec.js" time="33.279">
+</testcase>
+<testcase name="NOM-04 Характеристики, партії, серійні номери: вибір у документах, контроль заповнення" classname="nom.spec.js" time="6.333">
+</testcase>
+<testcase name="NOM-05 Штрихкоди: пошук товару в документі за штрихкодом" classname="nom.spec.js" time="3.215">
+</testcase>
+<testcase name="NOM-06 Набори: набір у продажу списує складові" classname="nom.spec.js" time="6.41">
+</testcase>
+</testsuite>
+<testsuite name="other.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="6" failures="0" skipped="0" time="85.965" errors="0">
+<testcase name="ROZ-01 Роздріб: зміна, чек, повернення по чеку, внесення/видача, звіт про роздрібні продажі" classname="other.spec.js" time="15.037">
+</testcase>
+<testcase name="CRM-01 Лід → подія → замовлення, воронка продажів" classname="other.spec.js" time="13.472">
+</testcase>
+<testcase name="CRM-02 Розсилка, відмова від розсилок" classname="other.spec.js" time="15.706">
+</testcase>
+<testcase name="VYR-01 Виробництво: специфікація, замовлення на виробництво, складання, собівартість" classname="other.spec.js" time="13.586">
+</testcase>
+<testcase name="ROB-01 Роботи: замовлення-наряд, облік часу, відрядний наряд, завантаження ресурсів" classname="other.spec.js" time="12.945">
+</testcase>
+<testcase name="BUD-01 Бюджетування: бюджет, план-факт грошей і доходів" classname="other.spec.js" time="15.219">
+</testcase>
+</testsuite>
+<testsuite name="pdv.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="8" failures="0" skipped="0" time="149.406" errors="0">
+<testcase name="PDV-01 ПН на відвантаження: на підставі накладної, номер, УКТЗЕД, суми" classname="pdv.spec.js" time="18.505">
+</testcase>
+<testcase name="PDV-02 ПН на передоплату: перша подія — оплата" classname="pdv.spec.js" time="17.469">
+</testcase>
+<testcase name="PDV-03 Формування ПН за період: обробка створює ПН за першими подіями без ПН" classname="pdv.spec.js" time="13.774">
+</testcase>
+<testcase name="PDV-04 Розрахунок коригування: при поверненні/зміні ціни" classname="pdv.spec.js" time="22.789">
+</testcase>
+<testcase name="PDV-05 Вхідна ПН: реєстрація, дата ЄРПН, податковий кредит" classname="pdv.spec.js" time="27.266">
+</testcase>
+<testcase name="PDV-06 Статуси ЄРПН: зареєстровану ПН змінити не можна" classname="pdv.spec.js" time="23.114">
+</testcase>
+<testcase name="PDV-07 Реєстр ПН і регістри зобов&apos;язань/кредиту" classname="pdv.spec.js" time="13.627">
+</testcase>
+<testcase name="PDV-08 › PDV-08 Декларація з ПДВ: рядки заповнюються з регістрів" classname="pdv.spec.js" time="12.862">
+</testcase>
+</testsuite>
+<testsuite name="prd.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="15" failures="0" skipped="0" time="380.404" errors="0">
+<testcase name="PRD-01 Замовлення покупця: заповнення, ціни, ПДВ, суми, проведення, стан «В роботі», резерв" classname="prd.spec.js" time="44.477">
+</testcase>
+<testcase name="PRD-02 Рахунок на оплату на підставі замовлення: суми й рядки перенесено" classname="prd.spec.js" time="34.12">
+</testcase>
+<testcase name="PRD-03 Видаткова накладна на підставі замовлення: невідвантажений залишок, списання зі складу, борг покупця" classname="prd.spec.js" time="23.56">
+</testcase>
+<testcase name="PRD-04 Видаткова накладна без замовлення: склад, автомобіль, договір, ПДВ" classname="prd.spec.js" time="39.571">
+</testcase>
+<testcase name="PRD-05 Частковий відвантаження і закриття замовлення: залишок зменшується, після повного — «Виконано»" classname="prd.spec.js" time="31.925">
+</testcase>
+<testcase name="PRD-06 від&apos;ємний залишок › PRD-06 Контроль від&apos;ємного залишку: проведення без залишку забороняється (крім ролі), текст помилки" classname="prd.spec.js" time="17.813">
+</testcase>
+<testcase name="PRD-07 кредитний ліміт › PRD-07 Кредитний ліміт: попередження/заборона за налаштуванням" classname="prd.spec.js" time="21.602">
+</testcase>
+<testcase name="PRD-08 Акт виконаних робіт: послуги, без руху складу, борг" classname="prd.spec.js" time="14.993">
+</testcase>
+<testcase name="PRD-09 Повернення від покупця: на підставі накладної, повернення на склад, зменшення боргу" classname="prd.spec.js" time="15.116">
+</testcase>
+<testcase name="PRD-10 Редагування проведеного документа: зміна кількості перепроводить, журнал змін фіксує" classname="prd.spec.js" time="14.997">
+</testcase>
+<testcase name="PRD-11 Скасування проведення / позначка на видалення: рухи зникають, звіти оновлюються" classname="prd.spec.js" time="25.4">
+</testcase>
+<testcase name="PRD-12 Комісія: передача комісіонеру і звіт комісіонера" classname="prd.spec.js" time="19.766">
+</testcase>
+<testcase name="PRD-13 Робоче місце менеджера: список замовлень, статуси, швидкі дії" classname="prd.spec.js" time="18.255">
+</testcase>
+<testcase name="PRD-14 Звіти: продажі, валовий прибуток, аналіз замовлень — суми збігаються з проведеними документами" classname="prd.spec.js" time="40.05">
+</testcase>
+<testcase name="PRD-15 Друк накладної й рахунку: реквізити, сума прописом" classname="prd.spec.js" time="18.759">
+</testcase>
+</testsuite>
+<testsuite name="skl.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="9" failures="0" skipped="0" time="252.881" errors="0">
+<testcase name="SKL-01 Переміщення між складами: залишки обох складів, собівартість переходить" classname="skl.spec.js" time="24.189">
+</testcase>
+<testcase name="SKL-02 Оприбуткування: надлишки з ціною, дохід" classname="skl.spec.js" time="23.583">
+</testcase>
+<testcase name="SKL-03 Списання: у витрати / нестача, стаття витрат" classname="skl.spec.js" time="46.666">
+</testcase>
+<testcase name="SKL-04 Інвентаризація → списання й оприбуткування на підставі: розбіжності факт/облік" classname="skl.spec.js" time="37.277">
+</testcase>
+<testcase name="SKL-05 Ордерна схема: прибутковий і видатковий ордери" classname="skl.spec.js" time="22.324">
+</testcase>
+<testcase name="SKL-06 Резервування запасів: резерв під замовлення, звіт резервів" classname="skl.spec.js" time="22.734">
+</testcase>
+<testcase name="SKL-07 Комірки" classname="skl.spec.js" time="36.159">
+</testcase>
+<testcase name="SKL-08 Звіти залишків і запасів на складах: кількість і сума за складами" classname="skl.spec.js" time="19.182">
+</testcase>
+<testcase name="SKL-09 Собівартість FIFO / середня: списання за обраним методом у звіті валового прибутку" classname="skl.spec.js" time="20.767">
+</testcase>
+</testsuite>
+<testsuite name="ui.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="15" failures="0" skipped="0" time="2807.72" errors="0">
+<testcase name="UI-001 вхід › UI-001 Вхід і вихід: логін/пароль, помилка при неправильному паролі, вихід" classname="ui.spec.js" time="11.462">
+</testcase>
+<testcase name="UI-002 Робочий стіл: відкривається, віджети на місці, ліве меню темне в світлій темі" classname="ui.spec.js" time="6.176">
+</testcase>
+<testcase name="UI-003 Меню розділів: кожен розділ відкривається, пункти ведуть на свої списки/звіти" classname="ui.spec.js" time="935.206">
+</testcase>
+<testcase name="UI-004 Вікна: кожна форма у своєму вікні, перемикання через панель задач" classname="ui.spec.js" time="17.906">
+</testcase>
+<testcase name="UI-005 Розгортання: одне вікно розгортає всі відкриті й нові, повернення — всі, стан після перезавантаження" classname="ui.spec.js" time="20.45">
+</testcase>
+<testcase name="UI-006 Згортання, перетягування, зміна розміру, закриття вікон" classname="ui.spec.js" time="12.082">
+</testcase>
+<testcase name="UI-007 Діалог «Зберегти зміни?» при закритті зміненої форми: текст українською, Так/Ні/Скасувати працюють" classname="ui.spec.js" time="17.566">
+</testcase>
+<testcase name="UI-008 Відсутність англійських слів: обхід усіх списків і форм" classname="ui.spec.js" time="1610.827">
+</testcase>
+<testcase name="UI-009 Порожні списки: текст «Немає записів…» українською, кнопка створення" classname="ui.spec.js" time="19.762">
+</testcase>
+<testcase name="UI-010 Пошук і фільтри в списку: за назвою/кодом, за періодом і полями, збереження фільтра" classname="ui.spec.js" time="39.991">
+</testcase>
+<testcase name="UI-011 Табличні частини: редагування в комірках, додавання/видалення/копіювання рядка, усі рядки без сторінок" classname="ui.spec.js" time="29.01">
+</testcase>
+<testcase name="UI-012 Вибір з довідника в полі: з ієрархії, швидкий пошук, створення нового елемента з поля" classname="ui.spec.js" time="21.557">
+</testcase>
+<testcase name="UI-013 Друк: друкована форма документа відкривається, PDF формується" classname="ui.spec.js" time="12.393">
+</testcase>
+<testcase name="UI-014 Помилки в консолі браузера: типовий шлях користувача без JS-помилок" classname="ui.spec.js" time="36.03">
+</testcase>
+<testcase name="UI-015 мобільна ширина › UI-015 Мобільна ширина: основні форми читаються на 390 px" classname="ui.spec.js" time="17.302">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/ui-UI-015-мобільна-ширина--d7568-і-форми-читаються-на-390-px/attachments/390px-—-список-замовлень-eae7729e6eeedc3345e534df0b19b02b214ce49e.png]]
+
+[[ATTACHMENT|results/ui-UI-015-мобільна-ширина--d7568-і-форми-читаються-на-390-px/attachments/390px-—-замовлення-покупця-4a881aa3acfb6572068b2b467ab0d75f1819acdd.png]]
+
+[[ATTACHMENT|results/ui-UI-015-мобільна-ширина--d7568-і-форми-читаються-на-390-px/attachments/390px-—-нове-замовлення-bbe1a2391bff18e794b49572f0c921e1e0f19d70.png]]
+
+[[ATTACHMENT|results/ui-UI-015-мобільна-ширина--d7568-і-форми-читаються-на-390-px/attachments/390px-—-контрагент-5ba48544d3d10b0548c33eb92efa2cd29d01e465.png]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="vzr.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="6" failures="0" skipped="0" time="121.205" errors="0">
+<testcase name="VZR-01 Борг і аванс покупця: відвантаження + оплата → звіт розрахунків з покупцями, борг і аванс" classname="vzr.spec.js" time="19.933">
+</testcase>
+<testcase name="VZR-02 Розрахунки за документами: оплата закриває конкретну накладну" classname="vzr.spec.js" time="17.747">
+</testcase>
+<testcase name="VZR-03 Взаємозалік: залік зустрічних вимог покупця й постачальника" classname="vzr.spec.js" time="16.184">
+</testcase>
+<testcase name="VZR-04 Коригування боргу і перенесення боргу між договорами" classname="vzr.spec.js" time="14.31">
+</testcase>
+<testcase name="VZR-05 Акт звірки: сальдо на початок, обороти, сальдо на кінець, друк" classname="vzr.spec.js" time="29.684">
+</testcase>
+<testcase name="VZR-06 Дебіторка за термінами: прострочені борги за інтервалами" classname="vzr.spec.js" time="23.347">
+</testcase>
+</testsuite>
+<testsuite name="zak.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="8" failures="0" skipped="0" time="210.97" errors="0">
+<testcase name="ZAK-01 Замовлення постачальнику: ціни постачальника, стан, проведення" classname="zak.spec.js" time="34.547">
+</testcase>
+<testcase name="ZAK-02 Прибуткова накладна на підставі замовлення: оприбуткування на склад, борг постачальнику, собівартість" classname="zak.spec.js" time="15.666">
+</testcase>
+<testcase name="ZAK-03 Прибуткова накладна без замовлення, з послугами" classname="zak.spec.js" time="42.285">
+</testcase>
+<testcase name="ZAK-04 Додаткові витрати: розподіл на собівартість за сумою/кількістю" classname="zak.spec.js" time="41.667">
+</testcase>
+<testcase name="ZAK-05 Повернення постачальнику" classname="zak.spec.js" time="16.007">
+</testcase>
+<testcase name="ZAK-06 Рахунок постачальника" classname="zak.spec.js" time="21.464">
+</testcase>
+<testcase name="ZAK-07 Формування замовлень за потребою" classname="zak.spec.js" time="18.628">
+</testcase>
+<testcase name="ZAK-08 Звіти закупівель і аналізу замовлень" classname="zak.spec.js" time="20.706">
+</testcase>
+</testsuite>
+<testsuite name="zar.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="6" failures="0" skipped="0" time="216.88" errors="0">
+<testcase name="ZAR-01 Фізособа і співробітник, прийом на роботу" classname="zar.spec.js" time="42.776">
+</testcase>
+<testcase name="ZAR-02 Кадрове переміщення, звільнення" classname="zar.spec.js" time="32.603">
+</testcase>
+<testcase name="ZAR-03 › ZAR-03 Табель" classname="zar.spec.js" time="40.038">
+</testcase>
+<testcase name="ZAR-04 Нарахування зарплати: оклад, ПДФО, військовий збір, ЄСВ" classname="zar.spec.js" time="25.258">
+</testcase>
+<testcase name="ZAR-05 Платіжна відомість і виплата (каса): борг перед персоналом закривається" classname="zar.spec.js" time="37.536">
+</testcase>
+<testcase name="ZAR-06 Розрахунковий листок і зведення нарахувань" classname="zar.spec.js" time="38.669">
+</testcase>
+</testsuite>
+<testsuite name="zvt.spec.js" timestamp="2026-11-22T15:19:29.064Z" hostname="" tests="6" failures="0" skipped="0" time="94.268" errors="0">
+<testcase name="ZVT-01 Календар звітності: звіти організації за матрицею зі строками" classname="zvt.spec.js" time="11.215">
+</testcase>
+<testcase name="ZVT-02 Декларація ЄП ФОП / юрособи: дохід з книги, ставка, сума ЄП" classname="zvt.spec.js" time="16.816">
+</testcase>
+<testcase name="ZVT-03 Декларація з прибутку: рядки форми, строк подання" classname="zvt.spec.js" time="12.615">
+</testcase>
+<testcase name="ZVT-04 Звіт ПДФО/ВЗ/ЄСВ: нарахування, утримання, база ЄСВ за особою" classname="zvt.spec.js" time="16.46">
+</testcase>
+<testcase name="ZVT-05 XML для ДПС, підпис КЕП, журнал поданих" classname="zvt.spec.js" time="16.375">
+</testcase>
+<testcase name="ZVT-06 Книга обліку доходів (і витрат): записи за документами, підсумки по кварталах" classname="zvt.spec.js" time="20.787">
+</testcase>
+</testsuite>
+</testsuites>

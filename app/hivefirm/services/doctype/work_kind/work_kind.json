@@ -1,0 +1,134 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "field:code",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "code",
+    "title",
+    "is_group",
+    "parent_work_kind",
+    "is_billable",
+    "item",
+    "comment",
+    "deletion_mark"
+  ],
+  "fields": [
+    {
+      "fieldname": "code",
+      "fieldtype": "Data",
+      "in_list_view": 0,
+      "label": "Code",
+      "length": 9,
+      "read_only": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "title",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Title",
+      "length": 100,
+      "reqd": 1
+    },
+    {
+      "default": "0",
+      "fieldname": "is_group",
+      "fieldtype": "Check",
+      "in_list_view": 1,
+      "label": "Is Group"
+    },
+    {
+      "fieldname": "parent_work_kind",
+      "fieldtype": "Link",
+      "in_list_view": 0,
+      "label": "Parent Work Kind",
+      "options": "Work Kind"
+    },
+    {
+      "default": "1",
+      "fieldname": "is_billable",
+      "fieldtype": "Check",
+      "in_list_view": 1,
+      "label": "Is Billable"
+    },
+    {
+      "fieldname": "item",
+      "fieldtype": "Link",
+      "in_list_view": 0,
+      "label": "Item",
+      "options": "Item"
+    },
+    {
+      "fieldname": "comment",
+      "fieldtype": "Text",
+      "label": "Comment"
+    },
+    {
+      "default": "0",
+      "fieldname": "deletion_mark",
+      "fieldtype": "Check",
+      "hidden": 1,
+      "label": "Deletion Mark"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "is_submittable": 0,
+  "is_tree": 1,
+  "links": [],
+  "module": "Services",
+  "name": "Work Kind",
+  "naming_rule": "By fieldname",
+  "nsm_parent_field": "parent_work_kind",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "read": 1,
+      "role": "System Manager",
+      "write": 1
+    },
+    {
+      "create": 1,
+      "delete": 1,
+      "read": 1,
+      "role": "Адміністратор",
+      "write": 1
+    },
+    {
+      "create": 1,
+      "delete": 0,
+      "read": 1,
+      "role": "Service Manager",
+      "write": 1
+    },
+    {
+      "create": 1,
+      "delete": 0,
+      "read": 1,
+      "role": "Менеджер сервісу",
+      "write": 1
+    },
+    {
+      "create": 0,
+      "delete": 0,
+      "read": 1,
+      "role": "Майстер-приймальник",
+      "write": 0
+    },
+    {
+      "create": 0,
+      "delete": 0,
+      "read": 1,
+      "role": "Механік",
+      "write": 0
+    }
+  ],
+  "search_fields": "title,code",
+  "sort_field": "title",
+  "sort_order": "ASC",
+  "states": [],
+  "show_title_field_in_link": 1,
+  "title_field": "title"
+}

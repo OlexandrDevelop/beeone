@@ -1,0 +1,265 @@
+{
+ "doctype": "DocType",
+ "module": "Money",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "name": "Expense Report",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "advance_holder",
+  "department",
+  "warehouse",
+  "currency",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "amount_includes_vat",
+  "expense_purpose",
+  "attachments_count",
+  "totals_section",
+  "advance_total",
+  "spent_total",
+  "balance_total",
+  "comment",
+  "deletion_mark",
+  "inventory_tab",
+  "inventory",
+  "expenses_tab",
+  "expenses",
+  "supplier_payments_tab",
+  "supplier_payments",
+  "advance_payments_tab",
+  "advance_payments"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "depends_on": "eval:doc.__onload && doc.__onload.use_multiple_organizations"
+  },
+  {
+   "fieldname": "advance_holder",
+   "fieldtype": "Link",
+   "label": "Advance Holder",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "mandatory_depends_on": "eval:doc.inventory && doc.inventory.length > 0"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "depends_on": "eval:doc.__onload && doc.__onload.use_multi_currency"
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "default": "1",
+   "reqd": 1,
+   "depends_on": "eval:doc.__onload && doc.__onload.use_multi_currency"
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity",
+   "default": "1",
+   "reqd": 1,
+   "depends_on": "eval:doc.__onload && doc.__onload.use_multi_currency"
+  },
+  {
+   "fieldname": "amount_includes_vat",
+   "fieldtype": "Check",
+   "label": "Amount Includes VAT"
+  },
+  {
+   "fieldname": "expense_purpose",
+   "fieldtype": "Data",
+   "label": "Expense Purpose",
+   "length": 250
+  },
+  {
+   "fieldname": "attachments_count",
+   "fieldtype": "Int",
+   "label": "Attachments Count",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "advance_total",
+   "fieldtype": "Currency",
+   "label": "Advance Total",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "spent_total",
+   "fieldtype": "Currency",
+   "label": "Spent Total",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "balance_total",
+   "fieldtype": "Currency",
+   "label": "Balance Total",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "inventory_tab",
+   "fieldtype": "Tab Break",
+   "label": "Inventory"
+  },
+  {
+   "fieldname": "inventory",
+   "fieldtype": "Table",
+   "label": "Inventory",
+   "options": "Expense Report Item"
+  },
+  {
+   "fieldname": "expenses_tab",
+   "fieldtype": "Tab Break",
+   "label": "Expenses"
+  },
+  {
+   "fieldname": "expenses",
+   "fieldtype": "Table",
+   "label": "Expenses",
+   "options": "Expense Report Expense"
+  },
+  {
+   "fieldname": "supplier_payments_tab",
+   "fieldtype": "Tab Break",
+   "label": "Supplier Payments"
+  },
+  {
+   "fieldname": "supplier_payments",
+   "fieldtype": "Table",
+   "label": "Supplier Payments",
+   "options": "Expense Report Supplier Payment"
+  },
+  {
+   "fieldname": "advance_payments_tab",
+   "fieldtype": "Tab Break",
+   "label": "Advance Payments"
+  },
+  {
+   "fieldname": "advance_payments",
+   "fieldtype": "Table",
+   "label": "Advance Payments",
+   "options": "Expense Report Advance"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Підзвітна особа",
+   "read": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  }
+ ]
+}

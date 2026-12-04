@@ -1,0 +1,28 @@
+{
+  "doctype": "Report",
+  "name": "Profit And Loss",
+  "report_name": "Profit And Loss",
+  "module": "Finance",
+  "report_type": "Script Report",
+  "ref_doctype": "Income Expense",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Керівник"},
+    {"role": "Бухгалтер-обліковець"},
+    {"role": "Адміністратор"}
+  ],
+  "filters": [
+    {"fieldname": "period_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "period_to", "label": "Period To", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "business_line", "label": "Business Line", "fieldtype": "Link", "options": "Business Line"},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit", "get_query_filters": {"unit_type": "department"}},
+    {"fieldname": "income_expense_item", "label": "Income Expense Item", "fieldtype": "Link", "options": "Income Expense Item"},
+    {"fieldname": "allocate_indirect", "label": "Allocate Indirect Expenses", "fieldtype": "Check", "default": "1"},
+    {"fieldname": "source", "label": "Source", "fieldtype": "Select", "options": "Доходи і витрати\nФінансовий результат", "default": "Доходи і витрати", "reqd": 1},
+    {"fieldname": "periodicity", "label": "Periodicity", "fieldtype": "Select", "options": "month\nquarter\nyear\nnone", "default": "month", "reqd": 1},
+    {"fieldname": "variant", "label": "Report Variant", "fieldtype": "Select", "options": "За напрямами\nЗа статтями\nЗа підрозділами\nДинаміка за місяцями", "default": "За напрямами"}
+  ],
+  "columns": []
+}

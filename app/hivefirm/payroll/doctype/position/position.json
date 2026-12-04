@@ -1,0 +1,112 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "creation": "2026-11-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "title_genitive",
+  "annual_vacation_days",
+  "kp_code",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "title_genitive",
+   "fieldtype": "Data",
+   "label": "Title Genitive",
+   "length": 100
+  },
+  {
+   "fieldname": "annual_vacation_days",
+   "fieldtype": "Int",
+   "label": "Annual Vacation Days"
+  },
+  {
+   "fieldname": "kp_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "KP Code",
+   "length": 8
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Deletion Mark"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "istable": 0,
+ "is_tree": 0,
+ "links": [],
+ "module": "Payroll",
+ "name": "Position",
+ "naming_rule": "By field",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "write": 0,
+   "role": "All"
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "write": 0,
+   "role": "Guest"
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "write": 1,
+   "role": "Кадровик"
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "write": 1,
+   "role": "Бухгалтер"
+  }
+ ],
+ "search_fields": "code,title",
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "show_title_field_in_link": 1,
+ "title_field": "title",
+ "modified": "2026-11-27 17:00:00.000000"
+}

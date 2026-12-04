@@ -1,0 +1,72 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
+{%- set resp = frappe.db.get_value("Employee", doc.responsible, "title") if doc.responsible else "" -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, "title") if doc.counterparty else "" -%}
+{%- set basis_date = frappe.db.get_value(doc.basis_document_type, doc.basis_document, "posting_date") if (doc.basis_document_type and doc.basis_document) else None -%}
+{%- macro item_name(r) -%}
+  {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}{{ nm }}
+{%- endmacro -%}
+{%- macro variant_name(r) -%}
+  {%- if r.item_variant -%}{{ frappe.db.get_value("Item Variant", r.item_variant, "variant_name") or r.item_variant }}{%- endif -%}
+{%- endmacro -%}
+{%- macro bin_name(r) -%}
+  {%- if r.bin -%}{{ frappe.db.get_value("Storage Bin", r.bin, "title") or r.bin }}{%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro serials_of(r) -%}
+  {%- set ns = namespace(list=[]) -%}
+  {%- for s in doc.serial_numbers if s.inventory_row == r.idx -%}
+    {%- set ns.list = ns.list + [frappe.db.get_value("Serial Number", s.serial_number, "serial_number") or s.serial_number] -%}
+  {%- endfor -%}
+  {{ ns.list | join(", ") }}
+{%- endmacro -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro fmt_qty(v) -%}{{ ("%.3f" | format(v or 0)).rstrip("0").rstrip(".") }}{%- endmacro -%}
+{%- set total = namespace(qty=0) -%}
+{%- for r in doc.inventory -%}{%- set total.qty = total.qty + (r.qty or 0) * (r.conversion_factor or 1) -%}{%- endfor -%}
+<div class="warehouse-issue-order">
+  <h2 style="text-align:center">Видатковий ордер № {{ doc.name }}</h2>
+  <table class="header" style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Номер</b></td><td>{{ doc.name }}</td></tr>
+    <tr><td><b>Дата</b></td><td>{{ fmt_date(doc.posting_date) }}</td></tr>
+    <tr><td><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
+    <tr><td><b>Документ-підстава</b></td><td>{%- if doc.basis_document -%}{{ _(doc.basis_document_type) }} {{ doc.basis_document }}{%- if basis_date %} від {{ fmt_date(basis_date) }}{%- endif -%}{%- endif -%}</td></tr>
+    <tr><td><b>Контрагент</b></td><td>{{ cp or doc.counterparty or "" }}</td></tr>
+  </table>
+  <table class="items" style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Номенклатура</th><th>Характеристика</th><th>Партія</th><th>Комірка</th><th>Одиниця</th><th>До відвантаження</th><th>Відвантажено</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.inventory %}
+      {%- set sn = serials_of(r) | trim %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item_name(r) }}</td>
+        <td>{{ variant_name(r) }}</td>
+        <td>{{ r.batch or "" }}</td>
+        <td>{{ bin_name(r) }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ fmt_qty(r.expected_qty) }}</td>
+        <td style="text-align:right">{{ fmt_qty(r.qty) }}</td>
+      </tr>
+      {%- if sn %}
+      <tr class="serials"><td></td><td colspan="7">Серійні номери: {{ sn }}</td></tr>
+      {%- endif %}
+      {%- endfor %}
+    </tbody>
+  </table>
+  <p class="totals" style="margin-top:10px"><b>Рядків: {{ doc.inventory | length }}; кількість: {{ fmt_qty(total.qty) }}</b></p>
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr><td style="width:50%">Комірник: <b>{{ resp }}</b></td><td>________________</td></tr>
+    <tr><td style="padding-top:18px">Відвантажив: ____________________</td><td style="padding-top:18px">________________</td></tr>
+  </table>
+</div>

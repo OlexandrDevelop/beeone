@@ -1,0 +1,113 @@
+{
+ "doctype": "DocType",
+ "name": "Opening Balance Supplier Settlement",
+ "module": "Company",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "counterparty",
+  "contract",
+  "settlement_type",
+  "settlement_self",
+  "settlement_document_type",
+  "settlement_document",
+  "order",
+  "payment_due_date",
+  "overdue",
+  "currency",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "amount_currency",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty"
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract"
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Select",
+   "label": "Settlement Type",
+   "options": "debt\nadvance"
+  },
+  {
+   "fieldname": "settlement_self",
+   "fieldtype": "Check",
+   "label": "Settlement Document Is This Document",
+   "default": "1",
+   "hidden": 1
+  },
+  {
+   "fieldname": "settlement_document_type",
+   "fieldtype": "Link",
+   "label": "Settlement Document Type",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "settlement_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Settlement Document",
+   "options": "settlement_document_type"
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Link",
+   "label": "Order",
+   "options": "Supplier Order"
+  },
+  {
+   "fieldname": "payment_due_date",
+   "fieldtype": "Date",
+   "label": "Payment Due Date"
+  },
+  {
+   "fieldname": "overdue",
+   "fieldtype": "Check",
+   "label": "Overdue"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4"
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity"
+  },
+  {
+   "fieldname": "amount_currency",
+   "fieldtype": "Currency",
+   "label": "Amount in Currency",
+   "precision": "2"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2",
+   "read_only": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

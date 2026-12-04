@@ -1,0 +1,260 @@
+{
+ "doctype": "DocType",
+ "name": "Business Trip",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "creation": "2026-11-27 19:00:00.000000",
+ "modified": "2026-11-27 19:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "employee",
+  "destination",
+  "purpose",
+  "column_break_head",
+  "funding_source",
+  "date_from",
+  "date_to",
+  "days",
+  "working_days",
+  "daily_allowance",
+  "amount",
+  "calculation_tab",
+  "period_from",
+  "period_to",
+  "total_earnings",
+  "column_break_calc",
+  "total_days",
+  "average_daily",
+  "earnings_section",
+  "earnings",
+  "months_tab",
+  "distribution",
+  "other_tab",
+  "responsible",
+  "comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time"
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "fetch_from": "employee.organization",
+   "fetch_if_empty": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "destination",
+   "fieldtype": "Data",
+   "label": "Destination",
+   "reqd": 1,
+   "length": 250,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Small Text",
+   "label": "Purpose",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_head",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "funding_source",
+   "fieldtype": "Data",
+   "label": "Funding Source",
+   "length": 140,
+   "default": "Власні кошти підприємства"
+  },
+  {
+   "fieldname": "date_from",
+   "fieldtype": "Date",
+   "label": "Date From",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "date_to",
+   "fieldtype": "Date",
+   "label": "Date To",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "days",
+   "fieldtype": "Int",
+   "label": "Calendar Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "working_days",
+   "fieldtype": "Int",
+   "label": "Working Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "daily_allowance",
+   "fieldtype": "Currency",
+   "label": "Daily Allowance",
+   "precision": "2"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Business Trip Pay",
+   "read_only": 1,
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "calculation_tab",
+   "fieldtype": "Tab Break",
+   "label": "Calculation"
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "Period From",
+   "read_only": 1
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "label": "Period To",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_earnings",
+   "fieldtype": "Currency",
+   "label": "Total Earnings",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "column_break_calc",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "total_days",
+   "fieldtype": "Int",
+   "label": "Total Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "average_daily",
+   "fieldtype": "Currency",
+   "label": "Average Daily Pay",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "earnings_section",
+   "fieldtype": "Section Break",
+   "label": ""
+  },
+  {
+   "fieldname": "earnings",
+   "fieldtype": "Table",
+   "label": "Pay of the Calculation Period",
+   "options": "Average Earnings Month"
+  },
+  {
+   "fieldname": "months_tab",
+   "fieldtype": "Tab Break",
+   "label": "By Months"
+  },
+  {
+   "fieldname": "distribution",
+   "fieldtype": "Table",
+   "label": "Amounts by Months",
+   "options": "Absence Month Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "other_tab",
+   "fieldtype": "Tab Break",
+   "label": "Other"
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "User"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Кадровик",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер із зарплати",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "actions": [],
+ "is_submittable": 1,
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "title_field": "employee"
+}

@@ -1,0 +1,152 @@
+{
+  "doctype": "Report",
+  "name": "Settlements By Documents",
+  "report_name": "Settlements By Documents",
+  "module": "Settlements",
+  "report_type": "Script Report",
+  "ref_doctype": "Customer Settlements",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Бухгалтер-обліковець"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "period_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "period_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "ledger_kind",
+      "label": "Settlements Kind",
+      "fieldtype": "Select",
+      "options": "Customers\nSuppliers",
+      "default": "Customers",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "contract",
+      "label": "Contract",
+      "fieldtype": "Link",
+      "options": "Counterparty Contract"
+    },
+    {
+      "fieldname": "order_doctype",
+      "label": "Order Type",
+      "fieldtype": "Select",
+      "options": "\nCustomer Order\nSupplier Order"
+    },
+    {
+      "fieldname": "order",
+      "label": "Order",
+      "fieldtype": "Dynamic Link",
+      "options": "order_doctype"
+    },
+    {
+      "fieldname": "settlement_type",
+      "label": "Settlement Type",
+      "fieldtype": "Select",
+      "options": "\nDebt\nAdvance"
+    },
+    {
+      "fieldname": "amount_in",
+      "label": "Show In",
+      "fieldtype": "Select",
+      "options": "Settlement Currency\nAccounting Currency",
+      "default": "Accounting Currency",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "only_open",
+      "label": "Only Open",
+      "fieldtype": "Check",
+      "default": "1"
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "document",
+      "label": "Document",
+      "fieldtype": "Dynamic Link",
+      "width": 200,
+      "options": "document_type"
+    },
+    {
+      "fieldname": "document_type",
+      "label": "Document Type",
+      "fieldtype": "Data",
+      "width": 140,
+      "hidden": 1
+    },
+    {
+      "fieldname": "document_date",
+      "label": "Document Date",
+      "fieldtype": "Date",
+      "width": 110
+    },
+    {
+      "fieldname": "document_amount",
+      "label": "Document Amount",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "paid",
+      "label": "Paid",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "balance",
+      "label": "Balance",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "due_date",
+      "label": "Due Date",
+      "fieldtype": "Date",
+      "width": 110
+    },
+    {
+      "fieldname": "overdue_days",
+      "label": "Overdue Days",
+      "fieldtype": "Int",
+      "width": 110
+    }
+  ]
+}

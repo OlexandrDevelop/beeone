@@ -1,0 +1,28 @@
+{
+  "doctype": "Report",
+  "name": "Payslip",
+  "report_name": "Payslip",
+  "module": "Payroll",
+  "report_type": "Script Report",
+  "ref_doctype": "Payroll Register",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Кадровик"},
+    {"role": "Бухгалтер"},
+    {"role": "Співробітник"}
+  ],
+  "filters": [
+    {"fieldname": "pay_period", "label": "Pay Period", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "employee", "label": "Employee", "fieldtype": "Link", "options": "Employee"},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit"},
+    {"fieldname": "show_contributions", "label": "Show Employer Contributions", "fieldtype": "Check", "default": "0"},
+    {
+      "fieldname": "variant",
+      "label": "Report Variant",
+      "fieldtype": "Select",
+      "options": "\nЛисток співробітника\nЛистки підрозділу\nЛисток для співробітника (самообслуговування)"
+    }
+  ]
+}

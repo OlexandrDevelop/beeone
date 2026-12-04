@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-11-15 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "appendix_code",
+    "appendix_title",
+    "appendix_sub",
+    "appendix_xsd",
+    "appendix_condition"
+  ],
+  "fields": [
+    {
+      "fieldname": "appendix_code",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Код додатка",
+      "length": 10,
+      "reqd": 1
+    },
+    {
+      "fieldname": "appendix_title",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Назва",
+      "length": 250,
+      "reqd": 1
+    },
+    {
+      "fieldname": "appendix_sub",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Підтип (C_DOC_SUB)",
+      "length": 10
+    },
+    {
+      "fieldname": "appendix_xsd",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Файл схеми",
+      "length": 100
+    },
+    {
+      "fieldname": "appendix_condition",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Умова включення",
+      "length": 250
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "is_submittable": 0,
+  "istable": 1,
+  "links": [],
+  "modified": "2026-11-15 00:00:00.000000",
+  "module": "Tax Reporting",
+  "name": "Report Kind Appendix",
+  "permissions": []
+}

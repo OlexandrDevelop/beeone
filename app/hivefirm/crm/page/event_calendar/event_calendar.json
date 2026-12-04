@@ -1,0 +1,22 @@
+{
+ "doctype": "Page",
+ "module": "CRM",
+ "name": "event_calendar",
+ "page_name": "event_calendar",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Менеджер з продажу"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Event Calendar"
+}

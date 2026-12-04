@@ -1,0 +1,143 @@
+{
+ "doctype": "DocType",
+ "name": "Ledger Totals",
+ "module": "Ledger",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "field_order": [
+  "period",
+  "organization",
+  "account",
+  "subconto_1",
+  "subconto_2",
+  "subconto_3",
+  "currency",
+  "subconto_doctype_1",
+  "subconto_doctype_2",
+  "subconto_doctype_3",
+  "debit",
+  "credit",
+  "qty_debit",
+  "qty_credit",
+  "currency_debit",
+  "currency_credit"
+ ],
+ "fields": [
+  {
+   "fieldname": "period",
+   "fieldtype": "Date",
+   "label": "Period",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "label": "Account",
+   "options": "Ledger Account",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "subconto_1",
+   "fieldtype": "Data",
+   "label": "Subconto 1",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_2",
+   "fieldtype": "Data",
+   "label": "Subconto 2",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_3",
+   "fieldtype": "Data",
+   "label": "Subconto 3",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_doctype_1",
+   "fieldtype": "Data",
+   "label": "Subconto DocType 1",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_doctype_2",
+   "fieldtype": "Data",
+   "label": "Subconto DocType 2",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_doctype_3",
+   "fieldtype": "Data",
+   "label": "Subconto DocType 3",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "debit",
+   "fieldtype": "Currency",
+   "label": "Debit",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "credit",
+   "fieldtype": "Currency",
+   "label": "Credit",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qty_debit",
+   "fieldtype": "Float",
+   "label": "Quantity Debit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "qty_credit",
+   "fieldtype": "Float",
+   "label": "Quantity Credit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency_debit",
+   "fieldtype": "Currency",
+   "label": "Currency Debit",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency_credit",
+   "fieldtype": "Currency",
+   "label": "Currency Credit",
+   "precision": "2",
+   "read_only": 1
+  }
+ ],
+ "permissions": [],
+ "modified": "2026-11-27 20:00:00.000000"
+}

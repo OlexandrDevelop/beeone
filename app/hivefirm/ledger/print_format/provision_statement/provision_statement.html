@@ -1,0 +1,84 @@
+{%- set p = frappe.call("hivefirm.ledger.print_format.provision_statement.provision_statement.get_print_context", name=doc.name) -%}
+<div class="provision-statement" style="position:relative">
+  {%- if p.watermark %}
+  <div class="watermark" style="position:absolute;top:30%;left:0;right:0;text-align:center;font-size:72px;color:#ddd;transform:rotate(-30deg);z-index:0">{{ p.watermark }}</div>
+  {%- endif %}
+  <h2 style="text-align:center">{{ p.title }}</h2>
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:25%"><b>{{ p.labels.organization }}</b></td><td>{{ p.organization }}</td></tr>
+    <tr><td><b>{{ p.labels.kind }}</b></td><td>{{ p.kind }}</td></tr>
+    {%- if p.coefficient %}
+    <tr><td><b>{{ p.labels.coefficient }}</b></td><td>{{ p.coefficient }}</td></tr>
+    {%- endif %}
+    {%- if p.comment %}
+    <tr><td><b>{{ p.labels.comment }}</b></td><td>{{ p.comment }}</td></tr>
+    {%- endif %}
+  </table>
+  {%- if p.classes %}
+  <table style="margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <caption style="caption-side:top;text-align:left"><b>{{ p.labels.classes }}</b></caption>
+    <thead>
+      <tr>
+        <th style="text-align:right">{{ p.labels.days_from }}</th>
+        <th style="text-align:right">{{ p.labels.days_to }}</th>
+        <th style="text-align:right">{{ p.labels.percent }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for c in p.classes %}
+      <tr>
+        <td style="text-align:right">{{ c.days_from }}</td>
+        <td style="text-align:right">{{ c.days_to }}</td>
+        <td style="text-align:right">{{ c.percent }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  {%- endif %}
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th>
+        {%- for c in p.columns %}
+        <th{% if c.right %} style="text-align:right"{% endif %}>{{ c.label }}</th>
+        {%- endfor %}
+        <th style="text-align:right">{{ p.labels.base_amount }}</th>
+        <th style="text-align:right">{{ p.labels.percent }}</th>
+        <th style="text-align:right">{{ p.labels.amount }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in p.rows %}
+      <tr>
+        <td>{{ r.idx }}</td>
+        {%- for cell in r.cells %}
+        <td{% if p.columns[loop.index0].right %} style="text-align:right"{% endif %}>{{ cell }}</td>
+        {%- endfor %}
+        <td style="text-align:right">{{ r.base_amount }}</td>
+        <td style="text-align:right">{{ r.percent }}</td>
+        <td style="text-align:right">{{ r.amount }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td></td>
+        <td colspan="{{ p.columns | length }}"><b>{{ p.labels.total }}</b></td>
+        <td style="text-align:right"><b>{{ p.total_base }}</b></td>
+        <td></td>
+        <td style="text-align:right"><b>{{ p.total_amount }}</b></td>
+      </tr>
+    </tfoot>
+  </table>
+  <table style="margin-top:10px">
+    <tr><td><b>{{ p.labels.required_amount }}</b></td><td style="text-align:right;padding-left:20px">{{ p.required_amount }}</td></tr>
+    <tr><td><b>{{ p.labels.current_balance }}</b></td><td style="text-align:right;padding-left:20px">{{ p.current_balance }}</td></tr>
+    <tr><td><b>{{ p.labels.delta }}</b></td><td style="text-align:right;padding-left:20px">{{ p.delta }}</td></tr>
+  </table>
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%">{{ p.labels.chief_accountant }}: ____________ {{ p.chief_accountant }}</td>
+      <td>{{ p.labels.executor }}: ____________ {{ p.executor }}</td>
+    </tr>
+  </table>
+</div>

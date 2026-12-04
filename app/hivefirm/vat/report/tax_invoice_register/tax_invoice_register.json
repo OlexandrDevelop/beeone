@@ -1,0 +1,178 @@
+{
+  "doctype": "Report",
+  "name": "Tax Invoice Register",
+  "report_name": "Tax Invoice Register",
+  "module": "VAT",
+  "report_type": "Script Report",
+  "ref_doctype": "Tax Invoice",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Головний бухгалтер"
+    },
+    {
+      "role": "Бухгалтер"
+    },
+    {
+      "role": "Бухгалтер-обліковець"
+    },
+    {
+      "role": "Керівник"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "date_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "date_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "direction",
+      "label": "Direction",
+      "fieldtype": "Select",
+      "options": "both\nissued\nreceived",
+      "default": "both"
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "erpn_status",
+      "label": "ERPN Status",
+      "fieldtype": "Select",
+      "options": "\nnot_registered\nsigned\nsent\nregistered\nrejected\nsuspended"
+    },
+    {
+      "fieldname": "overdue_only",
+      "label": "Overdue Only",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "show_missing",
+      "label": "Show Documents Without Tax Invoice",
+      "fieldtype": "Check",
+      "default": 1
+    },
+    {
+      "fieldname": "date_kind",
+      "label": "Date Kind",
+      "fieldtype": "Select",
+      "options": "invoice_date\nregistration_date",
+      "default": "invoice_date",
+      "reqd": 1, "mandatory": 1
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "document",
+      "label": "Document",
+      "fieldtype": "Dynamic Link",
+      "width": 160,
+      "options": "document_type"
+    },
+    {
+      "fieldname": "invoice_date",
+      "label": "Invoice Date",
+      "fieldtype": "Date",
+      "width": 110
+    },
+    {
+      "fieldname": "invoice_number",
+      "label": "Tax Invoice No",
+      "fieldtype": "Data",
+      "width": 120
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "width": 180,
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "tin",
+      "label": "TIN",
+      "fieldtype": "Data",
+      "width": 110
+    },
+    {
+      "fieldname": "base",
+      "label": "Base",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "vat_amount",
+      "label": "VAT",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "vat_rate",
+      "label": "VAT Rate",
+      "fieldtype": "Percent",
+      "width": 80
+    },
+    {
+      "fieldname": "erpn_status",
+      "label": "ERPN Status",
+      "fieldtype": "Data",
+      "width": 120
+    },
+    {
+      "fieldname": "erpn_reg_number",
+      "label": "ERPN Reg Number",
+      "fieldtype": "Data",
+      "width": 130
+    },
+    {
+      "fieldname": "erpn_reg_date",
+      "label": "ERPN Reg Date",
+      "fieldtype": "Date",
+      "width": 110
+    },
+    {
+      "fieldname": "register_deadline",
+      "label": "Register Deadline",
+      "fieldtype": "Date",
+      "width": 120
+    },
+    {
+      "fieldname": "days_left",
+      "label": "Days Left",
+      "fieldtype": "Int",
+      "width": 90
+    },
+    {
+      "fieldname": "tax_period",
+      "label": "Tax Period",
+      "fieldtype": "Data",
+      "width": 90
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:profile_name",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "profile_name",
+  "description",
+  "is_supplied",
+  "supplied_id",
+  "role_profile",
+  "roles",
+  "access_kinds",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "profile_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Profile Name",
+   "length": 150,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_supplied",
+   "fieldtype": "Check",
+   "label": "Is Supplied",
+   "read_only": 1
+  },
+  {
+   "fieldname": "supplied_id",
+   "fieldtype": "Data",
+   "label": "Supplied ID",
+   "length": 64,
+   "read_only": 1
+  },
+  {
+   "fieldname": "role_profile",
+   "fieldtype": "Link",
+   "label": "Role Profile",
+   "options": "Role Profile",
+   "read_only": 1
+  },
+  {
+   "fieldname": "roles",
+   "fieldtype": "Table",
+   "label": "Roles",
+   "options": "Access Profile Role"
+  },
+  {
+   "fieldname": "access_kinds",
+   "fieldtype": "Table",
+   "label": "Access Kinds",
+   "options": "Access Profile Access Kind"
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Deletion Mark"
+  }
+ ],
+ "is_submittable": 0,
+ "module": "Administration",
+ "name": "Access Profile",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Відповідальний за групу доступу",
+   "read": 1,
+   "create": 0,
+   "write": 0
+  }
+ ],
+ "search_fields": "name,profile_name,description",
+ "show_title_field_in_link": 1,
+ "title_field": "profile_name"
+}

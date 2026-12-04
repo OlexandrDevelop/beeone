@@ -1,0 +1,15 @@
+{
+ "doctype": "Report",
+ "name": "Earnings Deductions Analysis",
+ "report_name": "Earnings Deductions Analysis",
+ "ref_doctype": "Payroll Register",
+ "report_type": "Script Report",
+ "is_standard": "Yes",
+ "module": "Payroll",
+ "add_total_row": 0,
+ "roles": [
+  {
+   "role": "Бачити зарплату"
+  }
+ ]
+}

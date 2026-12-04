@@ -1,0 +1,110 @@
+{
+ "doctype": "DocType",
+ "module": "Payroll",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "engine": "InnoDB",
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "name": "Hire Transfer Dismissal",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "responsible",
+  "comment",
+  "employees_tab",
+  "employees",
+  "earnings"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "hire\ntransfer\ndismissal",
+   "default": "hire",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "User"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "employees_tab",
+   "fieldtype": "Tab Break",
+   "label": "Employees"
+  },
+  {
+   "fieldname": "employees",
+   "fieldtype": "Table",
+   "label": "Employees",
+   "options": "Hire Transfer Dismissal Employee"
+  },
+  {
+   "fieldname": "earnings",
+   "fieldtype": "Table",
+   "label": "Earnings",
+   "options": "Hire Transfer Dismissal Earning",
+   "depends_on": "eval:doc.operation_kind!='dismissal'"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Кадровик",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1
+  }
+ ],
+ "modified": "2026-11-27 13:00:00.000000"
+}

@@ -1,0 +1,89 @@
+{
+  "doctype": "Report",
+  "name": "Warehouse Stock Report",
+  "report_name": "Warehouse Stock Report",
+  "module": "Inventory",
+  "report_type": "Script Report",
+  "ref_doctype": "Stock In Warehouses",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Комірник"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Менеджер з продажу"
+    },
+    {
+      "role": "Закупівельник"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "date",
+      "label": "Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "warehouse",
+      "label": "Warehouse",
+      "fieldtype": "MultiSelectList",
+      "options": "Business Unit"
+    },
+    {
+      "fieldname": "bin",
+      "label": "Storage Bin",
+      "fieldtype": "MultiSelectList",
+      "options": "Storage Bin"
+    },
+    {
+      "fieldname": "item",
+      "label": "Item",
+      "fieldtype": "MultiSelectList",
+      "options": "Item"
+    },
+    {
+      "fieldname": "category",
+      "label": "Item Category",
+      "fieldtype": "Link",
+      "options": "Item Category"
+    },
+    {
+      "fieldname": "batch",
+      "label": "Batch",
+      "fieldtype": "Link",
+      "options": "Item Batch"
+    },
+    {
+      "fieldname": "show_bins",
+      "label": "Show Bins",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "show_pending",
+      "label": "Show Pending",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
+      "fieldname": "only_nonzero",
+      "label": "Only Non-zero",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "display_uom",
+      "label": "Display Unit",
+      "fieldtype": "Select",
+      "options": "Базова\nОдиниця зберігання",
+      "default": "Базова"
+    }
+  ],
+  "columns": []
+}

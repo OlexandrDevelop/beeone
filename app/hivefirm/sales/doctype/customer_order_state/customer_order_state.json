@@ -1,0 +1,38 @@
+{
+ "doctype": "DocType",
+ "name": "Customer Order State",
+ "module": "Sales",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "show_title_field_in_link": 1,
+ "title_field": "title",
+ "search_fields": "title",
+ "is_tree": 0,
+ "is_submittable": 0,
+ "engine": "InnoDB",
+ "field_order": ["code", "title", "state_group", "color", "sort_order", "for_work_orders", "comment", "deletion_mark", "predefined_id"],
+ "fields": [
+  {"fieldname": "code", "fieldtype": "Data", "label": "Code", "length": 9, "reqd": 1, "read_only": 1, "unique": 1, "in_list_view": 1},
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title", "length": 60, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "state_group", "fieldtype": "Select", "label": "State Group", "options": "open\nin_progress\ncompleted\ncanceled", "default": "open", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "color", "fieldtype": "Data", "label": "Color", "length": 7},
+  {"fieldname": "sort_order", "fieldtype": "Int", "label": "Sort Order", "length": 3},
+  {"fieldname": "for_work_orders", "fieldtype": "Check", "label": "For Work Orders", "default": "0"},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0", "permlevel": 1},
+  {"fieldname": "predefined_id", "fieldtype": "Data", "label": "Predefined ID", "read_only": 1, "hidden": 1}
+ ],
+ "permissions": [
+  {"role": "Менеджер з продажу", "read": 1},
+  {"role": "Комірник", "read": 1},
+  {"role": "Бухгалтер", "read": 1},
+  {"role": "Керівник", "read": 1, "create": 1, "write": 1},
+  {"role": "Адміністратор", "permlevel": 1, "read": 1, "write": 1},
+  {"role": "Адміністратор", "read": 1, "create": 1, "write": 1, "delete": 1}
+ ],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "title",
+ "sort_order": "ASC"
+}

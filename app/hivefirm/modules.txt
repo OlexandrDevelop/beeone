@@ -1,0 +1,22 @@
+HF Core
+Company
+Counterparties
+Products
+Pricing
+CRM
+Sales
+Purchases
+Inventory
+Manufacturing
+Services
+Retail
+Money
+Settlements
+Payroll
+Assets
+Finance
+Budgeting
+VAT
+Ledger
+Tax Reporting
+Administration

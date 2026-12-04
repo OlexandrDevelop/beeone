@@ -1,0 +1,16 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["idx", "condition_field", "comparison", "value"],
+ "fields": [
+  {"fieldname": "idx", "fieldtype": "Int", "label": "No", "length": 5, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "condition_field", "fieldtype": "Data", "label": "Condition Field", "length": 50, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "comparison", "fieldtype": "Select", "label": "Comparison", "options": "eq\nne\nin\nnot_in\nin_group\nnot_in_group\ncontains\nfilled\nnot_filled", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "value", "fieldtype": "Text", "label": "Value", "in_list_view": 1}
+ ],
+ "istable": 1,
+ "module": "Counterparties",
+ "name": "Counterparty Segment Condition",
+ "permissions": []
+}

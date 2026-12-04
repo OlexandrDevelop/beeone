@@ -1,0 +1,254 @@
+{
+ "doctype": "DocType",
+ "name": "Tax Invoice Adjustment",
+ "module": "VAT",
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "counterparty",
+  "contract",
+  "tax_invoice",
+  "adjustment_number",
+  "adjustment_date",
+  "adjustment_reason",
+  "base_document_type",
+  "base_document",
+  "erpn_status",
+  "erpn_reg_number",
+  "erpn_reg_date",
+  "register_deadline",
+  "signed_document",
+  "currency",
+  "exchange_rate",
+  "items",
+  "delta_base",
+  "delta_vat",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1,
+   "default": "Now"
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "decrease\nincrease\ncancellation",
+   "default": "decrease",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "tax_invoice",
+   "fieldtype": "Link",
+   "label": "Tax Invoice",
+   "options": "Tax Invoice",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "adjustment_number",
+   "fieldtype": "Data",
+   "label": "Adjustment Number",
+   "length": 20,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "adjustment_date",
+   "fieldtype": "Date",
+   "label": "Adjustment Date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "adjustment_reason",
+   "fieldtype": "Select",
+   "label": "Adjustment Reason",
+   "options": "return\nprice_change\nqty_change\ncancellation\nrate_correction\nother",
+   "default": "price_change",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "base_document_type",
+   "fieldtype": "Link",
+   "label": "Base Document Type",
+   "options": "DocType",
+   "depends_on": "eval:['return','price_change','qty_change'].includes(doc.adjustment_reason)"
+  },
+  {
+   "fieldname": "base_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Base Document",
+   "options": "base_document_type",
+   "depends_on": "eval:['return','price_change','qty_change'].includes(doc.adjustment_reason)",
+   "mandatory_depends_on": "eval:['return','price_change'].includes(doc.adjustment_reason)"
+  },
+  {
+   "fieldname": "erpn_status",
+   "fieldtype": "Select",
+   "label": "ERPN Status",
+   "options": "not_registered\nsigned\nsent\nregistered\nrejected\nsuspended",
+   "default": "not_registered",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "erpn_reg_number",
+   "fieldtype": "Data",
+   "label": "ERPN Registration Number",
+   "length": 20,
+   "read_only": 1
+  },
+  {
+   "fieldname": "erpn_reg_date",
+   "fieldtype": "Datetime",
+   "label": "ERPN Registration Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "register_deadline",
+   "fieldtype": "Date",
+   "label": "Registration Deadline",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "signed_document",
+   "fieldtype": "Link",
+   "label": "Signed Document",
+   "options": "Signed Document",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "reqd": 1,
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Tax Invoice Adjustment Item"
+  },
+  {
+   "fieldname": "delta_base",
+   "fieldtype": "Currency",
+   "label": "Base Change",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "delta_vat",
+   "fieldtype": "Currency",
+   "label": "VAT Change",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment",
+   "mandatory_depends_on": "eval:doc.adjustment_reason=='other'"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark"
+  }
+ ],
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "adjustment_number",
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "delete": 1
+  }
+ ]
+}

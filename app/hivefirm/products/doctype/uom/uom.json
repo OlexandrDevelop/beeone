@@ -1,0 +1,133 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:uom_name",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "uom_name",
+  "symbol",
+  "intl_symbol",
+  "is_integer",
+  "comment",
+  "disabled",
+  "predefined_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Код",
+   "length": 3
+  },
+  {
+   "fieldname": "uom_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Найменування",
+   "length": 50,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "symbol",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Скорочення",
+   "length": 10,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "intl_symbol",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Міжнародне скорочення",
+   "length": 10
+  },
+  {
+   "default": "0",
+   "fieldname": "is_integer",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Лише цілі кількості"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Коментар"
+  },
+  {
+   "default": "0",
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Позначка на видалення"
+  },
+  {
+   "fieldname": "predefined_id",
+   "fieldtype": "Data",
+   "label": "Predefined ID",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "module": "Products",
+ "name": "UOM",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Керівник",
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "Бухгалтер",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Менеджер з продажу",
+   "write": 0
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Закупівельник",
+   "write": 0
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Комірник",
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "All",
+   "write": 0
+  }
+ ],
+ "search_fields": "code,uom_name,symbol",
+ "sort_field": "uom_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "symbol"
+}

@@ -1,0 +1,107 @@
+{%- set kinds = {"sale": "Замовлення на продаж", "work_order": "Замовлення-наряд"} -%}
+{%- if doc.operation_kind != "work_order" -%}{{ frappe.throw("Форма недоступна для виду операції „" ~ kinds.get(doc.operation_kind, doc.operation_kind) ~ "“") }}{%- endif -%}
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp", "vat_number", "legal_address"], as_dict=True) or {} -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name", "edrpou"], as_dict=True) or {} -%}
+{%- set draft = doc.docstatus == 0 -%}
+{%- macro row_name(r) -%}
+  {%- if r.content -%}{{ r.content }}
+  {%- else -%}
+    {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}
+    {%- set vn = frappe.db.get_value("Item Variant", r.item_variant, "variant_name") if r.item_variant else None -%}
+    {{ nm }}{% if vn %} ({{ vn }}){% endif %}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro signer(owner_doctype, owner) -%}
+  {%- if owner_doctype == "Organization" -%}
+    {%- set p = frappe.db.get_value("Responsible Person", {"organization": owner, "responsible_kind": "head", "deletion_mark": 0, "valid_from": ["<=", doc.posting_date]}, ["person_name", "position_name"], as_dict=True, order_by="valid_from desc") -%}
+    {%- if p %}{{ p.position_name or "" }}{% if p.position_name and p.person_name %} {% endif %}{{ p.person_name or "" }}{% endif -%}
+  {%- else -%}
+    {%- set p = frappe.db.get_value("Contact Person", {"counterparty": owner, "contact_role": "director", "deletion_mark": 0}, ["contact_name", "position"], as_dict=True, order_by="is_main desc") -%}
+    {%- if p %}{{ p.position or "" }}{% if p.position and p.contact_name %} {% endif %}{{ p.contact_name or "" }}{% endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- set taxable = doc.vat_taxation != "not_taxable" -%}
+{%- set dt = frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") -%}
+{%- set ba = frappe.db.get_value("Bank Account", doc.bank_account, ["iban", "bank", "title"], as_dict=True) if doc.bank_account else None -%}
+{%- set ns = namespace(total=0, vat=0, hours=0) -%}
+{%- for r in doc.works -%}
+  {%- set ns.total = ns.total + (r.total or 0) -%}{%- set ns.vat = ns.vat + (r.vat_amount or 0) -%}{%- set ns.hours = ns.hours + (r.duration_hours or 0) -%}
+{%- endfor -%}
+{%- for r in doc.materials if r.source_kind != "customer" -%}
+  {%- set ns.total = ns.total + (r.total or 0) -%}{%- set ns.vat = ns.vat + (r.vat_amount or 0) -%}
+{%- endfor -%}
+{%- set vat = ns.vat if taxable else 0 -%}
+{%- macro dtm(v) -%}{%- if v -%}{{ frappe.utils.format_datetime(v, "dd.mm.yyyy HH:mm") }}{%- endif -%}{%- endmacro -%}
+<div class="work-order">
+  <h2 style="text-align:center">Замовлення-наряд № {{ doc.name }} від {{ dt }}{% if draft %} ПРОЕКТ{% endif %}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr>
+      <td style="width:50%;vertical-align:top">
+        <b>Виконавець</b><br>
+        {{ org.full_name or org.title or doc.organization }}<br>
+        {%- if org.edrpou or org.rnokpp %}Код ЄДРПОУ: {{ org.edrpou or org.rnokpp }}<br>{% endif %}
+        {%- if org.vat_number %}ІПН: {{ org.vat_number }}<br>{% endif %}
+        {%- if org.legal_address %}Адреса: {{ org.legal_address }}<br>{% endif %}
+        {%- if ba %}Банківський рахунок: {{ ba.iban or ba.title }}{% endif %}
+      </td>
+      <td style="vertical-align:top">
+        <b>Замовник</b><br>
+        {{ cp.full_name or cp.counterparty_name or doc.counterparty }}<br>
+        {%- if cp.edrpou %}Код ЄДРПОУ: {{ cp.edrpou }}{% endif %}
+      </td>
+    </tr>
+  </table>
+  {%- if doc.work_object %}<p>Об'єкт робіт: <b>{{ doc.work_object }}</b></p>{% endif %}
+  {%- if doc.work_start or doc.work_end %}<p>Інтервал робіт: {{ dtm(doc.work_start) }} — {{ dtm(doc.work_end) }}</p>{% endif %}
+  <h4>Роботи і послуги</h4>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead><tr><th>№</th><th>Найменування</th><th>Кількість</th><th>Од.</th><th style="text-align:right">Тривалість, год</th><th style="text-align:right">Ціна</th><th style="text-align:right">Сума</th></tr></thead>
+    <tbody>
+      {%- for r in doc.works %}
+      <tr><td>{{ loop.index }}</td><td>{{ row_name(r) }}</td><td style="text-align:right">{{ "%.3f"|format(r.qty or 0) }}</td><td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.duration_hours or 0) }}</td><td style="text-align:right">{{ "%.2f"|format(r.price or 0) }}</td><td style="text-align:right">{{ "%.2f"|format(r.amount or 0) }}</td></tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  <h4>Матеріали</h4>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead><tr><th>№</th><th>Найменування</th><th>Кількість</th><th>Од.</th><th style="text-align:right">Ціна</th><th style="text-align:right">Сума</th></tr></thead>
+    <tbody>
+      {%- for r in doc.materials %}
+      {%- set own = r.source_kind != "customer" %}
+      <tr><td>{{ loop.index }}</td><td>{{ row_name(r) }}{% if not own %} (Матеріали замовника){% endif %}</td><td style="text-align:right">{{ "%.3f"|format(r.qty or 0) }}</td><td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format((r.price or 0) if own else 0) }}</td><td style="text-align:right">{{ "%.2f"|format((r.amount or 0) if own else 0) }}</td></tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  <h4>Виконавці</h4>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead><tr><th>№</th><th>Виконавець</th><th>Початок</th><th>Закінчення</th><th style="text-align:right">Годин</th></tr></thead>
+    <tbody>
+      {%- for r in doc.performers %}
+      <tr><td>{{ loop.index }}</td>
+        <td>{% if r.employee %}{{ frappe.db.get_value("Employee", r.employee, "title") or r.employee }}{% elif r.enterprise_resource %}{{ frappe.db.get_value("Enterprise Resource", r.enterprise_resource, "title") or r.enterprise_resource }}{% endif %}</td>
+        <td>{{ dtm(r.line_start) }}</td><td>{{ dtm(r.line_end) }}</td><td style="text-align:right">{{ "%.2f"|format(r.hours or 0) }}</td></tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  <table style="width:100%;margin-top:10px">
+    <tr><td style="text-align:right">Всього годин: {{ "%.2f"|format(ns.hours) }}</td></tr>
+    <tr><td style="text-align:right">Сума: {{ "%.2f"|format(ns.total - vat) }}</td></tr>
+    {%- if taxable %}<tr><td style="text-align:right">У т. ч. ПДВ: {{ "%.2f"|format(vat) }}</td></tr>{% endif %}
+    <tr><td style="text-align:right"><b>Всього до сплати: {{ "%.2f"|format(ns.total) }}</b></td></tr>
+  </table>
+  <p>Сума прописом: <b>{{ amount_in_words(ns.total, doc.currency, "uk") }}</b></p>
+  <table style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Виконавець<br>{{ signer("Organization", doc.organization) }}<br>________________</td>
+      <td style="vertical-align:top">Замовник<br>{{ signer("Counterparty", doc.counterparty) }}<br>________________</td>
+    </tr>
+  </table>
+</div>

@@ -1,0 +1,18 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Payroll Statement",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "payroll_statement_print",
+ "html": "{%- set p = payroll_statement_context(doc) -%}\n<div class=\"payroll-print\">\n  <p style=\"text-align:center\">{{ p.organization }}{% if p.edrpou %}<br>Код ЄДРПОУ {{ p.edrpou }}{% endif %}</p>\n  <h2 style=\"text-align:center\">Платіжна відомість</h2>\n  {%- if p.not_approved %}\n  <p style=\"text-align:center\"><b>{{ p.not_approved }}</b></p>\n  {%- endif %}\n  <p style=\"text-align:center\">№ {{ p.number }} від {{ p.date }}<br>Місяць: {{ p.period }}{% if p.account %}<br>Каса/рахунок: {{ p.account }}{% endif %}</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><th>№</th><th>ПІБ</th><th>Табельний номер</th><th>РНОКПП</th><th>Сума до виплати</th><th>Підпис отримувача</th></tr>\n    {%- for r in p.rows %}\n    <tr><td>{{ r.index }}</td><td>{{ r.employee_name }}</td><td>{{ r.employee_number }}</td><td>{{ r.tin }}</td><td style=\"text-align:right\">{{ r.amount }}</td><td></td></tr>\n    {%- endfor %}\n    <tr><th colspan=\"4\">Разом</th><th style=\"text-align:right\">{{ p.total }}</th><th></th></tr>\n  </table>\n  <p>До виплати: {{ p.total_in_words }}</p>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.head.position or \"Керівник\" }}</td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td>{{ p.chief_accountant.position or \"Головний бухгалтер\" }}</td><td style=\"text-align:right\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n</div>\n"
+}

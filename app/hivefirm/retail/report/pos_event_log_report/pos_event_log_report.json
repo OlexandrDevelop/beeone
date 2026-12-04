@@ -1,0 +1,99 @@
+{
+ "doctype": "Report",
+ "name": "POS Event Log Report",
+ "report_name": "POS Event Log Report",
+ "module": "Retail",
+ "report_type": "Script Report",
+ "ref_doctype": "POS Event Log",
+ "is_standard": "Yes",
+ "disabled": 0,
+ "add_total_row": 0,
+ "prepared_report": 0,
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "filters": [
+  {
+   "fieldname": "date_from",
+   "label": "Period From",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "mandatory": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "date_to",
+   "label": "Period To",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "mandatory": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "user",
+   "label": "User",
+   "fieldtype": "Link",
+   "options": "User"
+  },
+  {
+   "fieldname": "pos_register",
+   "label": "POS Register",
+   "fieldtype": "Link",
+   "options": "POS Register"
+  },
+  {
+   "fieldname": "shift",
+   "label": "POS Shift",
+   "fieldtype": "Link",
+   "options": "POS Shift"
+  },
+  {
+   "fieldname": "document",
+   "label": "Document",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "session_id",
+   "label": "POS Session",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "source",
+   "label": "Source",
+   "fieldtype": "Select",
+   "options": "\npage\nagent\nserver"
+  },
+  {
+   "fieldname": "level",
+   "label": "Level",
+   "fieldtype": "Select",
+   "options": "\ninfo\nwarning\nerror"
+  },
+  {
+   "fieldname": "event",
+   "label": "Event",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "text",
+   "label": "Text",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "errors_only",
+   "label": "Errors Only",
+   "fieldtype": "Check",
+   "default": 0
+  }
+ ],
+ "columns": [],
+ "modified": "2026-11-22 12:00:00.000000"
+}

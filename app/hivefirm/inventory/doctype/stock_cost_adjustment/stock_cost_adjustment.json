@@ -1,0 +1,125 @@
+{
+ "doctype": "DocType",
+ "name": "Stock Cost Adjustment",
+ "module": "Inventory",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "comment",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "column_break_1",
+  "organization",
+  "section_items",
+  "items",
+  "section_totals",
+  "total_delta",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1,
+   "default": "Now"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "section_items",
+   "fieldtype": "Section Break",
+   "label": "Batches"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Batches",
+   "options": "Stock Cost Adjustment Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_totals",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "total_delta",
+   "fieldtype": "Currency",
+   "label": "Total Change",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment"
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "hidden": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "print": 1,
+   "report": 1
+  }
+ ],
+ "links": [],
+ "actions": [],
+ "states": []
+}

@@ -1,0 +1,23 @@
+{
+  "doctype": "Report",
+  "name": "Journal Order",
+  "report_name": "Journal Order",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Головний бухгалтер"}
+  ],
+  "filters": [
+    {"fieldname": "date_from", "label": "Period Start", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period End", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organizations", "label": "Organizations", "fieldtype": "MultiSelectList", "options": "Organization", "reqd": 1},
+    {"fieldname": "account", "label": "Account", "fieldtype": "Link", "options": "Ledger Account", "reqd": 1},
+    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Data", "hidden": 1},
+    {"fieldname": "by_subconto", "label": "By Subconto", "fieldtype": "Check", "default": 0},
+    {"fieldname": "by_day", "label": "Expand By Days", "fieldtype": "Check", "default": 0}
+  ]
+}

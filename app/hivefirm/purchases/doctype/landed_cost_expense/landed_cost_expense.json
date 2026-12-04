@@ -1,0 +1,111 @@
+{
+ "doctype": "DocType",
+ "name": "Landed Cost Expense",
+ "module": "Purchases",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "cost_kind",
+  "qty",
+  "uom_doctype",
+  "uom",
+  "conversion_factor",
+  "price",
+  "amount",
+  "vat_rate",
+  "vat_amount",
+  "total"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_kind",
+   "fieldtype": "Select",
+   "label": "Cost Kind",
+   "options": "delivery\ncustoms\ninsurance\nother",
+   "default": "other",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "precision": "3",
+   "default": "1",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom_doctype",
+   "fieldtype": "Select",
+   "label": "UOM Type",
+   "options": "UOM\nItem UOM",
+   "default": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Dynamic Link",
+   "label": "Uom",
+   "options": "uom_doctype",
+   "reqd": 1
+  },
+  {
+   "fieldname": "conversion_factor",
+   "fieldtype": "Float",
+   "label": "Conversion Factor",
+   "precision": "3",
+   "default": "1",
+   "hidden": 1
+  },
+  {
+   "fieldname": "price",
+   "fieldtype": "Currency",
+   "label": "Price",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "Vat Rate",
+   "options": "VAT Rate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "Vat Amount",
+   "reqd": 1
+  },
+  {
+   "fieldname": "total",
+   "fieldtype": "Currency",
+   "label": "Total",
+   "reqd": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "creation",
+ "sort_order": "ASC"
+}

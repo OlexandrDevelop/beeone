@@ -1,0 +1,71 @@
+{
+ "doctype": "DocType",
+ "name": "Opening Balance Cash",
+ "module": "Company",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "cash_type",
+  "cash_box",
+  "bank_account",
+  "currency",
+  "amount",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "amount_accounting"
+ ],
+ "fields": [
+  {
+   "fieldname": "cash_type",
+   "fieldtype": "Select",
+   "label": "Cash Type",
+   "options": "cash\nbank"
+  },
+  {
+   "fieldname": "cash_box",
+   "fieldtype": "Link",
+   "label": "Cash Box",
+   "options": "Cash Box"
+  },
+  {
+   "fieldname": "bank_account",
+   "fieldtype": "Link",
+   "label": "Bank Account",
+   "options": "Bank Account"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2"
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4"
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity"
+  },
+  {
+   "fieldname": "amount_accounting",
+   "fieldtype": "Currency",
+   "label": "Amount in Accounting Currency",
+   "precision": "2",
+   "read_only": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

@@ -1,0 +1,13 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["warehouse"],
+ "fields": [
+  {"fieldname": "warehouse", "fieldtype": "Link", "in_list_view": 1, "label": "Warehouse", "options": "Business Unit", "reqd": 1}
+ ],
+ "istable": 1,
+ "module": "Administration",
+ "name": "Access Group Warehouse"
+}

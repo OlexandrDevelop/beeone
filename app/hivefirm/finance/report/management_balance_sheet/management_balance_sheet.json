@@ -1,0 +1,37 @@
+{
+  "doctype": "Report",
+  "name": "Management Balance Sheet",
+  "report_name": "Management Balance Sheet",
+  "module": "Finance",
+  "report_type": "Script Report",
+  "ref_doctype": "Management Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Керівник"},
+    {"role": "Бухгалтер-обліковець"},
+    {"role": "Адміністратор"}
+  ],
+  "filters": [
+    {"fieldname": "as_of_date", "label": "As of Date", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "compare_date", "label": "Compare with Date", "fieldtype": "Date"},
+    {
+      "fieldname": "amount_in",
+      "label": "Show in",
+      "fieldtype": "Select",
+      "options": "Валюта обліку\nВалюта розрахунків",
+      "default": "Валюта обліку",
+      "reqd": 1
+    },
+    {
+      "fieldname": "expand_by",
+      "label": "Expand by",
+      "fieldtype": "Select",
+      "options": "Рахунки\nСубконто",
+      "default": "Рахунки",
+      "reqd": 1
+    },
+    {"fieldname": "include_current_result", "label": "Include Current Result", "fieldtype": "Check", "default": 1}
+  ]
+}

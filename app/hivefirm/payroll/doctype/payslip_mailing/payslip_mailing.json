@@ -1,0 +1,150 @@
+{
+ "doctype": "DocType",
+ "name": "Payslip Mailing",
+ "module": "Payroll",
+ "autoname": "hash",
+ "engine": "InnoDB",
+ "creation": "2026-11-28 12:00:00.000000",
+ "modified": "2026-11-28 12:00:00.000000",
+ "description": "The journal of the payslips sent to the employees by e-mail (T-2592): one row a sending",
+ "in_create": 1,
+ "sort_field": "sent_on",
+ "sort_order": "DESC",
+ "title_field": "employee",
+ "field_order": [
+  "organization",
+  "pay_period",
+  "employee",
+  "email",
+  "column_break_1",
+  "sent_on",
+  "sent_by",
+  "status",
+  "email_queue",
+  "error"
+ ],
+ "fields": [
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "pay_period",
+   "fieldtype": "Date",
+   "label": "Pay Period",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "length": 140,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent On",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sent_by",
+   "fieldtype": "Link",
+   "label": "Sent By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "queued\nsent\nerror",
+   "default": "queued",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "email_queue",
+   "fieldtype": "Link",
+   "label": "Email Queue",
+   "options": "Email Queue",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Бухгалтер із зарплати",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Головний бухгалтер",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Кадровик",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "links": [],
+ "actions": [],
+ "states": []
+}

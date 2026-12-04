@@ -1,0 +1,93 @@
+{%- set kinds = {"sale": "Замовлення на продаж", "work_order": "Замовлення-наряд"} -%}
+{%- if doc.operation_kind != "sale" -%}{{ frappe.throw("Форма недоступна для виду операції „" ~ kinds.get(doc.operation_kind, doc.operation_kind) ~ "“") }}{%- endif -%}
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp", "vat_number", "legal_address"], as_dict=True) or {} -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name", "edrpou"], as_dict=True) or {} -%}
+{%- set draft = doc.docstatus == 0 -%}
+{%- macro row_name(r) -%}
+  {%- if r.content -%}{{ r.content }}
+  {%- else -%}
+    {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}
+    {%- set vn = frappe.db.get_value("Item Variant", r.item_variant, "variant_name") if r.item_variant else None -%}
+    {{ nm }}{% if vn %} ({{ vn }}){% endif %}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro signer(owner_doctype, owner) -%}
+  {%- if owner_doctype == "Organization" -%}
+    {%- set p = frappe.db.get_value("Responsible Person", {"organization": owner, "responsible_kind": "head", "deletion_mark": 0, "valid_from": ["<=", doc.posting_date]}, ["person_name", "position_name"], as_dict=True, order_by="valid_from desc") -%}
+    {%- if p %}{{ p.position_name or "" }}{% if p.position_name and p.person_name %} {% endif %}{{ p.person_name or "" }}{% endif -%}
+  {%- else -%}
+    {%- set p = frappe.db.get_value("Contact Person", {"counterparty": owner, "contact_role": "director", "deletion_mark": 0}, ["contact_name", "position"], as_dict=True, order_by="is_main desc") -%}
+    {%- if p %}{{ p.position or "" }}{% if p.position and p.contact_name %} {% endif %}{{ p.contact_name or "" }}{% endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- set taxable = doc.vat_taxation != "not_taxable" -%}
+{%- set dt = frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") -%}
+{%- set ba = frappe.db.get_value("Bank Account", doc.bank_account, ["iban", "bank", "title"], as_dict=True) if doc.bank_account else None -%}
+{%- set has_disc = doc.inventory | selectattr("discount_amount") | list | length > 0 -%}
+{%- set total = doc.document_amount or 0 -%}
+{%- set vat = (doc.vat_amount or 0) if taxable else 0 -%}
+<div class="customer-order">
+  <h2 style="text-align:center">Замовлення покупця № {{ doc.name }} від {{ dt }}{% if draft %} ПРОЕКТ{% endif %}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr>
+      <td style="width:50%;vertical-align:top">
+        <b>Виконавець</b><br>
+        {{ org.full_name or org.title or doc.organization }}<br>
+        {%- if org.edrpou or org.rnokpp %}Код ЄДРПОУ: {{ org.edrpou or org.rnokpp }}<br>{% endif %}
+        {%- if org.vat_number %}ІПН: {{ org.vat_number }}<br>{% endif %}
+        {%- if org.legal_address %}Адреса: {{ org.legal_address }}<br>{% endif %}
+        {%- if ba %}Банківський рахунок: {{ ba.iban or ba.title }}{% endif %}
+      </td>
+      <td style="vertical-align:top">
+        <b>Покупець</b><br>
+        {{ cp.full_name or cp.counterparty_name or doc.counterparty }}<br>
+        {%- if cp.edrpou %}Код ЄДРПОУ: {{ cp.edrpou }}{% endif %}
+      </td>
+    </tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Найменування</th><th>Кількість</th><th>Од.</th><th style="text-align:right">Ціна</th>
+        {%- if has_disc %}<th style="text-align:right">Знижка</th>{% endif %}<th style="text-align:right">Сума</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.inventory %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ row_name(r) }}</td>
+        <td style="text-align:right">{{ "%.3f"|format(r.qty or 0) }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.price or 0) }}</td>
+        {%- if has_disc %}<td style="text-align:right">{{ "%.2f"|format(r.discount_amount or 0) }}</td>{% endif %}
+        <td style="text-align:right">{{ "%.2f"|format(r.amount or 0) }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      {%- set cs = 5 if has_disc else 4 %}
+      <tr><td colspan="{{ cs + 1 }}" style="text-align:right">Сума</td><td style="text-align:right">{{ "%.2f"|format(total - vat) }}</td></tr>
+      {%- if taxable %}
+      <tr><td colspan="{{ cs + 1 }}" style="text-align:right">У т. ч. ПДВ</td><td style="text-align:right">{{ "%.2f"|format(vat) }}</td></tr>
+      {%- endif %}
+      <tr><td colspan="{{ cs + 1 }}" style="text-align:right"><b>Всього до сплати</b></td><td style="text-align:right"><b>{{ "%.2f"|format(total) }}</b></td></tr>
+    </tfoot>
+  </table>
+  <p>Сума прописом: <b>{{ amount_in_words(total, doc.currency, "uk") }}</b></p>
+  {%- if doc.shipment_date %}
+  <p>Дата відвантаження: {{ frappe.utils.formatdate(doc.shipment_date, "dd.mm.yyyy") }}</p>
+  {%- endif %}
+  <table style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Виконавець<br>{{ signer("Organization", doc.organization) }}<br>________________</td>
+      <td style="vertical-align:top">Покупець<br>{{ signer("Counterparty", doc.counterparty) }}<br>________________</td>
+    </tr>
+  </table>
+</div>

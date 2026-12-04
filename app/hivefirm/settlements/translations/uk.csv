@@ -1,0 +1,202 @@
+settlement_type,Тип розрахунків
+debt_offset_kind,Вид операції взаємозаліку
+debt_adjustment_kind,Вид коригування боргу
+adjustment_direction,Напрям коригування
+reconciliation_state,Стан акта звірки
+aging_basis,База розрахунку прострочення
+debt,Борг
+advance,Аванс
+counter_claims,Залік зустрічних вимог
+debt_transfer,Перенесення боргу
+advance_offset,Зарахування авансу
+inter_organization,Між організаціями
+write_off_receivable,Списання дебіторської заборгованості
+write_off_payable,Списання кредиторської заборгованості
+manual,Ручне коригування,Debt Adjustment
+increase,Збільшити борг
+decrease,Зменшити борг
+draft,Чернетка
+sent,Надіслано контрагенту,Reconciliation Act
+agreed,Погоджено
+disputed,Є розбіжності
+due_date,За строком оплати,settlements
+document_date,За датою документа
+customer,Покупці,Debt Adjustment Row
+customer,Покупці,Debt Offset Advance
+customer,Покупці,Debt Offset Transfer
+supplier,Постачальники
+Customer Settlements,Розрахунки з покупцями
+Settlement Document Type,Тип документа розрахунків
+Settlement Document,Документ розрахунків
+Settlement Customer Order,Замовлення
+Settlement Type,Тип розрахунків
+Amount in Settlement Currency,Сума у валюті розрахунків
+Amount in Accounting Currency,Сума в валюті обліку
+Organization,Організація
+Counterparty,Контрагент
+Contract,Договір
+Amount,Сума
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Line No,Номер рядка,Customer Settlements
+Line No,Номер рядка,Supplier Settlements
+Posting Date,Дата проведення,Customer Settlements
+Posting Date,Дата проведення,Debt Adjustment
+Posting Date,Дата проведення,Debt Offset
+Posting Date,Дата проведення,Reconciliation Act
+Posting Date,Дата проведення,Supplier Settlements
+Posting Time,Час проведення,Customer Settlements
+Posting Time,Час проведення,Debt Adjustment
+Posting Time,Час проведення,Debt Offset
+Posting Time,Час проведення,Supplier Settlements
+Direction,Напрям руху,Customer Settlements
+Direction,Напрям руху,Debt Adjustment Row
+Direction,Напрям руху,Supplier Settlements
+Settlements,Взаєморозрахунки
+Supplier Settlements,Розрахунки з постачальниками
+Settlement Supplier Order,Замовлення
+Customer Order,Замовлення покупця
+Mirror Contract,Дзеркальний договір
+Settlement Amount,Сума взаєморозрахунків,Debt Adjustment Row
+Settlement Amount,Сума взаєморозрахунків,Debt Offset Advance
+Settlement Amount,Сума взаєморозрахунків,Debt Offset Customer Debt
+Settlement Amount,Сума взаєморозрахунків,Debt Offset Supplier Debt
+Settlement Amount,Сума взаєморозрахунків,Debt Offset Transfer
+Supplier Order,Замовлення постачальнику
+Ledger Kind,Вид обліку
+From Counterparty,Контрагент (звідки)
+From Contract,Договір (звідки)
+From Document,Документ (звідки)
+To Counterparty,Контрагент (куди)
+To Contract,Договір (куди)
+To Document,Документ (куди)
+Advance Document,Документ-оплата
+Debt Document,Документ боргу
+Operation Kind,Вид операції
+Second Organization,Друга організація
+Second Counterparty,Другий контрагент
+Document Amount,Сума документа
+Basis,Підстава
+Responsible,Відповідальний
+Comment,Коментар
+Deletion Mark,Помітка на видалення,Debt Adjustment
+Deletion Mark,Помітка на видалення,Debt Offset
+Deletion Mark,Помітка на видалення,Reconciliation Act
+Customer Debts,Заборгованість покупців
+Supplier Debts,Заборгованість постачальників
+Debt Transfers,Перенесення боргу
+Advance Rows,Зарахування авансу
+Debt Offset,Взаємозалік
+Debt Offset Customer Debt,Взаємозалік: заборгованість покупця
+Debt Offset Supplier Debt,Взаємозалік: заборгованість постачальника
+Debt Offset Transfer,Взаємозалік: перенесення боргу
+Debt Offset Advance,Взаємозалік: зарахування авансу
+Advance Document Type,Тип документа-оплати
+Debt Document Type,Тип документа боргу
+To Document Type,Тип документа (куди)
+Counterparty is required,Контрагент обов'язковий
+Reconciliation Act,Акт звірки
+Reconciliation Act Row,Акт звірки: дані обліку
+Reconciliation Act Counterparty Row,Акт звірки: дані контрагента
+Sent Date,Дата відправлення
+Agreed Date,Дата погодження
+Signed By,Підписав (керівник)
+Opening Balance (Ours),Сальдо на початок (наше)
+Closing Balance (Ours),Сальдо на кінець (наше)
+Closing Balance (Counterparty),Сальдо на кінець (контрагента)
+Difference,Розбіжність
+Accounting Data,Дані обліку
+Counterparty Data,Дані контрагента
+Our Debit,Наш дебет
+Our Credit,Наш кредит
+Their Debit,Їх дебет
+Their Credit,Їх кредит
+Debt Adjustment,Коригування боргу
+Debt Adjustment Row,Коригування боргу: заборгованість
+Debts,Заборгованість
+Adjustment Amount,Сума коригування
+Income and Expense Item,Стаття доходів і витрат
+Doubtful Debt Reserve Created,Резерв сумнівних боргів створювався
+Customer Settlements Report,Розрахунки з покупцями
+Period From,Період з,Reconciliation Act
+Period To,Період по,Reconciliation Act
+Show In,Показувати в
+Settlement Currency,Валюта розрахунків,settlements
+Accounting Currency,Валюта обліку
+Opening Debt,Борг на початок
+Opening Advance,Аванс на початок
+Closing Debt,Борг на кінець
+Closing Advance,Аванс на кінець
+Receipt,Прихід,settlements
+Expense,Видаток,settlements
+Overdue,Прострочено
+Only With Debt,Лише з боргом
+Debt,Борг
+Advance,Аванс
+Receivables Aging,Дебіторка за термінами
+As of Date,На дату
+Counterparty Group,Група контрагентів
+Aging Basis,База розрахунку прострочення
+Due Date,За строком оплати,settlements
+Document Date,Дата документа
+Intervals (days),Інтервали (днів)
+Only Overdue,Лише прострочені
+Total Debt,Усього боргу
+Not Due,Не прострочено
+Max Overdue Days,Макс. днів прострочення
+Intervals must be increasing,Інтервали мають зростати
+As of Date is required,Вкажіть дату аналізу
+As of Date cannot be in the future,Дата аналізу не може бути в майбутньому
+From Document Type,З типу документа
+{0} is required,Не заповнено: {0}
+packaging_direction,Напрям зворотної тари
+packaging_return_kind,Вид повернення тари
+ours_at_counterparty,Наша тара в контрагента
+counterparty_at_us,Тара контрагента в нас
+to_supplier,Постачальнику,Packaging Return
+from_customer,Від покупця,Packaging Return
+Returnable Packaging,Зворотна тара
+Packaging Direction,Напрям
+Packaging,Тара
+Deposit Amount,Сума застави
+Hopeless Debt (Tax Code art. 14.1.11),Безнадійна заборгованість (ПКУ ст. 14.1.11)
+Packaging Return,Повернення тари
+Packaging Return Item,Тара (повернення)
+Deposit Price,Ціна застави
+Total Amount,Сума,Packaging Return
+Reflect In Ledger,Відображати в бухобліку,Packaging Return
+Warehouse,Склад,Packaging Return
+Quantity,Кількість,Packaging Return Item
+Packaging,Тара,Packaging Return
+Недостатньо прав для виду операції „{0}“,Недостатньо прав для виду операції „{0}“
+Returnable Packaging Report,Зворотна тара
+Report Variant,Варіант звіту
+Our Packaging At Customers,Наша тара в покупців
+Suppliers Packaging,Тара постачальників
+By Contract,За договорами
+Quantity Opening,Кількість на початок
+Transferred / Received,Передано / отримано
+Returned,Повернено
+Quantity Closing,Кількість на кінець
+Deposit Amount Closing,Сума застави на кінець
+Period From must not be later than Period To,Період з не може бути пізніше за період по
+Item {0} is not a returnable packaging,Номенклатура {0} не є зворотною тарою
+Organization is required,Вкажіть організацію
+Group,Група
+Договір {0} не підходить до цього документа,Договір {0} не підходить до цього документа
+Склад {0} належить іншій організації,Склад {0} належить іншій організації
+"Тара, рядок {0}: {1} не є запасом","Тара, рядок {0}: {1} не є запасом"
+"Тара, рядок {0}: кількість має бути більше нуля","Тара, рядок {0}: кількість має бути більше нуля"
+Заповніть табличну частину „Тара“,Заповніть табличну частину „Тара“
+"Тару {0} повертають у кількості {1}, а в контрагента {2}: {3}","Тару {0} повертають у кількості {1}, а в контрагента {2}: {3}"
+Вкажіть контрагента,Вкажіть контрагента
+Fill with balances,Заповнити залишками
+Fill in the counterparty first,Спочатку вкажіть контрагента
+Немає тари із залишком до повернення,Немає тари із залишком до повернення
+Settlements By Documents,Взаєморозрахунки за документами
+Supplier Settlements Report,Кредиторська заборгованість
+Сума в рядку {0} перевищує залишок боргу ({1}),Сума в рядку {0} перевищує залишок боргу ({1})
+"Суми заліку не збігаються: покупці {0}, постачальники {1}","Суми заліку не збігаються: покупці {0}, постачальники {1}"
+Початок періоду пізніше кінця,Початок періоду пізніше кінця
+reconciliation_act_form,Акт звірки взаєморозрахунків
+packaging_return_note,Накладна на повернення тари

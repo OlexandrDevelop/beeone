@@ -1,0 +1,49 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name"], as_dict=True) or {} -%}
+{%- set contract_name = frappe.db.get_value("Counterparty Contract", doc.contract, "contract_name") if doc.contract else None -%}
+{%- set req_name = frappe.db.get_value("Employee", doc.requester, "title") if doc.requester else None -%}
+{%- set head_name = frappe.db.get_value("User", doc.approved_by, "full_name") if doc.approved_by else None -%}
+{%- set doc_date = frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") -%}
+{%- set lang = frappe.lang or "uk" -%}
+{%- set state = doc.approval_state or "draft" -%}
+{%- set stamps = {"draft": "Чернетка", "pending": "На погодженні", "approved": "Погоджено", "rejected": "Відхилено", "paid": "Оплачено"} -%}
+{%- set stamp_colors = {"draft": "#777777", "pending": "#b8860b", "approved": "#1a7f37", "rejected": "#c62828", "paid": "#1565c0"} -%}
+{%- set basis_types = {"Supplier Invoice for Payment": "Рахунок постачальника", "Supplier Order": "Замовлення постачальнику", "Purchase Receipt": "Прибуткова накладна"} -%}
+{%- set basis_date = frappe.db.get_value(doc.basis_document_type, doc.basis_document, "posting_date") if doc.basis_document_type and doc.basis_document else None -%}
+{%- set cash_box = frappe.db.get_value("Cash Box", doc.cash_box, "title") if doc.cash_kind == "cash" and doc.cash_box else None -%}
+{%- set iban = frappe.db.get_value("Bank Account", doc.bank_account, "iban") if doc.cash_kind == "bank" and doc.bank_account else None -%}
+<div class="payment-request" style="position:relative">
+  <div class="state-stamp" style="position:absolute;top:60px;right:20px;transform:rotate(-15deg);border:3px solid {{ stamp_colors.get(state, '#777777') }};color:{{ stamp_colors.get(state, '#777777') }};padding:4px 14px;font-size:22px;font-weight:bold;text-transform:uppercase;opacity:.8">
+    {{ stamps.get(state, state) }}
+  </div>
+  <h2 style="text-align:center">Заявка на витрачання коштів № {{ doc.name }} від {{ doc_date }}</h2>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:30%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Контрагент</b></td><td>{{ cp.full_name or cp.counterparty_name or doc.counterparty }}</td></tr>
+    {%- if doc.contract %}
+    <tr><td><b>Договір</b></td><td>{{ contract_name or doc.contract }}</td></tr>
+    {%- endif %}
+    {%- if doc.basis_document %}
+    <tr><td><b>Підстава</b></td><td>{{ basis_types.get(doc.basis_document_type, doc.basis_document_type) }} № {{ doc.basis_document }}{% if basis_date %} від {{ frappe.utils.formatdate(basis_date, "dd.mm.yyyy") }}{% endif %}</td></tr>
+    {%- endif %}
+    <tr><td><b>Форма оплати</b></td><td>{% if doc.cash_kind == "bank" %}Безготівкова{% else %}Готівкова{% endif %}</td></tr>
+    {%- if doc.cash_kind == "cash" %}
+    <tr><td><b>Каса</b></td><td>{{ cash_box or doc.cash_box or "" }}</td></tr>
+    {%- else %}
+    <tr><td><b>Банківський рахунок</b></td><td>{{ iban or doc.bank_account or "" }}</td></tr>
+    {%- endif %}
+    <tr><td><b>Сума</b></td><td>{{ "%.2f"|format(doc.document_amount or 0) }} {{ doc.currency }}</td></tr>
+    <tr><td><b>Сума прописом</b></td><td>{{ amount_in_words(doc.document_amount or 0, doc.currency, "en" if lang == "en" else "uk") }}</td></tr>
+    <tr><td><b>Дата платежу</b></td><td>{{ frappe.utils.formatdate(doc.payment_date, "dd.mm.yyyy") if doc.payment_date else "" }}</td></tr>
+    <tr><td><b>Призначення</b></td><td>{{ doc.payment_purpose or "" }}</td></tr>
+  </table>
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Ініціатор<br>{{ req_name or doc.requester or "" }}<br>________________</td>
+      <td style="vertical-align:top">Керівник<br>{{ head_name or doc.approved_by or "" }}{% if doc.approved_at %}, {{ frappe.utils.formatdate(doc.approved_at, "dd.mm.yyyy") }}{% endif %}<br>________________</td>
+    </tr>
+  </table>
+  {%- if state == "rejected" %}
+  <p style="margin-top:20px"><b>Причина відхилення:</b> {{ doc.rejection_reason or "" }}</p>
+  {%- endif %}
+</div>

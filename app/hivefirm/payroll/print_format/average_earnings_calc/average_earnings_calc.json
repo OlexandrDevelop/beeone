@@ -1,0 +1,22 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Vacation",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "average_earnings_calc",
+ "html": "{%- set p = average_earnings_context(doc) -%}\n<div class=\"hr-order\">\n  <p style=\"text-align:center\">{{ p.organization }}{% if p.edrpou %}<br>Код ЄДРПОУ {{ p.edrpou }}{% endif %}</p>\n  <h2 style=\"text-align:center\">{{ p.title }}</h2>\n  <p style=\"text-align:center\">до документа № {{ p.number }} від {{ p.date }}</p>\n  <p>Працівник: <b>{{ p.employee_name }}</b> (таб. № {{ p.employee_number }}), {{ p.position }}{% if p.department %}, {{ p.department }}{% endif %}<br>\n  {% if p.sick %}Вид непрацездатності: {{ p.kind }}{% if p.certificate %}, ЕЛН № {{ p.certificate }}{% endif %}{% else %}Вид відпустки: {{ p.kind }}{% endif %}<br>\n  Період: з {{ p.date_from }} по {{ p.date_to }}, календарних днів: {{ p.days }}<br>\n  Розрахунковий період: {{ p.period }}. Підстава: {{ p.basis }}.</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><th>Місяць</th><th>Заробіток</th><th>Днів</th><th>{% if p.sick %}Враховано (у межах макс. бази ЄСВ){% else %}Враховано{% endif %}</th><th>Примітка</th></tr>\n    {%- for m in p.months %}\n    <tr><td>{{ m.month }}</td><td style=\"text-align:right\">{{ m.earnings }}</td><td style=\"text-align:right\">{{ m.days }}</td><td style=\"text-align:right\">{{ m.counted }}</td><td>{{ m.note }}</td></tr>\n    {%- endfor %}\n    <tr><td><b>Разом</b></td><td></td><td style=\"text-align:right\"><b>{{ p.total_days }}</b></td><td style=\"text-align:right\"><b>{{ p.total_earnings }}</b></td><td></td></tr>\n  </table>\n  <p>Середньоденний заробіток: <b>{{ p.average_daily }}</b> грн</p>\n  {% if p.sick %}\n  <p>Страховий стаж: {{ p.insurance_years }} р.; відсоток оплати: {{ p.percent }} %<br>\n  За рахунок роботодавця: {{ p.employer_days }} дн., {{ p.employer_amount }} грн; за рахунок ПФУ: {{ p.fund_days }} дн., {{ p.fund_amount }} грн</p>\n  {% endif %}\n  <p>Нараховано всього: <b>{{ p.amount }}</b> грн</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><th>Місяць нарахування</th><th>Вид</th><th>Днів</th><th>Сума</th></tr>\n    {%- for d in p.distribution %}\n    <tr><td>{{ d.month }}</td><td>{{ d.kind }}</td><td style=\"text-align:right\">{{ d.days }}</td><td style=\"text-align:right\">{{ d.amount }}</td></tr>\n    {%- endfor %}\n  </table>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.chief_accountant.position or \"Головний бухгалтер\" }}</td><td style=\"text-align:right\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n</div>\n",
+ "creation": "2026-11-27 15:00:00.000000",
+ "modified": "2026-11-27 15:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator"
+}

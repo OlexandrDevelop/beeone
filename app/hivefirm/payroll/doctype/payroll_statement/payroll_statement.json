@@ -1,0 +1,261 @@
+{
+ "doctype": "DocType",
+ "module": "Payroll",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 0,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "name": "Payroll Statement",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "pay_period",
+  "statement_kind",
+  "contributions_amount",
+  "payout_method",
+  "cash_account_type",
+  "cash_account",
+  "department",
+  "payroll_accrual",
+  "payroll_advance",
+  "payroll_deposit",
+  "funding_source",
+  "cash_received_date",
+  "cash_work_schedule",
+  "payout_deadline",
+  "state",
+  "comment",
+  "total_amount",
+  "paid_amount",
+  "employees_tab",
+  "employees",
+  "salary_project"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pay_period",
+   "fieldtype": "Date",
+   "label": "Pay Period",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "statement_kind",
+   "fieldtype": "Select",
+   "label": "Statement Kind",
+   "options": "wages\ncontributions\ndeposited",
+   "default": "wages",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "contributions_amount",
+   "fieldtype": "Currency",
+   "label": "Contributions Amount",
+   "depends_on": "eval:doc.statement_kind=='contributions'",
+   "description": "The contributions (ЄСВ) of the month to transfer, without the list of employees"
+  },
+  {
+   "fieldname": "payout_method",
+   "fieldtype": "Select",
+   "label": "Payout Method",
+   "options": "cash\ncard",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cash_account_type",
+   "fieldtype": "Select",
+   "label": "Cash Account Type",
+   "options": "Cash Box\nBank Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cash_account",
+   "fieldtype": "Dynamic Link",
+   "label": "Cash Account",
+   "options": "cash_account_type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "payroll_accrual",
+   "fieldtype": "Link",
+   "label": "Payroll Accrual",
+   "options": "Payroll Accrual"
+  },
+  {
+   "fieldname": "payroll_advance",
+   "fieldtype": "Link",
+   "label": "Payroll Advance",
+   "options": "Payroll Advance",
+   "depends_on": "eval:doc.statement_kind!='contributions'"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "draft\napproved\npartially_paid\npaid",
+   "default": "draft",
+   "reqd": 1,
+   "read_only": 1,
+   "permlevel": 2,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Total Amount",
+   "read_only": 1,
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "paid_amount",
+   "fieldtype": "Currency",
+   "label": "Paid Amount",
+   "read_only": 1,
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "employees_tab",
+   "fieldtype": "Tab Break",
+   "label": "Employees",
+   "depends_on": "eval:doc.statement_kind!='contributions'"
+  },
+  {
+   "fieldname": "employees",
+   "fieldtype": "Table",
+   "label": "Employees",
+   "options": "Payroll Statement Employee"
+  },
+  {
+   "fieldname": "payroll_deposit",
+   "fieldtype": "Link",
+   "label": "Payroll Deposit",
+   "options": "Payroll Deposit",
+   "depends_on": "eval:doc.statement_kind=='deposited'"
+  },
+  {
+   "fieldname": "funding_source",
+   "fieldtype": "Select",
+   "label": "Cash Funding Source",
+   "options": "\nbank\nreceipts",
+   "depends_on": "eval:doc.payout_method=='cash'"
+  },
+  {
+   "fieldname": "cash_received_date",
+   "fieldtype": "Date",
+   "label": "Cash Received Date",
+   "depends_on": "eval:doc.payout_method=='cash'"
+  },
+  {
+   "fieldname": "cash_work_schedule",
+   "fieldtype": "Link",
+   "label": "Cash Work Schedule",
+   "options": "Work Schedule",
+   "depends_on": "eval:doc.payout_method=='cash'"
+  },
+  {
+   "fieldname": "payout_deadline",
+   "fieldtype": "Date",
+   "label": "Payout Deadline",
+   "read_only": 1
+  },
+  {
+   "fieldname": "salary_project",
+   "fieldtype": "Link",
+   "label": "Salary Project",
+   "options": "Salary Project",
+   "depends_on": "eval:doc.payout_method=='card'"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер із зарплати",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Бухгалтер із зарплати",
+   "permlevel": 2,
+   "read": 1
+  },
+  {
+   "role": "Кадровик",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1
+  },
+  {
+   "role": "Кадровик",
+   "permlevel": 2,
+   "read": 1
+  },
+  {
+   "role": "Затвердження відомостей",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Затвердження відомостей",
+   "permlevel": 2,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Бачити зарплату",
+   "permlevel": 1,
+   "read": 1
+  }
+ ]
+}

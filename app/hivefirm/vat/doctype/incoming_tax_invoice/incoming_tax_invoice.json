@@ -1,0 +1,246 @@
+{
+ "doctype": "DocType",
+ "name": "Incoming Tax Invoice",
+ "module": "VAT",
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "counterparty",
+  "contract",
+  "supplier_invoice_number",
+  "supplier_invoice_date",
+  "erpn_reg_number",
+  "erpn_reg_date",
+  "source_invoice_number",
+  "purchase_document_type",
+  "purchase_document",
+  "credit_kind",
+  "credit_share",
+  "currency",
+  "exchange_rate",
+  "items",
+  "total_base",
+  "total_vat",
+  "total_amount",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1,
+   "default": "Now"
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "invoice\nadjustment\nimport",
+   "default": "invoice",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.operation_kind=='import'"
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "read_only_depends_on": "eval:doc.operation_kind=='import'"
+  },
+  {
+   "fieldname": "supplier_invoice_number",
+   "fieldtype": "Data",
+   "label": "Supplier Invoice Number",
+   "length": 20,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.operation_kind=='import'"
+  },
+  {
+   "fieldname": "supplier_invoice_date",
+   "fieldtype": "Date",
+   "label": "Supplier Invoice Date",
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.operation_kind=='import'"
+  },
+  {
+   "fieldname": "erpn_reg_number",
+   "fieldtype": "Data",
+   "label": "ERPN Registration Number",
+   "length": 20,
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.operation_kind=='import'"
+  },
+  {
+   "fieldname": "erpn_reg_date",
+   "fieldtype": "Date",
+   "label": "ERPN Registration Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.operation_kind=='import'"
+  },
+  {
+   "fieldname": "source_invoice_number",
+   "fieldtype": "Data",
+   "label": "Source Invoice Number",
+   "length": 20,
+   "depends_on": "eval:doc.operation_kind=='adjustment'",
+   "mandatory_depends_on": "eval:doc.operation_kind=='adjustment'"
+  },
+  {
+   "fieldname": "purchase_document_type",
+   "fieldtype": "Link",
+   "label": "Purchase Document Type",
+   "options": "DocType",
+   "mandatory_depends_on": "eval:doc.operation_kind=='import'"
+  },
+  {
+   "fieldname": "purchase_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Purchase Document",
+   "options": "purchase_document_type",
+   "mandatory_depends_on": "eval:doc.operation_kind=='import'"
+  },
+  {
+   "fieldname": "credit_kind",
+   "fieldtype": "Select",
+   "label": "Credit Kind",
+   "options": "full\nnone\npro_rata",
+   "default": "full",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "credit_share",
+   "fieldtype": "Percent",
+   "label": "Credit Share",
+   "precision": "2",
+   "depends_on": "eval:doc.credit_kind=='pro_rata'",
+   "mandatory_depends_on": "eval:doc.credit_kind=='pro_rata'"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "reqd": 1,
+   "default": "1"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Incoming Tax Invoice Item"
+  },
+  {
+   "fieldname": "total_base",
+   "fieldtype": "Currency",
+   "label": "Invoice Total Base",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "total_vat",
+   "fieldtype": "Currency",
+   "label": "Invoice Total VAT",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Invoice Total Amount",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark"
+  }
+ ],
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "supplier_invoice_number",
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "delete": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  }
+ ]
+}

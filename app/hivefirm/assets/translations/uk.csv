@@ -1,0 +1,353 @@
+land,Земельні ділянки
+buildings,Будинки та споруди
+machinery,Машини та обладнання
+vehicles,Транспортні засоби
+tools_furniture,"Інструменти, прилади, інвентар (меблі)"
+other_fixed,Інші основні засоби
+low_value,Малоцінні необоротні матеріальні активи
+intangible,Нематеріальні активи
+straight_line,Прямолінійний
+linear,Прямолінійний
+reducing_balance,Зменшення залишкової вартості
+declining_balance,Зменшення залишкової вартості
+accelerated_reducing,Прискореного зменшення залишкової вартості
+cumulative,Кумулятивний
+production,Виробничий,Asset Acquisition Item
+production,Виробничий,Asset Depreciation Params
+production,Виробничий,Depreciation Row
+production,Виробничий,Fixed Asset
+units_of_production,Виробничий
+none,Без амортизації,Asset Acquisition Item
+none,Без амортизації,Asset Depreciation Params
+none,Без амортизації,Depreciation Row
+none,Без амортизації,Fixed Asset
+once_100,100 % при введенні
+once_50_50,50 % + 50 %
+not_accepted,Не прийнято до обліку
+in_use,В експлуатації
+disposed,Вибуло
+accepted,Прийнято до обліку,assets
+depreciating,В експлуатації
+suspended,Призупинено
+written_off,Вибуло,assets
+write_off,Списання (ліквідація)
+sale,Продаж
+shortage,Нестача при інвентаризації,Asset Disposal
+free_transfer,Безоплатна передача
+from_inventory,Із запасів
+from_investments,Із капітальних інвестицій
+surplus,Оприбуткування лишку,Asset Acquisition
+Fixed Asset,Основний засіб
+Code,Код
+Title,Найменування
+Is Group,Це група,Fixed Asset
+Parent Asset,Входить до групи
+Full Name,Повне найменування
+Asset Group,Група НА
+Inventory Number,Інвентарний номер
+Serial Number,Заводський номер
+Manufacture Year,Рік виготовлення
+Manufacturer,Виробник
+Default Depreciation Method,Метод амортизації за замовчуванням
+Useful Life (Months),"Строк корисного використання, міс."
+Default Liquidation Value,Ліквідаційна вартість за замовчуванням
+State,Стан
+Passport / Technical Specifications,Паспорт / технічні характеристики
+Comment,Коментар
+Deletion Mark,Позначка на видалення,Asset Acquisition
+Deletion Mark,Позначка на видалення,Asset Count
+Deletion Mark,Позначка на видалення,Asset Disposal
+Deletion Mark,Позначка на видалення,Asset Transfer
+Deletion Mark,Позначка на видалення,Depreciation
+Deletion Mark,Позначка на видалення,Fixed Asset
+Asset Balance,Майно
+Organization,Організація
+Asset,Майно
+Department,Підрозділ
+Accountable Person,Підзвітна особа
+Initial Cost,Первісна вартість
+Accumulated Depreciation,Накопичена амортизація
+Quantity,Кількість
+Asset Depreciation Params,Параметри амортизації
+Valid From,Діє з
+Depreciation Method,Метод амортизації
+Liquidation Value,Ліквідаційна вартість
+Total Production Volume,Загальний обсяг продукції
+Cost Department,Підрозділ витрат
+Expense Item,Стаття витрат
+Business Line,Напрям діяльності
+Asset Count,Інвентаризація майна
+Asset Count Row,Рядок інвентаризації майна
+Count Basis,Підстава інвентаризації
+Commission Head,Голова комісії
+Surplus Total,"Лишок, всього"
+Shortage Total,"Нестача, всього"
+Department (Accounting),Підрозділ (за обліком)
+Responsible (Accounting),МВО (за обліком)
+Asset Acquisition,Прийняття до обліку майна
+Asset Acquisition Item,Рядок прийняття до обліку майна
+Commissioning Date,Дата введення в експлуатацію
+Opening Depreciation,Накопичений знос на дату
+Total Opening Depreciation,Разом накопичений знос
+Useful Life (months),Строк корисного використання (міс.)
+Asset Disposal,Списання майна
+Asset Disposal Item,Рядок списання майна
+Sale Document,Видаткова накладна (продаж)
+Depreciation Before,Накопичений знос
+Final Depreciation,Дознос при вибутті
+Accumulated Depreciation Before,Накопичена амортизація до
+Asset Transfer,Переміщення ОЗ
+Asset Transfer Item,Рядок переміщення ОЗ
+Created By Month Closing,Створено закриттям місяця
+Department From,Підрозділ-відправник
+Department To,Підрозділ-одержувач
+Depreciation Amount,Сума амортизації
+Depreciation Month,Місяць амортизації
+Depreciation Row,Рядок амортизації
+Expense Department,Підрозділ витрат
+Production Volume,Обсяг продукції
+Residual Value Before,Залишкова вартість до
+Responsible From,Відповідальний-відправник
+Responsible To,Відповідальний-одержувач
+Fixed Asset,Майно,Fixed Asset
+Accountable Person,МВО,Asset Balance
+Accumulated Depreciation,Накопичений знос,Asset Balance
+operating,Операційна оренда,Lease Agreement
+finance,Фінансова оренда,Lease Agreement
+Lease Agreement,Договір оренди,Lease Agreement
+Lease Schedule Row,Графік платежів,Lease Schedule Row
+Lease Kind,Вид оренди,Lease Agreement
+Lessor,Орендодавець,Lease Agreement
+Leased Object,Орендований об'єкт,Lease Agreement
+Lease Start,Початок оренди,Lease Agreement
+Lease End,Кінець оренди,Lease Agreement
+Off-Balance Value,Вартість для позабалансового обліку,Lease Agreement
+Monthly Rent (incl. VAT),Орендна плата за місяць (з ПДВ),Lease Agreement
+Income and Expense Item,Стаття доходів і витрат,Lease Agreement
+Fair Value,Справедлива вартість,Lease Agreement
+"Discount Rate, % p.a.","Ставка дисконтування, % річних",Lease Agreement
+Present Value of Payments,Теперішня вартість платежів,Lease Agreement
+Recognised Value,Вартість визнання,Lease Agreement
+"Effective Rate, % p.a.","Ефективна ставка, % річних",Lease Agreement
+Payment Schedule,Графік платежів,Lease Agreement
+Payment Date,Дата платежу,Lease Schedule Row
+Payment Amount (excl. VAT),Сума платежу (без ПДВ),Lease Schedule Row
+Interest,Відсотки,Lease Schedule Row
+Principal,Основна сума,Lease Schedule Row
+Liability Balance,Залишок зобов'язання,Lease Schedule Row
+Оренда,Оренда
+Невідомий вид оренди,Невідомий вид оренди
+Special Wear In Use,Спецодяг в експлуатації
+Lot,Партія
+Unexpensed Cost,Несписана вартість
+Write-off Method,Метод списання,Special Wear In Use
+"Useful Life, months","Строк, міс."
+Months Written Off,Списано місяців
+Income and Expense Item,Стаття доходів і витрат
+at_once,100 % при передачі
+half,50 % + 50 %
+even,Рівномірно за строк корисного використання
+special_wear_writeoff_method,Метод списання спецодягу
+Спецодяг,Спецодяг
+У {0} немає {1} в кількості {2}: в експлуатації {3},У {0} немає {1} в кількості {2}: в експлуатації {3}
+Регістр „Спецодяг в експлуатації“ змінюють лише документи проведення,Регістр „Спецодяг в експлуатації“ змінюють лише документи проведення
+Intangible Tax Group,Група НМА за ПКУ
+intangible_tax_group,Група НМА за ПКУ
+natural_resources,1. Права користування природними ресурсами
+property_use,2. Права користування майном
+trademarks,3. Права на комерційні позначення
+industrial_property,4. Права на об'єкти промислової власності
+copyright,5. Авторське право та суміжні з ним права
+other_intangible,6. Інші нематеріальні активи
+Вкажіть групу НМА за ПКУ,Вкажіть групу НМА за ПКУ
+Невідома група НМА за ПКУ,Невідома група НМА за ПКУ
+Групу НМА за ПКУ змінити не можна: актив прийнято до обліку,Групу НМА за ПКУ змінити не можна: актив прийнято до обліку
+Leased Asset Return,Повернення орендованого майна
+Lease Agreement,Договір оренди,Leased Asset Return
+Amount,Вартість,Leased Asset Return
+Rent Accrual,Нарахування оренди,Rent Accrual
+Rent Accrual Row,Договори,Rent Accrual Row
+Leases,Договори,Rent Accrual
+Total Excl. VAT,Разом без ПДВ,Rent Accrual
+Total VAT Amount,Разом ПДВ,Rent Accrual
+Lease Agreement,Договір оренди,Rent Accrual Row
+Lessor,Орендодавець,Rent Accrual Row
+Rent Days,Днів оренди,Rent Accrual Row
+Amount Incl. VAT,Сума з ПДВ,Rent Accrual Row
+Amount Excl. VAT,Сума без ПДВ,Rent Accrual Row
+VAT Amount,ПДВ,Rent Accrual Row
+Special Wear Monthly Writeoff,Списання вартості спецодягу за місяць
+Special Wear Monthly Line,Рядок розрахунку списання вартості спецодягу
+Calculation,Розрахунок,Special Wear Monthly Writeoff
+Total Amount,Разом,Special Wear Monthly Writeoff
+Holder,Утримувач,Special Wear Monthly Line
+Holder Type,Тип утримувача,Special Wear Monthly Line
+Amount,Сума,Special Wear Monthly Line
+"Актив {0} не прийнято до обліку","Актив {0} не прийнято до обліку"
+"Актив {0} уже вибув: {1}","Актив {0} уже вибув: {1}"
+"Дата документа раніше за дату прийняття активу до обліку","Дата документа раніше за дату прийняття активу до обліку"
+"Дата документа в закритому періоді","Дата документа в закритому періоді"
+"Для активу {0} проведено амортизацію за місяць після {1}. Скасуйте її або вкажіть пізнішу дату","Для активу {0} проведено амортизацію за місяць після {1}. Скасуйте її або вкажіть пізнішу дату"
+"Сума модернізації має бути більше нуля","Сума модернізації має бути більше нуля"
+"Сума більша за накопичені капітальні інвестиції {0} за активом {1}","Сума більша за накопичені капітальні інвестиції {0} за активом {1}"
+"Новий строк корисного використання не може бути від'ємним","Новий строк корисного використання не може бути від'ємним"
+Non-Production Asset,Невиробничий актив
+Lease Interest Accrual,Нарахування за фінансовою орендою
+Lease Agreement,Договір оренди,Lease Interest Accrual
+Schedule Date,Дата платежу за графіком,Lease Interest Accrual
+Interest,Відсотки,Lease Interest Accrual
+Special Wear Issue,Передача спецодягу в експлуатацію
+Special Wear Issue Item,Рядок передачі спецодягу
+Special Wear and Equipment,Спецодяг і спецоснащення
+Issued To,Кому передано,Special Wear Issue
+employee,Працівник,Special Wear Issue
+department,Підрозділ,Special Wear Issue
+Expensed On Issue,Списано при передачі
+Posting Date,Дата,Special Wear Issue
+Posting Time,Час,Special Wear Issue
+Reflect In Ledger,Відображати в бухобліку,Special Wear Issue
+Employee,Працівник,Special Wear Issue
+Warehouse,Склад,Special Wear Issue
+UOM,Одиниця,Special Wear Issue Item
+Special Wear Return,Повернення спецодягу на склад
+Special Wear Return Item,Спецодяг і спецоснащення (рядок)
+Special Wear Allocation,Розподіл за партіями (рядок)
+Warehouse,Склад,Special Wear Return
+Employee,Працівник,Special Wear Return
+Special Wear and Equipment,Спецодяг і спецоснащення
+Allocation,Розподіл
+Allocation by Lots,Розподіл за партіями
+Item,Номенклатура,Special Wear Return Item
+Quantity,Кількість,Special Wear Return Item
+Lot Department,Підрозділ партії
+Special Wear Writeoff,Списання спецодягу з експлуатації
+Special Wear Writeoff Item,Спецодяг і спецоснащення (рядок)
+Writeoff Reason,Причина списання,Special Wear Writeoff
+Employee,Працівник,Special Wear Writeoff
+Department,Підрозділ,Special Wear Writeoff
+Item,Номенклатура,Special Wear Writeoff Item
+Quantity,Кількість,Special Wear Writeoff Item
+Склад {0} належить іншій організації,Склад {0} належить іншій організації,Special Wear Issue
+Вкажіть працівника,Вкажіть працівника,Special Wear Issue
+Працівник {0} не працює в організації на {1},Працівник {0} не працює в організації на {1},Special Wear Issue
+Вкажіть підрозділ,Вкажіть підрозділ,Special Wear Issue
+Вкажіть строк корисного використання в місяцях,Вкажіть строк корисного використання в місяцях,Special Wear Issue
+Строк понад 12 місяців: оформіть предмет як МНМА документом „Прийняття до обліку майна“,Строк понад 12 місяців: оформіть предмет як МНМА документом „Прийняття до обліку майна“,Special Wear Issue
+Стаття {0} не підходить для списання спецодягу: рахунок {1},Стаття {0} не підходить для списання спецодягу: рахунок {1},Special Wear Issue
+Рядок {0}: {1} не є запасом,Рядок {0}: {1} не є запасом,Special Wear Issue
+Рядок {0}: {1} не обліковується на рахунку 22,Рядок {0}: {1} не обліковується на рахунку 22,Special Wear Issue
+Рядок {0}: кількість має бути більше нуля,Рядок {0}: кількість має бути більше нуля,Special Wear Issue
+Заповніть табличну частину „Спецодяг і спецоснащення“,Заповніть табличну частину „Спецодяг і спецоснащення“,Special Wear Issue
+"Документ не можна скасувати: за ним вже є повернення, списання або списання вартості за місяць","Документ не можна скасувати: за ним вже є повернення, списання або списання вартості за місяць"
+"Собівартість спецодягу в передачі {0} змінилася, а за нею вже є повернення або списання","Собівартість спецодягу в передачі {0} змінилася, а за нею вже є повернення або списання"
+"Документ не можна скасувати: за цими передачами вже є пізніші документи. Спочатку скасуйте їх","Документ не можна скасувати: за цими передачами вже є пізніші документи. Спочатку скасуйте їх"
+"За передачею {0} вже є пізніші документи. Проведіть документ пізнішою датою","За передачею {0} вже є пізніші документи. Проведіть документ пізнішою датою"
+"Не отримано","Не отримано"
+"В оренді","В оренді"
+"Повернено","Повернено"
+"Діючі","Діючі"
+"Отримати майно","Отримати майно"
+"Повернути майно","Повернути майно"
+"Заповнити рівними платежами","Заповнити рівними платежами"
+"Кількість місяців","Кількість місяців"
+"Сума платежу","Сума платежу"
+"Дата першого платежу","Дата першого платежу"
+"Графік платежів буде замінено. Продовжити?","Графік платежів буде замінено. Продовжити?"
+"Повернення з оренди доступне лише для операційної оренди","Повернення з оренди доступне лише для операційної оренди"
+"Майно за договором не отримано або вже повернено","Майно за договором не отримано або вже повернено"
+"Договір {0} не належить орендодавцю {1}","Договір {0} не належить орендодавцю {1}"
+"Для договору {0} вже є договір оренди {1}","Для договору {0} вже є договір оренди {1}"
+"Майно {0} уже прийнято до обліку","Майно {0} уже прийнято до обліку"
+"Майно {0} уже використано в договорі оренди {1}","Майно {0} уже використано в договорі оренди {1}"
+"Кінець оренди раніше початку","Кінець оренди раніше початку"
+"Не вказано вартість об'єкта для позабалансового обліку","Не вказано вартість об'єкта для позабалансового обліку"
+"Не вказано орендну плату","Не вказано орендну плату"
+"Не вказано статтю доходів і витрат","Не вказано статтю доходів і витрат"
+"Справедлива вартість не може бути від'ємною","Справедлива вартість не може бути від'ємною"
+"Ставка дисконтування від 0 до 100 %","Ставка дисконтування від 0 до 100 %"
+"Рядок {0}: дата поза строком оренди","Рядок {0}: дата поза строком оренди"
+"Рядок {0}: дата повторюється","Рядок {0}: дата повторюється"
+"Рядок {0}: сума має бути більше нуля","Рядок {0}: сума має бути більше нуля"
+"Рядок {0}: за датою проведено нарахування або отримання, рядок змінити не можна","Рядок {0}: за датою проведено нарахування або отримання, рядок змінити не можна"
+"За договором є проведені документи: вид оренди змінити не можна","За договором є проведені документи: вид оренди змінити не можна"
+"Майно за договором не повернено","Майно за договором не повернено"
+"Підрозділ «{значення}» не є підрозділом","Підрозділ «{значення}» не є підрозділом"
+Lease Obligations Report,Зобов'язання з оренди
+Object,Об'єкт
+Liability,Зобов'язання
+Remaining Payments,Залишок платежів
+Current Part,Поточна частина
+Long-term Part,Довгострокова частина
+Next Payment,Наступний платіж
+Next Payment Amount,Сума наступного платежу
+Value on 01,Вартість на 01
+Monthly Rent,Місячна плата
+As of Date,На дату
+Report Variant,Варіант звіту
+finance_lease,Фінансова оренда
+operating_lease,Операційна оренда
+Разом,Разом
+Organization is not specified,Організацію не вказано
+Invalid variant: {0},Некоректний варіант: {0}
+Invalid lease kind: {0},Недопустимий вид оренди: {0}
+"Залишкова вартість: до — {0}, після — {1}","Залишкова вартість: до — {0}, після — {1}"
+"строк, міс.: до — {0}, після — {1}","строк, міс.: до — {0}, після — {1}"
+"Отримання майна в оренду не проведено","Отримання майна в оренду не проведено"
+"Прийняття до обліку створюється з фінансового отримання","Прийняття до обліку створюється з фінансового отримання"
+"Повернення створюється з операційного отримання","Повернення створюється з операційного отримання"
+"Act of acceptance and transfer of leased property","Акт приймання-передачі орендованого майна"
+"No.","№"
+"dated","від"
+"Lessee","Орендар"
+"Lessor","Орендодавець"
+"Lease Agreement","Договір оренди"
+"Leased Object","Об'єкт оренди"
+"Value","Вартість","Lease Receipt Act"
+"Date","Дата"
+"The lessor has transferred and the lessee has accepted the leased object in proper condition.","Орендодавець передав, а орендар прийняв об'єкт оренди в належному стані."
+Special Wear In Use Report,Спецодяг в експлуатації
+Report Date,На дату,Special Wear In Use Report
+Variant,Варіант
+By Employees,За працівниками
+By Items,За номенклатурою
+Term Expired,Строк минув
+Holder / Item / Lot,Утримувач / Номенклатура / Партія
+Issue Date,Дата передачі,Special Wear In Use Report
+Issue Document,Документ передачі,Special Wear In Use Report
+Method / Term,Метод / строк
+Cost,Вартість,Special Wear In Use Report
+Written Off,Списано
+Remaining Cost,Залишок вартості
+Term End,Кінець строку
+At Once,Одразу
+Half,Половина
+Evenly,Рівномірно
+months,міс.
+Organization is required,Вкажіть організацію
+"Special Wear Cost Writeoff Statement","Довідка-розрахунок списання вартості спецодягу"
+dated,від
+Period,Період
+Fixed Asset Card,Картка основного засобу
+Asset Register Report,Відомість основних засобів
+lease_receipt_act,Акт приймання-передачі орендованого майна
+special_wear_return_act,Акт повернення спецодягу на склад
+lease_return_act,Акт повернення орендованого майна
+special_wear_issue_sheet,Відомість обліку видачі спецодягу (типова форма № МШ-8)
+asset_revaluation_act,Акт переоцінки необоротного активу
+rent_statement,Довідка-розрахунок орендної плати
+special_wear_monthly_statement,Довідка-розрахунок списання вартості спецодягу
+special_wear_writeoff_act,Акт списання спецодягу (типова форма № МШ-9)
+asset_modernization_act,"Акт приймання-передачі відремонтованих, реконструйованих та модернізованих об'єктів (типова форма № ОЗ-2)"
+Cost Additions,Збільшення вартості
+Cost Disposals,Вибуття вартості
+Depreciation Accrued,Нараховано амортизації
+Depreciation Written Off,Списано амортизації
+Depreciation: Closing,Амортизація: на кінець
+Depreciation: Opening,Амортизація: на початок
+Initial Cost: Closing,Первісна вартість: на кінець
+Initial Cost: Opening,Первісна вартість: на початок
+Residual Value: Closing,Залишкова вартість: на кінець
+Residual Value: Opening,Залишкова вартість: на початок
+"Serial Number, Year, Manufacturer","Заводський номер, рік, виробник"
+"Useful Life, Months","Строк корисного використання, міс."
+Fixed Asset,Майно,assets

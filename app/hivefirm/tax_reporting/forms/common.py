@@ -1,0 +1,85 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Shared helpers of the forms: the balances and the turnovers of the accounts from «Ledger Entry», the units."""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+import frappe
+from frappe.utils import add_days, flt, getdate
+
+COLUMNS = [
+    {"fieldname": "line_code", "label": "Код рядка", "fieldtype": "Data", "width": 90},
+    {"fieldname": "line_name", "label": "Показник", "fieldtype": "Data", "width": 420},
+    {"fieldname": "value", "label": "Значення", "fieldtype": "Float", "width": 140},
+]
+PASSED, WARNING, ERROR = "Пройдено", "Попередження", "Помилка"
+
+
+def _like(prefixes):
+    return " or ".join(["{col} like %s"] * len(prefixes)), [f"{p}%" for p in prefixes]
+
+
+def balance(organization, prefixes, on_date) -> float:
+    """The debit balance (Дт − Кт) of the accounts with the prefixes at the end of the day."""
+    cond, values = _like(prefixes)
+    dr = frappe.db.sql(f"""select coalesce(sum(amount), 0) from `tabLedger Entry` where organization = %s
+                          and posting_date <= %s and ({cond.format(col='account_dr')})""",
+                       [organization, getdate(on_date), *values])[0][0]
+    cr = frappe.db.sql(f"""select coalesce(sum(amount), 0) from `tabLedger Entry` where organization = %s
+                          and posting_date <= %s and ({cond.format(col='account_cr')})""",
+                       [organization, getdate(on_date), *values])[0][0]
+    return flt(dr) - flt(cr)
+
+
+def opening(organization, prefixes, date_from) -> float:
+    return balance(organization, prefixes, add_days(getdate(date_from), -1))
+
+
+def turnover(organization, date_from, date_to, dr=None, cr=None) -> float:
+    """The turnover Дт `dr` Кт `cr` (lists of prefixes; None — any) for the period."""
+    sql, values = ["organization = %s and posting_date between %s and %s"], [organization, getdate(date_from), getdate(date_to)]
+    for col, prefixes in (("account_dr", dr), ("account_cr", cr)):
+        if prefixes:
+            cond, more = _like(prefixes)
+            sql.append(f"({cond.format(col=col)})")
+            values += more
+    return flt(frappe.db.sql(f"select coalesce(sum(amount), 0) from `tabLedger Entry` where {' and '.join(sql)}", values)[0][0])
+
+
+def thousands(value) -> float:
+    """Hryvnias -> thousands of hryvnias, whole (the financial statements)."""
+    return float((Decimal(str(value or 0)) / 1000).quantize(Decimal(1), ROUND_HALF_UP))
+
+
+def line(code, title, value, section="declaration", source=""):
+    return {"line_code": str(code), "line_name": title, "value": value, "section": section, "source": source}
+
+
+def check(code, text, ok, message="", warning=False):
+    return {"check_code": code, "check_text": text, "result": PASSED if ok else (WARNING if warning else ERROR),
+            "message": "" if ok else message, "row_ref": ""}
+
+
+def employees_on(organization, on_date):
+    """The staff employees of the organization working on the date: the latest «Employee History» record up to it (the
+    employees migrated from 1С have no hire date on the card), the civil-law contractors are not staff."""
+    on = getdate(on_date)
+    rows = frappe.db.sql(
+        """select h.employee, h.is_working, h.employment_type, e.individual, e.position
+           from `tabEmployee History` h join `tabEmployee` e on e.name = h.employee
+           where e.organization = %s and h.period <= %s order by h.employee, h.period, h.creation""",
+        (organization, on), as_dict=True)
+    last = {}
+    for r in rows:
+        last[r.employee] = r
+    return [frappe._dict(name=r.employee, individual=r.individual, employment_type=r.employment_type,
+                         position=r.position) for r in last.values()
+            if r.is_working and r.employment_type != "civil_contract"]
+
+
+def average_headcount(organization, date_from, date_to, main_only=True) -> float:
+    """The average number of the staff employees (наказ Держстату № 286) — the same count as 1-ПВ (statistics)."""
+    from hivefirm.tax_reporting.statistics import average_headcount as by_history
+
+    return float(by_history(organization, date_from, date_to))

@@ -1,0 +1,243 @@
+{
+ "doctype": "DocType",
+ "name": "POS Shift",
+ "module": "Retail",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 0,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "pos_register",
+  "store",
+  "cashier",
+  "shift_state",
+  "shift_id",
+  "closed_at",
+  "z_report_no",
+  "opening_cash",
+  "sell_cash",
+  "sell_card",
+  "return_cash",
+  "return_card",
+  "service_in",
+  "service_out",
+  "receipts_count",
+  "returns_count",
+  "expected_cash",
+  "counted_cash",
+  "cash_difference",
+  "fiscal_mode",
+  "retail_report",
+  "provider_message",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pos_register",
+   "fieldtype": "Link",
+   "label": "POS Register",
+   "options": "POS Register",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "store",
+   "fieldtype": "Link",
+   "label": "Store",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cashier",
+   "fieldtype": "Link",
+   "label": "Cashier",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "shift_state",
+   "fieldtype": "Select",
+   "label": "Shift State",
+   "options": "open\nclosed\nclosing\nclose_error",
+   "default": "open",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "shift_id",
+   "fieldtype": "Data",
+   "label": "Shift ID",
+   "length": 40
+  },
+  {
+   "fieldname": "closed_at",
+   "fieldtype": "Datetime",
+   "label": "Closed At"
+  },
+  {
+   "fieldname": "z_report_no",
+   "fieldtype": "Data",
+   "label": "Z-Report Number",
+   "length": 40
+  },
+  {
+   "fieldname": "opening_cash",
+   "fieldtype": "Currency",
+   "label": "Opening Cash",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sell_cash",
+   "fieldtype": "Currency",
+   "label": "Cash Sales",
+   "precision": "2"
+  },
+  {
+   "fieldname": "sell_card",
+   "fieldtype": "Currency",
+   "label": "Card Sales",
+   "precision": "2"
+  },
+  {
+   "fieldname": "return_cash",
+   "fieldtype": "Currency",
+   "label": "Cash Returns",
+   "precision": "2"
+  },
+  {
+   "fieldname": "return_card",
+   "fieldtype": "Currency",
+   "label": "Card Returns",
+   "precision": "2"
+  },
+  {
+   "fieldname": "service_in",
+   "fieldtype": "Currency",
+   "label": "Service Deposit",
+   "precision": "2"
+  },
+  {
+   "fieldname": "service_out",
+   "fieldtype": "Currency",
+   "label": "Service Withdrawal",
+   "precision": "2"
+  },
+  {
+   "fieldname": "receipts_count",
+   "fieldtype": "Int",
+   "label": "Receipts Count"
+  },
+  {
+   "fieldname": "returns_count",
+   "fieldtype": "Int",
+   "label": "Returns Count"
+  },
+  {
+   "fieldname": "expected_cash",
+   "fieldtype": "Currency",
+   "label": "Expected Cash",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "counted_cash",
+   "fieldtype": "Currency",
+   "label": "Counted Cash",
+   "precision": "2"
+  },
+  {
+   "fieldname": "cash_difference",
+   "fieldtype": "Currency",
+   "label": "Cash Difference",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fiscal_mode",
+   "fieldtype": "Select",
+   "label": "Fiscal Mode",
+   "options": "online\noffline",
+   "default": "online",
+   "reqd": 1
+  },
+  {
+   "fieldname": "retail_report",
+   "fieldtype": "Data",
+   "label": "Retail Report",
+   "length": 140
+  },
+  {
+   "fieldname": "provider_message",
+   "fieldtype": "Text",
+   "label": "Provider Message"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Касир",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1, "report": 1
+  }
+ ]
+}

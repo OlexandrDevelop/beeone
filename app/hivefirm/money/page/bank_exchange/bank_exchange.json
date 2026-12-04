@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Money",
+ "name": "bank_exchange",
+ "page_name": "bank_exchange",
+ "roles": [
+  {"role": "Бухгалтер-обліковець"},
+  {"role": "Керівник"},
+  {"role": "Адміністратор"}
+ ],
+ "standard": "Yes",
+ "title": "Bank Exchange"
+}

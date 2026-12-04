@@ -1,0 +1,224 @@
+{
+  "actions": [],
+  "creation": "2026-11-18 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "signed_at",
+    "organization",
+    "source_doctype",
+    "source_document",
+    "report_kind",
+    "period_label",
+    "status",
+    "file_name",
+    "xml_content",
+    "xml_hash",
+    "signature",
+    "sign_level",
+    "provider",
+    "signer",
+    "signer_code",
+    "issuer",
+    "sent_at",
+    "dps_id",
+    "dps_reg_number",
+    "comment",
+    "receipts"
+  ],
+  "fields": [
+    {
+      "fieldname": "signed_at",
+      "fieldtype": "Datetime",
+      "label": "Дата підписання",
+      "reqd": 1,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "organization",
+      "fieldtype": "Link",
+      "label": "Організація",
+      "options": "Organization",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "source_doctype",
+      "fieldtype": "Select",
+      "label": "Тип джерела",
+      "options": "\nRegulated Report\nTax Invoice\nTax Invoice Adjustment\nIncoming Tax Invoice",
+      "reqd": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "source_document",
+      "fieldtype": "Dynamic Link",
+      "label": "Джерело",
+      "options": "source_doctype",
+      "reqd": 1,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "report_kind",
+      "fieldtype": "Link",
+      "label": "Вид звіту",
+      "options": "Report Kind",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "mandatory_depends_on": "eval:doc.source_doctype=='Regulated Report'",
+      "read_only": 1
+    },
+    {
+      "fieldname": "period_label",
+      "fieldtype": "Data",
+      "label": "Період",
+      "length": 50,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Статус",
+      "options": "\nsigned\nsent\naccepted\nrejected\noutdated",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "file_name",
+      "fieldtype": "Data",
+      "label": "Назва файла",
+      "length": 250,
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "xml_content",
+      "fieldtype": "Code",
+      "label": "Вміст XML",
+      "reqd": 1,
+      "read_only": 1,
+      "options": "XML"
+    },
+    {
+      "fieldname": "xml_hash",
+      "fieldtype": "Data",
+      "label": "Хеш XML (SHA-256)",
+      "length": 64,
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "signature",
+      "fieldtype": "Long Text",
+      "label": "Підпис (CAdES, base64)",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "sign_level",
+      "fieldtype": "Select",
+      "label": "Рівень підпису",
+      "options": "\ncades_bes\ncades_t",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "provider",
+      "fieldtype": "Select",
+      "label": "Провайдер",
+      "options": "\niit_eusign\ntest\nother\ndstu_server",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "signer",
+      "fieldtype": "Data",
+      "label": "Підписант",
+      "length": 250,
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "signer_code",
+      "fieldtype": "Data",
+      "label": "Код у сертифікаті",
+      "length": 10,
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "issuer",
+      "fieldtype": "Data",
+      "label": "ЦСК",
+      "length": 250,
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "sent_at",
+      "fieldtype": "Datetime",
+      "label": "Надіслано",
+      "read_only": 1
+    },
+    {
+      "fieldname": "dps_id",
+      "fieldtype": "Data",
+      "label": "Ідентифікатор у ДПС",
+      "read_only": 1,
+      "no_copy": 1,
+      "length": 40
+    },
+    {
+      "fieldname": "dps_reg_number",
+      "fieldtype": "Data",
+      "label": "Реєстраційний номер ДПС",
+      "length": 20,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "comment",
+      "fieldtype": "Text",
+      "label": "Коментар"
+    },
+    {
+      "fieldname": "receipts",
+      "fieldtype": "Table",
+      "label": "Квитанції",
+      "options": "Signed Document Receipt",
+      "read_only": 1
+    }
+  ],
+  "links": [],
+  "module": "Tax Reporting",
+  "name": "Signed Document",
+  "autoname": "numbering",
+  "naming_rule": "Expression (old style)",
+  "track_changes": 1,
+  "sort_field": "signed_at",
+  "sort_order": "DESC",
+  "permissions": [
+    {
+      "role": "Бухгалтер",
+      "read": 1,
+      "report": 1,
+      "print": 1,
+      "write": 1
+    },
+    {
+      "role": "Керівник",
+      "read": 1,
+      "report": 1,
+      "print": 1
+    }
+  ]
+}

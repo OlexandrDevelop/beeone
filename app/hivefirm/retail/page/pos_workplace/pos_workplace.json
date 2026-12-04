@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "module": "Retail",
+ "name": "pos-workplace",
+ "page_name": "pos-workplace",
+ "roles": [
+  {
+   "role": "Касир"
+  },
+  {
+   "role": "Керівник"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Робоче місце касира"
+}

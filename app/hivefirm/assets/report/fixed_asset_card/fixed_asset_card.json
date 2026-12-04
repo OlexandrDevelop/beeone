@@ -1,0 +1,151 @@
+{
+  "doctype": "Report",
+  "name": "Fixed Asset Card",
+  "report_name": "Fixed Asset Card",
+  "module": "Assets",
+  "report_type": "Script Report",
+  "ref_doctype": "Asset Balance",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Бухгалтер"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "reqd": 1
+    },
+    {
+      "fieldname": "report_date",
+      "label": "As Of Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "asset",
+      "label": "Asset",
+      "fieldtype": "Link",
+      "options": "Fixed Asset"
+    },
+    {
+      "fieldname": "asset_group",
+      "label": "Asset Group",
+      "fieldtype": "Select",
+      "options": "\nland\nbuildings\nmachinery\nvehicles\ntools_furniture\nother_fixed\nlow_value\nintangible"
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Link",
+      "options": "Business Unit"
+    },
+    {
+      "fieldname": "responsible",
+      "label": "Accountable Person",
+      "fieldtype": "Link",
+      "options": "Employee"
+    },
+    {
+      "fieldname": "variant",
+      "label": "Variant",
+      "fieldtype": "Select",
+      "options": "Asset Card (OZ-6)\nCards By Department",
+      "default": "Asset Card (OZ-6)"
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "asset",
+      "label": "Asset",
+      "fieldtype": "Link",
+      "width": 220,
+      "options": "Fixed Asset"
+    },
+    {
+      "fieldname": "inventory_number",
+      "label": "Inventory Number",
+      "fieldtype": "Data",
+      "width": 130
+    },
+    {
+      "fieldname": "passport_data",
+      "label": "Serial Number, Year, Manufacturer",
+      "fieldtype": "Data",
+      "width": 200
+    },
+    {
+      "fieldname": "ledger_account",
+      "label": "Ledger Account",
+      "fieldtype": "Data",
+      "width": 110
+    },
+    {
+      "fieldname": "commissioning_date",
+      "label": "Commissioning Date",
+      "fieldtype": "Date",
+      "width": 120
+    },
+    {
+      "fieldname": "initial_cost",
+      "label": "Initial Cost",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "accumulated_depreciation",
+      "label": "Accumulated Depreciation",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "residual_value",
+      "label": "Residual Value",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "depreciation_method",
+      "label": "Depreciation Method",
+      "fieldtype": "Data",
+      "width": 150
+    },
+    {
+      "fieldname": "useful_life_months",
+      "label": "Useful Life, Months",
+      "fieldtype": "Int",
+      "width": 110
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Link",
+      "width": 160,
+      "options": "Business Unit"
+    },
+    {
+      "fieldname": "responsible",
+      "label": "Accountable Person",
+      "fieldtype": "Link",
+      "width": 160,
+      "options": "Employee"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+/* Copyright (c) 2026, HiveFirm contributors. License: MIT. See LICENSE */
+
+/* NF-03: dark theme — the label of the list filter button (btn-primary-light) took the dark primary colour on a
+   dark grey background (contrast 2.5:1, docs/тестування/сценарії-e2e.md:255); it follows the text colour instead. */
+[data-theme="dark"] .btn-primary-light,
+[data-theme="dark"] .btn-primary-light .button-label,
+[data-theme="dark"] .btn-primary-light:hover,
+[data-theme="dark"] .btn-primary-light:active {
+	color: var(--text-color, #ededed);
+}

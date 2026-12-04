@@ -1,0 +1,195 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "ЗМ-.YYYY.-.#####",
+ "creation": "2026-11-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "period_month",
+  "cost_method",
+  "closing_state",
+  "lock_after",
+  "lock_date_target",
+  "transfer_to_ledger",
+  "ledger_closing",
+  "responsible",
+  "comment",
+  "deletion_mark",
+  "steps",
+  "issues"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "default": "Today",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "read_only": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "period_month",
+   "fieldtype": "Date",
+   "label": "Period Month",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_method",
+   "fieldtype": "Select",
+   "label": "Cost Method",
+   "options": "average_month\nfifo",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closing_state",
+   "fieldtype": "Select",
+   "label": "Closing State",
+   "options": "not_started\nin_progress\nclosed\noutdated",
+   "default": "not_started",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "lock_after",
+   "fieldtype": "Check",
+   "label": "Lock After Closing"
+  },
+  {
+   "fieldname": "lock_date_target",
+   "fieldtype": "Date",
+   "label": "Lock Date Target",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transfer_to_ledger",
+   "fieldtype": "Check",
+   "label": "Transfer To Ledger",
+   "description": "On posting the closing creates and posts «Закриття періоду (бухоблік)» of the same month"
+  },
+  {
+   "fieldname": "ledger_closing",
+   "fieldtype": "Link",
+   "label": "Ledger Period Closing",
+   "options": "Ledger Period Closing",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.ledger_closing"
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark"
+  },
+  {
+   "fieldname": "steps",
+   "fieldtype": "Table",
+   "label": "Steps",
+   "options": "Month Closing Step"
+  },
+  {
+   "fieldname": "issues",
+   "fieldtype": "Table",
+   "label": "Issues",
+   "options": "Month Closing Issue"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-11-25 18:00:00",
+ "modified_by": "Administrator",
+ "module": "Finance",
+ "name": "Month Closing",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "role": "Адміністратор"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "role": "Керівник"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "role": "Бухгалтер-обліковець"
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 0,
+   "write": 0,
+   "submit": 0,
+   "cancel": 0,
+   "role": "Бухгалтер"
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

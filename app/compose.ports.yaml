@@ -1,0 +1,5 @@
+# Local runs only: publishes the web server on localhost. Easypanel routes the domain itself and does not use this file.
+services:
+  frontend:
+    ports:
+      - '${HTTP_HOST_IP:-127.0.0.1}:${HTTP_PORT:-8080}:8080'

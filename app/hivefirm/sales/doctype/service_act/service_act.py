@@ -1,0 +1,55 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Controller for the Service Act document (PRD-009): structure, numbering, registry of parts.
+
+Behaviour, checks and movements are added by later tasks in the files
+`service_act_*_checks.py` and `service_act_*_movements.py` of this folder.
+"""
+
+import importlib
+import pkgutil
+from pathlib import Path
+
+import frappe
+
+from hivefirm.core.document import HiveFirmDocument
+from hivefirm.core.forms import recalculate_totals
+from hivefirm.core.numbering import name_for
+from hivefirm.sales.doctype.service_act.service_act_registry import (
+    collect_movements,
+    run_post_checks,
+    run_save_checks,
+)
+
+DEFAULT_PREFIX = "АВ"
+
+
+def _import_parts() -> None:
+    """Import every service_act_*_checks.py and service_act_*_movements.py of the folder."""
+    for module in pkgutil.iter_modules([str(Path(__file__).parent)]):
+        if module.name.startswith("service_act_") and module.name.endswith(("_checks", "_movements")):
+            importlib.import_module(f"{__package__}.{module.name}")
+
+
+_import_parts()
+
+
+class ServiceAct(HiveFirmDocument):
+    def autoname(self):
+        self.name = name_for(self, DEFAULT_PREFIX)
+
+    def before_insert(self):
+        # the author is the current user and is never taken from the caller
+        self.owner = frappe.session.user
+
+    def validate(self):
+        recalculate_totals(self)
+        run_save_checks(self)
+
+    def before_submit(self):
+        run_post_checks(self)
+
+    def make_movements(self):
+        return collect_movements(self)
+

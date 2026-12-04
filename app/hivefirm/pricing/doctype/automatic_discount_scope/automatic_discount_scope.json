@@ -1,0 +1,47 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "item_type",
+  "item_or_group",
+  "item_variant"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_type",
+   "fieldtype": "Select",
+   "label": "Target Type",
+   "options": "Item\nItem Category",
+   "default": "Item",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_or_group",
+   "fieldtype": "Dynamic Link",
+   "label": "Item / Category",
+   "options": "item_type",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_variant",
+   "fieldtype": "Link",
+   "label": "Item Variant",
+   "options": "Item Variant",
+   "in_list_view": 1
+  }
+ ],
+ "istable": 1,
+ "modified": "2026-11-16 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Pricing",
+ "name": "Automatic Discount Scope",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "ASC",
+ "states": []
+}

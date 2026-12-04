@@ -1,0 +1,107 @@
+{
+ "doctype": "DocType",
+ "name": "Debt Offset Transfer",
+ "module": "Settlements",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "ledger_kind",
+  "from_counterparty",
+  "from_contract",
+  "from_document_type",
+  "from_document",
+  "settlement_type",
+  "to_counterparty",
+  "to_contract",
+  "to_document_type",
+  "to_document",
+  "settlement_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "ledger_kind",
+   "fieldtype": "Select",
+   "label": "Ledger Kind",
+   "options": "customer\nsupplier",
+   "default": "customer",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "from_counterparty",
+   "fieldtype": "Link",
+   "label": "From Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "from_contract",
+   "fieldtype": "Link",
+   "label": "From Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "from_document_type",
+   "fieldtype": "Link",
+   "label": "From Document Type",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "from_document",
+   "fieldtype": "Dynamic Link",
+   "label": "From Document",
+   "options": "from_document_type"
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Select",
+   "label": "Settlement Type",
+   "options": "debt\nadvance",
+   "default": "debt",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_counterparty",
+   "fieldtype": "Link",
+   "label": "To Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "to_contract",
+   "fieldtype": "Link",
+   "label": "To Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_document_type",
+   "fieldtype": "Link",
+   "label": "To Document Type",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "to_document",
+   "fieldtype": "Dynamic Link",
+   "label": "To Document",
+   "options": "to_document_type"
+  },
+  {
+   "fieldname": "settlement_amount",
+   "fieldtype": "Currency",
+   "label": "Settlement Amount",
+   "reqd": 1,
+   "in_list_view": 1,
+   "precision": "2"
+  }
+ ],
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

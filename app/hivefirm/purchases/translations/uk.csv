@@ -1,0 +1,157 @@
+from_supplier,Від постачальника
+commission_receipt,Прийом на комісію
+commission,Прийом на комісію
+toll_raw_materials,Прийом у переробку
+to_supplier,Повернення постачальнику
+to_consignor,Повернення комітенту
+by_amount,Пропорційно сумі,Landed Cost
+by_qty,Пропорційно кількості
+by_quantity,Пропорційно кількості
+by_weight,Пропорційно вазі
+manual,Вручну
+delivery,Доставка
+customs,Митні платежі
+insurance,Страхування
+other,Інші витрати,Landed Cost Expense
+open,Відкрите,Supplier Order State
+in_progress,В роботі
+completed,Завершене
+canceled,Скасоване
+cancelled,Скасоване,purchases
+Supplier Order State,Стан замовлення постачальнику
+Purchases,Закупівлі
+Title,Назва,Supplier Order State
+State Type,Системний тип стану
+Color,Колір
+Deletion Mark,Позначка видалення
+Supplier Order,Замовлення постачальнику
+Supplier Order Item,Замовлення постачальнику: запаси
+taxable,Оподатковується ПДВ,Consignor Report
+taxable,Оподатковується ПДВ,Landed Cost
+taxable,Оподатковується ПДВ,Purchase Receipt
+taxable,Оподатковується ПДВ,Supplier Invoice for Payment
+taxable,Оподатковується ПДВ,Supplier Order
+taxable,Оподатковується ПДВ,Supplier Return
+not_taxable,Не оподатковується ПДВ
+export,На експорт
+Receipt Date,Дата надходження
+Receipt Warehouse,Склад надходження
+Row Customer Order,Замовлення покупця рядка
+Row Receipt Date,Дата надходження рядка
+Purchase Receipt,Прибуткова накладна
+Purchase Receipt Item,Прибуткова накладна: запаси
+Register Supplier Prices,Реєструвати ціни постачальника
+Row Supplier Order,Замовлення постачальнику (рядок)
+Supplier Sku,Артикул постачальника
+Supplier Number,Номер постачальника
+Supplier Date,Дата постачальника
+Supplier Invoice for Payment,Рахунок постачальника
+Supplier Invoice for Payment Item,Рахунок постачальника: запаси
+Counterparty Bank Account,Банківський рахунок контрагента
+Consignor Report,Звіт комітенту
+Consignor Report Item,Звіт комітенту: товари
+Commission Amount,Сума комісійної винагороди,Consignor Report
+Payable Amount,Сума до виплати
+Row Commission Amount,Сума комісійної винагороди рядка
+Row Commission Percent,Відсоток комісійної винагороди рядка
+Supplier Return,Повернення постачальнику
+Supplier Return Item,Повернення постачальнику: запаси
+Base Receipt,Документ-підстава (надходження)
+Receipt Row,Рядок надходження
+Restore Order Balance,Відновити залишок замовлення
+Return Reason,Причина повернення
+Purchases Register,Закупівлі
+Organization,Організація
+Purchase Document Type,Тип документа закупівлі
+Purchase Document,Документ закупівлі
+Counterparty,Контрагент
+Contract,Договір
+Item,Номенклатура
+Item Variant,Характеристика
+Batch,Партія
+Warehouse,Склад
+Department,Підрозділ
+Responsible,Відповідальний
+Document Currency,Валюта документа
+Quantity,Кількість
+Amount Excl VAT,Сума без ПДВ
+VAT Amount,Сума ПДВ
+Amount in Document Currency,Сума у валюті документа
+Additional Costs,Додаткові витрати
+Landed Cost,Додаткові витрати
+Landed Cost Expense,Додаткові витрати: витрати
+Landed Cost Receipt,Додаткові витрати: накладні та розподіл
+Service Provider,Постачальник послуг
+Supplier Document Number,Номер документа постачальника
+Supplier Document Date,Дата документа постачальника
+Costs,Витрати
+Receipts and Allocation,Накладні та розподіл
+Base Amount,Сума рядка накладної,Landed Cost Receipt
+Allocated Amount,Розподілені витрати
+Receipt Row,Рядок накладної,Landed Cost Receipt
+Receipt Row,Рядок накладної,Supplier Return Item
+Cost Kind,Вид витрат
+Distribution Method,Спосіб розподілу
+Incoming Tax Invoice,Вхідна податкова накладна
+Expected Date,Очікувана дата
+Purchase Receipt Expense,Прибуткова накладна: витрати
+Purchase Receipt Asset,Прибуткова накладна: майно
+Purchase Receipt Serial Number,Прибуткова накладна: серійні номери
+Supplier Order Payment Row,Замовлення постачальнику: платіжний календар
+Purchase Receipt Packaging,Прибуткова накладна: тара
+Packaging,Тара
+Packaging Deposit Total,Σ застави тари
+Deposit Price,Ціна застави
+Amount,Сума
+Customs Import Declaration,Митна декларація (імпорт)
+Customs Import Declaration Item,Митна декларація (імпорт): товари
+Reflect in Ledger,Відображати в бухобліку
+Declaration Number,Номер митної декларації
+Foreign Supplier,Іноземний постачальник
+Customs Office,Митниця
+Customs Contract,Договір з митницею
+Duty Total,Мито всього
+Import VAT Total,ПДВ при імпорті всього
+Goods,Товари
+Customs Value,"Митна вартість, грн"
+Duty Rate,"Ставка мита, %"
+Duty Amount,Мито
+Customs Code,Код УКТЗЕД,Customs Import Declaration Item
+Purchases Report,Аналіз закупівель
+Supplier Orders Analysis,Аналіз замовлень постачальникам
+Вага номенклатури „{0}“ не задана,Вага номенклатури „{0}“ не задана
+Накладна „{0}“ не проведена,Накладна „{0}“ не проведена
+За накладною „{0}“ немає залишку для повернення,За накладною „{0}“ немає залишку для повернення
+Замовлення у стані „Скасоване“: введення на підставі недоступне,Замовлення у стані „Скасоване“: введення на підставі недоступне
+Підібрати накладні,Підібрати накладні
+Розподілити,Розподілити
+Немає проведених накладних для розподілу,Немає проведених накладних для розподілу
+Формування замовлень постачальникам,Формування замовлень постачальникам
+Горизонт планування,Горизонт планування
+Враховувати очікувані надходження,Враховувати очікувані надходження
+Номенклатура,Номенклатура
+Постачальник за замовчуванням,Постачальник за замовчуванням
+Розрахувати,Розрахувати
+Створити замовлення,Створити замовлення
+Потреби немає,Потреби немає
+Спочатку виконайте розрахунок,Спочатку виконайте розрахунок
+Створені замовлення,Створені замовлення
+Замовлень не створено,Замовлень не створено
+Потреба,Потреба
+Вільний залишок,Вільний залишок
+Очікується,Очікується
+До замовлення,До замовлення
+Постачальник,Постачальник
+Ціна,Ціна
+Дата отримання,Дата отримання
+Табличну частину буде перезаповнено за накладною. Продовжити?,Табличну частину буде перезаповнено за накладною. Продовжити?
+Табличну частину буде перезаповнено за замовленням. Продовжити?,Табличну частину буде перезаповнено за замовленням. Продовжити?
+Горизонт планування раніше за сьогодні,Горизонт планування раніше за сьогодні
+Оберіть джерело потреби,Оберіть джерело потреби
+Full Cost,Повна вартість
+Maximum Price,Максимальна ціна
+Minimum Price,Мінімальна ціна
+Received Amount,Отримано на суму
+Received Qty,"Отримано, кількість"
+"Received, %","Отримано, %"
+Remaining To Receive,Залишилось отримати

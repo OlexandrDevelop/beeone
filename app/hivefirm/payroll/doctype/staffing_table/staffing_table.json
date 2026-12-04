@@ -1,0 +1,158 @@
+{
+ "doctype": "DocType",
+ "name": "Staffing Table",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "creation": "2026-11-29 14:00:00.000000",
+ "modified": "2026-11-29 14:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "sort_field": "effective_date",
+ "sort_order": "DESC",
+ "title_field": "effective_date",
+ "permissions": [
+  {
+   "role": "Кадровик",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер із зарплати",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "print": 1,
+   "report": 1,
+   "read": 1
+  }
+ ],
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "column_break_head",
+  "effective_date",
+  "approval_order",
+  "comment",
+  "rows_section",
+  "rows",
+  "totals_section",
+  "total_units",
+  "column_break_totals",
+  "total_fund",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1,
+   "default": "Now"
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_head",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "effective_date",
+   "fieldtype": "Date",
+   "label": "Effective From",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "approval_order",
+   "fieldtype": "Data",
+   "label": "Approval Order",
+   "length": 100
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "rows_section",
+   "fieldtype": "Section Break",
+   "label": ""
+  },
+  {
+   "fieldname": "rows",
+   "fieldtype": "Table",
+   "label": "Staff Positions",
+   "options": "Staffing Table Row"
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": ""
+  },
+  {
+   "fieldname": "total_units",
+   "fieldtype": "Float",
+   "label": "Total Staff Units",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_totals",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "total_fund",
+   "fieldtype": "Currency",
+   "label": "Monthly Salary Fund",
+   "read_only": 1
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "actions": [],
+ "states": []
+}

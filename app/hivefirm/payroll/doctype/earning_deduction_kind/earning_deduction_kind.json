@@ -1,0 +1,203 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "creation": "2026-11-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "earning_class",
+  "calc_method",
+  "is_taxable",
+  "in_ssc_base",
+  "min_wage_excluded",
+  "tax",
+  "income_expense_item",
+  "payee",
+  "calc_order",
+  "comment",
+  "is_predefined",
+  "deletion_mark",
+  "rates",
+  "base_kinds",
+  "income_code"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "length": 20,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "default": "accrual",
+   "fieldname": "earning_class",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Earning Class",
+   "options": "accrual\ndeduction\nemployer_contribution",
+   "reqd": 1
+  },
+  {
+   "fieldname": "calc_method",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Calculation Method",
+   "options": "\nfixed\nsalary\nhourly\npiecework\nsales_percent\npercent_of_base\nmanual\nindexation\npit\nmilitary_levy\nssc",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_taxable",
+   "fieldtype": "Check",
+   "label": "Is Taxable"
+  },
+  {
+   "default": "0",
+   "fieldname": "in_ssc_base",
+   "fieldtype": "Check",
+   "label": "In SSC Base"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.earning_class=='accrual'",
+   "fieldname": "min_wage_excluded",
+   "fieldtype": "Check",
+   "label": "Excluded From Minimum Wage Top-up"
+  },
+  {
+   "fieldname": "tax",
+   "fieldtype": "Link",
+   "label": "Tax",
+   "options": "Tax Kind"
+  },
+  {
+   "fieldname": "income_expense_item",
+   "fieldtype": "Link",
+   "label": "Income Expense Item",
+   "options": "Income Expense Item"
+  },
+  {
+   "fieldname": "payee",
+   "fieldtype": "Link",
+   "label": "Payee",
+   "options": "Counterparty"
+  },
+  {
+   "fieldname": "calc_order",
+   "fieldtype": "Int",
+   "label": "Calculation Order",
+   "reqd": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_predefined",
+   "fieldtype": "Check",
+   "label": "Is Predefined",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Deletion Mark"
+  },
+  {
+   "fieldname": "rates",
+   "fieldtype": "Table",
+   "label": "Rates",
+   "depends_on": "eval:['pit','military_levy','ssc','sales_percent','percent_of_base'].includes(doc.calc_method)",
+   "options": "Earning Deduction Rate",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "base_kinds",
+   "fieldtype": "Table",
+   "label": "Base Kinds",
+   "depends_on": "eval:doc.calc_method=='percent_of_base'",
+   "options": "Earning Deduction Base"
+  },
+  {
+   "fieldname": "income_code",
+   "fieldtype": "Data",
+   "label": "Income Code",
+   "length": 3,
+   "description": "4DF income code; empty uses employment type"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "istable": 0,
+ "is_tree": 0,
+ "links": [],
+ "module": "Payroll",
+ "name": "Earning Deduction Kind",
+ "naming_rule": "By fieldname",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "Адміністратор",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Бухгалтер",
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "Кадровик",
+   "write": 0
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Адміністратор",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Бухгалтер",
+   "write": 0
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Кадровик",
+   "write": 0
+  }
+ ],
+ "search_fields": "code,title",
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "show_title_field_in_link": 1,
+ "title_field": "title"
+}

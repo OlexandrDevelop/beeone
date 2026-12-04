@@ -1,0 +1,76 @@
+{
+  "actions": [],
+  "creation": "2026-11-17 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "section",
+    "row_code",
+    "row_title",
+    "value",
+    "text_value",
+    "is_manual",
+    "source",
+    "formula"
+  ],
+  "fields": [
+    {
+      "fieldname": "section",
+      "fieldtype": "Data",
+      "label": "Розділ",
+      "length": 20,
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "row_code",
+      "fieldtype": "Data",
+      "label": "Код рядка",
+      "length": 20,
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "row_title",
+      "fieldtype": "Data",
+      "label": "Показник",
+      "length": 500,
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "value",
+      "fieldtype": "Currency",
+      "label": "Значення",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "text_value",
+      "fieldtype": "Data",
+      "label": "Текстове значення",
+      "length": 250
+    },
+    {
+      "fieldname": "is_manual",
+      "fieldtype": "Check",
+      "label": "Введено вручну"
+    },
+    {
+      "fieldname": "source",
+      "fieldtype": "Data",
+      "label": "Джерело",
+      "length": 250
+    },
+    {
+      "fieldname": "formula",
+      "fieldtype": "Data",
+      "label": "Формула",
+      "length": 500
+    }
+  ],
+  "links": [],
+  "module": "Tax Reporting",
+  "name": "Regulated Report Row",
+  "istable": 1,
+  "editable_grid": 1
+}

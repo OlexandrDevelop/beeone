@@ -1,0 +1,22 @@
+{
+  "doctype": "Currency",
+  "sync_on_migrate": true,
+  "custom_fields": [
+    {"dt": "Currency", "fieldname": "numeric_code", "fieldtype": "Data", "label": "Numeric Code", "length": 3, "reqd": 1, "unique": 1, "insert_after": "currency_name"},
+    {"dt": "Currency", "fieldname": "title", "fieldtype": "Data", "label": "Title", "length": 50, "reqd": 1, "unique": 1, "insert_after": "numeric_code"},
+    {"dt": "Currency", "fieldname": "rate_section", "fieldtype": "Section Break", "label": "Rate", "insert_after": "title"},
+    {"dt": "Currency", "fieldname": "rate_method", "fieldtype": "Select", "label": "Rate Method", "options": "manual\nnbu_download\ncalculated", "default": "manual", "reqd": 1, "insert_after": "rate_section"},
+    {"dt": "Currency", "fieldname": "rate_base_currency", "fieldtype": "Link", "label": "Rate Base Currency", "options": "Currency", "depends_on": "eval:doc.rate_method=='calculated'", "mandatory_depends_on": "eval:doc.rate_method=='calculated'", "insert_after": "rate_method"},
+    {"dt": "Currency", "fieldname": "rate_markup", "fieldtype": "Float", "label": "Rate Markup", "precision": "2", "default": "0", "depends_on": "eval:doc.rate_method=='calculated'", "insert_after": "rate_base_currency"},
+    {"dt": "Currency", "fieldname": "fraction_digits", "fieldtype": "Int", "label": "Fraction Digits", "default": "2", "reqd": 1, "insert_after": "rate_markup"},
+    {"dt": "Currency", "fieldname": "amount_in_words_tab", "fieldtype": "Tab Break", "label": "Amount in Words", "insert_after": "fraction_digits"},
+    {"dt": "Currency", "fieldname": "words_main_forms", "fieldtype": "Data", "label": "Main Unit Forms", "length": 100, "reqd": 1, "permlevel": 1, "insert_after": "amount_in_words_tab"},
+    {"dt": "Currency", "fieldname": "words_main_gender", "fieldtype": "Select", "label": "Main Unit Gender", "options": "masculine\nfeminine\nneuter", "reqd": 1, "permlevel": 1, "insert_after": "words_main_forms"},
+    {"dt": "Currency", "fieldname": "words_fraction_forms", "fieldtype": "Data", "label": "Fraction Forms", "length": 100, "reqd": 1, "permlevel": 1, "insert_after": "words_main_gender"},
+    {"dt": "Currency", "fieldname": "words_fraction_gender", "fieldtype": "Select", "label": "Fraction Gender", "options": "masculine\nfeminine\nneuter", "reqd": 1, "permlevel": 1, "insert_after": "words_fraction_forms"},
+    {"dt": "Currency", "fieldname": "comment", "fieldtype": "Text", "label": "Comment", "insert_after": "words_fraction_gender"},
+    {"dt": "Currency", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0", "permlevel": 2, "insert_after": "comment"}
+  ],
+  "property_setters": [],
+  "custom_perms": []
+}

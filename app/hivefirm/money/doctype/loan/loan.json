@@ -1,0 +1,40 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["code", "loan_title", "lender", "contract", "organization", "loan_kind", "term_kind", "currency", "principal", "annual_rate", "start_date", "end_date", "ledger_account", "comment", "deletion_mark"],
+ "fields": [
+  {"fieldname": "code", "fieldtype": "Data", "label": "Code", "length": 9, "read_only": 1, "reqd": 1, "unique": 1},
+  {"fieldname": "loan_title", "fieldtype": "Data", "label": "Title", "length": 150, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "lender", "fieldtype": "Link", "label": "Lender", "options": "Counterparty", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "contract", "fieldtype": "Link", "label": "Contract", "options": "Counterparty Contract", "reqd": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "read_only": 1, "in_standard_filter": 1},
+  {"default": "bank_credit", "fieldname": "loan_kind", "fieldtype": "Select", "label": "Loan Kind", "options": "bank_credit\nloan\nrepayable_aid", "reqd": 1, "in_list_view": 1},
+  {"default": "short_term", "fieldname": "term_kind", "fieldtype": "Select", "label": "Loan Term", "options": "short_term\nlong_term", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1, "read_only": 1},
+  {"fieldname": "principal", "fieldtype": "Currency", "label": "Principal", "options": "currency", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"default": "0", "fieldname": "annual_rate", "fieldtype": "Float", "label": "Annual Rate", "precision": "4", "in_list_view": 1},
+  {"fieldname": "start_date", "fieldtype": "Date", "label": "Start Date", "reqd": 1},
+  {"fieldname": "end_date", "fieldtype": "Date", "label": "End Date", "in_list_view": 1},
+  {"fieldname": "ledger_account", "fieldtype": "Link", "label": "Ledger Account", "options": "Ledger Account", "read_only": 1},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"}
+ ],
+ "is_submittable": 0,
+ "is_tree": 0,
+ "module": "Money",
+ "name": "Loan",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "report": 1, "write": 1, "role": "Адміністратор"},
+  {"create": 1, "delete": 1, "read": 1, "report": 1, "write": 1, "role": "Бухгалтер-обліковець"},
+  {"create": 0, "delete": 0, "read": 1, "report": 1, "write": 0, "role": "Касир"},
+  {"create": 0, "delete": 0, "read": 1, "report": 1, "write": 0, "role": "Керівник"}
+ ],
+ "search_fields": "loan_title,lender,contract",
+ "show_title_field_in_link": 1,
+ "sort_field": "code",
+ "sort_order": "DESC",
+ "title_field": "loan_title"
+}

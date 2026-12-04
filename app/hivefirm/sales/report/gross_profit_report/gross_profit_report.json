@@ -1,0 +1,28 @@
+{
+  "doctype": "Report",
+  "name": "Gross Profit Report",
+  "report_name": "Gross Profit Report",
+  "module": "Sales",
+  "report_type": "Script Report",
+  "ref_doctype": "Sales Register",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Керівник"},
+    {"role": "Бухгалтер"},
+    {"role": "Адміністратор"}
+  ],
+  "filters": [
+    {"fieldname": "date_from", "label": "Period From", "fieldtype": "Date", "reqd": 1, "mandatory": 1},
+    {"fieldname": "date_to", "label": "Period To", "fieldtype": "Date", "reqd": 1, "mandatory": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "counterparty", "label": "Counterparty", "fieldtype": "Link", "options": "Counterparty"},
+    {"fieldname": "item", "label": "Item Or Group", "fieldtype": "Link", "options": "Item"},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit"},
+    {"fieldname": "responsible", "label": "Responsible", "fieldtype": "Link", "options": "Employee"},
+    {"fieldname": "business_line", "label": "Business Line", "fieldtype": "Link", "options": "Business Line"},
+    {"fieldname": "only_costed", "label": "Only With Calculated Cost", "fieldtype": "Check", "default": "0"},
+    {"fieldname": "display_currency", "label": "Display Currency", "fieldtype": "Link", "options": "Currency"}
+  ],
+  "columns": []
+}

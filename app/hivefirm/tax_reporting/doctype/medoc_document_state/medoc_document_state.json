@@ -1,0 +1,134 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-01 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_doctype",
+  "reference_name",
+  "organization",
+  "direction",
+  "medoc_id",
+  "medoc_card_code",
+  "transferred_at",
+  "transferred_by",
+  "send_status",
+  "doc_status",
+  "status_checked_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "Вид документа",
+   "options": "DocType",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Документ",
+   "options": "reference_doctype",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Організація",
+   "options": "Organization",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "direction",
+   "fieldtype": "Select",
+   "label": "Напрям",
+   "options": "outgoing\nincoming",
+   "default": "outgoing",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "medoc_id",
+   "fieldtype": "Data",
+   "label": "Ідентифікатор у M.E.Doc",
+   "length": 40,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "medoc_card_code",
+   "fieldtype": "Data",
+   "label": "Код картки в M.E.Doc",
+   "length": 20,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "transferred_at",
+   "fieldtype": "Datetime",
+   "label": "Передано в M.E.Doc",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "transferred_by",
+   "fieldtype": "Link",
+   "label": "Користувач",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "send_status",
+   "fieldtype": "Int",
+   "label": "Статус відправки M.E.Doc",
+   "read_only": 1
+  },
+  {
+   "fieldname": "doc_status",
+   "fieldtype": "Int",
+   "label": "Стан документа M.E.Doc",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_checked_at",
+   "fieldtype": "Datetime",
+   "label": "Статус оновлено",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "module": "Tax Reporting",
+ "name": "MEDoc Document State",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Бухгалтер",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "reference_name"
+}

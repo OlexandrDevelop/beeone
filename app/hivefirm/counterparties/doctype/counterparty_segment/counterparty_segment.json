@@ -1,0 +1,42 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:segment_name",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "segment_name",
+  "description",
+  "segment_kind",
+  "combine_mode",
+  "author",
+  "last_refresh",
+  "members_count",
+  "deletion_mark",
+  "conditions",
+  "members"
+ ],
+ "fields": [
+  {"fieldname": "segment_name", "fieldtype": "Data", "label": "Segment Name", "length": 100, "reqd": 1, "unique": 1, "in_list_view": 1},
+  {"fieldname": "description", "fieldtype": "Text", "label": "Description"},
+  {"fieldname": "segment_kind", "fieldtype": "Select", "label": "Segment Kind", "options": "dynamic\nstatic", "default": "dynamic", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "combine_mode", "fieldtype": "Select", "label": "Combine Mode", "options": "all\nany"},
+  {"fieldname": "author", "fieldtype": "Link", "label": "Author", "options": "User", "reqd": 1, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "last_refresh", "fieldtype": "Datetime", "label": "Last Refresh", "read_only": 1},
+  {"fieldname": "members_count", "fieldtype": "Int", "label": "Members Count", "length": 7, "read_only": 1},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"},
+  {"fieldname": "conditions", "fieldtype": "Table", "label": "Conditions", "options": "Counterparty Segment Condition"},
+  {"fieldname": "members", "fieldtype": "Table", "label": "Members", "options": "Counterparty Segment Member"}
+ ],
+ "is_submittable": 0,
+ "module": "Counterparties",
+ "name": "Counterparty Segment",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Адміністратор"},
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Керівник"},
+  {"create": 1, "delete": 0, "read": 1, "write": 1, "role": "Менеджер з продажу"}
+ ],
+ "search_fields": "segment_name,description",
+ "show_title_field_in_link": 1,
+ "title_field": "segment_name"
+}

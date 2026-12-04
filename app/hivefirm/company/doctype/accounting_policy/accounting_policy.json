@@ -1,0 +1,52 @@
+{
+ "doctype": "DocType",
+ "name": "Accounting Policy",
+ "module": "Company",
+ "autoname": "hash",
+ "allow_rename": 0,
+ "is_submittable": 0,
+ "sort_field": "valid_from",
+ "sort_order": "DESC",
+ "field_order": [
+  "organization",
+  "valid_from",
+  "tax_system",
+  "single_tax_rate",
+  "vat_payer",
+  "cost_method",
+  "cost_by_warehouse",
+  "stop_on_batch_shortage",
+  "ledger_cost_on_posting",
+  "cash_basis_income_expense",
+  "vat_return_periodicity",
+  "ssc_self_payer",
+  "ssc_base_kind",
+  "create_bad_debt_reserve",
+  "night_pay_percent",
+  "comment"
+ ],
+ "fields": [
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "valid_from", "fieldtype": "Date", "label": "Valid From", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "tax_system", "fieldtype": "Select", "label": "Tax System", "options": "\ngeneral\nsimplified_1\nsimplified_2\nsimplified_3\nsimplified_4", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "single_tax_rate", "fieldtype": "Float", "label": "Single Tax Rate, %", "precision": "2"},
+  {"default": "0", "fieldname": "vat_payer", "fieldtype": "Check", "label": "VAT Payer", "in_list_view": 1},
+  {"fieldname": "cost_method", "fieldtype": "Select", "label": "Cost Method", "options": "\naverage_month\nfifo", "reqd": 1},
+  {"default": "0", "fieldname": "cost_by_warehouse", "fieldtype": "Check", "label": "Cost Batches by Warehouse", "depends_on": "eval:doc.cost_method=='fifo'", "description": "FIFO is counted per warehouse: a transfer carries the batches with their receipt document and cost"},
+  {"default": "0", "fieldname": "stop_on_batch_shortage", "fieldtype": "Check", "label": "Stop on Batch Shortage", "depends_on": "eval:doc.cost_method=='fifo'", "description": "The month closing stops with the list of the expenses that found no batch instead of taking the last known price"},
+  {"default": "0", "fieldname": "ledger_cost_on_posting", "fieldtype": "Check", "label": "Ledger Cost by Batches on Posting", "description": "The ledger cost of the sale is written off by the document at posting from the FIFO batches of the stock account (as 1C); the period closing does not correct it"},
+  {"default": "0", "fieldname": "cash_basis_income_expense", "fieldtype": "Check", "label": "Cash Basis Income and Expense"},
+  {"fieldname": "vat_return_periodicity", "fieldtype": "Select", "label": "VAT Return Periodicity", "options": "\nmonth\nquarter"},
+  {"default": "0", "fieldname": "ssc_self_payer", "fieldtype": "Check", "label": "SSC Self Payer"},
+  {"fieldname": "ssc_base_kind", "fieldtype": "Select", "label": "SSC Base Kind Default", "options": "\nminimum\nchosen\nexempt"},
+  {"default": "0", "fieldname": "create_bad_debt_reserve", "fieldtype": "Check", "label": "Create Bad Debt Reserve"},
+  {"fieldname": "night_pay_percent", "fieldtype": "Float", "label": "Night Pay, %", "precision": "2", "default": "20", "reqd": 1},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Керівник", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Менеджер з продажу", "read": 1}
+ ]
+}

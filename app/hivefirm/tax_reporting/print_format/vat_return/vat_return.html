@@ -1,0 +1,115 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp", "vat_number"], as_dict=True) or {} -%}
+{%- set periodicity_names = {"month": "місяць", "quarter": "квартал"} -%}
+{%- set type_names = {"original": "Звітна", "new_original": "Звітна нова", "correcting": "Уточнююча"} -%}
+{%- set sections = [
+  ["I", "Розділ I. Податкові зобов'язання"],
+  ["II", "Розділ II. Податковий кредит"],
+  ["III", "Розділ III. Підсумок: до сплати / від'ємне значення"]
+] -%}
+{%- set d1_sections = [["supply", "Постачання"], ["purchase", "Придбання"]] -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro cell(v) -%}
+  <span{% if (v or 0) < 0 %} style="color:#c00"{% endif %}>{{ money(v) }}</span>
+{%- endmacro -%}
+{%- set draft = doc.status in ["draft", "filled", "checked"] -%}
+<div class="vat-return">
+  <style>
+    .vat-return table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    .vat-return td, .vat-return th { border: 1px solid #000; padding: 3px 6px; vertical-align: top; }
+    .vat-return .num { text-align: right; white-space: nowrap; }
+    .vat-return tr.manual td { background: #fff3b0; }
+    .vat-return .note { font-size: 90%; color: #444; }
+  </style>
+
+  <h2 style="text-align:center">Податкова декларація з податку на додану вартість</h2>
+  <p style="text-align:center">{{ type_names.get(doc.report_type, "") }}{% if doc.report_type == "correcting" and doc.correction_number %} № {{ doc.correction_number }}{% endif %}{% if draft %} — ПОПЕРЕДНІЙ ПЕРЕГЛЯД{% endif %}</p>
+
+  <table>
+    <tr><td style="width:35%">Платник</td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td>Код ЄДРПОУ / РНОКПП</td><td>{{ org.edrpou or org.rnokpp or "" }}</td></tr>
+    <tr><td>ІПН</td><td>{{ org.vat_number or "" }}</td></tr>
+    <tr><td>Звітний період</td><td>{{ periodicity_names.get(doc.periodicity, doc.periodicity) }} {{ doc.period_number }}/{{ doc.year }}, з {{ frappe.utils.formatdate(doc.period_from, "dd.mm.yyyy") if doc.period_from else "" }} по {{ frappe.utils.formatdate(doc.period_to, "dd.mm.yyyy") if doc.period_to else "" }}</td></tr>
+    <tr><td>Код контролюючого органу</td><td>{{ doc.tax_office_code or "" }}</td></tr>
+    {%- if doc.form_version %}<tr><td>Версія форми</td><td>{{ doc.form_version }}</td></tr>{% endif %}
+    {%- if doc.report_type == "correcting" and doc.original_report %}<tr><td>Уточнює декларацію</td><td>{{ doc.original_report }}{% if doc.correction_reason %}; причина: {{ doc.correction_reason }}{% endif %}</td></tr>{% endif %}
+  </table>
+
+  {%- for sec in sections %}
+  {%- set sec_rows = doc.rows | selectattr("section", "equalto", sec[0]) | list %}
+  {%- if sec_rows %}
+  <h4>{{ sec[1] }}</h4>
+  <table>
+    <thead><tr><th style="width:8%">Рядок</th><th>Показник</th><th style="width:20%">Сума, грн</th><th style="width:30%">Пояснення</th></tr></thead>
+    <tbody>
+    {%- for r in sec_rows %}
+      <tr{% if r.is_manual %} class="manual"{% endif %}>
+        <td>{{ r.row_code }}</td>
+        <td>{{ r.row_title or "" }}{% if r.is_manual %} <i>(змінено вручну)</i>{% endif %}</td>
+        <td class="num">{% if r.text_value %}{{ r.text_value }}{% else %}{{ cell(r.value) }}{% endif %}</td>
+        <td class="note">{% if r.is_manual %}{{ r.source or "" }}{% endif %}</td>
+      </tr>
+    {%- endfor %}
+    </tbody>
+  </table>
+  {%- endif %}
+  {%- endfor %}
+
+  {%- set included = doc.appendices | selectattr("include") | list %}
+  {%- for ap in included %}
+  {%- set ap_rows = doc.appendix_rows | selectattr("appendix_code", "equalto", ap.appendix_code) | list %}
+  {%- if ap_rows %}
+  <h4>Додаток {{ ap.appendix_code }}{% if ap.appendix_title %}. {{ ap.appendix_title }}{% endif %}</h4>
+  {%- if ap.appendix_code == "D1" %}
+    {%- for ds in d1_sections %}
+    {%- set ns = namespace(base=0, vat=0, any=false) %}
+    <p><b>{{ ds[1] }}</b></p>
+    <table>
+      <thead><tr><th style="width:5%">№</th><th>Контрагент</th><th style="width:14%">ІПН</th><th style="width:20%">Документ</th><th style="width:15%">База, грн</th><th style="width:15%">ПДВ, грн</th></tr></thead>
+      <tbody>
+      {%- for ar in ap_rows %}
+        {%- set data = frappe.parse_json(ar.data or "{}") %}
+        {%- if data.get("section") == ds[0] %}
+        {%- set ns.any = true %}
+        {%- set ns.base = ns.base + (data.get("base") or 0) %}
+        {%- set ns.vat = ns.vat + (data.get("vat") or 0) %}
+        <tr>
+          <td>{{ ar.line_no }}</td>
+          <td>{{ data.get("counterparty_name") or data.get("counterparty") or "" }}</td>
+          <td>{% if data.get("non_payer") %}неплатник{% else %}{{ data.get("tin") or "" }}{% endif %}</td>
+          <td>{{ ar.source_document or data.get("document") or "" }}{% if data.get("kind") %}<br><span class="note">{{ data.get("kind") }}</span>{% endif %}</td>
+          <td class="num">{{ cell(data.get("base")) }}</td>
+          <td class="num">{{ cell(data.get("vat")) }}</td>
+        </tr>
+        {%- endif %}
+      {%- endfor %}
+      {%- if ns.any %}
+        <tr><td colspan="4"><b>Разом</b></td><td class="num"><b>{{ cell(ns.base) }}</b></td><td class="num"><b>{{ cell(ns.vat) }}</b></td></tr>
+      {%- endif %}
+      </tbody>
+    </table>
+    {%- endfor %}
+  {%- else %}
+    <table>
+      <thead><tr><th style="width:5%">№</th><th>Показники</th><th style="width:25%">Документ</th></tr></thead>
+      <tbody>
+      {%- for ar in ap_rows %}
+        {%- set data = frappe.parse_json(ar.data or "{}") %}
+        <tr>
+          <td>{{ ar.line_no }}</td>
+          <td>{% for k, v in data.items() %}{{ k }}: {% if v is number %}{{ cell(v) }}{% else %}{{ v }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</td>
+          <td>{{ ar.source_document or "" }}</td>
+        </tr>
+      {%- endfor %}
+      </tbody>
+    </table>
+  {%- endif %}
+  {%- endif %}
+  {%- endfor %}
+
+  <table style="border:none;margin-top:20px">
+    <tr>
+      <td style="border:none;width:50%">Платник / уповноважена особа: {% if doc.signer %}{{ frappe.db.get_value("Employee", doc.signer, "title") or doc.signer }}{% endif %}<br>______________________</td>
+      <td style="border:none">Дата: {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") if doc.posting_date else "" }}</td>
+    </tr>
+  </table>
+</div>

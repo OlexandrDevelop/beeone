@@ -1,0 +1,107 @@
+{
+  "doctype": "Report",
+  "name": "Stock Balance Report",
+  "report_name": "Stock Balance Report",
+  "module": "Inventory",
+  "report_type": "Script Report",
+  "ref_doctype": "Stock",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Комірник"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Бухгалтер"
+    },
+    {
+      "role": "Закупівельник"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "date_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "date_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "MultiSelectList",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "warehouse",
+      "label": "Warehouse",
+      "fieldtype": "MultiSelectList",
+      "options": "Business Unit"
+    },
+    {
+      "fieldname": "item",
+      "label": "Item",
+      "fieldtype": "MultiSelectList",
+      "options": "Item"
+    },
+    {
+      "fieldname": "item_variant",
+      "label": "Item Variant",
+      "fieldtype": "Link",
+      "options": "Item Variant"
+    },
+    {
+      "fieldname": "batch",
+      "label": "Batch",
+      "fieldtype": "Link",
+      "options": "Item Batch"
+    },
+    {
+      "fieldname": "category",
+      "label": "Item Category",
+      "fieldtype": "Link",
+      "options": "Item Category"
+    },
+    {
+      "fieldname": "only_nonzero",
+      "label": "Only Non-zero",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "show_cost",
+      "label": "Show Cost",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "show_reserve",
+      "label": "Show Reserve",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "display_uom",
+      "label": "Display Unit",
+      "fieldtype": "Select",
+      "options": "Базова\nОдиниця зберігання номенклатури",
+      "default": "Базова"
+    },
+    {
+      "fieldname": "display_currency",
+      "label": "Display Currency",
+      "fieldtype": "Link",
+      "options": "Currency"
+    }
+  ],
+  "columns": []
+}

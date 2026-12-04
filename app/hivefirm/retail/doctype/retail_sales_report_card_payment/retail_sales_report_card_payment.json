@@ -1,0 +1,31 @@
+{
+ "doctype": "DocType",
+ "name": "Retail Sales Report Card Payment",
+ "module": "Retail",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "acquiring_contract",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "acquiring_contract",
+   "fieldtype": "Link",
+   "label": "Acquiring Contract",
+   "options": "Acquiring Terminal",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

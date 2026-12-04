@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:annotation>
+		<xs:documentation>
+		Розрахунок коригування сум ПДВ до податкової декларації з податку на додану вартість
+		[Д1- Додаток 1 до податкової декларації з податку на додану вартість]
+		Наказ Міністерства фінансів України 23 вересня 2014 року  № 966 )
+		</xs:documentation>
+	</xs:annotation>
+	<xs:include schemaLocation="common_types.xsd"/>
+	<xs:element name="DECLAR" type="DeclarContent"/>
+	<xs:complexType name="DeclarContent">
+		<xs:sequence>
+			<xs:element name="DECLARHEAD" type="DHead"/>
+			<xs:element name="DECLARBODY" type="DBody">
+				<xs:unique name="UT11RXXXXG2S"> <xs:selector xpath="T11RXXXXG2S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG3">	<xs:selector xpath="T11RXXXXG3"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG4D"> <xs:selector xpath="T11RXXXXG4D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG5S"> <xs:selector xpath="T11RXXXXG5S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG6S"> <xs:selector xpath="T11RXXXXG6S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG7D"> <xs:selector xpath="T11RXXXXG7D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG8S"> <xs:selector xpath="T11RXXXXG8S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG9">	<xs:selector xpath="T11RXXXXG9"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG10"> <xs:selector xpath="T11RXXXXG10"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG11"> <xs:selector xpath="T11RXXXXG11"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG12"> <xs:selector xpath="T11RXXXXG12"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT11RXXXXG13"> <xs:selector xpath="T11RXXXXG13"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+
+				<xs:unique name="UT12RXXXXG2S"> <xs:selector xpath="T12RXXXXG2S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG3">	<xs:selector xpath="T12RXXXXG3"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG4D"> <xs:selector xpath="T12RXXXXG4D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG5S"> <xs:selector xpath="T12RXXXXG5S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG6S"> <xs:selector xpath="T12RXXXXG6S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG7D"> <xs:selector xpath="T12RXXXXG7D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG8S"> <xs:selector xpath="T12RXXXXG8S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG9">	<xs:selector xpath="T12RXXXXG9"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG10"> <xs:selector xpath="T12RXXXXG10"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG11"> <xs:selector xpath="T12RXXXXG11"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG12"> <xs:selector xpath="T12RXXXXG12"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT12RXXXXG13"> <xs:selector xpath="T12RXXXXG13"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+
+				<xs:unique name="UT21RXXXXG2S"> <xs:selector xpath="T21RXXXXG2S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG3">	<xs:selector xpath="T21RXXXXG3"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG4D"> <xs:selector xpath="T21RXXXXG4D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG5S"> <xs:selector xpath="T21RXXXXG5S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG6S"> <xs:selector xpath="T21RXXXXG6S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG7D"> <xs:selector xpath="T21RXXXXG7D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG8S"> <xs:selector xpath="T21RXXXXG8S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG9">	<xs:selector xpath="T21RXXXXG9"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG10"> <xs:selector xpath="T21RXXXXG10"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG11"> <xs:selector xpath="T21RXXXXG11"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG12"> <xs:selector xpath="T21RXXXXG12"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG13"> <xs:selector xpath="T21RXXXXG13"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG14"> <xs:selector xpath="T21RXXXXG14"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT21RXXXXG15"> <xs:selector xpath="T21RXXXXG15"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+
+				<xs:unique name="UT22RXXXXG2S"> <xs:selector xpath="T22RXXXXG2S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG3">	<xs:selector xpath="T22RXXXXG3"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG4D"> <xs:selector xpath="T22RXXXXG4D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG5S"> <xs:selector xpath="T22RXXXXG5S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG6S"> <xs:selector xpath="T22RXXXXG6S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG7D"> <xs:selector xpath="T22RXXXXG7D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG8S"> <xs:selector xpath="T22RXXXXG8S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG9">	<xs:selector xpath="T22RXXXXG9"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG10"> <xs:selector xpath="T22RXXXXG10"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG11"> <xs:selector xpath="T22RXXXXG11"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG12"> <xs:selector xpath="T22RXXXXG12"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT22RXXXXG13"> <xs:selector xpath="T22RXXXXG13"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+
+				<xs:unique name="UT31RXXXXG2S"> <xs:selector xpath="T31RXXXXG2S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG3">	<xs:selector xpath="T31RXXXXG3"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG4D"> <xs:selector xpath="T31RXXXXG4D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG5S"> <xs:selector xpath="T31RXXXXG5S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG6S"> <xs:selector xpath="T31RXXXXG6S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG7D"> <xs:selector xpath="T31RXXXXG7D"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG8S"> <xs:selector xpath="T31RXXXXG8S"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG9">	<xs:selector xpath="T31RXXXXG9"/>  <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG10"> <xs:selector xpath="T31RXXXXG10"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG11"> <xs:selector xpath="T31RXXXXG11"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG12"> <xs:selector xpath="T31RXXXXG12"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG13"> <xs:selector xpath="T31RXXXXG13"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+				<xs:unique name="UT31RXXXXG14"> <xs:selector xpath="T31RXXXXG14"/> <xs:field xpath="@ROWNUM"/> </xs:unique>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+
+	<xs:complexType name="DHead">
+		<xs:sequence>
+			<xs:element name="TIN" type="DGLong"/>
+			<xs:element name="C_DOC" type="xs:string" fixed="J02"/>
+			<xs:element name="C_DOC_SUB" type="xs:string" fixed="011"/>
+			<xs:element name="C_DOC_VER" type="xs:string" fixed="13"/>
+			<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_REG" type="DGsti"/>
+			<xs:element name="C_RAJ" type="DGsti"/>
+			<xs:element name="PERIOD_MONTH" type="DGMonth"/>
+			<xs:element name="PERIOD_TYPE" type="DGPType"/>
+			<xs:element name="PERIOD_YEAR" type="DGYear"/>
+			<xs:element name="C_STI_ORIG" type="DGc_dpi" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="C_DOC_STAN" type="DGSTAN" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="LINKED_DOCS" nillable="true" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="DOC" minOccurs="1" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="C_DOC" type="DGC_DOC" minOccurs="1" maxOccurs="1"/>
+									<xs:element name="C_DOC_SUB" type="DGC_DOC_SUB" minOccurs="1" maxOccurs="1"/>
+									<xs:element name="C_DOC_VER" type="DGC_DOC_VER" minOccurs="1" maxOccurs="1"/>
+									<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger" minOccurs="1" maxOccurs="1"/>
+									<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger" minOccurs="1" maxOccurs="1"/>
+									<xs:element name="C_DOC_STAN" type="DGSTAN" minOccurs="1" maxOccurs="1"/>
+									<xs:element name="FILENAME" type="DGFilename" minOccurs="1" maxOccurs="1"/>
+								</xs:sequence>
+								<xs:attribute name="NUM" type="xs:nonNegativeInteger"/>
+								<xs:attribute name="TYPE" type="DGTypeLinkDoc"/>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+				<xs:unique name="UH_DOC_NUM">
+					<xs:selector xpath="DOC"/>
+					<xs:field xpath="@NUM"/>
+				</xs:unique>
+			</xs:element>
+			<xs:element name="D_FILL" type="DGDate"/>
+			<xs:element name="SOFTWARE" type="xs:string" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DBody">
+		<xs:sequence>
+			<!--HEAD-->
+			<xs:choice>
+				<xs:element name="HZ" type="DGchk"/>
+				<xs:element name="HZN" type="DGchk"/>
+				<xs:element name="HZU" type="DGchk"/>
+			</xs:choice>
+			<xs:element name="HZY" type="DGYear"/>
+			<xs:choice>
+				<xs:element name="HZKV" type="DGKv"/>
+				<xs:element name="HZM" type="DGMonth"/>
+			</xs:choice>
+			<xs:element name="HZYP" type="DGYear" nillable="true" minOccurs="0"/>
+			<xs:choice  minOccurs="0">
+				<xs:element name="HZKVP" type="DGKv"  />
+				<xs:element name="HZMP" type="DGMonth"	/>
+			</xs:choice>
+			<xs:element name="HNAME" type="DGHNAME"/>
+			<xs:element name="HDDGV" type="DGDate" nillable="true" minOccurs="0"/>
+			<xs:element name="HNDGV" type="xs:string" nillable="true" minOccurs="0"/>
+
+			<xs:element name="HTIN" type="DGHTINJ"/>
+
+			<xs:element name="HNPDV" type="DGHNPDV"/>
+
+			<!--BODY-->
+			<!--TABLE №11-->
+			<xs:element name="T11RXXXXG2S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG3" type="HIPNColumn0" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG4D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG5S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG6S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG7D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG8S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG9" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG10" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG11" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG12" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T11RXXXXG13" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+
+			<xs:element name="R011G9" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R011G11" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R011G13" type="DGdecimal0" nillable="true" minOccurs="0"/>
+
+			<xs:element name="R011G10" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R011G12" type="DGdecimal0" nillable="true" minOccurs="0"/>
+
+			<!--/TABLE №11-->
+
+			<!--TABLE №12-->
+			<xs:element name="T12RXXXXG2S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG3" type="IndTaxNumColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG4D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG5S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG6S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG7D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG8S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG9" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG10" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG11" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG12" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T12RXXXXG13" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+
+			<xs:element name="R012G9" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R012G10" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R012G11" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R012G12" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R012G13" type="DGdecimal0" nillable="true" minOccurs="0"/>
+
+			<xs:element name="R01G9" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01G11" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01G13" type="DGdecimal0" nillable="true" minOccurs="0"/>
+
+			<!--/TABLE №12-->
+
+			<!--TABLE №21-->
+			<xs:element name="T21RXXXXG2S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG3" type="IndTaxNumColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG4D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG5S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG6S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG7D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG8S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG9" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG10" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG11" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG12" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG13" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG14" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T21RXXXXG15" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+
+			<xs:element name="R021G9" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R021G10" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R021G11" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R021G12" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R021G13" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R021G14" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R021G15" type="DGdecimal0" nillable="true" minOccurs="0"/>
+
+			<!--/TABLE №21-->
+
+			<!--TABLE №22-->
+			<xs:element name="T22RXXXXG2S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG3" type="IndTaxNumColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG4D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG5S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG6S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG7D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG8S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG9" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG10" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG11" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG12" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T22RXXXXG13" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+
+			<xs:element name="R022G9" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R022G10" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R022G11" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R022G12" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R022G13" type="DGdecimal0" nillable="true" minOccurs="0"/>
+
+			<xs:element name="R02G9" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02G11" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02G13" type="DGdecimal0" nillable="true" minOccurs="0"/>
+
+			<!--/TABLE №22-->
+
+			<!--TABLE №31-->
+			<xs:element name="T31RXXXXG2S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG3" type="IndTaxNumColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG4D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG5S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG6S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG7D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG8S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG9" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG10" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG11" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG12" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG13" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+			<xs:element name="T31RXXXXG14" type="Decimal2Column" nillable="true" minOccurs="0" maxOccurs="999999"/>
+
+			<xs:element name="R03G9" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03G10" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03G11" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03G12" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			
+			<xs:element name="R03G14" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<!--/TABLE №31-->
+
+			<!--FOOTER-->
+			<xs:element name="HFILL" type="DGDate"/>
+			<xs:element name="HBOS" type="DGHBOS"/>
+			<xs:element name="HKBOS" type="DGLong" nillable="true" minOccurs="0"/>
+			<xs:element name="HBUH" type="DGHBUH" nillable="true" minOccurs="0"/>
+			<xs:element name="HKBUH" type="DGLong" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>

@@ -1,0 +1,19 @@
+{
+ "doctype": "DocType",
+ "name": "Dividend Accrual Founder",
+ "module": "Ledger",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["founder", "share", "amount", "pit_rate", "military_levy_rate", "pit", "military_levy", "net"],
+ "fields": [
+  {"fieldname": "founder", "fieldtype": "Link", "label": "Founder", "options": "Counterparty", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "share", "fieldtype": "Float", "label": "Share, %", "precision": "4", "in_list_view": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Dividend Amount", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "pit_rate", "fieldtype": "Float", "label": "PIT Rate, %", "precision": "2", "reqd": 1},
+  {"fieldname": "military_levy_rate", "fieldtype": "Float", "label": "Military Levy Rate, %", "precision": "2", "reqd": 1},
+  {"fieldname": "pit", "fieldtype": "Currency", "label": "PIT", "precision": "2", "read_only": 1},
+  {"fieldname": "military_levy", "fieldtype": "Currency", "label": "Military Levy", "precision": "2", "read_only": 1},
+  {"fieldname": "net", "fieldtype": "Currency", "label": "Net Payable", "precision": "2", "read_only": 1, "in_list_view": 1}
+ ]
+}

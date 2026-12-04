@@ -1,0 +1,77 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "issingle": 1,
+ "field_order": [
+  "date_from",
+  "date_to",
+  "currencies",
+  "overwrite_manual",
+  "schedule_section",
+  "schedule_enabled",
+  "schedule_time"
+ ],
+ "fields": [
+  {
+   "fieldname": "date_from",
+   "fieldtype": "Date",
+   "label": "Rates Date From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "date_to",
+   "fieldtype": "Date",
+   "label": "Rates Date To",
+   "reqd": 1
+  },
+  {
+   "fieldname": "currencies",
+   "fieldtype": "Table",
+   "label": "Currencies",
+   "options": "Currency Rate Import Item",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "overwrite_manual",
+   "fieldtype": "Check",
+   "label": "Overwrite Manually Entered"
+  },
+  {
+   "fieldname": "schedule_section",
+   "fieldtype": "Section Break",
+   "label": "Schedule",
+   "permlevel": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "schedule_enabled",
+   "fieldtype": "Check",
+   "label": "Run on Schedule",
+   "permlevel": 1
+  },
+  {
+   "default": "16:30:00",
+   "depends_on": "eval:doc.schedule_enabled",
+   "fieldname": "schedule_time",
+   "fieldtype": "Time",
+   "label": "Schedule Run Time",
+   "permlevel": 1
+  }
+ ],
+ "module": "Company",
+ "name": "Currency Rate Import",
+ "permissions": [
+  {"role": "Адміністратор", "read": 1, "write": 1},
+  {"role": "Адміністратор", "permlevel": 1, "read": 1, "write": 1},
+  {"role": "Бухгалтер", "read": 1, "write": 1},
+  {"role": "Бухгалтер", "permlevel": 1, "read": 1},
+  {"role": "Бухгалтер-обліковець", "read": 1},
+  {"role": "Керівник", "read": 1},
+  {"role": "Касир", "read": 1},
+  {"role": "Комірник", "read": 1},
+  {"role": "Менеджер з продажу", "read": 1},
+  {"role": "Закупівельник", "read": 1}
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "doctype": "DocType",
+ "name": "Customer Order Performer",
+ "module": "Sales",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "enterprise_resource",
+  "line_start",
+  "line_end",
+  "hours"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enterprise_resource",
+   "fieldtype": "Link",
+   "label": "Enterprise Resource",
+   "options": "Enterprise Resource",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "line_start",
+   "fieldtype": "Datetime",
+   "label": "Line Start",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "line_end",
+   "fieldtype": "Datetime",
+   "label": "Line End",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "hours",
+   "fieldtype": "Float",
+   "label": "Hours",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "creation",
+ "sort_order": "ASC"
+}

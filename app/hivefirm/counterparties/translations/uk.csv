@@ -1,0 +1,191 @@
+counterparty_kind,Вид контрагента
+Counterparty Access Group,Група доступу контрагентів
+Counterparties,Контрагенти
+Access Group Name,Назва групи доступу
+Comment,Коментар
+Deletion Mark,Позначка видалення
+contract_kind,Вид договору
+settlement_mode,Ведення взаєморозрахунків
+contact_role,Роль контактної особи
+segment_kind,Вид сегмента
+segment_combine_mode,Поєднання умов сегмента
+segment_comparison,Порівняння умови сегмента
+contact_info_owner_type,Тип власника контактної інформації
+contact_info_type,Тип контактної інформації
+contact_info_kind,Вид контактної інформації
+dossier_section,Розділ досьє
+dossier_currency_mode,Валюта показників досьє
+legal_entity,Юридична особа
+individual,Фізична особа
+sole_proprietor,Фізична особа — підприємець
+with_customer,З покупцем
+with_supplier,З постачальником
+with_commission_agent,З комісіонером
+with_consignor,З комітентом
+other,Інше
+by_contract,За договором
+by_documents,За розрахунковими документами
+director,Керівник
+chief_accountant,Головний бухгалтер
+purchasing_manager,Менеджер із закупівель
+sales_manager,Менеджер з продажу
+logistician,Логіст / склад
+dynamic,Динамічний
+static,Статичний
+all,Усі
+any,АБО
+eq,Дорівнює
+ne,Не дорівнює
+in,В списку
+not_in,Не в списку
+in_group,В групі
+not_in_group,Не в групі
+contains,Містить
+filled,Заповнено
+not_filled,Не заповнено
+counterparty,Контрагент
+contact_person,Контактна особа
+organization,Організація
+business_unit,Структурна одиниця
+lead,Лід
+address,Адреса
+phone,Телефон
+email,Електронна пошта
+web,Веб-сторінка
+legal_address,Юридична адреса
+actual_address,Фактична адреса
+postal_address,Поштова адреса
+delivery_address,Адреса доставки
+work_phone,Телефон робочий
+mobile_phone,Телефон мобільний
+fax,Факс
+website,Веб-сторінка
+general,Загальні відомості,Counterparty
+settlements,Взаєморозрахунки
+sales,Продажі
+purchases,Закупівлі
+open_orders,Незавершені замовлення
+payments,Оплати
+crm,Взаємодія
+contracts,Договори
+contacts,Контактні особи
+segments,Сегменти
+accounting,Валюта обліку
+contract,Договір
+Contact Info,Контактна інформація
+Owner Type,Тип власника
+Owner,Власник
+Line No,№ рядка
+Kind,Вид
+Type,Тип
+Presentation,Подання
+Country,Країна
+Postal Code,Індекс
+Region,Область
+District,Район
+City,Місто
+Street,Вулиця
+Building,Будинок
+Apartment / Office,Квартира / офіс
+Country Code,Код країни
+Area Code,Код міста / оператора
+Phone Number,Номер телефону
+Phone Extension,Додатковий
+Phone Digits,Цифри телефону
+Contact Info line number must be unique for an owner,Номер рядка контактної інформації має бути унікальним для власника
+No permission to read {0},Немає прав на читання {0}
+Counterparty,Контрагент
+Parent Counterparty,Батьківський контрагент
+Code,Код
+Counterparty Name,Найменування
+Is Group,Група
+Full Name,Повне найменування
+Counterparty Kind,Вид контрагента
+EDRPOU,Код ЄДРПОУ / РНОКПП
+ITN,ІПН
+Is Customer,Покупець
+Is Supplier,Постачальник
+Is Other Party,Інша сторона
+Is Consignor,Комітент
+Is Commission Agent,Комісіонер
+Branch Code,Код філії
+Access Group,Група доступу
+Main Phone,Основний телефон
+Main Email,Основний e-mail
+Legal Address,Юридична адреса
+No permission to set the deletion mark of a counterparty,Немає прав позначати контрагента на видалення
+Counterparty Contract,Договір контрагента
+Contract Name,Найменування договору
+Organization,Організація
+Contract Kind,Вид договору
+Contract Number,Номер договору
+Contract Date,Дата договору
+Valid Until,Діє до
+Settlement Currency,Валюта взаєморозрахунків
+Settlement Mode,Ведення взаєморозрахунків
+Payment Term Days,"Строк оплати, днів"
+Credit Limit,Ліміт заборгованості
+Commission Percent,Відсоток комісійної винагороди
+No permission to set the deletion mark of a contract,Немає прав позначати договір на видалення
+Payment term must be between 0 and {0} days,Строк оплати має бути від 0 до {0} днів
+Contact Person,Контактна особа
+Contact Name,ПІБ
+Position,Посада
+Contact Role,Роль контактної особи
+Birth Date,Дата народження
+Is Main,Основна
+No permission to set the deletion mark of a contact person,Немає прав позначати контактну особу на видалення
+Counterparty Segment,Сегмент контрагентів
+Counterparty Segment Condition,Умова сегмента контрагентів
+Counterparty Segment Member,Склад сегмента контрагентів
+Segment Name,Назва сегмента
+Description,Опис
+Segment Kind,Вид сегмента
+Combine Mode,Поєднання умов
+Author,Автор
+Last Refresh,Останнє формування
+Members Count,Кількість контрагентів
+Conditions,Умови
+Members,Склад сегмента
+No,Ні
+Condition Field,Поле умови
+Comparison,Порівняння
+Value,Значення
+Added On,Додано
+Counterparties of Group,Контрагенти групи
+Select one access group,Виберіть одну групу доступу
+Counterparties Count,Кількість контрагентів
+Counterparty Dossier,Досьє контрагента
+Only Main,Лише основні
+Save and Close,Записати і закрити
+Create Based On,Створити на підставі
+Event,Подія
+Task,Завдання
+Organization (represents),Організація (представляє)
+Customers,Покупці
+Suppliers,Постачальники
+Filters,Відбори
+Show Marked for Deletion,Показувати позначені на видалення
+Create Group,Створити групу
+Select one counterparty,Виберіть одного контрагента
+Dossier,Досьє
+Invoice for Payment,Рахунок на оплату
+Mark for Deletion,Позначити на видалення
+Create Contract,Створити договір
+Main Bank Account,Основний банківський рахунок
+Main Contract,Основний договір
+Unpin,Відкріпити
+Make Main,Зробити основним
+Show closed and marked for deletion,Показувати закінчені та позначені на видалення
+Closed,Закінчений,Counterparty Contract
+Customer Order,Замовлення покупця
+Supplier Order,Замовлення постачальнику
+Everything matches,Усе збігається
+Export to Excel,Вивантажити в Excel
+Export to PDF,Вивантажити в PDF
+all,І,Counterparty Segment
+Contracts,Договори
+Contact Persons,Контактні особи
+Object Attribute Value,Значення додаткового реквізиту
+counterparty_dossier,Досьє контрагента
+contract,Валюта договору,counterparties

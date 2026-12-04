@@ -1,0 +1,35 @@
+{
+ "doctype": "DocType",
+ "name": "Customer Return Serial Number",
+ "module": "Sales",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "inventory_row",
+  "serial_number"
+ ],
+ "fields": [
+  {
+   "fieldname": "inventory_row",
+   "fieldtype": "Int",
+   "label": "Inventory Row",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "serial_number",
+   "fieldtype": "Link",
+   "label": "Serial Number",
+   "options": "Serial Number",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "creation",
+ "sort_order": "ASC"
+}

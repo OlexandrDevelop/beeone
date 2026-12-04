@@ -1,0 +1,48 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set wh_from = frappe.db.get_value("Business Unit", doc.warehouse_from, "title") if doc.warehouse_from else "" -%}
+{%- macro item_name(r) -%}
+  {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}{{ nm }}
+{%- endmacro -%}
+{%- macro variant_name(r) -%}
+  {%- if r.item_variant -%}{{ frappe.db.get_value("Item Variant", r.item_variant, "variant_name") or r.item_variant }}{%- endif -%}
+{%- endmacro -%}
+{%- macro bin_title(b) -%}
+  {%- if b -%}{{ frappe.db.get_value("Storage Bin", b, "title") or b }}{%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+<div class="transfer-issue-note">
+  <h2 style="text-align:center">Розхідний ордер до переміщення № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Склад</b></td><td>{{ wh_from or doc.warehouse_from }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Номенклатура</th><th>Характеристика</th><th>Партія</th><th>Комірка</th><th>Одиниця</th><th>Кількість</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.inventory %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item_name(r) }}</td>
+        <td>{{ variant_name(r) }}</td>
+        <td>{{ r.batch or "" }}</td>
+        <td>{{ bin_title(r.bin_from) }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ r.qty }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr><td style="width:50%">Комірник: ____________________</td><td>________________</td></tr>
+  </table>
+</div>

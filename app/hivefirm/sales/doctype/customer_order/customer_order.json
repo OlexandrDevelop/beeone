@@ -1,0 +1,406 @@
+{
+ "doctype": "DocType",
+ "name": "Customer Order",
+ "module": "Sales",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "counterparty",
+  "contract",
+  "order_state",
+  "price_type",
+  "currency",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "amount_includes_vat",
+  "vat_taxation",
+  "discount_type",
+  "discount_card",
+  "goods_tab",
+  "inventory",
+  "auto_discount_detail",
+  "works",
+  "materials",
+  "performers",
+  "totals_section",
+  "document_amount",
+  "vat_amount",
+  "discount_amount",
+  "payment_tab",
+  "use_payment_calendar",
+  "payment_calendar",
+  "additional_tab",
+  "organization",
+  "reserve_warehouse",
+  "department",
+  "bank_account",
+  "contact_person",
+  "responsible",
+  "shipment_date",
+  "shipment_time",
+  "warehouse_comment",
+  "payment_kind",
+  "approved_by_manager",
+  "comment",
+  "work_section",
+  "work_start",
+  "work_end",
+  "work_object",
+  "default_performer",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "sale\nwork_order",
+   "default": "sale",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "contact_person",
+   "fieldtype": "Link",
+   "label": "Contact Person",
+   "options": "Contact Person"
+  },
+  {
+   "fieldname": "price_type",
+   "fieldtype": "Link",
+   "label": "Price Type",
+   "options": "Price Type"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount_includes_vat",
+   "fieldtype": "Check",
+   "label": "Amount Includes Vat",
+   "default": "0"
+  },
+  {
+   "fieldname": "vat_taxation",
+   "fieldtype": "Select",
+   "label": "Vat Taxation",
+   "options": "taxable\nnot_taxable\nexport",
+   "default": "taxable",
+   "reqd": 1
+  },
+  {
+   "fieldname": "discount_type",
+   "fieldtype": "Link",
+   "label": "Discount Type",
+   "options": "Discount Type"
+  },
+  {
+   "fieldname": "discount_card",
+   "fieldtype": "Link",
+   "label": "Discount Card",
+   "options": "Discount Card"
+  },
+  {
+   "fieldname": "order_state",
+   "fieldtype": "Link",
+   "label": "Order State",
+   "options": "Customer Order State",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "reserve_warehouse",
+   "fieldtype": "Link",
+   "label": "Reserve Warehouse",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "shipment_date",
+   "fieldtype": "Date",
+   "label": "Shipment Date"
+  },
+  {
+   "fieldname": "shipment_time",
+   "fieldtype": "Time",
+   "label": "Shipment Time"
+  },
+  {
+   "fieldname": "warehouse_comment",
+   "fieldtype": "Small Text",
+   "label": "Warehouse Comment",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "payment_kind",
+   "fieldtype": "Select",
+   "label": "Order Payment",
+   "options": "\nwith_payment\nwithout_payment",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "bank_account",
+   "fieldtype": "Link",
+   "label": "Bank Account",
+   "options": "Bank Account"
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "approved_by_manager",
+   "fieldtype": "Check",
+   "label": "Approved By Manager",
+   "default": "0"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "use_payment_calendar",
+   "fieldtype": "Check",
+   "label": "Use Payment Calendar",
+   "default": "0"
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "read_only": 1,
+   "in_list_view": 1,
+   "options": "currency"
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "Vat Amount",
+   "read_only": 1,
+   "options": "currency"
+  },
+  {
+   "fieldname": "discount_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Amount",
+   "read_only": 1,
+   "options": "currency"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "work_start",
+   "fieldtype": "Datetime",
+   "label": "Work Start",
+   "depends_on": "eval:doc.operation_kind=='work_order'",
+   "mandatory_depends_on": "eval:doc.operation_kind=='work_order'"
+  },
+  {
+   "fieldname": "work_end",
+   "fieldtype": "Datetime",
+   "label": "Work End",
+   "depends_on": "eval:doc.operation_kind=='work_order'",
+   "mandatory_depends_on": "eval:doc.operation_kind=='work_order'"
+  },
+  {
+   "fieldname": "work_object",
+   "fieldtype": "Data",
+   "label": "Work Object",
+   "length": 250,
+   "depends_on": "eval:doc.operation_kind=='work_order'"
+  },
+  {
+   "fieldname": "default_performer",
+   "fieldtype": "Link",
+   "label": "Default Performer",
+   "options": "Employee",
+   "depends_on": "eval:doc.operation_kind=='work_order'"
+  },
+  {
+   "fieldname": "inventory",
+   "fieldtype": "Table",
+   "label": "Inventory",
+   "options": "Customer Order Inventory",
+   "depends_on": "eval:doc.operation_kind=='sale'"
+  },
+  {
+   "fieldname": "auto_discount_detail",
+   "fieldtype": "Table",
+   "label": "Auto Discount Detail",
+   "options": "Customer Order Auto Discount",
+   "depends_on": "eval:doc.operation_kind=='sale'"
+  },
+  {
+   "fieldname": "payment_calendar",
+   "fieldtype": "Table",
+   "label": "Payment Calendar",
+   "options": "Customer Order Payment Row"
+  },
+  {
+   "fieldname": "works",
+   "fieldtype": "Table",
+   "label": "Works",
+   "options": "Customer Order Work",
+   "depends_on": "eval:doc.operation_kind=='work_order'"
+  },
+  {
+   "fieldname": "materials",
+   "fieldtype": "Table",
+   "label": "Materials",
+   "options": "Customer Order Material",
+   "depends_on": "eval:doc.operation_kind=='work_order'"
+  },
+  {
+   "fieldname": "performers",
+   "fieldtype": "Table",
+   "label": "Performers",
+   "options": "Customer Order Performer",
+   "depends_on": "eval:doc.operation_kind=='work_order'"
+  },
+  {
+   "fieldname": "goods_tab",
+   "fieldtype": "Tab Break",
+   "label": "Goods and Services"
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "payment_tab",
+   "fieldtype": "Tab Break",
+   "label": "Payment"
+  },
+  {
+   "fieldname": "additional_tab",
+   "fieldtype": "Tab Break",
+   "label": "Additional"
+  },
+  {
+   "fieldname": "work_section",
+   "fieldtype": "Section Break",
+   "label": "Work Order",
+   "depends_on": "eval:doc.operation_kind=='work_order'"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "if_owner": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1
+  }
+ ],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC"
+}

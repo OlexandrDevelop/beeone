@@ -1,0 +1,35 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "ОБН-.#######",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["mode", "organization", "bank_account", "statement_format", "exchange_rule", "statement_file", "period_from", "period_to", "auto_post", "create_counterparties", "matched_only", "payment_orders", "orders_count", "orders_total", "exchange_log"],
+ "fields": [
+  {"default": "import_statement", "fieldname": "mode", "fieldtype": "Select", "label": "Mode", "options": "import_statement\nexport_payments\nrefresh_status", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "bank_account", "fieldtype": "Link", "label": "Exchange Bank Account", "options": "Bank Account", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "statement_format", "fieldtype": "Select", "label": "Statement Format", "options": "ibank2\nprivat24\nmonobank\ngeneric", "reqd": 1},
+  {"fieldname": "exchange_rule", "fieldtype": "Link", "label": "Exchange Rule", "options": "Exchange Rule", "reqd": 1},
+  {"fieldname": "statement_file", "fieldtype": "Attach", "label": "Statement File"},
+  {"fieldname": "period_from", "fieldtype": "Date", "label": "Period From"},
+  {"fieldname": "period_to", "fieldtype": "Date", "label": "Period To"},
+  {"default": "0", "fieldname": "auto_post", "fieldtype": "Check", "label": "Auto Post"},
+  {"default": "0", "fieldname": "create_counterparties", "fieldtype": "Check", "label": "Create Counterparties"},
+  {"default": "0", "fieldname": "matched_only", "fieldtype": "Check", "label": "Matched Only"},
+  {"fieldname": "payment_orders", "fieldtype": "Table", "label": "Payment Orders", "options": "Bank Exchange Run Order", "depends_on": "eval:doc.mode==='export_payments'", "mandatory_depends_on": "eval:doc.mode==='export_payments'"},
+  {"fieldname": "orders_count", "fieldtype": "Int", "label": "Orders Count", "read_only": 1, "depends_on": "eval:doc.mode==='export_payments'"},
+  {"fieldname": "orders_total", "fieldtype": "Currency", "label": "Orders Total", "precision": "2", "read_only": 1, "depends_on": "eval:doc.mode==='export_payments'"},
+  {"fieldname": "exchange_log", "fieldtype": "Link", "label": "Exchange Log", "options": "Exchange Log", "read_only": 1}
+ ],
+ "is_submittable": 0,
+ "is_tree": 0,
+ "module": "Money",
+ "name": "Bank Exchange Run",
+ "naming_rule": "Expression (old style)",
+ "permissions": [
+  {"create": 1, "read": 1, "write": 1, "role": "Бухгалтер-обліковець"},
+  {"create": 1, "read": 1, "write": 1, "role": "Керівник"}
+ ],
+ "title_field": "organization"
+}

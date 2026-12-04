@@ -1,0 +1,59 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp"], as_dict=True) or {} -%}
+{%- set emp = frappe.db.get_value("Employee", doc.advance_holder, ["title", "position"], as_dict=True) or {} -%}
+{%- set dept = frappe.db.get_value("Business Unit", doc.department, "title") if doc.department else None -%}
+{%- set kinds = {"Cash Payment": "Видатковий касовий ордер", "Payment Order": "Платіжне доручення", "Payment Request": "Заявка на витрачання коштів"} -%}
+{%- set bal = doc.balance_total or 0 -%}
+<div class="expense-report">
+  <h2 style="text-align:center">Авансовий звіт (АЗ-1)</h2>
+  <p style="text-align:center"><b>Авансовий звіт № {{ doc.name }} від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") if doc.posting_date else "" }}</b></p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:30%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}{% if org.edrpou or org.rnokpp %} (ЄДРПОУ {{ org.edrpou or org.rnokpp }}){% endif %}</td></tr>
+    <tr><td><b>Підзвітна особа</b></td><td>{{ emp.title or doc.advance_holder or "" }}{% if emp.position %}, {{ emp.position }}{% endif %}</td></tr>
+    {%- if dept %}
+    <tr><td><b>Підрозділ</b></td><td>{{ dept }}</td></tr>
+    {%- endif %}
+    <tr><td><b>Мета витрат</b></td><td>{{ doc.expense_purpose or "" }}</td></tr>
+  </table>
+
+  <table style="width:100%;margin-top:15px"><tr>
+  <td style="width:50%;vertical-align:top;padding-right:8px">
+    <h4>Отримано</h4>
+    <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+      <tr><th>Документ видачі</th><th style="text-align:right">Сума</th></tr>
+      {%- for r in doc.advance_payments or [] %}
+      {%- set d = frappe.db.get_value(r.issue_document_type, r.issue_document, "posting_date") if r.issue_document_type and r.issue_document else None %}
+      <tr><td>{{ kinds.get(r.issue_document_type, r.issue_document_type or "") }} {{ r.issue_document or "" }}{% if d %} від {{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{% endif %}</td>
+          <td style="text-align:right">{{ "%.2f"|format(r.covered_amount or 0) }}</td></tr>
+      {%- endfor %}
+      <tr><td><b>Разом отримано</b></td><td style="text-align:right"><b>{{ "%.2f"|format(doc.advance_total or 0) }}</b></td></tr>
+    </table>
+  </td>
+  <td style="vertical-align:top;padding-left:8px">
+    <h4>Витрачено</h4>
+    <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+      <tr><th>Найменування</th><th style="text-align:right">Кількість</th><th style="text-align:right">Сума</th></tr>
+      {%- for r in doc.inventory or [] %}
+      <tr><td>{{ frappe.db.get_value("Item", r.item, "item_name") or r.item }}</td><td style="text-align:right">{{ r.qty }}</td><td style="text-align:right">{{ "%.2f"|format(r.total or r.amount or 0) }}</td></tr>
+      {%- endfor %}
+      {%- for r in doc.expenses or [] %}
+      <tr><td>{{ r.description or "" }}</td><td></td><td style="text-align:right">{{ "%.2f"|format(r.total or r.amount or 0) }}</td></tr>
+      {%- endfor %}
+      {%- for r in doc.supplier_payments or [] %}
+      {%- set cp = frappe.db.get_value("Counterparty", r.counterparty, ["counterparty_name", "full_name"], as_dict=True) or {} %}
+      {%- set cn = frappe.db.get_value("Counterparty Contract", r.contract, "contract_name") if r.contract else None %}
+      <tr><td>{{ cp.full_name or cp.counterparty_name or r.counterparty or "" }}{% if r.contract %}, {{ cn or r.contract }}{% endif %}</td><td></td><td style="text-align:right">{{ "%.2f"|format(r.payment_amount or 0) }}</td></tr>
+      {%- endfor %}
+      <tr><td colspan="2"><b>Разом витрачено</b></td><td style="text-align:right"><b>{{ "%.2f"|format(doc.spent_total or 0) }}</b></td></tr>
+    </table>
+  </td></tr></table>
+
+  <p style="margin-top:15px">
+    {%- if bal > 0 %}<b>Залишок:</b> {{ "%.2f"|format(bal) }}
+    {%- elif bal < 0 %}<b>Перевитрата:</b> {{ "%.2f"|format(-bal) }}{% endif %}</p>
+  <p>Кількість додатків: {{ doc.attachments_count or 0 }}</p>
+  <table style="width:100%;margin-top:30px">
+    <tr><td style="width:33%;vertical-align:top">Підзвітна особа<br>________________</td>
+        <td style="width:33%;vertical-align:top">Бухгалтер<br>________________</td>
+        <td style="vertical-align:top">Керівник<br>________________</td></tr>
+  </table>
+</div>

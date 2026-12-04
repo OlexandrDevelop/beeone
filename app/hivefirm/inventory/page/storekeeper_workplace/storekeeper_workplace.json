@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Inventory",
+ "name": "storekeeper-workplace",
+ "page_name": "storekeeper-workplace",
+ "roles": [
+  {
+   "role": "Комірник"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Адміністратор"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Робоче місце працівника складу"
+}

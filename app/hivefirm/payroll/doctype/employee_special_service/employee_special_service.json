@@ -1,0 +1,93 @@
+{
+ "doctype": "DocType",
+ "name": "Employee Special Service",
+ "module": "Payroll",
+ "istable": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "date_from",
+  "date_to",
+  "basis_code",
+  "days",
+  "hours",
+  "minutes",
+  "norm_days",
+  "norm_hours",
+  "norm_minutes",
+  "order_number",
+  "order_date",
+  "season"
+ ],
+ "fields": [
+  {
+   "fieldname": "date_from",
+   "fieldtype": "Date",
+   "label": "Special Service From",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "date_to",
+   "fieldtype": "Date",
+   "label": "Special Service To",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "basis_code",
+   "fieldtype": "Data",
+   "label": "Special Service Basis Code",
+   "reqd": 1,
+   "length": 8,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "days",
+   "fieldtype": "Int",
+   "label": "Special Service Days"
+  },
+  {
+   "fieldname": "hours",
+   "fieldtype": "Int",
+   "label": "Special Service Hours"
+  },
+  {
+   "fieldname": "minutes",
+   "fieldtype": "Int",
+   "label": "Special Service Minutes"
+  },
+  {
+   "fieldname": "norm_days",
+   "fieldtype": "Int",
+   "label": "Special Service Norm Days"
+  },
+  {
+   "fieldname": "norm_hours",
+   "fieldtype": "Int",
+   "label": "Special Service Norm Hours"
+  },
+  {
+   "fieldname": "norm_minutes",
+   "fieldtype": "Int",
+   "label": "Special Service Norm Minutes"
+  },
+  {
+   "fieldname": "order_number",
+   "fieldtype": "Data",
+   "label": "Workplace Assessment Order",
+   "length": 140
+  },
+  {
+   "fieldname": "order_date",
+   "fieldtype": "Date",
+   "label": "Workplace Assessment Date"
+  },
+  {
+   "fieldname": "season",
+   "fieldtype": "Select",
+   "label": "Season Work",
+   "options": "\n1\n2\n3"
+  }
+ ],
+ "permissions": []
+}

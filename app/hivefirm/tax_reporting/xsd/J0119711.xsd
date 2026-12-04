@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:annotation>
+		<xs:documentation>Додаток ВП до рядків 7–9 Звіту про використання доходів (прибутків) неприбуткової організації (ЗАТВЕРДЖЕНО Наказ Міністерства фінансів України 17 червня 2016 року № 553 (у редакції наказу Міністерства фінансів України від 28 квітня 2017 року № 469))</xs:documentation>
+	</xs:annotation>
+	<xs:include schemaLocation="common_types.xsd"/>
+	<xs:element name="DECLAR" type="DeclarContent"/>
+	<xs:complexType name="DeclarContent">
+		<xs:sequence>
+			<xs:element name="DECLARHEAD" type="DHead"/>
+			<xs:element name="DECLARBODY" type="DBody"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DHead">
+		<xs:sequence>
+			<xs:element name="TIN" type="DGLong"/>
+			<xs:element name="C_DOC" type="xs:string" fixed="J01"/>
+			<xs:element name="C_DOC_SUB" type="xs:string" fixed="197"/>
+			<xs:element name="C_DOC_VER" type="xs:string" fixed="11"/>
+			<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_REG" type="DGsti"/>
+			<xs:element name="C_RAJ" type="DGsti"/>
+			<xs:element name="PERIOD_MONTH" type="DGMonth"/>
+			<xs:element name="PERIOD_TYPE" type="DGPType"/>
+			<xs:element name="PERIOD_YEAR" type="DGYear"/>
+			<xs:element name="C_STI_ORIG" type="DGc_dpi"/>
+			<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+			<xs:element name="LINKED_DOCS" nillable="true" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="DOC" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="C_DOC" type="DGC_DOC"/>
+									<xs:element name="C_DOC_SUB" type="DGC_DOC_SUB"/>
+									<xs:element name="C_DOC_VER" type="DGC_DOC_VER"/>
+									<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+									<xs:element name="FILENAME" type="DGFilename"/>
+								</xs:sequence>
+								<xs:attribute name="NUM" type="xs:nonNegativeInteger"/>
+								<xs:attribute name="TYPE" type="DGTypeLinkDoc"/>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+				<xs:unique name="UH_DOC_NUM">
+					<xs:selector xpath="DOC"/>
+					<xs:field xpath="@NUM"/>
+				</xs:unique>
+			</xs:element>
+			<xs:element name="D_FILL" type="DGDate"/>
+			<xs:element name="SOFTWARE" type="xs:string" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DBody">
+		<xs:sequence>
+			<!--HEAD-->
+			<xs:choice>
+				<xs:element name="HZ" type="DGchk"/>
+				<xs:element name="HZN" type="DGchk"/>
+			</xs:choice>
+			<xs:element name="HTIN" type="DGHTINJ"/>
+			<xs:element name="HZY" type="DGYear"/>
+			<xs:choice>
+				<xs:element name="HZM" type="DGMonth"/>
+				<xs:element name="HY" type="DGchk"/>
+			</xs:choice>
+			<xs:element name="HZYP" type="DGYear" nillable="true" minOccurs="0"/>
+			<xs:choice>
+				<xs:element name="HZMP" type="DGMonth" nillable="true" minOccurs="0"/>
+				<xs:element name="HYP" type="DGchk" nillable="true" minOccurs="0"/>
+			</xs:choice>
+			<!--BODY-->
+			<xs:element name="R01000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01010G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01020G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01030G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01040G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01050G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01060G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01061G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01062G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01063G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01070G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01080G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01090G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01100G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R01110G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02010G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02020G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02030G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02040G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02041G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02042G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02043G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02050G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02060G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03010G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03020G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R04000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R05000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R06000G1" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R06000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R07000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R08000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R09000G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<!--FOOTER-->
+			<xs:element name="HBOS" type="DGHBOS"/>
+			<xs:element name="HBUH" type="DGHBUH" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>

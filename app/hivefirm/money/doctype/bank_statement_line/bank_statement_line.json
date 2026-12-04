@@ -1,0 +1,43 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "ВИП-.#######",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["bank_account", "operation_date", "amount", "currency", "counterparty_iban", "counterparty_code", "counterparty_name", "bank_document_number", "payment_purpose", "external_id", "line_state", "counterparty", "contract", "suggested_kind", "suggested_document_type", "suggested_document", "allocation", "document_type", "document", "error_message", "deletion_mark", "archived"],
+ "fields": [
+  {"fieldname": "bank_account", "fieldtype": "Link", "label": "Statement Bank Account", "options": "Bank Account", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "operation_date", "fieldtype": "Date", "label": "Operation Date", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1},
+  {"fieldname": "counterparty_iban", "fieldtype": "Data", "label": "Counterparty IBAN", "length": 34},
+  {"fieldname": "counterparty_code", "fieldtype": "Data", "label": "Counterparty Code", "length": 10},
+  {"fieldname": "counterparty_name", "fieldtype": "Data", "label": "Counterparty Name", "length": 150, "in_list_view": 1},
+  {"fieldname": "bank_document_number", "fieldtype": "Data", "label": "Bank Document Number", "length": 20},
+  {"fieldname": "payment_purpose", "fieldtype": "Data", "label": "Payment Purpose", "length": 420},
+  {"fieldname": "external_id", "fieldtype": "Data", "label": "External ID", "length": 100, "reqd": 1},
+  {"default": "new", "fieldname": "line_state", "fieldtype": "Select", "label": "Line State", "options": "new\nmatched\nposted\nskipped", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "counterparty", "fieldtype": "Link", "label": "Counterparty", "options": "Counterparty"},
+  {"fieldname": "contract", "fieldtype": "Link", "label": "Contract", "options": "Counterparty Contract"},
+  {"fieldname": "suggested_kind", "fieldtype": "Data", "label": "Suggested Operation Kind", "read_only": 1},
+  {"fieldname": "suggested_document_type", "fieldtype": "Link", "label": "Suggested Document Type", "options": "DocType", "read_only": 1},
+  {"fieldname": "suggested_document", "fieldtype": "Dynamic Link", "label": "Suggested Settlement Document", "options": "suggested_document_type", "read_only": 1},
+  {"fieldname": "allocation", "fieldtype": "Long Text", "label": "Allocation", "hidden": 1, "no_copy": 1},
+  {"fieldname": "document_type", "fieldtype": "Link", "label": "Document Type", "options": "DocType"},
+  {"fieldname": "document", "fieldtype": "Dynamic Link", "label": "Created Document", "options": "document_type"},
+  {"fieldname": "error_message", "fieldtype": "Text", "label": "Error Message"},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"},
+  {"default": "0", "fieldname": "archived", "fieldtype": "Check", "label": "Archived", "read_only": 1, "hidden": 1, "no_copy": 1}
+ ],
+ "is_submittable": 0,
+ "is_tree": 0,
+ "module": "Money",
+ "name": "Bank Statement Line",
+ "naming_rule": "Expression (old style)",
+ "permissions": [
+  {"read": 1, "write": 1, "print": 1, "report": 1, "role": "Адміністратор"},
+  {"read": 1, "write": 1, "print": 1, "report": 1, "role": "Бухгалтер-обліковець"},
+  {"read": 1, "write": 1, "print": 1, "report": 1, "role": "Керівник"}
+ ],
+ "search_fields": "payment_purpose,counterparty_name,bank_document_number"
+}

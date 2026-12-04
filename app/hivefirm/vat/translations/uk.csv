@@ -1,0 +1,180 @@
+ordinary,Звичайна
+summary,Зведена
+shipment,За відвантаженням
+prepayment,За оплатою (аванс)
+summary_month,Зведена за місяць
+goods_shipment,Відвантаження товарів
+service_document,Оформлення документа про послуги
+payment,Оплата,Tax Invoice
+payment,Оплата,VAT First Event
+return,Повернення
+issued,Видані (зобов'язання)
+received,Отримані (кредит)
+none,Без права на кредит,Incoming Tax Invoice
+none,Немає (ПН складається),Tax Invoice
+none,Без права на кредит,VAT Credit
+buyer_not_payer,Покупець — неплатник ПДВ / фізична особа
+below_threshold,Покупець не вимагає ПН (розрахунок до 200 грн)
+retail_fiscal,Роздрібний продаж через РРО/ПРРО
+other,Інше
+not_registered,Не зареєстровано
+prepared,Підготовлено
+draft,Не зареєстровано,vat
+signed,Підписано
+sent,Надіслано
+registered,Зареєстровано
+rejected,Відхилено
+suspended,Реєстрацію зупинено,Tax Invoice
+suspended,Реєстрацію зупинено,Tax Invoice Adjustment
+price_change,Зміна ціни
+qty_change,Зміна кількості
+quantity_change,Зміна кількості
+cancellation,Скасування операції
+rate_correction,Зміна ставки / помилка
+rate_change,Зміна ставки / помилка
+full,Повний кредит,Incoming Tax Invoice
+full,Повний кредит,VAT Credit
+pro_rata,Пропорційно (змішане використання)
+taxable_20,Оподатковується за ставкою 20 %
+taxable_main,Оподатковується за основною ставкою
+taxable_7,Оподатковується за ставкою 7 %
+taxable_other,Оподатковується за іншою ставкою
+taxable_14,Оподатковується за ставкою 14 %
+export_0,Нульова ставка: експорт
+zero_export,Нульова ставка: експорт
+exempt,Звільнені від оподаткування,VAT Liabilities
+non_taxable,Не є об'єктом оподаткування
+not_object,Не є об'єктом оподаткування,VAT Liabilities
+VAT First Event,Перша подія ПДВ
+Organization,Організація
+Direction,Напрям
+Counterparty,Контрагент
+Contract,Договір
+Event Document Type,Тип документа першої події
+Event Document,Документ першої події
+VAT Rate,Ставка ПДВ
+Event Kind,Вид події
+Base,База
+VAT Amount,ПДВ,VAT First Event
+VAT Amount,ПДВ,VAT Liabilities
+Event Date,Дата події
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Line No,Номер рядка,VAT Credit
+Line No,Номер рядка,VAT First Event
+Line No,Номер рядка,VAT Liabilities
+Posting Date,Дата проведення,Incoming Tax Invoice
+Posting Date,Дата проведення,Tax Invoice
+Posting Date,Дата проведення,Tax Invoice Adjustment
+Posting Date,Дата проведення,VAT Credit
+Posting Date,Дата проведення,VAT First Event
+Posting Date,Дата проведення,VAT Liabilities
+Posting Time,Час проведення,Incoming Tax Invoice
+Posting Time,Час проведення,Tax Invoice
+Posting Time,Час проведення,Tax Invoice Adjustment
+Posting Time,Час проведення,VAT Credit
+Posting Time,Час проведення,VAT First Event
+Posting Time,Час проведення,VAT Liabilities
+Movement,Напрям руху,VAT Credit
+Movement,Напрям руху,VAT First Event
+Movement,Напрям руху,VAT Liabilities
+VAT,ПДВ
+Tax Invoice,Податкова накладна
+Tax Invoice Item,Рядок податкової накладної
+Tax Invoice Base,Основа податкової накладної
+Operation Kind,Вид операції
+Tax Invoice Kind,Вид ПН
+Invoice Number,Номер ПН
+Invoice Date,Дата складання ПН
+First Event Kind,Вид першої події
+Base Document Type,Тип документа-основи
+Base Document,Документ-основа
+Buyer TIN,ІПН покупця
+Buyer Name,Назва покупця
+Buyer Branch,Номер філії покупця
+Currency,Валюта
+Exchange Rate,Курс
+No Invoice Reason,Причина відсутності ПН
+ERPN Status,Статус ЄРПН
+ERPN Registration Number,Реєстраційний номер ЄРПН
+ERPN Registration Date,Дата реєстрації в ЄРПН
+Registration Deadline,Граничний строк реєстрації
+Signed Document,Підписаний документ
+Items,Рядки
+Invoice Bases,Основи
+Invoice Total Base,Загальна база
+Invoice Total VAT,Загальна сума ПДВ
+Invoice Total Amount,Загальна сума
+Comment,Коментар
+Deletion Mark,Позначка на видалення,Incoming Tax Invoice
+Deletion Mark,Позначка на видалення,Tax Invoice
+Deletion Mark,Позначка на видалення,Tax Invoice Adjustment
+Item,Номенклатура
+Supply Description,Опис (номенклатура постачання)
+Supply Goods Code,Код УКТЗЕД / послуги
+UOM,Одиниця виміру
+Quantity,Кількість
+Price,Ціна
+Supply Base,База оподаткування
+Supply VAT Amount,Сума ПДВ
+Supply Total,Усього з ПДВ
+Exemption Code,Код пільги
+Source Row,Рядок-джерело
+Document Type,Тип документа
+Document,Документ
+Document Date,Дата документа,Tax Invoice Base
+Document Amount,Сума документа
+Document VAT,ПДВ документа
+Тип документа „{0}“ недопустимий для поля „{1}“,Тип документа „{0}“ недопустимий для поля „{1}“
+Не заповнено обов'язкові поля: {0},Не заповнено обов'язкові поля: {0}
+VAT Credit,Податковий кредит ПДВ
+Tax Period,Податковий період
+Credit Kind,Тип кредиту
+Incoming Tax Invoice,Вхідна ПН,Incoming Tax Invoice
+Incoming Tax Invoice,Вхідна ПН,VAT Credit
+Credit VAT,ПДВ до кредиту
+Non-Credit VAT,ПДВ без права на кредит
+ERPN Registration Number,Номер у ЄРПН,Incoming Tax Invoice
+ERPN Registration Number,Номер у ЄРПН,Tax Invoice
+ERPN Registration Number,Номер у ЄРПН,Tax Invoice Adjustment
+ERPN Registration Number,Номер у ЄРПН,VAT Credit
+Supplier Invoice Date,Дата складання
+Недопустимий тип кредиту „{0}“,Недопустимий тип кредиту „{0}“
+Регістр „Податковий кредит ПДВ“ змінюють лише документи проведення,Регістр „Податковий кредит ПДВ“ змінюють лише документи проведення
+Incoming Tax Invoice,Вхідна податкова накладна
+Incoming Tax Invoice Item,Рядок вхідної податкової накладної
+Supplier Invoice Number,Номер ПН постачальника
+Supplier Invoice Date,Дата складання ПН,Incoming Tax Invoice
+Supplier Invoice Date,Дата складання ПН,VAT Credit
+Source Invoice Number,ПН-підстава
+Purchase Document Type,Тип документа закупівлі
+Purchase Document,Документ закупівлі
+Purchase Document Row,Рядок документа закупівлі
+Credit Share,Частка кредиту
+invoice,Податкова накладна
+adjustment,Розрахунок коригування
+Adjustment Date,Дата коригування
+Adjustment Number,Номер коригування
+Adjustment Reason,Причина коригування
+Base Change,Зміна бази
+Invoice Row,Рядок накладної
+Operation Class,Клас операції
+Price After,Ціна після
+Price Before,Ціна до
+Quantity After,Кількість після
+Quantity Before,Кількість до
+Registered Date,Дата реєстрації
+Registered in ERPN,Зареєстровано в ЄРПН
+Tax Document,Податковий документ
+Tax Document Type,Тип податкового документа
+Tax Invoice Adjustment Item,Рядок коригування податкової накладної
+VAT Change,Зміна ПДВ
+Tax Invoice Register,Реєстр податкових накладних
+tax_invoice,Податкова накладна
+ERPN Reg Date,Дата реєстрації в ЄРПН
+ERPN Reg Number,Реєстраційний номер у ЄРПН
+Register Deadline,Граничний строк реєстрації
+Tax Invoice No,Номер ПН
+decrease,Зменшення,Tax Invoice Adjustment
+increase,Збільшення,Tax Invoice Adjustment
+cancellation,Скасування операції,Tax Invoice Adjustment

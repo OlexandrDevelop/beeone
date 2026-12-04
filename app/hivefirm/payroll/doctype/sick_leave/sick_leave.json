@@ -1,0 +1,415 @@
+{
+ "doctype": "DocType",
+ "name": "Sick Leave",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "creation": "2026-11-27 15:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "employee",
+  "sick_kind",
+  "certificate_number",
+  "medical_facility",
+  "column_break_head",
+  "date_from",
+  "date_to",
+  "days",
+  "insurance_section",
+  "insurance_manual",
+  "insurance_years",
+  "recent_insurance_months",
+  "recent_service_confirmed",
+  "benefit_manual",
+  "sick_benefit_category",
+  "sick_benefit_evidence",
+  "sick_benefit_from",
+  "sick_benefit_to",
+  "care_for_chornobyl_child",
+  "insurance_initialized",
+  "percent",
+  "amount",
+  "pfu_section",
+  "pfu_status",
+  "pfu_filed_on",
+  "column_break_pfu",
+  "pfu_paid_on",
+  "pfu_comment",
+  "calculation_tab",
+  "period_from",
+  "period_to",
+  "total_earnings",
+  "column_break_calc",
+  "total_days",
+  "average_daily",
+  "employer_days",
+  "employer_amount",
+  "fund_days",
+  "fund_amount",
+  "earnings_section",
+  "earnings",
+  "months_tab",
+  "distribution",
+  "other_tab",
+  "responsible",
+  "comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time"
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "fetch_from": "employee.organization",
+   "fetch_if_empty": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sick_kind",
+   "fieldtype": "Select",
+   "label": "Sick Leave Kind",
+   "options": "illness\ninjury\nwork_injury\nmaternity",
+   "default": "illness",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "certificate_number",
+   "fieldtype": "Data",
+   "label": "Certificate Number",
+   "length": 40
+  },
+  {
+   "fieldname": "medical_facility",
+   "fieldtype": "Data",
+   "label": "Medical Facility",
+   "length": 200
+  },
+  {
+   "fieldname": "column_break_head",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "date_from",
+   "fieldtype": "Date",
+   "label": "Date From",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "date_to",
+   "fieldtype": "Date",
+   "label": "Date To",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "days",
+   "fieldtype": "Int",
+   "label": "Calendar Days",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "insurance_years",
+   "fieldtype": "Float",
+   "label": "Insurance Years",
+   "precision": "2",
+   "depends_on": "eval:['illness','injury'].includes(doc.sick_kind)",
+   "read_only_depends_on": "eval:!doc.insurance_manual"
+  },
+  {
+   "fieldname": "percent",
+   "fieldtype": "Percent",
+   "label": "Payment Percent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Benefit Amount",
+   "read_only": 1,
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pfu_section",
+   "fieldtype": "Section Break",
+   "label": "PFU Claim"
+  },
+  {
+   "fieldname": "pfu_status",
+   "fieldtype": "Select",
+   "label": "PFU Claim Status",
+   "options": "\nnot_needed\nto_file\nfiled\npaid\nrefused",
+   "allow_on_submit": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pfu_filed_on",
+   "fieldtype": "Date",
+   "label": "PFU Filed On",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_pfu",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "pfu_paid_on",
+   "fieldtype": "Date",
+   "label": "PFU Paid On",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "pfu_comment",
+   "fieldtype": "Small Text",
+   "label": "PFU Comment",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "calculation_tab",
+   "fieldtype": "Tab Break",
+   "label": "Calculation"
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "Period From",
+   "read_only": 1
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "label": "Period To",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_earnings",
+   "fieldtype": "Currency",
+   "label": "Total Earnings",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "column_break_calc",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "total_days",
+   "fieldtype": "Int",
+   "label": "Total Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "average_daily",
+   "fieldtype": "Currency",
+   "label": "Average Daily Pay",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "employer_days",
+   "fieldtype": "Int",
+   "label": "Employer Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "employer_amount",
+   "fieldtype": "Currency",
+   "label": "Employer Amount",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "fund_days",
+   "fieldtype": "Int",
+   "label": "Fund Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fund_amount",
+   "fieldtype": "Currency",
+   "label": "Fund Amount",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "earnings_section",
+   "fieldtype": "Section Break",
+   "label": ""
+  },
+  {
+   "fieldname": "earnings",
+   "fieldtype": "Table",
+   "label": "Pay of the Calculation Period",
+   "options": "Average Earnings Month"
+  },
+  {
+   "fieldname": "months_tab",
+   "fieldtype": "Tab Break",
+   "label": "By Months"
+  },
+  {
+   "fieldname": "distribution",
+   "fieldtype": "Table",
+   "label": "Amounts by Months",
+   "options": "Absence Month Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "other_tab",
+   "fieldtype": "Tab Break",
+   "label": "Other"
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "User"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "insurance_section",
+   "fieldtype": "Section Break",
+   "label": "Sick Leave Insurance"
+  },
+  {
+   "fieldname": "insurance_manual",
+   "fieldtype": "Check",
+   "label": "Insurance Years Changed Manually",
+   "default": "0"
+  },
+  {
+   "fieldname": "recent_insurance_months",
+   "fieldtype": "Float",
+   "label": "Insured Months in Previous Year",
+   "precision": "2"
+  },
+  {
+   "fieldname": "recent_service_confirmed",
+   "fieldtype": "Check",
+   "label": "Recent Insurance Service Verified Against Registry",
+   "default": "0"
+  },
+  {
+   "fieldname": "benefit_manual",
+   "fieldtype": "Check",
+   "label": "Sick Benefit Changed Manually",
+   "default": "0"
+  },
+  {
+   "fieldname": "sick_benefit_category",
+   "fieldtype": "Select",
+   "label": "Sick Benefit Category",
+   "options": "\nchornobyl_1_3\nchornobyl_child_care\nwar_veteran\ndignity_victim\nfallen_veteran_family\nfallen_defender_family\nnazi_victim\nrehabilitated\ndonor",
+   "read_only_depends_on": "eval:!doc.benefit_manual"
+  },
+  {
+   "fieldname": "sick_benefit_evidence",
+   "fieldtype": "Data",
+   "label": "Sick Benefit Evidence",
+   "length": 140,
+   "read_only_depends_on": "eval:!doc.benefit_manual"
+  },
+  {
+   "fieldname": "sick_benefit_from",
+   "fieldtype": "Date",
+   "label": "Sick Benefit Valid From",
+   "read_only_depends_on": "eval:!doc.benefit_manual"
+  },
+  {
+   "fieldname": "sick_benefit_to",
+   "fieldtype": "Date",
+   "label": "Sick Benefit Valid To",
+   "read_only_depends_on": "eval:!doc.benefit_manual"
+  },
+  {
+   "fieldname": "care_for_chornobyl_child",
+   "fieldtype": "Check",
+   "label": "Care for Affected Chornobyl Child Under 14",
+   "default": "0"
+  },
+  {
+   "fieldname": "insurance_initialized",
+   "fieldtype": "Check",
+   "label": "Insurance Defaults Initialized",
+   "hidden": 1,
+   "default": "0",
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Кадровик",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер із зарплати",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "actions": [],
+ "is_submittable": 1,
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "title_field": "employee"
+}

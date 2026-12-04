@@ -1,0 +1,91 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "variant_code",
+  "item",
+  "item_category",
+  "variant_name",
+  "description",
+  "disabled",
+  "attributes"
+ ],
+ "fields": [
+  {
+   "fieldname": "variant_code",
+   "fieldtype": "Data",
+   "label": "Variant Code",
+   "length": 11,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "item_category",
+   "fieldtype": "Link",
+   "label": "Category",
+   "options": "Item Category",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "variant_name",
+   "fieldtype": "Data",
+   "label": "Variant Name",
+   "length": 150,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "attributes",
+   "fieldtype": "Table",
+   "label": "Attributes",
+   "options": "Item Variant Attribute"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "module": "Products",
+ "name": "Item Variant",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "Керівник", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Менеджер з продажу", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Закупівельник", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Комірник", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Касир", "read": 1, "write": 0, "create": 0, "delete": 0},
+  {"role": "Бухгалтер", "read": 1, "write": 0, "create": 0, "delete": 0},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1}
+ ],
+ "search_fields": "variant_name,variant_code",
+ "show_title_field_in_link": 1,
+ "sort_field": "variant_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "variant_name"
+}

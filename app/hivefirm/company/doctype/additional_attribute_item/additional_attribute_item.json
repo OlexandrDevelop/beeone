@@ -1,0 +1,55 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "attribute_kind",
+  "required_in_set",
+  "read_only",
+  "section"
+ ],
+ "fields": [
+  {
+   "fieldname": "attribute_kind",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Attribute Kind",
+   "options": "Additional Attribute Kind",
+   "reqd": 1
+  },
+  {
+   "fieldname": "required_in_set",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Required in Set",
+   "default": "0"
+  },
+  {
+   "fieldname": "read_only",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Read Only",
+   "default": "0"
+  },
+  {
+   "fieldname": "section",
+   "fieldtype": "Data",
+   "label": "Section",
+   "length": 50
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-11-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Company",
+ "name": "Additional Attribute Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

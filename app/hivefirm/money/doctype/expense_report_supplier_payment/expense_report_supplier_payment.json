@@ -1,0 +1,91 @@
+{
+ "doctype": "DocType",
+ "name": "Expense Report Supplier Payment",
+ "module": "Money",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "counterparty",
+  "contract",
+  "settlement_document_type",
+  "settlement_document",
+  "settlement_type",
+  "settlement_amount",
+  "payment_amount",
+  "vat_rate",
+  "vat_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1,
+   "in_list_view": 1,
+   "depends_on": "eval:parent.__onload && parent.__onload.use_contracts"
+  },
+  {
+   "fieldname": "settlement_document_type",
+   "fieldtype": "Select",
+   "label": "Settlement Document Type",
+   "options": "Supplier Invoice\nSupplier Return\nOpening Balance Entry",
+   "hidden": 1
+  },
+  {
+   "fieldname": "settlement_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Settlement Document",
+   "options": "settlement_document_type"
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Select",
+   "label": "Settlement Type",
+   "options": "debt\nadvance",
+   "default": "debt",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "settlement_amount",
+   "fieldtype": "Currency",
+   "label": "Settlement Amount",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "fieldname": "payment_amount",
+   "fieldtype": "Currency",
+   "label": "Payment Amount",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "VAT Rate",
+   "options": "VAT Rate",
+   "mandatory_depends_on": "eval:parent.__onload && parent.__onload.vat_payer"
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "VAT Amount",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1
+  }
+ ],
+ "permissions": []
+}

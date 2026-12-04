@@ -1,0 +1,22 @@
+{
+  "doctype": "Report",
+  "name": "Lease Obligations Report",
+  "report_name": "Lease Obligations Report",
+  "module": "Assets",
+  "report_type": "Script Report",
+  "ref_doctype": "Lease Agreement",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "report_date", "label": "As of Date", "fieldtype": "Date", "reqd": 1, "default": "Today"},
+    {"fieldname": "lease_kind", "label": "Lease Kind", "fieldtype": "Select", "options": "\noperating\nfinance"},
+    {"fieldname": "counterparty", "label": "Lessor", "fieldtype": "Link", "options": "Counterparty"},
+    {"fieldname": "variant", "label": "Report Variant", "fieldtype": "Select", "options": "\nfinance_lease\noperating_lease"}
+  ],
+  "columns": []
+}

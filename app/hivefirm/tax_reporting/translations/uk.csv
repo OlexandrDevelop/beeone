@@ -1,0 +1,341 @@
+general_tax,Загальна система оподаткування
+ep_group_1,Єдиний податок 1 група
+ep_group_2,Єдиний податок 2 група
+ep_group_3_3pct,Єдиний податок 3 група (3 %)
+ep_group_3_5pct,Єдиний податок 3 група (5 %)
+single_tax,Єдиний податок
+vat,ПДВ
+pit,ПДФО
+military_tax,Військовий збір
+military_levy,Військовий збір
+ssc,ЄСВ
+ssc_self,ЄСВ
+income_tax,Податок на прибуток
+accepted,Прийнято,Regulated Report
+accepted,Прийнято,Signed Document
+accepted,Прийнято,Signed Document Receipt
+rejected,Відхилено
+fop_ep1,"ФОП, єдиний податок 1 група"
+fop_ep2,"ФОП, єдиний податок 2 група"
+fop_ep3,"ФОП, єдиний податок 3 група"
+fop_ep4,"ФОП, єдиний податок 4 група"
+fop_general,"ФОП, загальна система"
+llc_general,"Юрособа, загальна система"
+llc_ep3,"Юрособа, єдиний податок 3 група"
+llc_invalid,"Юрособа, інша (ЄП 1/2/4)"
+month,Місяць,Regulated Report
+month,Місяць,Report Kind
+month,Місяць,Report Kind Condition
+quarter,Квартал,Regulated Report
+quarter,Квартал,Report Kind
+quarter,Квартал,Report Kind Condition
+half_year,Півріччя
+nine_months,Дев'ять місяців
+year,Рік,Regulated Report
+year,Рік,Report Kind
+year,Рік,Report Kind Condition
+custom,Довільний
+original,Звітний
+new_original,Новий звітний
+correcting,Уточнюючий
+draft,Чернетка
+filled,Заповнено
+checked,Перевірено
+signed,Підписано
+sent,Надіслано
+outdated,Застарілий,Regulated Report
+outdated,Застарілий,Signed Document
+receipt_1,Квитанція №1
+receipt_2,Квитанція №2
+iit_eusign,ІІТ (EUSign)
+dstu_server,КЕП на сервері (ДСТУ 4145)
+test,Тестовий провайдер
+other,Інший API,Reporting Setting
+other,Інший API,Signed Document
+production,Робоче,Reporting Setting
+staging,Тестове
+sandbox,Пісочниця (імітація ДПС)
+cades_bes,CAdES-BES
+cades_t,CAdES-T
+online,Онлайн (OCSP і TSP ЦСК),Reporting Setting
+offline,Офлайн (лише тестовий ЦСК),Reporting Setting
+income,Книга обліку доходів,Tax Book Entry
+income_expense,Книга обліку доходів і витрат,tax_reporting
+non_income,Не дохід
+expense,Витрата,Budget Settlement
+expense,Витрата,Tax Book Entry
+non_expense,Не витрата
+minimum,Мінімальний внесок
+chosen,Обрана база
+exempt,Звільнено
+Report Kind,Вид регламентованого звіту
+Report Kind Condition,Умова застосування звіту
+Report Kind Appendix,Додаток до звіту
+Tax Reporting,Податкова звітність
+Форма ДПС (C_DOC),Форма ДПС (C_DOC)
+Підтип (C_DOC_SUB),Підтип (C_DOC_SUB)
+Версія (C_DOC_VER),Версія (C_DOC_VER)
+Файл схеми (XSD),Файл схеми (XSD)
+min_wage,Мінімальна заробітна плата
+living_wage,Прожитковий мінімум для працездатних
+ssc_rate,Ставка ЄСВ
+ssc_max_multiplier,Максимальна база ЄСВ (кратність мінімальної)
+pit_rate,Ставка ПДФО
+military_levy_rate,Ставка військового збору
+military_levy_ep12_share,Ставка військового збору ФОП на ЄП 1–2 груп (частка мінімальної зарплати)
+military_levy_ep3_rate,Ставка військового збору ФОП на ЄП 3 групи
+psp_share,Податкова соціальна пільга (частка прожиткового мінімуму)
+psp_income_multiplier,Множник граничного доходу для ПСП
+profit_tax_rate,Ставка податку на прибуток
+ep1_rate,Ставка ЄП 1 групи (від прожиткового мінімуму)
+ep2_rate,Ставка ЄП 2 групи (від мінімальної)
+ep3_rate_no_vat,Ставка ЄП 3 групи (без ПДВ)
+ep3_rate_vat,Ставка ЄП 3 групи (з ПДВ)
+ep1_income_limit,Ліміт річного доходу ЄП 1 групи
+ep2_income_limit,Ліміт річного доходу ЄП 2 групи
+ep3_income_limit,Ліміт річного доходу ЄП 3 групи
+ep_staff_limit,Ліміт кількості працівників ЄП 1 / 2
+vat_registration_limit,Поріг обов'язкової реєстрації платником ПДВ
+pn_register_days,Строк реєстрації ПН / РК
+pn_threshold_no_request,Поріг ПН на вимогу покупця
+credit_period_days,Строк права на кредит за ПН
+prro_offline_limit_hours,Максимальна тривалість офлайн-режиму ПРРО
+shift_max_hours,Максимальна тривалість зміни ПРРО
+vat_return_quarterly_limit,Поріг щомісячної декларації ПДВ → квартальна
+profit_return_quarterly_threshold,Поріг квартальної декларації з податку на прибуток
+profit_diff_income_threshold,Поріг річного доходу для коригування на податкові різниці
+deadline_days,Строк подання (днів після закінчення періоду)
+Tax Parameter,Параметр податку
+Valid From,Діє з
+Parameter,Параметр
+Organization,Організація
+Value,Значення
+Comment,Коментар / підстава,Tax Parameter
+Reporting Setting,Налаштування подання звітності
+Local Tax Object,Об'єкт місцевого оподаткування
+real_estate,Нежитлова нерухомість
+vehicle,Легковий автомобіль
+VIN,VIN
+Reporting Setting Signer,Уповноважений підписант
+CAdES-T потребує онлайн-перевірки сертифіката,CAdES-T потребує онлайн-перевірки сертифіката
+Адреса API ДПС,Адреса API ДПС
+Адреса API ДПС має бути https-адресою сервера державного домену (.gov.ua),Адреса API ДПС має бути https-адресою сервера державного домену (.gov.ua)
+Бібліотека EUSign доступна,Бібліотека EUSign доступна
+Для тестового середовища ДПС вкажіть адресу API,Для тестового середовища ДПС вкажіть адресу API
+Ключ API,Ключ API
+Контактний e-mail для звітності,Контактний e-mail для звітності
+Tax Book Entry,Запис книги обліку доходів і витрат
+Entry Kind,Вид запису
+Source Document Type,Тип документа-джерела
+Source Document,Документ-джерело
+Counterparty,Контрагент
+Item,Номенклатура
+Amount,Сума
+VAT Amount,Сума ПДВ
+Entry Date,Дата запису
+Description,Опис
+Is Manual,Ручний запис,Tax Book Entry
+Proof Document,Підтвердний документ
+Line No,Номер рядка,Budget Settlement
+Line No,Номер рядка,Tax Book Entry
+Entry Time,Час запису
+Direction,Напрям
+Budget Settlement,Розрахунки з бюджетом
+Charge Kind,Вид розрахунку
+Tax Period,Податковий період
+Basis Document,Документ-підстава
+Accrued,Нараховано
+Paid,Сплачено,Budget Settlement
+Payment Deadline,Граничний строк сплати
+Posting Date,Дата проведення,Budget Settlement
+Posting Time,Час проведення,Budget Settlement
+Regulated Report,Регламентований звіт
+Regulated Report Row,Показник регламентованого звіту
+Regulated Report Appendix,Додаток регламентованого звіту
+Regulated Report Appendix Row,Рядок додатка регламентованого звіту
+Regulated Report Check,Перевірка регламентованого звіту
+SSC Self Calculation,Розрахунок ЄСВ ФОП за себе
+SSC Self Calculation Month,Місяць розрахунку ЄСВ ФОП за себе
+Income Book,Книга обліку доходів
+Year,Рік
+Quarter,Квартал
+Show Non-Income Entries,Показувати записи «Не дохід»
+Entry No,№ запису
+Income,Дохід (грн),tax_reporting
+Including VAT,У т. ч. ПДВ
+Document,Документ
+Description / Counterparty,Опис / контрагент
+Cumulative Income From Year Start,Нарост. дохід з початку року
+Quarter / Year Total,Підсумок кварталу / року
+Retail Fiscal Report,Звіт РРО
+Date From,Дата з,tax_reporting
+Date To,Дата по,tax_reporting
+POS Register,Каса РРО
+Show Differences Only,Показувати лише розбіжності
+Z Report No,Номер Z-звіту
+Sold In Cash (Z),Продано готівкою (Z)
+Sold By Card (Z),Продано карткою (Z)
+Returned (Z),Повернено (Z)
+Sold By Receipts,Продано за чеками
+Returned By Receipts,Повернено за чеками
+Z / Receipts Difference,Розбіжність Z / чеки
+Offline Receipts Not Sent,Офлайн-чеків не відправлено
+Cash Deposit,Внесення
+Cash Collection,Інкасація
+In Income Book,У книзі обліку доходів
+In Summary Tax Invoice,У зведеній ПН
+Book / Z Difference,Розбіжність книга / Z
+The sum of appendix D1 by liabilities equals line 10.1,Сума додатка Д1 за зобов'язаннями дорівнює рядку 10.1
+The sum of appendix D1 by credit equals line 16,Сума додатка Д1 за кредитом дорівнює рядку 16
+No appendix row without a TIN,Жоден рядок додатка не без ІПН
+Lines 17 and 18 are not both non-zero,Рядки 17 і 18 не одночасно ненульові
+Turnovers of accounts 643 and 644 equal the registers for the period,Обороти рахунків 643 і 644 дорівнюють регістрам за період
+Tax invoices of the period are registered by the deadline,Податкові накладні періоду зареєстровані до граничного строку
+The period does not overlap another return,Період не перекривається з іншою декларацією
+Line 17 - line 18 = line 10.1 - line 16,Рядок 17 − 18 = рядок 10.1 − 16
+The sum of three months by the register equals the quarter result,Сума трьох місяців за регістром дорівнює результату кварталу
+"Manual adjustments (lines 15, 21) have a documented source","Ручні коригування (рядки 15, 21) мають підтверджене джерело"
+Appendix D1 liabilities {0} differ from line 10.1 {1},Сума додатка Д1 за зобов'язаннями {0} відрізняється від рядка 10.1 {1}
+Appendix D1 credit {0} differs from line 16 {1},Сума додатка Д1 за кредитом {0} відрізняється від рядка 16 {1}
+For appendix {0} specify the TIN of the counterparty in the document {1},Для додатка {0} вкажіть ІПН контрагента в документі {1}
+Lines 17 ({0}) and 18 ({1}) are both non-zero,Рядки 17 ({0}) і 18 ({1}) одночасно ненульові
+"Line 17 - line 18 = {0}, line 10.1 - line 16 = {1}","Рядок 17 − 18 = {0}, рядок 10.1 − 16 = {1}"
+Sum of three months {0} differs from line 10.1 {1},Сума трьох місяців {0} відрізняється від рядка 10.1 {1}
+Account 643 turnover {0} differs from the liabilities register {1},Обороти рахунку 643 {0} відрізняються від регістра зобов'язань {1}
+Account 644 turnover {0} differs from the credit register {1},Обороти рахунку 644 {0} відрізняються від регістра кредиту {1}
+Tax invoice {0} is not registered after the deadline,ПН {0} не зареєстровано після граничного строку
+The period overlaps the return {0},Період перекривається з декларацією {0}
+Manual line {0} ({1}) has no documented source and is not counted,Ручний рядок {0} ({1}) без підтвердженого джерела і не враховується
+The VAT return cannot be submitted: {0},Декларацію з ПДВ не можна подати: {0}
+Month number must be 1-12,Номер місяця має бути від 1 до 12
+Organization is required,Вкажіть організацію
+Organization {0} is not a VAT payer on {1},Організація {0} не є платником ПДВ на {1}
+Quarter number must be 1-4,Номер кварталу має бути від 1 до 4
+Quarterly VAT return is available only to single tax group 3 payers,Квартальна декларація з ПДВ доступна лише платникам єдиного податку 3 групи
+Reporting Matrix,Матриця звітності
+Signed Document Receipt,Квитанція підписаного документа
+Unknown periodicity {0},Невідома періодичність {0}
+VAT rate {0} % has no line in the VAT return,Для ставки ПДВ {0} % немає рядка в декларації
+pit_dividend_rate,Ставка ПДФО з дивідендів від платника податку на прибуток
+pit_dividend_rate_other,Ставка ПДФО з дивідендів від неплатника податку на прибуток
+Budget Settlements Report,Розрахунки з бюджетом
+Opening Debt,Борг на початок
+Other Write-offs,Інші списання
+Closing Debt,Борг на кінець
+Tax,Податок
+Period From,Період з
+Period To,Період по
+By Accrual Periods,За періодами нарахування
+Not permitted,Немає доступу
+Total for the organization,Разом за організацією
+Period From must not be after Period To,Початок періоду не може бути пізніше за кінець
+Period Number must be a quarter from 1 to 4,Номер періоду має бути кварталом від 1 до 4
+Income Expense Book,Книга обліку доходів і витрат
+Profit Tax Return,Декларація з податку на прибуток
+Unified Tax Calculation,Розрахунок єдиного податку
+VAT Return,Декларація з ПДВ
+EP FOP Return,Декларація платника єдиного податку — ФОП
+Reporting Calendar,Календар звітності
+Property Income Return,Декларація про майновий стан і доходи
+EP LLC Return,Декларація платника єдиного податку — юридичної особи
+Invalid reporting period,Некоректний звітний період
+Manual amounts must not be negative,Ручні суми не можуть бути від'ємними
+Used loss must not exceed the carried loss or line 11,Використаний збиток не може перевищувати перенесений залишок або рядок 11
+Duplicate manual row {0},Дубль ручного рядка {0}
+Manual row {0} requires a documented source,Для ручного рядка {0} потрібна документована підстава
+"Specify the used loss breakdown, including zero",Укажіть розшифровку використаного збитку включно з нульовою сумою
+Profit tax rate is not configured for the reporting period,Ставку податку на прибуток не налаштовано на звітний період
+Tax parameters are not configured,Не налаштовано параметри податків
+Work schedule has no working days,Графік роботи не містить робочих днів
+Period Number,Номер періоду
+vat_return,Декларація з ПДВ
+Експорт XML,Експорт XML
+Експорт XML завершено,Експорт XML завершено
+Експорт регламентованої звітності в XML,Експорт регламентованої звітності в XML
+Сформувати XML,Сформувати XML
+Формування XML для вибраного документа,Формування XML для вибраного документа
+Adjustments,Коригування
+Amount Due,Сума до сплати
+Appendix D1. Breakdown by counterparties,Додаток Д1. Розшифровка за контрагентами
+Appendix D5. Adjustments,Додаток Д5. Коригування
+Certificate Valid To,Сертифікат дійсний до
+Comparison with previous period,Порівняння з попереднім періодом
+Days Left,Залишилось днів
+Deadline,Граничний строк
+Declaration,Декларація
+Declaration with appendices,Декларація з додатками
+Earning Type,Вид доходу
+Financial result,Фінансовий результат
+Income Code,Ознака доходу
+Military Levy Accrued,Військовий збір нараховано
+Military Levy Withheld,Військовий збір утримано
+PIT Accrued,ПДФО нараховано
+PIT Withheld,ПДФО утримано
+Person Flag,Ознака особи
+Report / Payment,Звіт / сплата
+SSC Accrued,ЄСВ нараховано
+SSC Base,База ЄСВ
+SSC Category,Категорія ЄСВ
+SSC Withheld,ЄСВ утримано
+Section I. Tax liabilities,Розділ I. Податкові зобов'язання
+Section II. Tax credit,Розділ II. Податковий кредит
+Section III. Total,Розділ III. Розрахунки з бюджетом
+Sections I-III only,Лише розділи I–III
+Social Benefit Code,Код пільги
+TIN,РНОКПП
+Tax differences,Податкові різниці
+Tax differences calculation,Розрахунок податкових різниць
+Taxable object,Об'єкт оподаткування
+"Supplies at 20 %, base","Постачання за ставкою 20 %, база"
+"Supplies at 0 %, base","Постачання за ставкою 0 %, база"
+"Supplies at other rates, base","Постачання за іншими ставками, база"
+"Supplies at 7 %, base","Постачання за ставкою 7 %, база"
+"Supplies at 14 %, base","Постачання за ставкою 14 %, база"
+"Exempt supplies, base","Операції, звільнені від оподаткування, база"
+"Supplies outside the scope, base","Операції, що не є об'єктом оподаткування, база"
+VAT at 20 %,ПДВ за ставкою 20 %
+VAT at 7 %,ПДВ за ставкою 7 %
+VAT at 14 %,ПДВ за ставкою 14 %
+Total tax liabilities,Усього податкових зобов'язань
+Tax credit by registered tax invoices,Податковий кредит за зареєстрованими податковими накладними
+Credit adjustment by apportionment (art. 198/199),Коригування кредиту за розподілом (ст. 198/199 ПКУ)
+Total tax credit,Усього податковий кредит
+VAT payable,ПДВ до сплати
+Negative value (refund / carry-forward),Від'ємне значення (до відшкодування / зарахування)
+Negative value of the previous period,Від'ємне значення попереднього періоду
+Payable after the previous-period balance,До сплати з урахуванням попереднього періоду
+Claimed for refund / carry-forward,Заявлено до відшкодування / зарахування
+Total tax credit with the negative value of the previous period,Податковий кредит з урахуванням від'ємного значення попереднього періоду
+Negative value carried to the next period,"Від'ємне значення, що переноситься на наступний період"
+"Line 17 - line 18 = line 10.1 - line 16.1","Рядок 17 − рядок 18 = рядок 10.1 − рядок 16.1"
+Disability Valid From,Інвалідність діє з
+Disability Valid To,Інвалідність діє до
+Disability Evidence Received On,Підтвердження інвалідності отримано
+Disability Evidence,Документ про інвалідність
+Disability Periods,Періоди інвалідності
+Special Service From,Спеціальний стаж з
+Special Service To,Спеціальний стаж до
+Special Service Basis Code,Код підстави спеціального стажу
+Special Service Days,Спеціальний стаж (дні)
+Special Service Hours,Спеціальний стаж (години)
+Special Service Minutes,Спеціальний стаж (хвилини)
+Special Service Norm Days,Норма спеціального стажу (дні)
+Special Service Norm Hours,Норма спеціального стажу (години)
+Special Service Norm Minutes,Норма спеціального стажу (хвилини)
+Workplace Assessment Order,Номер наказу про атестацію робочого місця
+Workplace Assessment Date,Дата наказу про атестацію робочого місця
+Season Work,Сезонна робота
+Special Service,Спеціальний стаж
+Individual Disability Period,Період інвалідності фізичної особи
+Employee Special Service,Спеціальний стаж співробітника
+4DF income code; empty uses employment type,Код доходу 4ДФ; якщо порожньо — за типом зайнятості
+Disability changes within the pay month: enter split SSC contributions manually,Право на пільговий ЄСВ змінюється протягом місяця: потрібен окремий розрахунок баз внеску за періодами
+"Disability periods must be ordered, non-overlapping date ranges",Періоди інвалідності мають бути коректними проміжками дат без перетинів
+Special service must cover a date range within one month,Період спеціального стажу має бути в межах одного місяця
+Special service basis code must contain eight letters or digits,Код підстави спеціального стажу має містити вісім великих літер або цифр
+Special service periods for the same basis must not overlap,Періоди спеціального стажу за однією підставою не можуть перетинатися
+Specify special service duration and monthly norm in either days or hours and minutes,Вкажіть тривалість спеціального стажу та місячну норму в днях або годинах і хвилинах
+Income code must be a three-digit code on an accrual kind,Код доходу має містити три цифри та застосовується лише до виду нарахування
+Only one SSC contribution kind may be planned for an employee,Для співробітника можна запланувати лише один вид внеску ЄСВ
+D6: the insured person has no TIN,Д6: у застрахованої особи немає РНОКПП
+Disability dates and evidence are required,"Вкажіть початок інвалідності, дату отримання підтвердження та документ"

@@ -1,0 +1,45 @@
+{
+ "doctype": "DocType",
+ "name": "POS Register Cashier",
+ "module": "Retail",
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "user",
+  "employee",
+  "can_close_shift",
+  "can_refund"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "can_close_shift",
+   "fieldtype": "Check",
+   "label": "Can Close Shift",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "can_refund",
+   "fieldtype": "Check",
+   "label": "Can Refund",
+   "default": "0",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

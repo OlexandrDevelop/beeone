@@ -1,0 +1,28 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["code", "title", "purpose_max_length", "period_max_days"],
+ "fields": [
+  {"fieldname": "code", "fieldtype": "Data", "label": "Code", "length": 20, "reqd": 1, "unique": 1},
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title", "length": 100, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "purpose_max_length", "fieldtype": "Int", "label": "Purpose Max Length", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "period_max_days", "fieldtype": "Int", "label": "Period Max Days", "reqd": 1, "in_list_view": 1}
+ ],
+ "is_submittable": 0,
+ "is_tree": 0,
+ "module": "Money",
+ "name": "Bank Exchange Format",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Адміністратор"},
+  {"read": 1, "role": "Бухгалтер-обліковець"},
+  {"read": 1, "role": "Керівник"},
+  {"read": 1, "role": "Касир"},
+  {"read": 1, "role": "Менеджер з продажу"}
+ ],
+ "search_fields": "title,code",
+ "show_title_field_in_link": 1,
+ "title_field": "title"
+}

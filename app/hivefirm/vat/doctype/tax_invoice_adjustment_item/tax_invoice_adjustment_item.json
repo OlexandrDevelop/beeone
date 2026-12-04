@@ -1,0 +1,101 @@
+{
+ "doctype": "DocType",
+ "name": "Tax Invoice Adjustment Item",
+ "module": "VAT",
+ "engine": "InnoDB",
+ "field_order": [
+  "invoice_row",
+  "item_description",
+  "uktzed_code",
+  "qty_before",
+  "qty_after",
+  "price_before",
+  "price_after",
+  "vat_rate",
+  "delta_base",
+  "delta_vat"
+ ],
+ "fields": [
+  {
+   "fieldname": "invoice_row",
+   "fieldtype": "Int",
+   "label": "Invoice Row",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_description",
+   "fieldtype": "Small Text",
+   "label": "Supply Description",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uktzed_code",
+   "fieldtype": "Data",
+   "label": "Supply Goods Code",
+   "length": 10,
+   "read_only": 1
+  },
+  {
+   "fieldname": "qty_before",
+   "fieldtype": "Float",
+   "label": "Quantity Before",
+   "precision": "3",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "qty_after",
+   "fieldtype": "Float",
+   "label": "Quantity After",
+   "precision": "3",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "price_before",
+   "fieldtype": "Currency",
+   "label": "Price Before",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "price_after",
+   "fieldtype": "Currency",
+   "label": "Price After",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "VAT Rate",
+   "options": "VAT Rate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "delta_base",
+   "fieldtype": "Currency",
+   "label": "Base Change",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "delta_vat",
+   "fieldtype": "Currency",
+   "label": "VAT Change",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "istable": 1,
+ "editable_grid": 1
+}

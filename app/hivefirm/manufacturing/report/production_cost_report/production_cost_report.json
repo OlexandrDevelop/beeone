@@ -1,0 +1,177 @@
+{
+  "doctype": "Report",
+  "name": "Production Cost Report",
+  "report_name": "Production Cost Report",
+  "module": "Manufacturing",
+  "report_type": "Script Report",
+  "ref_doctype": "Work In Progress",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Керівник виробництва"
+    },
+    {
+      "role": "Бухгалтер-обліковець"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "period_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "period_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Link",
+      "options": "Business Unit"
+    },
+    {
+      "fieldname": "production_order",
+      "label": "Production Order",
+      "fieldtype": "Link",
+      "options": "Production Order"
+    },
+    {
+      "fieldname": "item",
+      "label": "Product",
+      "fieldtype": "Link",
+      "options": "Item"
+    },
+    {
+      "fieldname": "cost_elements",
+      "label": "Cost Elements",
+      "fieldtype": "Select",
+      "options": "\nmaterials\nlabour\nssc\nother"
+    },
+    {
+      "fieldname": "compare_planned",
+      "label": "Compare With Planned",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "cost_kind",
+      "label": "Cost Kind",
+      "fieldtype": "Select",
+      "options": "Operational\nAfter Month Close",
+      "default": "Operational",
+      "reqd": 1, "mandatory": 1
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "production_order",
+      "label": "Production Order",
+      "fieldtype": "Link",
+      "options": "Production Order",
+      "width": 160
+    },
+    {
+      "fieldname": "item",
+      "label": "Product",
+      "fieldtype": "Link",
+      "options": "Item",
+      "width": 200
+    },
+    {
+      "fieldname": "cost_element",
+      "label": "Cost Element",
+      "fieldtype": "Data",
+      "width": 130
+    },
+    {
+      "fieldname": "wip_open",
+      "label": "WIP Opening",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "costs",
+      "label": "Costs For Period",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "released",
+      "label": "Charged To Output",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "wip_close",
+      "label": "WIP Closing",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "produced",
+      "label": "Produced",
+      "fieldtype": "Float",
+      "width": 110,
+      "precision": 3
+    },
+    {
+      "fieldname": "unit_cost",
+      "label": "Unit Cost",
+      "fieldtype": "Currency",
+      "width": 120,
+      "precision": 2
+    },
+    {
+      "fieldname": "planned_unit_cost",
+      "label": "Planned Unit Cost",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "deviation",
+      "label": "Deviation",
+      "fieldtype": "Currency",
+      "width": 120,
+      "precision": 2
+    },
+    {
+      "fieldname": "deviation_percent",
+      "label": "Deviation, %",
+      "fieldtype": "Percent",
+      "width": 110,
+      "precision": 1
+    },
+    {
+      "fieldname": "share",
+      "label": "Element Share, %",
+      "fieldtype": "Percent",
+      "width": 110,
+      "precision": 1
+    }
+  ]
+}

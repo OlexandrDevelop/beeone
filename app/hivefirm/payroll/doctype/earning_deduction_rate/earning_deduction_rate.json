@@ -1,0 +1,53 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "valid_from",
+  "rate_percent",
+  "min_base",
+  "max_base"
+ ],
+ "fields": [
+  {
+   "fieldname": "valid_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Valid From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rate_percent",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Rate Percent",
+   "precision": "4"
+  },
+  {
+   "fieldname": "min_base",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Min Base",
+   "precision": "2"
+  },
+  {
+   "fieldname": "max_base",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Max Base",
+   "precision": "2"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "istable": 1,
+ "links": [],
+ "module": "Payroll",
+ "name": "Earning Deduction Rate",
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "states": []
+}

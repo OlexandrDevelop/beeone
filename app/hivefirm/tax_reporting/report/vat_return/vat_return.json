@@ -1,0 +1,109 @@
+{
+  "doctype": "Report",
+  "name": "VAT Return",
+  "report_name": "VAT Return",
+  "module": "Tax Reporting",
+  "report_type": "Script Report",
+  "ref_doctype": "Regulated Report",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Головний бухгалтер"
+    },
+    {
+      "role": "Бухгалтер"
+    },
+    {
+      "role": "Керівник"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "periodicity",
+      "label": "Periodicity",
+      "fieldtype": "Select",
+      "options": "month\nquarter",
+      "default": "month",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "year",
+      "label": "Year",
+      "fieldtype": "Int",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "period_number",
+      "label": "Period Number",
+      "fieldtype": "Int",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "report_type",
+      "label": "Report Type",
+      "fieldtype": "Select",
+      "options": "original\nnew_original\ncorrecting",
+      "default": "original",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "include_unregistered",
+      "label": "Include Unregistered Tax Invoices",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "variant",
+      "label": "Variant",
+      "fieldtype": "Select",
+      "options": "with_appendices\nsections_only\nprevious_period_comparison",
+      "default": "with_appendices"
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "section",
+      "label": "Section",
+      "fieldtype": "Data",
+      "width": 120
+    },
+    {
+      "fieldname": "line",
+      "label": "Line",
+      "fieldtype": "Data",
+      "width": 80
+    },
+    {
+      "fieldname": "indicator",
+      "label": "Indicator",
+      "fieldtype": "Data",
+      "width": 320
+    },
+    {
+      "fieldname": "base",
+      "label": "Base",
+      "fieldtype": "Currency",
+      "width": 140
+    },
+    {
+      "fieldname": "vat_amount",
+      "label": "VAT Amount",
+      "fieldtype": "Currency",
+      "width": 140
+    }
+  ]
+}

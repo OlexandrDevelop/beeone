@@ -1,0 +1,300 @@
+{
+ "doctype": "DocType",
+ "name": "Purchase Receipt",
+ "module": "Purchases",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "supplier_number",
+  "supplier_date",
+  "organization",
+  "counterparty",
+  "contract",
+  "supplier_order",
+  "counterparty_price_type",
+  "warehouse",
+  "receipt_status",
+  "department",
+  "currency",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "amount_includes_vat",
+  "vat_taxation",
+  "register_supplier_prices",
+  "incoming_tax_invoice",
+  "responsible",
+  "comment",
+  "document_amount",
+  "vat_amount",
+  "inventory",
+  "expenses",
+  "assets",
+  "serial_numbers",
+  "packaging",
+  "packaging_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "from_supplier\ncommission_receipt",
+   "default": "from_supplier",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "supplier_number",
+   "fieldtype": "Data",
+   "label": "Supplier Number",
+   "length": 50,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "supplier_date",
+   "fieldtype": "Date",
+   "label": "Supplier Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "supplier_order",
+   "fieldtype": "Link",
+   "label": "Supplier Order",
+   "options": "Supplier Order"
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "receipt_status",
+   "fieldtype": "Select",
+   "label": "Acceptance Status",
+   "options": "\ngoods_accepted\ngoods_accepted_with_clarification\ngoods_not_accepted",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount_includes_vat",
+   "fieldtype": "Check",
+   "label": "Amount Includes Vat",
+   "default": "0"
+  },
+  {
+   "fieldname": "vat_taxation",
+   "fieldtype": "Select",
+   "label": "Vat Taxation",
+   "options": "taxable\nnot_taxable\nexport",
+   "default": "taxable",
+   "reqd": 1
+  },
+  {
+   "fieldname": "register_supplier_prices",
+   "fieldtype": "Check",
+   "label": "Register Supplier Prices",
+   "default": "0"
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "Vat Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inventory",
+   "fieldtype": "Table",
+   "label": "Inventory",
+   "options": "Purchase Receipt Item"
+  },
+  {
+   "fieldname": "counterparty_price_type",
+   "fieldtype": "Link",
+   "label": "Counterparty Price Type",
+   "options": "Counterparty Price Type"
+  },
+  {
+   "fieldname": "incoming_tax_invoice",
+   "fieldtype": "Link",
+   "label": "Incoming Tax Invoice",
+   "options": "Incoming Tax Invoice"
+  },
+  {
+   "fieldname": "expenses",
+   "fieldtype": "Table",
+   "label": "Expenses",
+   "options": "Purchase Receipt Expense"
+  },
+  {
+   "fieldname": "assets",
+   "fieldtype": "Table",
+   "label": "Assets",
+   "options": "Purchase Receipt Asset"
+  },
+  {
+   "fieldname": "serial_numbers",
+   "fieldtype": "Table",
+   "label": "Serial Numbers",
+   "options": "Purchase Receipt Serial Number"
+  },
+  {
+   "fieldname": "packaging",
+   "fieldtype": "Table",
+   "label": "Packaging",
+   "options": "Purchase Receipt Packaging",
+   "depends_on": "eval:doc.operation_kind=='from_supplier'"
+  },
+  {
+   "fieldname": "packaging_amount",
+   "fieldtype": "Currency",
+   "label": "Packaging Deposit Total",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:doc.operation_kind=='from_supplier'"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1
+  }
+ ],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC"
+}

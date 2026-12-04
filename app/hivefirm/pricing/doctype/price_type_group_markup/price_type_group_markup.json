@@ -1,0 +1,22 @@
+{
+ "actions": [],
+ "creation": "2026-11-24 15:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["item", "markup_percent"],
+ "fields": [
+  {"fieldname": "item", "fieldtype": "Link", "in_list_view": 1, "label": "Група номенклатури або номенклатура", "options": "Item", "reqd": 1},
+  {"fieldname": "markup_percent", "fieldtype": "Float", "in_list_view": 1, "label": "Націнка, %", "precision": "4"}
+ ],
+ "istable": 1,
+ "modified": "2026-11-24 15:00:00",
+ "modified_by": "Administrator",
+ "module": "Pricing",
+ "name": "Price Type Group Markup",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

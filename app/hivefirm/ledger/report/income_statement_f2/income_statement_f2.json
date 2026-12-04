@@ -1,0 +1,21 @@
+{
+  "doctype": "Report",
+  "name": "Income Statement F2",
+  "report_name": "Income Statement F2",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "report_date", "label": "Reporting Period End", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "statement_form", "label": "Statement Form", "fieldtype": "Select", "options": "full\nsmall\nmicro", "reqd": 1},
+    {"fieldname": "unit", "label": "Unit", "fieldtype": "Select", "options": "тис. грн\nгрн", "default": "тис. грн", "reqd": 1}
+  ],
+  "columns": []
+}

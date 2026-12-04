@@ -1,0 +1,20 @@
+{
+  "doctype": "Report",
+  "name": "Tax Differences Report",
+  "report_name": "Tax Differences Report",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Головний бухгалтер"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "date_from", "label": "Period Start", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period End", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "apply_differences", "label": "Apply Differences", "fieldtype": "Check"},
+    {"fieldname": "variant", "label": "Report Variant", "fieldtype": "Select", "options": "Податкові різниці\nАмортизація за активами", "default": "Податкові різниці"}
+  ]
+}

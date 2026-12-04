@@ -1,0 +1,75 @@
+{
+ "doctype": "DocType",
+ "name": "Staffing Table Row",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "creation": "2026-11-29 14:00:00.000000",
+ "modified": "2026-11-29 14:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "department",
+  "position",
+  "staff_units",
+  "salary",
+  "salary_max",
+  "monthly_fund",
+  "note"
+ ],
+ "fields": [
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "position",
+   "fieldtype": "Link",
+   "label": "Position",
+   "options": "Position",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "staff_units",
+   "fieldtype": "Float",
+   "label": "Staff Units",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "salary",
+   "fieldtype": "Currency",
+   "label": "Salary",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "salary_max",
+   "fieldtype": "Currency",
+   "label": "Salary Up To",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "monthly_fund",
+   "fieldtype": "Currency",
+   "label": "Monthly Fund",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Data",
+   "label": "Note",
+   "length": 140
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": []
+}

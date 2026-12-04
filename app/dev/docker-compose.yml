@@ -1,0 +1,76 @@
+# HiveFirm dev stack: BeeOne + PostgreSQL 16 + Redis + HiveFirm app
+# Used by dev/stack.sh to run isolated test environments per task.
+# Compose project name: hf_<name> (via docker compose -p)
+# Two modes: per-task stacks (stack.sh up/down <name>) and one persistent
+# stack hf_dev (stack.sh start/use/reset), see dev/README.md.
+
+services:
+  postgres:
+    image: docker.io/postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD:?set it in the env file}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis-cache:
+    image: docker.io/redis:alpine
+
+  redis-queue:
+    image: docker.io/redis:alpine
+
+  frappe:
+    image: ${FRAPPE_DEV_IMAGE:-docker.io/frappe/bench:latest}
+    entrypoint: []
+    command: ["bash", "/dev-scripts/entrypoint.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SHELL: /bin/bash
+      FRAPPE_BENCH_ROOT: /home/frappe/data/frappe-bench
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set it in the env file}
+      SITE_NAME: ${SITE_NAME:-hf-test.localhost}
+      WEB_PORT: ${WEB_PORT:-8011}
+      SOCKETIO_PORT: ${SOCKETIO_PORT:-9011}
+      # Persistent stack only (dev/stack.sh start); empty for "up <name>" stacks.
+      HF_PERSISTENT: ${HF_PERSISTENT:-}
+      HF_INITIAL_SRC: ${HF_INITIAL_SRC:-}
+      # Shared download caches (external volumes, kept by "down -v").
+      UV_CACHE_DIR: /shared-cache/uv
+      UV_LINK_MODE: copy
+      PIP_CACHE_DIR: /shared-cache/pip
+      YARN_CACHE_FOLDER: /shared-cache/yarn
+      npm_config_cache: /shared-cache/yarn/_npm
+    volumes:
+      - bench-data:/home/frappe/data
+      - beeone_uv_cache:/shared-cache/uv
+      - beeone_pip_cache:/shared-cache/pip
+      - beeone_yarn_cache:/shared-cache/yarn
+      - ${BEEONE_SRC:?set BEEONE_SRC to the local beeone checkout}:/home/frappe/beeone_src:ro
+      - ${BEEONE_SRC}:${BEEONE_SRC}:ro
+      - ${BEEONE_REPO:-/home/dev/projects/beeone}:${BEEONE_REPO:-/home/dev/projects/beeone}:ro
+      - ${HIVEFIRM_SRC:?set HIVEFIRM_SRC to HiveFirm repo}:/home/frappe/hivefirm_src
+      # Persistent stack: all worktrees under one root, at the same absolute path
+      # as on the host. For "up <name>" stacks this is the same dir (harmless).
+      - ${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}:${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}
+      - ./entrypoint.sh:/dev-scripts/entrypoint.sh:ro
+    ports:
+      # Only on localhost. Not open to the network.
+      - "127.0.0.1:${WEB_PORT:-8011}:8000"
+      - "127.0.0.1:${SOCKETIO_PORT:-9011}:${SOCKETIO_PORT:-9011}"
+
+volumes:
+  postgres-data:
+  bench-data:
+  beeone_uv_cache:
+    external: true
+  beeone_pip_cache:
+    external: true
+  beeone_yarn_cache:
+    external: true

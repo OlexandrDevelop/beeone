@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:annotation>
+		<xs:documentation>ПОДАТКОВИЙ РОЗРАХУНОК ЗБОРУ ЗА ПРОВЕДЕННЯ ГАСТРОЛЬНИХ ЗАХОДІВ</xs:documentation>
+	</xs:annotation>
+
+  <xs:include schemaLocation="common_types.xsd" />
+
+	<xs:element name="DECLAR" type="DeclarContent"/>
+	<xs:complexType name="DeclarContent">
+		<xs:sequence>
+			<xs:element name="DECLARHEAD" type="DHead" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="DECLARBODY" type="DBody" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DHead">
+		<xs:sequence>
+			<xs:element name="TIN" type="DGLong" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="C_DOC" type="xs:string" minOccurs="1" maxOccurs="1" fixed="J05"/>
+			<xs:element name="C_DOC_SUB" type="xs:string" minOccurs="1" maxOccurs="1" fixed="004"/>
+			<xs:element name="C_DOC_VER" type="xs:string" minOccurs="1" maxOccurs="1" fixed="1"/>
+			<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="C_REG" type="DGsti" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="C_RAJ" type="DGsti" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="PERIOD_MONTH" type="DGMonth" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="PERIOD_TYPE" type="DGPType" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="PERIOD_YEAR" type="DGYear" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="C_DOC_STAN" type="DGSTAN" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="D_FILL" type="DGDate" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="SOFTWARE" type="xs:string"	nillable="true" minOccurs="0" />
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DBody">
+		<xs:sequence>
+			<!--header-->
+			<xs:choice minOccurs="1" maxOccurs="1">
+			<xs:element name="N1S" type="DGchk" />
+			<xs:element name="N2S" type="DGchk" />
+			<xs:element name="N3S" type="DGchk" />
+			</xs:choice>
+			<xs:element name="N4S" type="DGchk" nillable="true" minOccurs="1" />
+
+			<xs:element name="R00G1S" type="DGYear" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="R01G1D" type="DGDate" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="R02G1D" type="DGDate" minOccurs="1" maxOccurs="1"/>
+
+			<xs:element name="NAME" type="DGHNAME"	  minOccurs="1" maxOccurs="1"/>
+			<xs:element name="EDRPOU" type="DGHTINJ"  minOccurs="1" maxOccurs="1"/>
+			<xs:element name="KVED" type="DGkved"	  minOccurs="1" maxOccurs="1"/>
+			<xs:element name="ZIP" type="DGHZIP"	nillable="true" minOccurs="0" />
+			<xs:element name="ADR" type="DGHLOC"  minOccurs="1" maxOccurs="1"/>
+			<xs:element name="CITYCD" type="xs:string"	nillable="true" minOccurs="0" />
+			<xs:element name="PHON" type="DGHTEL"	     nillable="true" minOccurs="0" />
+			<xs:element name="EMAIL" type="DGHEMAIL"  nillable="true" minOccurs="0" />
+			<xs:element name="FAX" type="DGHFAX"  nillable="true" minOccurs="0" />
+			<xs:element name="DPA" type="DGHSTI"  minOccurs="1" maxOccurs="1"/>
+			<xs:element name="SPATO" type="DGKOATUU"  minOccurs="1" maxOccurs="1"/>
+			<!--body-->
+			<xs:element name="R01G3" type="DGdecimal2"	nillable="true" minOccurs="0" />
+			<xs:element name="R02G3" type="DGdecimal2"	nillable="true" minOccurs="0" />
+			<xs:element name="R03G3" type="DGdecimal2"	nillable="true" minOccurs="0" />
+			<xs:element name="R04G3" type="DGdecimal2"	nillable="true" minOccurs="0" />
+			<xs:element name="R05G3" type="DGdecimal2"	nillable="true" minOccurs="0" />
+			<xs:element name="R06G3" type="DGdecimal2"	nillable="true" minOccurs="0" />
+			<xs:element name="R07G3" type="DGdecimal2"	nillable="true" minOccurs="0" />
+			<xs:element name="R08G3S" type="xs:string"	nillable="true" minOccurs="0" />
+			<xs:element name="R09G1S" type="xs:string"	nillable="true" minOccurs="0" />
+			<!--footer-->
+			<xs:element name="REPDATE" type="DGDate"	minOccurs="1" maxOccurs="1"/>
+			<xs:element name="RUK" type="DGHBOS"  minOccurs="1" maxOccurs="1"/>
+			<xs:element name="BUH" type="DGHBUH"  nillable="true" minOccurs="0" />
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>

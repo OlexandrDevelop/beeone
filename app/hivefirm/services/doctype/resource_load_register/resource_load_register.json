@@ -1,0 +1,156 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-18 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "organization",
+  "enterprise_resource",
+  "employee",
+  "load_kind",
+  "customer_order",
+  "start",
+  "end",
+  "hours",
+  "slots",
+  "registrar_type",
+  "registrar",
+  "line_no",
+  "posting_date",
+  "posting_time",
+  "direction"
+ ],
+ "fields": [
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enterprise_resource",
+   "fieldtype": "Link",
+   "label": "Enterprise Resource",
+   "options": "Enterprise Resource",
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "load_kind",
+   "fieldtype": "Select",
+   "label": "Load Kind",
+   "options": "work_order\nunavailable",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer_order",
+   "fieldtype": "Link",
+   "label": "Customer Order",
+   "options": "Customer Order",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "start",
+   "fieldtype": "Datetime",
+   "label": "Start",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "end",
+   "fieldtype": "Datetime",
+   "label": "End",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "hours",
+   "fieldtype": "Float",
+   "label": "Hours",
+   "precision": "2"
+  },
+  {
+   "fieldname": "slots",
+   "fieldtype": "Int",
+   "label": "Slots"
+  },
+  {
+   "fieldname": "registrar_type",
+   "fieldtype": "Data",
+   "label": "Registrar Type",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "registrar",
+   "fieldtype": "Data",
+   "label": "Registrar",
+   "length": 140,
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "line_no",
+   "fieldtype": "Int",
+   "label": "Line No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "read_only": 1
+  },
+  {
+   "fieldname": "direction",
+   "fieldtype": "Select",
+   "label": "Direction",
+   "options": "receipt\nexpense",
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Services",
+ "name": "Resource Load Register",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "read": 1, "report": 1,
+   "role": "Диспетчер"
+  },
+  {
+   "read": 1, "report": 1,
+   "role": "Керівник"
+  },
+  {
+   "read": 1, "report": 1,
+   "role": "Адміністратор"
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "enterprise_resource"
+}

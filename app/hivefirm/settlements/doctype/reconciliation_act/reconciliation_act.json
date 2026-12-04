@@ -1,0 +1,209 @@
+{
+ "doctype": "DocType",
+ "name": "Reconciliation Act",
+ "module": "Settlements",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 0,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "organization",
+  "counterparty",
+  "contract",
+  "period_from",
+  "period_to",
+  "currency",
+  "state",
+  "our_opening",
+  "our_closing",
+  "their_closing",
+  "difference",
+  "sent_date",
+  "agreed_date",
+  "signed_by",
+  "comment",
+  "deletion_mark",
+  "our_records",
+  "their_records"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract"
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "Period From",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "label": "Period To",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "draft\nsent\nagreed\ndisputed",
+   "default": "draft",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "our_opening",
+   "fieldtype": "Currency",
+   "label": "Opening Balance (Ours)",
+   "read_only": 1,
+   "reqd": 1,
+   "default": "0",
+   "precision": "2"
+  },
+  {
+   "fieldname": "our_closing",
+   "fieldtype": "Currency",
+   "label": "Closing Balance (Ours)",
+   "read_only": 1,
+   "reqd": 1,
+   "default": "0",
+   "in_list_view": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "their_closing",
+   "fieldtype": "Currency",
+   "label": "Closing Balance (Counterparty)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "difference",
+   "fieldtype": "Currency",
+   "label": "Difference",
+   "read_only": 1,
+   "reqd": 1,
+   "default": "0",
+   "in_list_view": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "sent_date",
+   "fieldtype": "Date",
+   "label": "Sent Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "agreed_date",
+   "fieldtype": "Date",
+   "label": "Agreed Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "signed_by",
+   "fieldtype": "Link",
+   "label": "Signed By",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "our_records",
+   "fieldtype": "Table",
+   "label": "Accounting Data",
+   "options": "Reconciliation Act Row"
+  },
+  {
+   "fieldname": "their_records",
+   "fieldtype": "Table",
+   "label": "Counterparty Data",
+   "options": "Reconciliation Act Counterparty Row"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1
+  }
+ ],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC"
+}

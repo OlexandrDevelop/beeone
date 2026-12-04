@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:annotation>
+		<xs:documentation>Додаток 6 до Декларації з акцизного податку - Розрахунок суми акцизного податку з реалізації суб'єктами господарювання роздрібної торгівлі підакцизних товарів 
+</xs:documentation>
+	</xs:annotation>
+	<xs:include schemaLocation="common_types.xsd"/>
+	<xs:element name="DECLAR" type="DeclarContent"/>
+	<xs:complexType name="DeclarContent">
+		<xs:sequence>
+			<xs:element name="DECLARHEAD" type="DHead"/>
+			<xs:element name="DECLARBODY" type="DBody"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DHead">
+		<xs:sequence>
+			<xs:element name="TIN" type="DGLong"/>
+			<xs:element name="C_DOC" type="xs:string" fixed="J02"/>
+			<xs:element name="C_DOC_SUB" type="xs:string" fixed="956"/>
+			<xs:element name="C_DOC_VER" type="xs:string" fixed="13"/>
+			<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_REG" type="DGsti"/>
+			<xs:element name="C_RAJ" type="DGsti"/>
+			<xs:element name="PERIOD_MONTH" type="DGMonth"/>
+			<xs:element name="PERIOD_TYPE" type="DGPType"/>
+			<xs:element name="PERIOD_YEAR" type="DGYear"/>
+			<xs:element name="C_STI_ORIG" type="DGc_dpi"/>
+			<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+			<xs:element name="LINKED_DOCS" nillable="true" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="DOC" minOccurs="1" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="C_DOC" type="DGC_DOC"/>
+									<xs:element name="C_DOC_SUB" type="DGC_DOC_SUB"/>
+									<xs:element name="C_DOC_VER" type="DGC_DOC_VER"/>
+									<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+									<xs:element name="FILENAME" type="DGFilename"/>
+								</xs:sequence>
+								<xs:attribute name="NUM" type="xs:nonNegativeInteger"/>
+								<xs:attribute name="TYPE" type="DGTypeLinkDoc"/>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+				<xs:unique name="UH_DOC_NUM">
+					<xs:selector xpath="DOC"/>
+					<xs:field xpath="@NUM"/>
+				</xs:unique>
+			</xs:element>
+			<xs:element name="D_FILL" type="DGDate"/>
+			<xs:element name="SOFTWARE" type="xs:string" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DBody">
+		<xs:sequence>
+			<!--HEAD-->
+			<xs:element name="H02G2S" type="DGJ02095Ind6"/>
+			<xs:element name="HZM" type="DGMonth"/>
+			<xs:element name="HZY" type="DGYear"/>
+			<xs:element name="HKATOTTG" type="DGKATOTTG"/>
+			<!-- Дані документа -->
+			<xs:element name="R011G3" type="DGdecimal2" nillable="true" minOccurs="0"/>
+			<xs:element name="R011G4" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R011G5" type="DGdecimal3" nillable="true" minOccurs="0"/>
+			<xs:element name="R012G3" type="DGdecimal2" nillable="true" minOccurs="0"/>
+			<xs:element name="R012G4" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R012G5" type="DGdecimal3" nillable="true" minOccurs="0"/>
+			<xs:element name="R013G3" type="DGdecimal2" nillable="true" minOccurs="0"/>
+			<xs:element name="R013G4" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R013G5" type="DGdecimal3" nillable="true" minOccurs="0"/>
+			<xs:element name="R014G3" type="DGdecimal2" nillable="true" minOccurs="0"/>
+			<xs:element name="R014G4" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R014G5" type="DGdecimal3" nillable="true" minOccurs="0"/>
+			<xs:element name="R015G3" type="DGdecimal2" nillable="true" minOccurs="0"/>
+			<xs:element name="R015G4" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R015G5" type="DGdecimal3" nillable="true" minOccurs="0"/>
+			<xs:element name="R01G5" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<!--FOOTER-->
+			<xs:element name="HDATE1" type="DGDate"/>
+			<xs:element name="HBOS" type="DGHBOS"/>
+			<xs:element name="HKBOS" type="DGDRFO_10"/>
+			<xs:element name="HDATE2" type="DGDate" nillable="true" minOccurs="0"/>
+			<xs:element name="HBUH" type="DGHBUH" nillable="true" minOccurs="0"/>
+			<xs:element name="HKBUH" type="DGDRFO_10" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>
+<!--Розробник: відділ проектування та розробки АІС ГУ ДПС у Черкаській області-->

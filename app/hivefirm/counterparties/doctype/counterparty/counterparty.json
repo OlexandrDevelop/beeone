@@ -1,0 +1,386 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "counterparty_name",
+  "counterparty_kind",
+  "is_group",
+  "parent_counterparty",
+  "is_customer",
+  "is_supplier",
+  "is_other_party",
+  "main_tab",
+  "full_name",
+  "edrpou",
+  "itn",
+  "is_consignor",
+  "is_commission_agent",
+  "branch_code",
+  "main_col",
+  "main_phone",
+  "main_email",
+  "legal_address",
+  "main_bank_account",
+  "contracts_tab",
+  "main_contract",
+  "contracts_html",
+  "contacts_tab",
+  "contacts_html",
+  "accounts_tab",
+  "accounts_html",
+  "extra_tab",
+  "transfer_pricing_section",
+  "is_nonresident",
+  "country",
+  "is_related_party",
+  "low_tax_jurisdiction",
+  "access_group",
+  "responsible",
+  "lead_source",
+  "own_organization",
+  "comment",
+  "deletion_mark",
+  "predefined_id",
+  "attribute_block",
+  "attribute_values"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 11,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "counterparty_name",
+   "fieldtype": "Data",
+   "label": "Counterparty Name",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "counterparty_kind",
+   "fieldtype": "Select",
+   "label": "Counterparty Kind",
+   "options": "legal_entity\nindividual\nsole_proprietor",
+   "default": "legal_entity"
+  },
+  {
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "default": "0"
+  },
+  {
+   "fieldname": "parent_counterparty",
+   "fieldtype": "Link",
+   "label": "Parent Counterparty",
+   "options": "Counterparty",
+   "search_index": 1
+  },
+  {
+   "fieldname": "is_customer",
+   "fieldtype": "Check",
+   "label": "Is Customer",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_supplier",
+   "fieldtype": "Check",
+   "label": "Is Supplier",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_other_party",
+   "fieldtype": "Check",
+   "label": "Is Other Party",
+   "default": "0"
+  },
+  {
+   "fieldname": "main_tab",
+   "fieldtype": "Tab Break",
+   "label": "Main"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name",
+   "length": 250
+  },
+  {
+   "fieldname": "edrpou",
+   "fieldtype": "Data",
+   "label": "EDRPOU",
+   "length": 10,
+   "search_index": 1
+  },
+  {
+   "fieldname": "itn",
+   "fieldtype": "Data",
+   "label": "ITN",
+   "length": 12,
+   "search_index": 1
+  },
+  {
+   "fieldname": "is_consignor",
+   "fieldtype": "Check",
+   "label": "Is Consignor",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_commission_agent",
+   "fieldtype": "Check",
+   "label": "Is Commission Agent",
+   "default": "0"
+  },
+  {
+   "fieldname": "branch_code",
+   "fieldtype": "Data",
+   "label": "Branch Code",
+   "length": 4
+  },
+  {
+   "fieldname": "main_col",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "main_phone",
+   "fieldtype": "Data",
+   "label": "Main Phone",
+   "length": 100,
+   "read_only": 1
+  },
+  {
+   "fieldname": "main_email",
+   "fieldtype": "Data",
+   "label": "Main Email",
+   "length": 100,
+   "read_only": 1
+  },
+  {
+   "fieldname": "legal_address",
+   "fieldtype": "Data",
+   "label": "Legal Address",
+   "length": 500,
+   "read_only": 1
+  },
+  {
+   "fieldname": "main_bank_account",
+   "fieldtype": "Link",
+   "label": "Main Bank Account",
+   "options": "Bank Account",
+   "no_copy": 1,
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "contracts_tab",
+   "fieldtype": "Tab Break",
+   "label": "Contracts",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "main_contract",
+   "fieldtype": "Link",
+   "label": "Main Contract",
+   "options": "Counterparty Contract",
+   "no_copy": 1,
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "contracts_html",
+   "fieldtype": "HTML",
+   "label": "Contracts"
+  },
+  {
+   "fieldname": "contacts_tab",
+   "fieldtype": "Tab Break",
+   "label": "Contact Persons",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "contacts_html",
+   "fieldtype": "HTML",
+   "label": "Contact Persons"
+  },
+  {
+   "fieldname": "accounts_tab",
+   "fieldtype": "Tab Break",
+   "label": "Bank Accounts",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "accounts_html",
+   "fieldtype": "HTML",
+   "label": "Bank Accounts"
+  },
+  {
+   "fieldname": "extra_tab",
+   "fieldtype": "Tab Break",
+   "label": "Additional"
+  },
+  {
+   "fieldname": "transfer_pricing_section",
+   "fieldtype": "Section Break",
+   "label": "Трансфертне ціноутворення"
+  },
+  {
+   "fieldname": "is_nonresident",
+   "fieldtype": "Check",
+   "label": "Нерезидент"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Країна реєстрації",
+   "options": "Country",
+   "depends_on": "is_nonresident"
+  },
+  {
+   "fieldname": "is_related_party",
+   "fieldtype": "Check",
+   "label": "Пов'язана особа (ПКУ 14.1.159)"
+  },
+  {
+   "fieldname": "low_tax_jurisdiction",
+   "fieldtype": "Check",
+   "label": "Держава з переліку низькоподаткових (КМУ № 1045)"
+  },
+  {
+   "fieldname": "access_group",
+   "fieldtype": "Link",
+   "label": "Access Group",
+   "options": "Counterparty Access Group",
+   "search_index": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee",
+   "search_index": 1
+  },
+  {
+   "fieldname": "lead_source",
+   "fieldtype": "Link",
+   "label": "Lead Source",
+   "options": "Lead Source"
+  },
+  {
+   "fieldname": "own_organization",
+   "fieldtype": "Link",
+   "label": "Organization (represents)",
+   "options": "Organization",
+   "is_virtual": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:!doc.is_group && doc.own_organization"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "predefined_id",
+   "fieldtype": "Data",
+   "label": "Predefined ID",
+   "length": 40,
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "attribute_block",
+   "fieldtype": "HTML",
+   "label": "Additional Attributes"
+  },
+  {
+   "fieldname": "attribute_values",
+   "fieldtype": "Table",
+   "label": "Additional Attributes",
+   "options": "Object Attribute Value"
+  }
+ ],
+ "is_submittable": 0,
+ "is_tree": 1,
+ "module": "Counterparties",
+ "name": "Counterparty",
+ "nsm_parent_field": "parent_counterparty",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "role": "Адміністратор"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "role": "Керівник"
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "role": "Менеджер з продажу"
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "role": "Закупівельник"
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "report": 1,
+   "write": 0,
+   "role": "Комірник"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "role": "Адміністратор",
+   "permlevel": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "role": "Керівник",
+   "permlevel": 1
+  }
+ ],
+ "search_fields": "counterparty_name,full_name,code,edrpou,itn,main_phone,main_email",
+ "show_title_field_in_link": 1,
+ "title_field": "counterparty_name"
+}

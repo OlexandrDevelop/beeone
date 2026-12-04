@@ -1,0 +1,124 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:title",
+ "creation": "2026-11-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "item",
+  "norm_hours",
+  "rate",
+  "resource_kind",
+  "work_kind",
+  "description",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "length": 9,
+   "unique": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "length": 150,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Item",
+   "options": "Item"
+  },
+  {
+   "default": "1.0",
+   "fieldname": "norm_hours",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Norm Hours",
+   "reqd": 1
+  },
+  {
+   "default": "0.0",
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Rate",
+   "precision": 2,
+   "reqd": 1
+  },
+  {
+   "fieldname": "resource_kind",
+   "fieldtype": "Link",
+   "label": "Resource Kind",
+   "options": "Resource Kind"
+  },
+  {
+   "fieldname": "work_kind",
+   "fieldtype": "Link",
+   "label": "Work Kind",
+   "options": "Work Kind"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Deletion Mark"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "modified": "2026-11-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Manufacturing",
+ "name": "Operation",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "Адміністратор",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Керівник виробництва",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Технолог",
+   "write": 1
+  }
+ ],
+ "search_fields": "code,title",
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "show_title_field_in_link": 1,
+ "title_field": "title"
+}

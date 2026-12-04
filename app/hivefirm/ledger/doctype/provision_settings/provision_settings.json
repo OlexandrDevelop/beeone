@@ -1,0 +1,186 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:organization",
+ "creation": "2026-11-20 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "organization",
+  "title",
+  "doubtful_method",
+  "doubtful_coefficient",
+  "classes",
+  "doubtful_debts",
+  "reserve_release_item",
+  "vacation_reserve",
+  "planned_vacation_pay_year",
+  "planned_wage_fund_year",
+  "ssc_rate",
+  "vacation_expense_item",
+  "warranty_provision",
+  "warranty_expense_item",
+  "warranty_norms",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "set_only_once": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Title",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "default": "classification",
+   "fieldname": "doubtful_method",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Doubtful Debt Method",
+   "options": "classification\ncoefficient\nabsolute"
+  },
+  {
+   "depends_on": "eval:doc.doubtful_method=='coefficient'",
+   "fieldname": "doubtful_coefficient",
+   "fieldtype": "Float",
+   "label": "Doubtful Coefficient, %",
+   "mandatory_depends_on": "eval:doc.doubtful_method=='coefficient'",
+   "precision": "4"
+  },
+  {
+   "depends_on": "eval:doc.doubtful_method=='classification'",
+   "fieldname": "classes",
+   "fieldtype": "Table",
+   "label": "Debt Classes by Overdue Term",
+   "options": "Provision Settings Class"
+  },
+  {
+   "depends_on": "eval:doc.doubtful_method=='absolute'",
+   "fieldname": "doubtful_debts",
+   "fieldtype": "Table",
+   "label": "Doubtful Debts",
+   "options": "Provision Settings Debt"
+  },
+  {
+   "fieldname": "reserve_release_item",
+   "fieldtype": "Link",
+   "label": "Item: Reserve Release",
+   "options": "Income Expense Item",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "vacation_reserve",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Create Vacation Reserve"
+  },
+  {
+   "depends_on": "eval:doc.vacation_reserve",
+   "fieldname": "planned_vacation_pay_year",
+   "fieldtype": "Currency",
+   "label": "Planned Vacation Pay per Year",
+   "mandatory_depends_on": "eval:doc.vacation_reserve",
+   "precision": "2"
+  },
+  {
+   "depends_on": "eval:doc.vacation_reserve",
+   "fieldname": "planned_wage_fund_year",
+   "fieldtype": "Currency",
+   "label": "Planned Wage Fund per Year",
+   "mandatory_depends_on": "eval:doc.vacation_reserve",
+   "precision": "2"
+  },
+  {
+   "depends_on": "eval:doc.vacation_reserve",
+   "fieldname": "ssc_rate",
+   "fieldtype": "Float",
+   "label": "SSC Rate, %",
+   "mandatory_depends_on": "eval:doc.vacation_reserve",
+   "precision": "2"
+  },
+  {
+   "depends_on": "eval:doc.vacation_reserve",
+   "fieldname": "vacation_expense_item",
+   "fieldtype": "Link",
+   "label": "Item: Vacation Reserve",
+   "mandatory_depends_on": "eval:doc.vacation_reserve",
+   "options": "Income Expense Item"
+  },
+  {
+   "default": "0",
+   "fieldname": "warranty_provision",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Create Warranty Provision"
+  },
+  {
+   "depends_on": "eval:doc.warranty_provision",
+   "fieldname": "warranty_expense_item",
+   "fieldtype": "Link",
+   "label": "Item: Warranty Obligations",
+   "mandatory_depends_on": "eval:doc.warranty_provision",
+   "options": "Income Expense Item"
+  },
+  {
+   "depends_on": "eval:doc.warranty_provision",
+   "fieldname": "warranty_norms",
+   "fieldtype": "Table",
+   "label": "Warranty Norms",
+   "options": "Provision Settings Warranty"
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Deletion Mark"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-20 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ledger",
+ "name": "Provision Settings",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "Бухгалтер",
+   "write": 0
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "Головний бухгалтер",
+   "write": 1
+  }
+ ],
+ "search_fields": "organization",
+ "show_title_field_in_link": 1,
+ "sort_field": "organization",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title",
+ "description": "Налаштування резервів і забезпечень організації"
+}

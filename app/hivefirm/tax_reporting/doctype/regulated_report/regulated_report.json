@@ -1,0 +1,300 @@
+{
+ "actions": [],
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "form_view",
+  "posting_date",
+  "posting_time",
+  "organization",
+  "report_kind",
+  "periodicity",
+  "year",
+  "period_number",
+  "period_from",
+  "period_to",
+  "report_type",
+  "correction_number",
+  "original_report",
+  "correction_reason",
+  "tax_office_code",
+  "regime",
+  "vat_payer",
+  "parameters_snapshot",
+  "status",
+  "form_version",
+  "amount_to_pay",
+  "amount_refund",
+  "filing_deadline",
+  "payment_deadline",
+  "filed_on",
+  "dps_reg_number",
+  "signer",
+  "responsible",
+  "comment",
+  "rows",
+  "appendices",
+  "appendix_rows",
+  "checks"
+ ],
+ "fields": [
+  {
+   "fieldname": "form_view",
+   "fieldtype": "HTML",
+   "label": "Декларація"
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Дата",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Час",
+   "reqd": 0
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Організація",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "report_kind",
+   "fieldtype": "Link",
+   "label": "Вид звіту",
+   "options": "Report Kind",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "periodicity",
+   "fieldtype": "Select",
+   "label": "Періодичність",
+   "options": "\nmonth\nquarter\nhalf_year\nnine_months\nyear\ncustom",
+   "reqd": 1
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Int",
+   "label": "Рік",
+   "reqd": 0,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "period_number",
+   "fieldtype": "Int",
+   "label": "Номер періоду"
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "Період з",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "label": "Період по",
+   "reqd": 1
+  },
+  {
+   "fieldname": "report_type",
+   "fieldtype": "Select",
+   "label": "Тип звіту",
+   "options": "\noriginal\nnew_original\ncorrecting",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "correction_number",
+   "fieldtype": "Int",
+   "label": "Номер уточнення"
+  },
+  {
+   "fieldname": "original_report",
+   "fieldtype": "Link",
+   "label": "Первинний звіт",
+   "options": "Regulated Report"
+  },
+  {
+   "fieldname": "correction_reason",
+   "fieldtype": "Text",
+   "label": "Причина уточнення"
+  },
+  {
+   "fieldname": "tax_office_code",
+   "fieldtype": "Data",
+   "label": "Код органу ДПС",
+   "length": 4,
+   "reqd": 0
+  },
+  {
+   "fieldname": "regime",
+   "fieldtype": "Select",
+   "label": "Режим оподаткування",
+   "options": "\nfop_ep1\nfop_ep2\nfop_ep3\nfop_ep4\nfop_general\nllc_general\nllc_ep3\nllc_invalid",
+   "reqd": 0
+  },
+  {
+   "fieldname": "vat_payer",
+   "fieldtype": "Check",
+   "label": "Платник ПДВ"
+  },
+  {
+   "fieldname": "parameters_snapshot",
+   "fieldtype": "Long Text",
+   "label": "Знімок параметрів",
+   "reqd": 0
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Статус",
+   "options": "\ndraft\nfilled\nchecked\nsigned\nsent\naccepted\nrejected\noutdated",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "default": "draft"
+  },
+  {
+   "fieldname": "form_version",
+   "fieldtype": "Data",
+   "label": "Версія форми",
+   "length": 10,
+   "reqd": 0
+  },
+  {
+   "fieldname": "amount_to_pay",
+   "fieldtype": "Currency",
+   "label": "Сума до сплати",
+   "precision": "2"
+  },
+  {
+   "fieldname": "amount_refund",
+   "fieldtype": "Currency",
+   "label": "Сума до повернення",
+   "precision": "2"
+  },
+  {
+   "fieldname": "filing_deadline",
+   "fieldtype": "Date",
+   "label": "Граничний строк подання"
+  },
+  {
+   "fieldname": "payment_deadline",
+   "fieldtype": "Date",
+   "label": "Граничний строк сплати"
+  },
+  {
+   "fieldname": "filed_on",
+   "fieldtype": "Date",
+   "label": "Дата подання",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "dps_reg_number",
+   "fieldtype": "Data",
+   "label": "Реєстраційний номер квитанції",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "signer",
+   "fieldtype": "Link",
+   "label": "Підписант",
+   "options": "Employee",
+   "reqd": 0
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Відповідальний",
+   "options": "Employee",
+   "reqd": 0
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Коментар"
+  },
+  {
+   "fieldname": "rows",
+   "fieldtype": "Table",
+   "label": "Показники",
+   "options": "Regulated Report Row"
+  },
+  {
+   "fieldname": "appendices",
+   "fieldtype": "Table",
+   "label": "Додатки",
+   "options": "Regulated Report Appendix"
+  },
+  {
+   "fieldname": "appendix_rows",
+   "fieldtype": "Table",
+   "label": "Рядки додатків",
+   "options": "Regulated Report Appendix Row"
+  },
+  {
+   "fieldname": "checks",
+   "fieldtype": "Table",
+   "label": "Перевірки",
+   "options": "Regulated Report Check"
+  }
+ ],
+ "links": [],
+ "module": "Tax Reporting",
+ "name": "Regulated Report",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "permissions": [
+  {
+   "role": "Бухгалтер",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1
+  },
+  {
+   "role": "Головний бухгалтер",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "default_print_format": "regulated_report_blank"
+}

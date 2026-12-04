@@ -1,0 +1,73 @@
+{
+ "doctype": "DocType",
+ "name": "Payroll Advance Employee",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "salary",
+  "worked_hours",
+  "norm_hours",
+  "accrued",
+  "pit",
+  "military_levy",
+  "net_pay"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "salary",
+   "fieldtype": "Currency",
+   "label": "Salary",
+   "in_list_view": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "worked_hours",
+   "fieldtype": "Float",
+   "label": "Worked Hours",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "norm_hours",
+   "fieldtype": "Float",
+   "label": "Norm Hours"
+  },
+  {
+   "fieldname": "accrued",
+   "fieldtype": "Currency",
+   "label": "Accrued",
+   "in_list_view": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "pit",
+   "fieldtype": "Currency",
+   "label": "PIT",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "military_levy",
+   "fieldtype": "Currency",
+   "label": "Military Levy",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "net_pay",
+   "fieldtype": "Currency",
+   "label": "Net Pay",
+   "in_list_view": 1,
+   "permlevel": 1
+  }
+ ],
+ "permissions": []
+}

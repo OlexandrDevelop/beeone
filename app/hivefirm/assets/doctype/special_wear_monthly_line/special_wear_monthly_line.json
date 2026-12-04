@@ -1,0 +1,18 @@
+{
+ "doctype": "DocType",
+ "name": "Special Wear Monthly Line",
+ "module": "Assets",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["issue_line", "item", "holder_type", "holder", "quantity", "months_done", "amount"],
+ "fields": [
+  {"fieldname": "issue_line", "fieldtype": "Data", "label": "Lot", "length": 140, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "item", "fieldtype": "Link", "label": "Item", "options": "Item", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "holder_type", "fieldtype": "Select", "label": "Holder Type", "options": "Employee\nBusiness Unit", "read_only": 1},
+  {"fieldname": "holder", "fieldtype": "Dynamic Link", "label": "Holder", "options": "holder_type", "read_only": 1, "in_list_view": 1, "ignore_user_permissions": 1},
+  {"fieldname": "quantity", "fieldtype": "Float", "label": "Quantity", "precision": "3", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "months_done", "fieldtype": "Int", "label": "Months Written Off", "length": 4, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "precision": "2", "read_only": 1, "in_list_view": 1}
+ ]
+}

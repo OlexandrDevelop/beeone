@@ -1,0 +1,13 @@
+{
+ "doctype": "DocType",
+ "name": "Special Wear Writeoff Item",
+ "module": "Assets",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["item", "quantity"],
+ "fields": [
+  {"fieldname": "item", "fieldtype": "Link", "label": "Item", "options": "Item", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "quantity", "fieldtype": "Float", "label": "Quantity", "precision": "3", "reqd": 1, "in_list_view": 1}
+ ]
+}

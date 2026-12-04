@@ -1,0 +1,114 @@
+{
+ "doctype": "DocType",
+ "name": "Stock Count Item",
+ "module": "Inventory",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "item_variant",
+  "batch",
+  "bin",
+  "uom_doctype",
+  "uom",
+  "conversion_factor",
+  "accounting_qty",
+  "actual_qty",
+  "deviation_qty",
+  "unit_cost",
+  "deviation_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_variant",
+   "fieldtype": "Link",
+   "label": "Item Variant",
+   "options": "Item Variant"
+  },
+  {
+   "fieldname": "batch",
+   "fieldtype": "Link",
+   "label": "Batch",
+   "options": "Item Batch"
+  },
+  {
+   "fieldname": "bin",
+   "fieldtype": "Link",
+   "label": "Bin",
+   "options": "Storage Bin"
+  },
+  {
+   "fieldname": "uom_doctype",
+   "fieldtype": "Select",
+   "label": "UOM Type",
+   "options": "UOM\nItem UOM",
+   "default": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Dynamic Link",
+   "label": "Uom",
+   "options": "uom_doctype",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "conversion_factor",
+   "fieldtype": "Float",
+   "label": "Conversion Factor",
+   "default": "1"
+  },
+  {
+   "fieldname": "accounting_qty",
+   "fieldtype": "Float",
+   "label": "Accounting Qty",
+   "precision": "3",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "actual_qty",
+   "fieldtype": "Float",
+   "label": "Actual Qty",
+   "precision": "3",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "deviation_qty",
+   "fieldtype": "Float",
+   "label": "Deviation Qty",
+   "precision": "3",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unit_cost",
+   "fieldtype": "Currency",
+   "label": "Unit Cost",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "deviation_amount",
+   "fieldtype": "Currency",
+   "label": "Deviation Amount",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

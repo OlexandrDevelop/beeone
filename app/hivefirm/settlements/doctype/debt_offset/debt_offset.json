@@ -1,0 +1,192 @@
+{
+ "doctype": "DocType",
+ "name": "Debt Offset",
+ "module": "Settlements",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "counterparty",
+  "second_organization",
+  "second_counterparty",
+  "document_amount",
+  "basis",
+  "responsible",
+  "comment",
+  "deletion_mark",
+  "customer_debts",
+  "supplier_debts",
+  "debt_transfers",
+  "advance_rows"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "counter_claims\ndebt_transfer\nadvance_offset\ninter_organization",
+   "default": "counter_claims",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "depends_on": "eval:doc.operation_kind!='debt_transfer'",
+   "mandatory_depends_on": "eval:doc.operation_kind!='debt_transfer'"
+  },
+  {
+   "fieldname": "second_organization",
+   "fieldtype": "Link",
+   "label": "Second Organization",
+   "options": "Organization",
+   "depends_on": "eval:doc.operation_kind=='inter_organization'",
+   "mandatory_depends_on": "eval:doc.operation_kind=='inter_organization'"
+  },
+  {
+   "fieldname": "second_counterparty",
+   "fieldtype": "Link",
+   "label": "Second Counterparty",
+   "options": "Counterparty",
+   "description": "For «Counter claims»: the creditor when the supplier debts are kept on another counterparty (another card of the same company)",
+   "depends_on": "eval:['inter_organization','counter_claims'].includes(doc.operation_kind)",
+   "mandatory_depends_on": "eval:doc.operation_kind=='inter_organization'"
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "read_only": 1,
+   "in_list_view": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "basis",
+   "fieldtype": "Data",
+   "label": "Basis",
+   "length": 250
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "customer_debts",
+   "fieldtype": "Table",
+   "label": "Customer Debts",
+   "options": "Debt Offset Customer Debt",
+   "depends_on": "eval:['counter_claims','inter_organization'].includes(doc.operation_kind)"
+  },
+  {
+   "fieldname": "supplier_debts",
+   "fieldtype": "Table",
+   "label": "Supplier Debts",
+   "options": "Debt Offset Supplier Debt",
+   "depends_on": "eval:['counter_claims','inter_organization'].includes(doc.operation_kind)"
+  },
+  {
+   "fieldname": "debt_transfers",
+   "fieldtype": "Table",
+   "label": "Debt Transfers",
+   "options": "Debt Offset Transfer",
+   "depends_on": "eval:doc.operation_kind=='debt_transfer'"
+  },
+  {
+   "fieldname": "advance_rows",
+   "fieldtype": "Table",
+   "label": "Advance Rows",
+   "options": "Debt Offset Advance",
+   "depends_on": "eval:doc.operation_kind=='advance_offset'"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1
+  }
+ ],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC"
+}

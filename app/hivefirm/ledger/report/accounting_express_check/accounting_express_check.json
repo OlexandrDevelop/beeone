@@ -1,0 +1,20 @@
+{
+  "doctype": "Report",
+  "name": "Accounting Express Check",
+  "report_name": "Accounting Express Check",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Головний бухгалтер"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "date_from", "label": "Period Start", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period End", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "check_groups", "label": "Check Groups", "fieldtype": "MultiSelectList", "reqd": 1}
+  ],
+  "columns": []
+}

@@ -1,0 +1,93 @@
+{
+ "doctype": "DocType",
+ "name": "Stock Cost Adjustment Item",
+ "module": "Inventory",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "receipt_document_type",
+  "receipt_document",
+  "item",
+  "item_variant",
+  "batch",
+  "warehouse",
+  "qty",
+  "cost_before",
+  "cost_after",
+  "delta"
+ ],
+ "fields": [
+  {
+   "fieldname": "receipt_document_type",
+   "fieldtype": "Link",
+   "label": "Receipt Document Type",
+   "options": "DocType",
+   "default": "Purchase Receipt",
+   "reqd": 1
+  },
+  {
+   "fieldname": "receipt_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Receipt Document",
+   "options": "receipt_document_type",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_variant",
+   "fieldtype": "Link",
+   "label": "Item Variant",
+   "options": "Item Variant"
+  },
+  {
+   "fieldname": "batch",
+   "fieldtype": "Link",
+   "label": "Batch",
+   "options": "Item Batch"
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_before",
+   "fieldtype": "Currency",
+   "label": "Cost Before",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_after",
+   "fieldtype": "Currency",
+   "label": "Cost After",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "delta",
+   "fieldtype": "Currency",
+   "label": "Change",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

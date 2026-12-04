@@ -1,0 +1,95 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "organization",
+  "period",
+  "ledger_enabled",
+  "statement_form",
+  "result_closing_period",
+  "comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Valid From",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "ledger_enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Ledger Enabled"
+  },
+  {
+   "default": "small",
+   "depends_on": "eval:doc.ledger_enabled",
+   "fieldname": "statement_form",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Statement Form",
+   "options": "full\nsmall\nmicro"
+  },
+  {
+   "default": "month",
+   "depends_on": "eval:doc.ledger_enabled",
+   "fieldname": "result_closing_period",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Result Closing Period",
+   "options": "month\nquarter\nyear"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Data",
+   "label": "Comment",
+   "length": 250
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Ledger",
+ "name": "Ledger Policy",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "Адміністратор",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Бухгалтер",
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "role": "Керівник",
+   "write": 0
+  }
+ ],
+ "sort_field": "period",
+ "sort_order": "DESC",
+ "title_field": "organization"
+}

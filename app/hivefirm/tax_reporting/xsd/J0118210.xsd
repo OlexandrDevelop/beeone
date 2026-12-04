@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:annotation>
+		<xs:documentation>Додаток ВП до рядків 17–20, 22–22.1  Розрахунку частини чистого прибутку (доходу), дивідендів на державну частку. Наказ Міністерства фінансів України 12 січня 2021 року N 4 
+(у редакції наказу Міністерства фінансів України  від 04 липня 2023 року № 366 зі змінами, внесеними  наказами Міністерства фінансів України від 04 листопада 2024 року № 549, від 26 листопада 2024 року № 607)</xs:documentation>
+	</xs:annotation>
+	<xs:include schemaLocation="common_types.xsd"/>
+	<xs:element name="DECLAR" type="DeclarContent"/>
+	<xs:complexType name="DeclarContent">
+		<xs:sequence>
+			<xs:element name="DECLARHEAD" type="DHead"/>
+			<xs:element name="DECLARBODY" type="DBody">
+				<xs:unique name="UT1RXXXXG2S">
+					<xs:selector xpath="T1RXXXXG2S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT1RXXXXG3">
+					<xs:selector xpath="T1RXXXXG3"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT2RXXXXG1S">
+					<xs:selector xpath="T2RXXXXG1S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT2RXXXXG2D">
+					<xs:selector xpath="T2RXXXXG2D"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT2RXXXXG3S">
+					<xs:selector xpath="T2RXXXXG3S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DHead">
+		<xs:sequence>
+			<xs:element name="TIN" type="DGLong"/>
+			<xs:element name="C_DOC" type="xs:string" fixed="J01"/>
+			<xs:element name="C_DOC_SUB" type="xs:string" fixed="182"/>
+			<xs:element name="C_DOC_VER" type="xs:string" fixed="10"/>
+			<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_REG" type="DGsti"/>
+			<xs:element name="C_RAJ" type="DGsti"/>
+			<xs:element name="PERIOD_MONTH" type="DGMonth"/>
+			<xs:element name="PERIOD_TYPE" type="DGPType"/>
+			<xs:element name="PERIOD_YEAR" type="DGYear"/>
+			<xs:element name="C_STI_ORIG" type="DGc_dpi"/>
+			<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+			<xs:element name="LINKED_DOCS" nillable="true" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="DOC" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="C_DOC" type="DGC_DOC"/>
+									<xs:element name="C_DOC_SUB" type="DGC_DOC_SUB"/>
+									<xs:element name="C_DOC_VER" type="DGC_DOC_VER"/>
+									<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+									<xs:element name="FILENAME" type="DGFilename"/>
+								</xs:sequence>
+								<xs:attribute name="NUM" type="xs:nonNegativeInteger"/>
+								<xs:attribute name="TYPE" type="DGTypeLinkDoc"/>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+				<xs:unique name="UH_DOC_NUM">
+					<xs:selector xpath="DOC"/>
+					<xs:field xpath="@NUM"/>
+				</xs:unique>
+			</xs:element>
+			<xs:element name="D_FILL" type="DGDate"/>
+			<xs:element name="SOFTWARE" type="xs:string" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DBody">
+		<xs:sequence>
+			<!--header-->
+			<xs:choice>
+				<xs:element name="HZ" type="DGchk"/>
+				<xs:element name="HZN" type="DGchk"/>
+			</xs:choice>
+			<xs:element name="HTIN" type="DGHTINJ"/>
+			<xs:element name="HZY" type="DGYear"/>
+			<xs:choice>
+				<xs:element name="H1KV" type="DGchk"/>
+				<xs:element name="HHY" type="DGchk"/>
+				<xs:element name="H3KV" type="DGchk"/>
+				<xs:element name="HY" type="DGchk"/>
+			</xs:choice>
+			<xs:element name="HZYP" type="DGYear" nillable="true" minOccurs="0"/>
+			<xs:choice minOccurs="0">
+				<xs:element name="H1KVP" type="DGchk"/>
+				<xs:element name="HHYP" type="DGchk"/>
+				<xs:element name="H3KVP" type="DGchk"/>
+				<xs:element name="HYP" type="DGchk"/>
+			</xs:choice>
+			<!--body-->
+			<xs:element name="R01G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R02G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R03G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R031G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R032G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R033G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0331G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0332G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0333G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R04G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R05G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R06G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R07G3" type="DGdecimal2" nillable="true" minOccurs="0"/>
+			<xs:element name="R08G3" type="DGdecimal2" nillable="true" minOccurs="0"/>
+			<xs:element name="R09G3" type="DGdecimal8" nillable="true" minOccurs="0"/>
+			<xs:element name="R010G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R011G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R012G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R013G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0131G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R014G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R015G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R016G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R017G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R018G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R019G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R020G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R021G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<xs:element name="R0211G3" type="DGdecimal0" nillable="true" minOccurs="0"/>
+			<!--TABLE №1-->
+			<xs:element name="T1RXXXXG2S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="9999"/>
+			<xs:element name="T1RXXXXG3" type="Decimal0Column" nillable="true" minOccurs="0" maxOccurs="9999"/>
+			<!--/TABLE №1-->
+			<!--TABLE №2-->
+			<xs:element name="T2RXXXXG1S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="9999"/>
+			<xs:element name="T2RXXXXG2D" type="DateColumn" nillable="true" minOccurs="0" maxOccurs="9999"/>
+			<xs:element name="T2RXXXXG3S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="9999"/>
+			<!--/TABLE №2-->
+			<xs:choice minOccurs="0">
+				<xs:element name="HF1" type="DGchk"/>
+				<xs:element name="HF2" type="DGchk"/>
+			</xs:choice>
+			<xs:choice minOccurs="0">
+				<xs:sequence>
+					<xs:element name="HF3" type="DGchk"/>
+					<xs:element name="HF4" type="DGchk"/>
+					<xs:element name="HF5" type="DGchk" nillable="true" minOccurs="0"/>
+					<xs:element name="HF6" type="DGchk" nillable="true" minOccurs="0"/>
+					<xs:element name="HF7" type="DGchk" nillable="true" minOccurs="0"/>
+				</xs:sequence>
+				<xs:sequence>
+					<xs:element name="HF8" type="DGchk"/>
+					<xs:element name="HF9" type="DGchk"/>
+				</xs:sequence>
+				<xs:sequence>
+					<xs:element name="HF10" type="DGchk"/>
+					<xs:element name="HF11" type="DGchk"/>
+				</xs:sequence>
+			</xs:choice>
+			<xs:element name="M01" type="DGchk" nillable="true" minOccurs="0"/>
+		<!--footer-->
+			<xs:element name="HKBOS" type="DGDRFO_10"/>
+			<xs:element name="HBOS" type="DGHBOS"/>
+			<xs:element name="HKBUH" type="DGDRFO_10" nillable="true" minOccurs="0"/>
+			<xs:element name="HBUH" type="DGHBUH" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>
+<!--Розробник: відділ проектування та розробки АІС ГУ ДПС у Черкаській області-->

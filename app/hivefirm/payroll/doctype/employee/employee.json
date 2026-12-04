@@ -1,0 +1,306 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "",
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "employee_number",
+  "title",
+  "individual",
+  "organization",
+  "employment_type",
+  "column_break_1",
+  "department",
+  "position",
+  "hire_date",
+  "dismissal_date",
+  "state",
+  "payment_section",
+  "payout_method",
+  "iban",
+  "user",
+  "annual_vacation_days",
+  "vacation_opening_date",
+  "vacation_opening_days",
+  "comment",
+  "deletion_mark",
+  "planned_earnings_section",
+  "planned_earnings_html",
+  "hr_data_tab",
+  "planned_accruals_tab",
+  "accruals_tab",
+  "contacts_tab",
+  "email",
+  "special_service"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee_number",
+   "fieldtype": "Data",
+   "label": "Employee Number",
+   "length": 9,
+   "reqd": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 150,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "individual",
+   "fieldtype": "Link",
+   "label": "Individual",
+   "options": "Individual",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "employment_type",
+   "fieldtype": "Select",
+   "label": "Employment Type",
+   "options": "main\npart_time\ncivil_contract",
+   "default": "main",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "position",
+   "fieldtype": "Link",
+   "label": "Position",
+   "options": "Position",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "hire_date",
+   "fieldtype": "Date",
+   "label": "Hire Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "dismissal_date",
+   "fieldtype": "Date",
+   "label": "Dismissal Date",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.state=='dismissed'"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "working\ndismissed\nnot_hired",
+   "default": "not_hired",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Payout"
+  },
+  {
+   "fieldname": "payout_method",
+   "fieldtype": "Select",
+   "label": "Payout Method",
+   "options": "cash\ncard",
+   "default": "cash",
+   "reqd": 1
+  },
+  {
+   "fieldname": "iban",
+   "fieldtype": "Data",
+   "label": "IBAN",
+   "length": 29,
+   "depends_on": "eval:doc.payout_method=='card'",
+   "mandatory_depends_on": "eval:doc.payout_method=='card'"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "annual_vacation_days",
+   "fieldtype": "Int",
+   "label": "Annual Vacation Days"
+  },
+  {
+   "fieldname": "vacation_opening_date",
+   "fieldtype": "Date",
+   "label": "Vacation Balance On"
+  },
+  {
+   "fieldname": "vacation_opening_days",
+   "fieldtype": "Float",
+   "label": "Vacation Balance Days",
+   "precision": "2"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "planned_earnings_section",
+   "fieldtype": "Section Break",
+   "label": "Salary and Earnings"
+  },
+  {
+   "fieldname": "planned_earnings_html",
+   "fieldtype": "HTML",
+   "label": "Planned Earnings"
+  },
+  {
+   "fieldname": "hr_data_tab",
+   "fieldtype": "Tab Break",
+   "label": "HR Data"
+  },
+  {
+   "fieldname": "planned_accruals_tab",
+   "fieldtype": "Tab Break",
+   "label": "Planned Accruals"
+  },
+  {
+   "fieldname": "accruals_tab",
+   "fieldtype": "Tab Break",
+   "label": "Accruals"
+  },
+  {
+   "fieldname": "contacts_tab",
+   "fieldtype": "Tab Break",
+   "label": "Contact Information"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email for Payslips",
+   "options": "Email",
+   "length": 140,
+   "description": "Where the payslips are sent; empty: the first e-mail of the individual's contact information"
+  },
+  {
+   "fieldname": "special_service",
+   "fieldtype": "Table",
+   "label": "Special Service",
+   "options": "Employee Special Service"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "istable": 0,
+ "is_tree": 0,
+ "links": [],
+ "module": "Payroll",
+ "name": "Employee",
+ "naming_rule": "Set by user",
+ "permissions": [
+  {
+   "role": "Кадровик",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0
+  },
+  {
+   "role": "Бухгалтер",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Керівник",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Співробітник",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Кадровик",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Бухгалтер",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Позначення на видалення",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0
+  }
+ ],
+ "search_fields": "employee_number,title,individual",
+ "show_title_field_in_link": 1,
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title",
+ "modified": "2026-11-28 12:00:00.000000"
+}

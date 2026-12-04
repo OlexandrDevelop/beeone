@@ -1,0 +1,25 @@
+{
+  "doctype": "Report",
+  "name": "Stock Reservations Report",
+  "report_name": "Stock Reservations Report",
+  "module": "Inventory",
+  "report_type": "Script Report",
+  "ref_doctype": "Stock",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Менеджер з продажу"},
+    {"role": "Закупівельник"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "date", "label": "Date", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "warehouse", "label": "Warehouse", "fieldtype": "MultiSelectList", "options": "Business Unit"},
+    {"fieldname": "customer_order", "label": "Customer Order", "fieldtype": "MultiSelectList", "options": "Customer Order"},
+    {"fieldname": "counterparty", "label": "Counterparty", "fieldtype": "Link", "options": "Counterparty"},
+    {"fieldname": "item", "label": "Item", "fieldtype": "MultiSelectList", "options": "Item"},
+    {"fieldname": "responsible", "label": "Responsible", "fieldtype": "Link", "options": "Employee"},
+    {"fieldname": "only_shortage", "label": "Only Shortage", "fieldtype": "Check", "default": 0}
+  ]
+}

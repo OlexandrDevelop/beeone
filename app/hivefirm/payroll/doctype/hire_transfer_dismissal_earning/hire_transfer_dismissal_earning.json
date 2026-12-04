@@ -1,0 +1,54 @@
+{
+ "doctype": "DocType",
+ "name": "Hire Transfer Dismissal Earning",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "creation": "2026-11-27 13:00:00.000000",
+ "modified": "2026-11-27 13:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "field_order": [
+  "employee",
+  "earning_kind",
+  "amount",
+  "percent"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "earning_kind",
+   "fieldtype": "Link",
+   "label": "Earning Deduction Kind",
+   "options": "Earning Deduction Kind",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "percent",
+   "fieldtype": "Float",
+   "label": "Percent",
+   "precision": "4",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

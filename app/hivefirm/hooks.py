@@ -1,0 +1,666 @@
+import hivefirm.core.platform as _hf_platform
+import hivefirm.core.translations as _hf_translations
+
+app_name = "hivefirm"
+app_title = "HiveFirm"
+app_publisher = "HiveFirm"
+app_description = "HiveFirm ERP on BeeOne"
+app_email = "dev@hivefirm.local"
+app_license = "mit"
+
+required_apps = ["frappe"]
+
+# the required HiveFirm Settings constants of a clean test site (dev/stack.sh reset)
+before_tests = "hivefirm.tests.bootstrap.before_tests"
+
+after_install = [
+    "hivefirm.core.install.after_install",
+    "hivefirm.company.data.ensure_predefined_business_units",
+    "hivefirm.company.setup.attribute_sets.ensure_common_sets",
+]
+
+
+def ensure_document_movements(document_type, registers):
+    """Declare the registers a document writes (Document Movements); idempotent, keeps the order of `registers`."""
+    import frappe
+    from frappe.beeone.registers import meta
+
+    if frappe.db.exists("Document Movements", document_type):
+        doc = frappe.get_doc("Document Movements", document_type)
+        if [row.register for row in doc.registers] == registers:
+            return
+        doc.set("registers", [{"register": register} for register in registers])
+        doc.save(ignore_permissions=True)
+    else:
+        frappe.get_doc(
+            {
+                "doctype": "Document Movements",
+                "document_type": document_type,
+                "registers": [{"register": register} for register in registers],
+            }
+        ).insert(ignore_permissions=True)
+    meta.clear_cache()
+
+
+def run_after_migrate():
+    """Run core synchronization, then register Sales catalog metadata."""
+    _hf_platform.after_migrate()
+
+    # every register and every document's register list (Document Movements)
+    from hivefirm.core.registration import ensure_all
+
+    ensure_all()
+
+    from hivefirm.company.platform import ensure_numbering_setting
+
+    ensure_numbering_setting()
+
+    from hivefirm.company.numbering_defaults import apply_default_prefixes
+
+    apply_default_prefixes()
+
+    from hivefirm.company.data import ensure_predefined_business_units
+
+    ensure_predefined_business_units()
+
+    from hivefirm.company.platform import ensure_currency_rate_register
+
+    ensure_currency_rate_register()
+
+    from hivefirm.company.tax_parameters import seed_single_tax_parameters
+
+    seed_single_tax_parameters()
+
+    from hivefirm.assets.platform import ensure_fixed_asset_catalog
+
+    ensure_fixed_asset_catalog()
+
+    from hivefirm.inventory.platform import (
+        ensure_bin_manager_role,
+        ensure_stock_count_poster_role,
+        ensure_storage_bin_catalog,
+    )
+
+    ensure_bin_manager_role()
+    ensure_stock_count_poster_role()
+    ensure_storage_bin_catalog()
+
+    # totals and indexes of the stock registers (SKL-018): the Register records of an existing site are updated
+    from hivefirm.inventory.doctype.consignment_stock import consignment_stock
+    from hivefirm.inventory.doctype.serial_numbers_stock import serial_numbers_stock
+    from hivefirm.inventory.doctype.stock_in_warehouses import stock_in_warehouses
+    from hivefirm.inventory.doctype.stock_to_receive import stock_to_receive
+    from hivefirm.inventory.doctype.stock_to_ship import stock_to_ship
+
+    for module in (stock_in_warehouses, stock_to_receive, stock_to_ship, consignment_stock, serial_numbers_stock):
+        module.ensure_register()
+
+    # totals and indexes of the register «Stock» (SKL-017)
+    from hivefirm.inventory.doctype.stock import stock as stock_register
+
+    stock_register.ensure_register()
+
+    from hivefirm.sales.doctype.customer_orders_register import customer_orders_register
+
+    customer_orders_register.ensure_register()
+
+    # registers written by the Customer Order (PRD-031): both exist now
+    from hivefirm.sales.doctype.customer_order.customer_order_registers import ensure_movement_registers
+
+    ensure_movement_registers()
+
+    from hivefirm.sales.doctype.invoices_for_payment_register import invoices_for_payment_register
+
+    invoices_for_payment_register.ensure_register()
+
+    from hivefirm.vat.doctype.vat_first_event import vat_first_event
+
+    vat_first_event.ensure_register()
+
+    from hivefirm.sales.platform import ensure_customer_order_state_catalog
+
+    ensure_customer_order_state_catalog()
+
+    from hivefirm.sales.platform import ensure_sales_roles
+
+    ensure_sales_roles()
+
+    from hivefirm.payroll.platform import ensure_payroll_roles
+
+    ensure_payroll_roles()
+
+    from hivefirm.payroll.doctype.planned_earnings import planned_earnings
+
+    planned_earnings.ensure_register()
+
+    from hivefirm.counterparties.platform import ensure_counterparty_contract_catalog
+
+    ensure_counterparty_contract_catalog()
+
+    from hivefirm.sales.setup.customer_order_states import ensure_predefined_states
+
+    ensure_predefined_states()
+
+    from hivefirm.products.data_uom import ensure_predefined
+
+    ensure_predefined()
+
+    from hivefirm.payroll.setup.earning_kinds import ensure_predefined_kinds
+
+    ensure_predefined_kinds()
+
+    from hivefirm.payroll.setup.work_schedules import ensure_predefined_schedule
+
+    ensure_predefined_schedule()
+
+    from hivefirm.counterparties.data import ensure_predefined as ensure_predefined_counterparties
+
+    ensure_predefined_counterparties()
+
+    from hivefirm.finance.management_ledger import ensure_management_ledger
+
+    ensure_management_ledger()
+
+    from hivefirm.money.doctype.bank_exchange_run.bank_exchange_run import ensure_exchange_log_permissions
+
+    ensure_exchange_log_permissions()
+
+    from hivefirm.budgeting.setup import ensure_scenario_catalog
+
+    ensure_scenario_catalog()
+
+    # register written by the Hire Transfer Dismissal (ZAR-025)
+    from hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal import ensure_movement_registers
+
+    ensure_movement_registers()
+
+
+after_migrate = "hivefirm.hooks.run_after_migrate"
+
+boot_session = "hivefirm.core.platform.boot_session"
+
+app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/hivefirm_form_layout.js", "/assets/hivefirm/js/hivefirm_settings_client.js", "/assets/hivefirm/js/hivefirm_print.js", "/assets/hivefirm/js/hivefirm_attributes.js", "/assets/hivefirm/js/hivefirm_options.js"]
+
+# BeeOne hooks mapped through hivefirm.core.platform
+beeone_posted_editable = _hf_platform.get_posted_editable()
+# the 1C model: a cancel (unposting) of a document returns it to a draft, there is no cancelled state
+beeone_cancel_to_draft = ["*"]
+# КЕП ДСТУ 4145 through the signing service services/sign (docs/інтеграції/підпис-кеп.md)
+beeone_signature_providers = {"dstu_server": "hivefirm.tax_reporting.integrations.sign_service.DstuServerSignature"}
+beeone_status_machines = "hivefirm.core.platform.get_status_machines"
+# the item of the document lines is searched (where it is ordered, shipped, received): its links get an index
+beeone_indexed_link_doctypes = ["Item"]
+beeone_change_log_doctypes = _hf_platform.get_change_log()
+beeone_sections = "hivefirm.core.platform.get_beeone_sections"
+beeone_role_desks = "hivefirm.core.platform.get_beeone_role_desks"
+beeone_accounting_totals = _hf_platform.get_accounting_totals()
+beeone_translation_files = _hf_translations.get_translation_files()
+beeone_validators = _hf_platform.get_beeone_validators()
+beeone_formats = _hf_platform.get_beeone_formats()
+beeone_exchange_handlers = _hf_platform.get_exchange_handlers()
+amount_in_words = _hf_platform.get_amount_in_words_hooks()
+basis_map = _hf_platform.get_basis_map()
+
+doc_events = _hf_platform.get_doc_events()
+# operational / non-operational posting as in 1C:УНФ: the balances at the moment of the document and after it
+for _event, _handler in (
+    ("before_cancel", "hivefirm.core.posting_control.remember_keys"),
+    ("before_repost", "hivefirm.core.posting_control.remember_keys"),
+    ("on_submit", "hivefirm.core.posting_control.check_in_time"),
+    ("on_cancel", "hivefirm.core.posting_control.check_in_time"),
+    ("on_repost", "hivefirm.core.posting_control.check_in_time"),
+):
+    _handlers = doc_events.setdefault("*", {}).setdefault(_event, [])
+    if isinstance(_handlers, str):
+        _handlers = doc_events["*"][_event] = [_handlers]
+    _handlers.append(_handler)
+# the shared copies of the catalogs «Номенклатура» / «Контрагенти» are renewed by a posting and by a change of their elements
+for _event in ("on_submit", "on_cancel", "on_repost", "on_update", "on_trash", "after_rename"):
+    _handlers = doc_events.setdefault("*", {}).setdefault(_event, [])
+    if isinstance(_handlers, str):
+        _handlers = doc_events["*"][_event] = [_handlers]
+    _handlers.append("hivefirm.core.catalog_cache.on_change")
+beeone_operational_posting = ["hivefirm.core.posting_control.operational_doctypes"]
+extend_doctype_class = _hf_platform.get_extend_classes()
+
+has_permission = {
+    "Bank Account": "hivefirm.company.doctype.bank_account.bank_account.has_permission",
+    "POS Register": "hivefirm.retail.doctype.pos_register.pos_register.has_permission",
+    "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.has_permission",
+    "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.has_permission",
+    "Employee": "hivefirm.payroll.doctype.employee.employee.has_permission",
+    "Time Sheet Entry": "hivefirm.services.doctype.time_sheet_entry.time_sheet_entry.has_permission",
+    "Cash Payment": "hivefirm.money.doctype.cash_payment.cash_payment.has_permission",
+    "Cash Receipt": "hivefirm.money.doctype.cash_receipt.cash_receipt.has_permission",
+    "Card Payment": "hivefirm.money.doctype.card_payment.card_payment.has_permission",
+    "Bank Statement Line": "hivefirm.money.doctype.bank_statement_line.bank_statement_line.has_permission",
+    "User Default": "hivefirm.company.doctype.user_default.user_default.has_permission",
+    "Print Form Setting": "hivefirm.company.doctype.print_form_setting.print_form_setting.has_permission",
+    "Stock": "hivefirm.inventory.doctype.stock.stock.has_permission",
+    "Stock Cost Layer": "hivefirm.finance.doctype.stock_cost_layer.stock_cost_layer.has_permission",
+    "Work In Progress": "hivefirm.manufacturing.doctype.work_in_progress.work_in_progress.has_permission",
+    "Stock In Warehouses": "hivefirm.inventory.doctype.stock_in_warehouses.stock_in_warehouses.has_permission",
+    "Stock To Ship": "hivefirm.inventory.doctype.stock_to_ship.stock_to_ship.has_permission",
+    "Customer Orders Register": "hivefirm.sales.doctype.customer_orders_register.customer_orders_register.has_permission",
+    "Purchases Register": "hivefirm.purchases.doctype.purchases_register.purchases_register.has_permission",
+    "Sales Register": "hivefirm.sales.doctype.sales_register.sales_register.has_permission",
+    "Invoices for Payment Register": "hivefirm.sales.doctype.invoices_for_payment_register.invoices_for_payment_register.has_permission",
+    "Stock To Receive": "hivefirm.inventory.doctype.stock_to_receive.stock_to_receive.has_permission",
+    "Consignment Stock": "hivefirm.inventory.doctype.consignment_stock.consignment_stock.has_permission",
+    "Serial Numbers Stock": "hivefirm.inventory.doctype.serial_numbers_stock.serial_numbers_stock.has_permission",
+    "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.has_permission",
+    "VAT First Event": "hivefirm.vat.doctype.vat_first_event.vat_first_event.has_permission",
+    "Supplier Settlements": "hivefirm.settlements.doctype.supplier_settlements.supplier_settlements.has_permission",
+    "Cash Balance": "hivefirm.money.doctype.cash_balance.cash_balance.has_permission",
+    "Asset Balance": "hivefirm.assets.doctype.asset_balance.asset_balance.has_permission",
+    "Asset Depreciation Params": "hivefirm.assets.doctype.asset_depreciation_params.asset_depreciation_params.has_permission",
+    "POS Cash Register": "hivefirm.retail.doctype.pos_cash_register.pos_cash_register.has_permission",
+    "Advance Holder Settlements": "hivefirm.money.doctype.advance_holder_settlements.advance_holder_settlements.has_permission",
+    "Payroll Settlements": "hivefirm.payroll.doctype.payroll_settlements.payroll_settlements.has_permission",
+    "Payroll Register": "hivefirm.payroll.doctype.payroll_register.payroll_register.has_permission",
+    "Payment Calendar": "hivefirm.money.doctype.payment_calendar.payment_calendar.has_permission",
+    "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.has_permission",
+    "Financial Result": "hivefirm.finance.doctype.financial_result.financial_result.has_permission",
+    "Income Expense Cash Basis": "hivefirm.finance.doctype.income_expense_cash_basis.income_expense_cash_basis.has_permission",
+    "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.has_permission",
+    "Budget Settlement": "hivefirm.tax_reporting.doctype.budget_settlement.budget_settlement.has_permission",
+    "Budget Register": "hivefirm.budgeting.doctype.budget_register.budget_register.has_permission",
+    "Regulated Report": "hivefirm.tax_reporting.doctype.regulated_report.regulated_report.has_permission",
+    "SSC Self Calculation": "hivefirm.tax_reporting.doctype.ssc_self_calculation.ssc_self_calculation.has_permission",
+    "Item Price": "hivefirm.pricing.doctype.item_price.item_price.has_permission",
+    "POS Receipt": "hivefirm.retail.doctype.pos_receipt.pos_receipt.has_permission",
+    "POS Return": "hivefirm.retail.doctype.pos_return.pos_return.has_permission",
+    "Retail Sales Report Doc": "hivefirm.retail.doctype.retail_sales_report_doc.retail_sales_report_doc.has_permission",
+    "Access Group": "hivefirm.administration.doctype.access_group.access_group.has_permission",
+    "Counterparty Item Price": "hivefirm.pricing.doctype.counterparty_item_price.counterparty_item_price.has_permission",
+    "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.has_permission",
+    "Lead": "hivefirm.crm.doctype.lead.lead.has_permission",
+    "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.has_permission",
+    "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.has_permission",
+    "Page": "hivefirm.money.page.bank_exchange.bank_exchange.has_permission",
+    "Exchange Log": "hivefirm.money.doctype.bank_exchange_run.bank_exchange_run.has_permission_exchange_log",
+    "Payment Request": "hivefirm.money.list.payment_request_has_permission",
+    "Ledger Entry": "hivefirm.ledger.doctype.ledger_entry.ledger_entry.has_permission",
+}
+permission_query_conditions = {
+    "POS Register": "hivefirm.retail.doctype.pos_register.pos_register.permission_query_conditions",
+    "Fiscal Device Setting": "hivefirm.retail.doctype.fiscal_device_setting.fiscal_device_setting.permission_query_conditions",
+    "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
+    "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.permission_query_conditions",
+    "Employee": "hivefirm.payroll.doctype.employee.employee.permission_query_conditions",
+    "Time Sheet Entry": "hivefirm.services.doctype.time_sheet_entry.time_sheet_entry.permission_query_conditions",
+    "Cash Payment": "hivefirm.money.doctype.cash_payment.cash_payment.permission_query_conditions",
+    "Cash Receipt": "hivefirm.money.doctype.cash_receipt.cash_receipt.permission_query_conditions",
+    "Card Payment": "hivefirm.money.doctype.card_payment.card_payment.permission_query_conditions",
+    "Bank Statement Line": "hivefirm.money.doctype.bank_statement_line.bank_statement_line.permission_query_conditions",
+    "User Default": "hivefirm.company.doctype.user_default.user_default.permission_query_conditions",
+    "Print Form Setting": "hivefirm.company.doctype.print_form_setting.print_form_setting.permission_query_conditions",
+    "Stock": "hivefirm.inventory.doctype.stock.stock.permission_query_conditions",
+    "Stock Cost Layer": "hivefirm.finance.doctype.stock_cost_layer.stock_cost_layer.permission_query_conditions",
+    "Work In Progress": "hivefirm.manufacturing.doctype.work_in_progress.work_in_progress.permission_query_conditions",
+    "Stock In Warehouses": "hivefirm.inventory.doctype.stock_in_warehouses.stock_in_warehouses.permission_query_conditions",
+    "Stock To Ship": "hivefirm.inventory.doctype.stock_to_ship.stock_to_ship.permission_query_conditions",
+    "Customer Orders Register": "hivefirm.sales.doctype.customer_orders_register.customer_orders_register.permission_query_conditions",
+    "Purchases Register": "hivefirm.purchases.doctype.purchases_register.purchases_register.permission_query_conditions",
+    "Sales Register": "hivefirm.sales.doctype.sales_register.sales_register.permission_query_conditions",
+    "Invoices for Payment Register": "hivefirm.sales.doctype.invoices_for_payment_register.invoices_for_payment_register.permission_query_conditions",
+    "Stock To Receive": "hivefirm.inventory.doctype.stock_to_receive.stock_to_receive.permission_query_conditions",
+    "Consignment Stock": "hivefirm.inventory.doctype.consignment_stock.consignment_stock.permission_query_conditions",
+    "Serial Numbers Stock": "hivefirm.inventory.doctype.serial_numbers_stock.serial_numbers_stock.permission_query_conditions",
+    "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.permission_query_conditions",
+    "VAT First Event": "hivefirm.vat.doctype.vat_first_event.vat_first_event.permission_query_conditions",
+    "Supplier Settlements": "hivefirm.settlements.doctype.supplier_settlements.supplier_settlements.permission_query_conditions",
+    "Cash Balance": "hivefirm.money.doctype.cash_balance.cash_balance.permission_query_conditions",
+    "Asset Balance": "hivefirm.assets.doctype.asset_balance.asset_balance.permission_query_conditions",
+    "Asset Depreciation Params": "hivefirm.assets.doctype.asset_depreciation_params.asset_depreciation_params.permission_query_conditions",
+    "POS Cash Register": "hivefirm.retail.doctype.pos_cash_register.pos_cash_register.permission_query_conditions",
+    "Advance Holder Settlements": "hivefirm.money.doctype.advance_holder_settlements.advance_holder_settlements.permission_query_conditions",
+    "Payroll Settlements": "hivefirm.payroll.doctype.payroll_settlements.payroll_settlements.permission_query_conditions",
+    "Payroll Register": "hivefirm.payroll.doctype.payroll_register.payroll_register.permission_query_conditions",
+    "Payment Calendar": "hivefirm.money.doctype.payment_calendar.payment_calendar.permission_query_conditions",
+    "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.permission_query_conditions",
+    "Financial Result": "hivefirm.finance.doctype.financial_result.financial_result.permission_query_conditions",
+    "Income Expense Cash Basis": "hivefirm.finance.doctype.income_expense_cash_basis.income_expense_cash_basis.permission_query_conditions",
+    "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.permission_query_conditions",
+    "Budget Settlement": "hivefirm.tax_reporting.doctype.budget_settlement.budget_settlement.permission_query_conditions",
+    "Budget Register": "hivefirm.budgeting.doctype.budget_register.budget_register.permission_query_conditions",
+    "Regulated Report": "hivefirm.tax_reporting.doctype.regulated_report.regulated_report.permission_query_conditions",
+    "SSC Self Calculation": "hivefirm.tax_reporting.doctype.ssc_self_calculation.ssc_self_calculation.permission_query_conditions",
+    "POS Receipt": "hivefirm.retail.doctype.pos_receipt.pos_receipt.permission_query_conditions",
+    "POS Return": "hivefirm.retail.doctype.pos_return.pos_return.permission_query_conditions",
+    "Retail Sales Report Doc": "hivefirm.retail.doctype.retail_sales_report_doc.retail_sales_report_doc.permission_query_conditions",
+    "Access Group": "hivefirm.administration.doctype.access_group.access_group.permission_query_conditions",
+    "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.permission_query_conditions",
+    "Lead": "hivefirm.crm.doctype.lead.lead.permission_query_conditions",
+    "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.permission_query_conditions",
+    "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.permission_query_conditions",
+    "Payment Request": "hivefirm.money.list.payment_request_query_conditions",
+    "Ledger Entry": "hivefirm.ledger.doctype.ledger_entry.ledger_entry.permission_query_conditions",
+}
+
+# User selection must use application privacy and system-account filters.
+standard_queries = {"User": "hivefirm.company.user_ext.user_query"}
+
+# BeeOne form template (groups in a grid, command bar, table parts, totals) for every DocType of the app.
+beeone_form_apps = ["hivefirm"]
+
+scheduler_events = {
+    "cron": {
+        "* * * * *": [
+            "hivefirm.retail.tasks.auto_close_shifts",
+        ],
+    },
+    "daily": [
+        "hivefirm.payroll.employee_history.refresh_all_current_fields",
+    ],
+    # the receipts of ДПС of the sent reports and tax invoices (docs/звітність/подання-звітності.md)
+    "hourly": [
+        "hivefirm.tax_reporting.e_filing.refresh_pending",
+    ],
+}
+
+# Permission hooks declared by the modules in PERMISSIONS (platform.py); an explicit entry above wins.
+for _kind, _hooks in (
+    ("has_permission", has_permission),
+    ("permission_query_conditions", permission_query_conditions),
+):
+    for _doctype, _handler in _hf_platform.get_permissions(_kind).items():
+        _hooks.setdefault(_doctype, _handler)
+
+# KOM-216: context builder of the print form «Відомість введених залишків» for its Jinja template
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.company.print_format.opening_balances_sheet.opening_balances_sheet.opening_balances_sheet_context",
+    ],
+}
+
+# KOM-111: option allow_posted_edit switches the platform posted_edit mechanism off
+beeone_posted_edit_checks = "hivefirm.company.settings.posted_edit_check"
+
+# FND-007: scheduled jobs declared by the modules in SCHEDULED_JOBS (platform.py)
+for _job in _hf_platform.get_scheduled_jobs():
+    _methods = scheduler_events.setdefault("cron", {}).setdefault(_job["cron"], [])
+    if _job["method"] not in _methods:
+        _methods.append(_job["method"])
+# KOM-041: the command «Створити контрагента банку» lives in bank_list.js; load it on the Bank form too
+doctype_js = {**globals().get("doctype_js", {}), "Bank": "company/doctype/bank/bank_list.js"}
+
+# KOM-160: User form and list scripts
+doctype_js = {**globals().get("doctype_js", {}), "User": "company/user_form.js"}
+doctype_list_js = {**globals().get("doctype_list_js", {}), "User": "company/user_list.js"}
+
+# KOM-068: Organization picker (title and code, no marked ones, User Permission applied)
+standard_queries = {**globals().get("standard_queries", {}), "Organization": "hivefirm.company.doctype.organization.organization.search_link"}
+
+# KOM-085: Cash Box picker (title; organization and currency of the document; marked and foreign ones hidden)
+standard_queries = {**globals().get("standard_queries", {}), "Cash Box": "hivefirm.company.doctype.cash_box.cash_box.search_link"}
+
+# KOM-096: Bank Account picker (owner and currency of the document; closed and marked ones hidden)
+standard_queries = {**globals().get("standard_queries", {}), "Bank Account": "hivefirm.company.doctype.bank_account.bank_account.search_link"}
+
+# PRD-099: the act list and form scripts (service_act_list.js loads on the form too)
+doctype_js = {**globals().get("doctype_js", {}), "Service Act": "sales/doctype/service_act/service_act_list.js"}
+
+# ZAR-028: context builders of the print forms of Hire Transfer Dismissal (orders П-1, П-5, П-4)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.hr_orders.hire_order_context",
+        "hivefirm.payroll.print_format.hr_orders.transfer_order_context",
+        "hivefirm.payroll.print_format.hr_orders.dismissal_order_context",
+    ],
+}
+
+# ZAR-029: posting of Hire Transfer Dismissal needs the right «Проведення кадрових документів»
+has_permission = {**globals().get("has_permission", {}), "Hire Transfer Dismissal": "hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_list.has_permission"}
+# KOM-076: Business Unit picker (title and code; elements or groups; unit_types filter; marked ones hidden)
+standard_queries = {**globals().get("standard_queries", {}), "Business Unit": "hivefirm.company.doctype.business_unit.business_unit.search_link"}
+
+
+# PRD-074: context builder of the print forms «Видаткова накладна» and «Рахунок-фактура» of Sales Shipment
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.sales.print_format.sales_shipment.context.build_context",
+        # VYR-021: rows of the print form «Звіт про використання давальницької сировини»
+        "hivefirm.manufacturing.print_format.toller_report.context.toller_report_lines",
+    ],
+}
+
+# KOM-176: Print Format list/editor and Print Form Setting list/form scripts
+doctype_list_js = {**globals().get("doctype_list_js", {}), "Print Format": "company/print_format_list.js", "Print Form Setting": "company/doctype/print_form_setting/print_form_setting.js"}
+doctype_js = {**globals().get("doctype_js", {}), "Print Format": "company/print_format_form.js", "Print Form Setting": "company/doctype/print_form_setting/print_form_setting.js"}
+
+# KNT-061: print context of the Counterparty Dossier
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.counterparties.dossier.counterparty_dossier_context",
+    ],
+}
+
+# ZAR-074: context builders of the print forms of Payroll Accrual («Розрахункова відомість», «Зведення по видах»)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.payroll_prints.payroll_sheet_context",
+        "hivefirm.payroll.print_format.payroll_prints.payroll_summary_context",
+    ],
+}
+
+# ZAR-075: posting of Payroll Accrual needs the right «Проведення нарахування зарплати»
+has_permission = {**globals().get("has_permission", {}), "Payroll Accrual": "hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_list.has_permission"}
+
+# ZAR-085: context builders of the print forms of Payroll Statement («Платіжна відомість», «Список для банку»)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.statement_prints.payroll_statement_context",
+        "hivefirm.payroll.print_format.statement_prints.payroll_bank_list_context",
+    ],
+}
+
+# GRO-135: context of the print form «Видатковий касовий ордер (КО-2)»
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.money.print.cash_payment_order_context",
+    ],
+}
+
+# ZAR-043: print context of the Timesheet П-12 form
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.timesheet_print.timesheet_print.timesheet_print_context",
+    ],
+}
+
+# KOM-144: Additional Attribute Kind picker («title (scope)», scope of the opener, no disabled)
+standard_queries = {**globals().get("standard_queries", {}), "Additional Attribute Kind": "hivefirm.company.doctype.additional_attribute_kind.additional_attribute_kind.search_link"}
+
+# GRO-116: context of the print form «Прибутковий касовий ордер (КО-1)»
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.money.print_format.cash_receipt_order.cash_receipt_order.cash_receipt_order_context",
+    ],
+}
+
+# GRO-117: context of the print form «Квитанція до ПКО»
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.money.print_format.cash_receipt_slip.cash_receipt_slip.cash_receipt_slip_context",
+    ],
+}
+
+# predefined Report Kinds on a new site (ZVT-031); an existing site gets them from patches/t2284_report_kinds
+after_install = [*after_install, "hivefirm.tax_reporting.data.report_kinds.ensure_predefined"]
+
+# VZR-031: register «Зворотна тара» — nobody changes it by hand, rows are limited by organizations
+has_permission = {**globals().get("has_permission", {}), "Returnable Packaging": "hivefirm.settlements.doctype.returnable_packaging.returnable_packaging.has_permission"}
+permission_query_conditions = {**globals().get("permission_query_conditions", {}), "Returnable Packaging": "hivefirm.settlements.doctype.returnable_packaging.returnable_packaging.permission_query_conditions"}
+
+# MAI-036: register «Спецодяг в експлуатації» — nobody changes it by hand, rows are limited by organizations
+has_permission = {**globals().get("has_permission", {}), "Special Wear In Use": "hivefirm.assets.doctype.special_wear_in_use.special_wear_in_use.has_permission"}
+permission_query_conditions = {**globals().get("permission_query_conditions", {}), "Special Wear In Use": "hivefirm.assets.doctype.special_wear_in_use.special_wear_in_use.permission_query_conditions"}
+
+# ZVT-035: matrix rows Ю1–Ю4 of the statistical kinds on a new site (an existing site: patches/t2284_report_kinds)
+after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.ensure_statistics_rows"]
+
+# CRM-01-1: predefined lead stages on a new site (an existing site: patches/t2511_lead_stages)
+after_install = [*after_install, "hivefirm.crm.setup.lead_stages.ensure_predefined_stages"]
+
+# PRD-15-3: QR of the invoice print forms (a Jinja template cannot pass a document to frappe.call)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.sales.print_format.sales_invoice_for_payment_form.qr_invoice.invoice_payment_qr",
+        "hivefirm.sales.print_format.invoice_for_payment.qr_nbu.order_payment_qr",
+        "hivefirm.sales.print_format.qr_jinja.qr",
+    ],
+}
+
+# PRD-15-1: the main print form of a document type opens first in the print menu
+print_main_formats = [*globals().get("print_main_formats", []), "hivefirm.sales.platform.print_main_formats"]
+# NOM-05: quick search of an item also by its barcode
+standard_queries = {**globals().get("standard_queries", {}), "Item": "hivefirm.products.item_search.search_link"}
+# ADM-01: supplied access profiles on a new site (an existing site: patch administration.setup_profiles.execute)
+after_install = [*after_install, "hivefirm.administration.setup_profiles.ensure_supplied_profiles"]
+
+# NF-03: contrast fixes of the dark theme
+app_include_css = [*(globals().get("app_include_css") or []), "/assets/hivefirm/css/hivefirm_theme.css"]
+
+# Explicit empty access-group unions (docs/адміністрування/групи-доступу.md:43).
+beeone_empty_user_permissions = ["hivefirm.administration.doctype.access_group.access_group.empty_user_permissions"]
+
+# ADM/NF assets extend the shared hook without replacing its existing entries.
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_change_history.js", "/assets/hivefirm/js/hivefirm_report_defaults.js"]
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_e_filing.js"]
+
+# T-2513: fill missing tax applicability rows without overwriting existing matrix choices.
+after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]
+after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate),
+                 # 2026-11-24: the report kinds of the user's 1С (tax_reporting/forms) on an existing site too
+                 "hivefirm.tax_reporting.data.report_kinds.ensure_predefined",
+                 "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows",
+                 "hivefirm.ai.views.ensure_views"]
+
+# ROZ-302: cashier mode — the server lets a user of «Робоче місце касира» reach only the cashier workplace
+before_request = [*globals().get("before_request", []), "hivefirm.retail.kiosk.guard"]
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_kiosk.js", "/assets/hivefirm/js/hivefirm_picker.js"]
+
+# «Робоче місце працівника складу»: друковані форми 1 в 1 з макетів 1С (Складська видаткова, ТТН 2026)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.inventory.storekeeper_prints.storekeeper_print",
+    ],
+}
+
+# 2026-11-24: a regulated report prints on its approved blank (the forms of 1С, tax_reporting/blanks)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [*globals().get("jinja", {}).get("methods", []), "hivefirm.tax_reporting.blanks.values.print_html"],
+}
+
+# 2026-11-25: the AI assistant of BeeOne (frappe.beeone.ai): help pages from docs/, checks and data tools
+beeone_ai_help = ["hivefirm.ai.help.pages"]
+beeone_ai_tools = ["hivefirm.ai.tools.tools"]
+beeone_ai_context = ["hivefirm.ai.context.context"]
+beeone_ai_views = ["hivefirm.ai.views.views"]
+beeone_ai_sql_guard = ["hivefirm.ai.views.sql_guard"]
+beeone_ai_personal_fields = {
+    # many counterparties are people (ФОП, private customers): their names never reach the model
+    "*": ["counterparty_name"],
+    "Counterparty": ["title", "full_name", "counterparty_name"],
+    "Employee": ["title", "iban", "user"],
+    "Individual": ["title", "full_name", "last_name", "first_name", "middle_name", "tax_id", "birth_date"],
+}
+
+# каталоги «Номенклатура» / «Контрагенти» і огляд у їхніх формах
+app_include_css = [*app_include_css, "/assets/hivefirm/css/hivefirm_catalog.css", "/assets/hivefirm/css/hivefirm_overview.css"]
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_overview.js"]
+
+# the numbers of the tax invoices and their adjustments have no gaps: their counter stays in the transaction of the
+# document (beeone numbering); every other document type takes its number in a short transaction of its own
+beeone_numbering_in_transaction = ["Tax Invoice", "Tax Invoice Adjustment"]
+
+# T-2559: print forms of Vacation and Sick Leave (the order П-3, the calculation of the average pay)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.absence_forms.vacation_order_context",
+        "hivefirm.payroll.print_format.absence_forms.average_earnings_context",
+        # T-2560: the print of «Графік відпусток»
+        "hivefirm.payroll.print_format.absence_forms.vacation_schedule_context",
+        # T-2561: the order of the business trip
+        "hivefirm.payroll.print_format.absence_forms.business_trip_order_context",
+    ],
+}
+
+# «Вивантажити в M.E.Doc» of the forms and the lists of the tax invoices, adjustments and regulated reports (T-2580)
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_medoc.js"]
+# «Медове стикування»: the page, the transfer window (docs/звітність/медове-стикування.md)
+app_include_css = [*app_include_css, "/assets/hivefirm/css/hivefirm_medoc.css"]
+
+# T-2576: the print «Заява-розрахунок (ПФУ)» of a sick leave
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.absence_forms.pfu_claim_context",
+    ],
+}
+
+# T-2588: additive deposit account and movement metadata on existing and new sites.
+after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate),
+                 'hivefirm.payroll.setup.deposits.execute']
+
+# T-2590: exchange journals expose salaries only with source document access.
+has_permission = {**has_permission,
+    'Salary Project': 'hivefirm.payroll.doctype.salary_project.salary_project.has_permission',
+    'Payroll Bank Export': 'hivefirm.payroll.doctype.payroll_bank_export.payroll_bank_export.has_permission',
+}
+
+# T-2593: the prints of «Довідки працівникам» (income certificate, certificate of employment)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.certificates.employee_income_certificate_context",
+        "hivefirm.payroll.certificates.employee_employment_certificate_context",
+    ],
+}
+
+# T-2595: the prints of «Штатний розпис» and of the personal card П-2 of the employee
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.personnel_forms.staffing_table_context",
+        "hivefirm.payroll.print_format.personnel_forms.employee_personal_card_context",
+    ],
+}
+
+# the service value type «Значення зі списку» of additional attribute kinds (hivefirm.company.attributes.LIST_TYPE, KOM-142/143)
+characteristic_service_value_types = {"Additional Attribute Kind": ["List"]}
+
+# the states of «Медове стикування» (MEDoc Document State) link the documents: deleting a document (an imported draft
+# from M.E.Doc too) is not blocked by them (docs/звітність/медове-стикування.md)
+ignore_links_on_delete = [*(globals().get("ignore_links_on_delete") or []), "MEDoc Document State"]

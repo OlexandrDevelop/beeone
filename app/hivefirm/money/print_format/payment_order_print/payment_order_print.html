@@ -1,0 +1,42 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp"], as_dict=True) or {} -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name", "edrpou", "itn"], as_dict=True) or {} -%}
+{%- set payer_acc = frappe.db.get_value("Bank Account", doc.bank_account, ["iban", "bank", "bank_mfo"], as_dict=True) or {} -%}
+{%- set recv_acc = frappe.db.get_value("Bank Account", doc.counterparty_bank_account, ["iban", "bank", "bank_mfo"], as_dict=True) or {} -%}
+{%- set payer_bank = frappe.db.get_value("Bank", payer_acc.bank, "title") if payer_acc.bank else None -%}
+{%- set recv_bank = frappe.db.get_value("Bank", recv_acc.bank, "title") if recv_acc.bank else None -%}
+{%- set number = doc.bank_document_number or doc.name -%}
+{%- set date = doc.bank_document_date or doc.posting_date -%}
+<div class="payment-order">
+  <h2 style="text-align:center">Платіжне доручення</h2>
+  <p style="text-align:center"><b>№ {{ number }} від {{ frappe.utils.formatdate(date, "dd.mm.yyyy") if date else "" }}</b></p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:30%"><b>Платник</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Код ЄДРПОУ платника</b></td><td>{{ org.edrpou or org.rnokpp or "" }}</td></tr>
+    <tr><td><b>Рахунок платника (IBAN)</b></td><td>{{ payer_acc.iban or doc.bank_account or "" }}</td></tr>
+    <tr><td><b>Банк платника</b></td><td>{{ payer_bank or "" }}{% if payer_acc.bank_mfo %}, МФО {{ payer_acc.bank_mfo }}{% endif %}</td></tr>
+    <tr><td><b>Одержувач</b></td><td>{{ cp.full_name or cp.counterparty_name or doc.counterparty or "" }}</td></tr>
+    <tr><td><b>Код ЄДРПОУ одержувача</b></td><td>{{ cp.edrpou or cp.itn or "" }}</td></tr>
+    <tr><td><b>Рахунок одержувача (IBAN)</b></td><td>{{ recv_acc.iban or doc.counterparty_bank_account or "" }}</td></tr>
+    <tr><td><b>Банк одержувача</b></td><td>{{ recv_bank or "" }}{% if recv_acc.bank_mfo %}, МФО {{ recv_acc.bank_mfo }}{% endif %}</td></tr>
+    <tr><td><b>Сума</b></td><td>{{ ("{:,.2f}".format(doc.document_amount or 0)).replace(",", " ").replace(".", ",") }} {{ doc.currency }}</td></tr>
+    <tr><td><b>Сума прописом</b></td><td>{{ amount_in_words(doc.document_amount or 0, doc.currency, "uk") }}</td></tr>
+    <tr><td><b>Призначення платежу</b></td><td>{{ doc.payment_purpose or "" }}</td></tr>
+    <tr><td><b>Черговість платежу</b></td><td>{{ doc.payment_priority or "" }}</td></tr>
+    <tr><td><b>Виконати до</b></td><td>{{ frappe.utils.formatdate(doc.payment_date, "dd.mm.yyyy") if doc.payment_date else "" }}</td></tr>
+  </table>
+  {%- if doc.operation_kind == "tax_payment" and doc.taxes %}
+  <table style="width:100%;border-collapse:collapse;margin-top:15px" border="1" cellpadding="4">
+    <tr><th>Податок</th><th>Код бюджетної класифікації</th><th>Рахунок бюджету (IBAN)</th><th>Сума</th></tr>
+    {%- for row in doc.taxes %}
+    {%- set tk = frappe.db.get_value("Tax Kind", row.tax, ["tax_name", "budget_code"], as_dict=True) or {} %}
+    <tr><td>{{ tk.tax_name or row.tax }}</td><td>{{ tk.budget_code or "" }}</td><td>{{ recv_acc.iban or doc.counterparty_bank_account or "" }}</td><td style="text-align:right">{{ ("{:,.2f}".format(row.amount or 0)).replace(",", " ").replace(".", ",") }}</td></tr>
+    {%- endfor %}
+  </table>
+  {%- endif %}
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Керівник<br>________________</td>
+      <td style="vertical-align:top">Головний бухгалтер<br>________________</td>
+    </tr>
+  </table>
+</div>

@@ -1,0 +1,62 @@
+{
+ "doctype": "DocType",
+ "name": "Toller Report Material",
+ "module": "Manufacturing",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "quantity",
+  "uom_doctype",
+  "uom",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "precision": "3",
+   "reqd": 1,
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom_doctype",
+   "fieldtype": "Select",
+   "label": "UOM Type",
+   "options": "UOM\nItem UOM",
+   "default": "UOM",
+   "hidden": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Dynamic Link",
+   "label": "UOM",
+   "options": "uom_doctype",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Book Value",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": []
+}

@@ -1,0 +1,82 @@
+{
+ "doctype": "DocType",
+ "name": "Debt Offset Supplier Debt",
+ "module": "Settlements",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "contract",
+  "supplier_order",
+  "settlement_document_type",
+  "settlement_document",
+  "settlement_type",
+  "mirror_contract",
+  "settlement_amount",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "supplier_order",
+   "fieldtype": "Link",
+   "label": "Supplier Order",
+   "options": "Supplier Order",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "settlement_document_type",
+   "fieldtype": "Link",
+   "label": "Settlement Document Type",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "settlement_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Settlement Document",
+   "options": "settlement_document_type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Select",
+   "label": "Settlement Type",
+   "options": "debt\nadvance",
+   "default": "debt",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "mirror_contract",
+   "fieldtype": "Link",
+   "label": "Mirror Contract",
+   "options": "Counterparty Contract"
+  },
+  {
+   "fieldname": "settlement_amount",
+   "fieldtype": "Currency",
+   "label": "Settlement Amount",
+   "reqd": 1,
+   "in_list_view": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "in_list_view": 1,
+   "precision": "2"
+  }
+ ],
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

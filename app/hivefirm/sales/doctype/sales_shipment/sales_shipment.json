@@ -1,0 +1,350 @@
+{
+ "doctype": "DocType",
+ "module": "Sales",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "name": "Sales Shipment",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "counterparty",
+  "contract",
+  "customer_order",
+  "warehouse",
+  "department",
+  "price_type",
+  "currency",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "amount_includes_vat",
+  "vat_taxation",
+  "discount_type",
+  "discount_card",
+  "bank_account",
+  "business_line",
+  "responsible",
+  "vehicle",
+  "shipped",
+  "storekeeper_comment",
+  "place_of_composition",
+  "loading_address",
+  "unloading_address",
+  "comment",
+  "document_amount",
+  "vat_amount",
+  "discount_amount",
+  "deletion_mark",
+  "inventory",
+  "auto_discount_detail",
+  "assets",
+  "serial_numbers",
+  "packaging",
+  "packaging_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "sale\ncommission_transfer\nprocessing_transfer",
+   "default": "sale",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer_order",
+   "fieldtype": "Link",
+   "label": "Customer Order",
+   "options": "Customer Order"
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "price_type",
+   "fieldtype": "Link",
+   "label": "Price Type",
+   "options": "Price Type"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount_includes_vat",
+   "fieldtype": "Check",
+   "label": "Amount Includes Vat",
+   "default": "0"
+  },
+  {
+   "fieldname": "vat_taxation",
+   "fieldtype": "Select",
+   "label": "Vat Taxation",
+   "options": "taxable\nnot_taxable\nexport",
+   "default": "taxable",
+   "reqd": 1
+  },
+  {
+   "fieldname": "discount_type",
+   "fieldtype": "Link",
+   "label": "Discount Type",
+   "options": "Discount Type"
+  },
+  {
+   "fieldname": "discount_card",
+   "fieldtype": "Link",
+   "label": "Discount Card",
+   "options": "Discount Card"
+  },
+  {
+   "fieldname": "bank_account",
+   "fieldtype": "Link",
+   "label": "Bank Account",
+   "options": "Bank Account"
+  },
+  {
+   "fieldname": "business_line",
+   "fieldtype": "Link",
+   "label": "Business Line",
+   "options": "Business Line",
+   "reqd": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "label": "Vehicle",
+   "options": "Vehicle"
+  },
+  {
+   "fieldname": "shipped",
+   "fieldtype": "Check",
+   "label": "Shipped By Storekeeper",
+   "allow_on_submit": 1,
+   "default": "0",
+   "description": "Позначка комірника: товар відвантажено (робоче місце працівника складу)"
+  },
+  {
+   "fieldname": "storekeeper_comment",
+   "fieldtype": "Small Text",
+   "label": "Storekeeper Comment",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "place_of_composition",
+   "fieldtype": "Small Text",
+   "label": "Place Of Composition",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "loading_address",
+   "fieldtype": "Small Text",
+   "label": "Loading Address",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "unloading_address",
+   "fieldtype": "Small Text",
+   "label": "Unloading Address",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "Vat Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "discount_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "inventory",
+   "fieldtype": "Table",
+   "label": "Inventory",
+   "options": "Sales Shipment Inventory"
+  },
+  {
+   "fieldname": "auto_discount_detail",
+   "fieldtype": "Table",
+   "label": "Auto Discount Detail",
+   "options": "Sales Shipment Auto Discount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assets",
+   "fieldtype": "Table",
+   "label": "Assets",
+   "options": "Sales Shipment Asset"
+  },
+  {
+   "fieldname": "serial_numbers",
+   "fieldtype": "Table",
+   "label": "Serial Numbers",
+   "options": "Sales Shipment Serial Number"
+  },
+  {
+   "fieldname": "packaging",
+   "fieldtype": "Table",
+   "label": "Packaging",
+   "options": "Sales Shipment Packaging",
+   "depends_on": "eval:doc.operation_kind=='sale'"
+  },
+  {
+   "fieldname": "packaging_amount",
+   "fieldtype": "Currency",
+   "label": "Packaging Deposit Total",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:doc.operation_kind=='sale'"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Менеджер з продажу",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1
+  },
+  {
+   "role": "Комірник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1
+  },
+  {
+   "role": "Керівник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "share": 1
+  }
+ ]
+}

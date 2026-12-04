@@ -1,0 +1,191 @@
+{
+ "doctype": "DocType",
+ "name": "Opening Balance Entry",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "module": "Company",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "business_unit",
+  "responsible",
+  "comment",
+  "document_amount",
+  "deletion_mark",
+  "inventory",
+  "cash",
+  "customer_settlements",
+  "supplier_settlements",
+  "advance_holders",
+  "payroll_settlements",
+  "fixed_assets",
+  "inventory_serials",
+  "commission_stock"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "inventory\ncash\ncustomer_settlements\nsupplier_settlements\nadvance_holders\npayroll_settlements\ncommission_out\ncommission_in\nfixed_assets",
+   "reqd": 1,
+   "default": "inventory",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "business_unit",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "inventory",
+   "fieldtype": "Table",
+   "label": "Inventory",
+   "options": "Opening Balance Inventory"
+  },
+  {
+   "fieldname": "cash",
+   "fieldtype": "Table",
+   "label": "Cash",
+   "options": "Opening Balance Cash"
+  },
+  {
+   "fieldname": "customer_settlements",
+   "fieldtype": "Table",
+   "label": "Customer Settlements",
+   "options": "Opening Balance Customer Settlement"
+  },
+  {
+   "fieldname": "supplier_settlements",
+   "fieldtype": "Table",
+   "label": "Supplier Settlements",
+   "options": "Opening Balance Supplier Settlement"
+  },
+  {
+   "fieldname": "advance_holders",
+   "fieldtype": "Table",
+   "label": "Advance Holders",
+   "options": "Opening Balance Advance Holder"
+  },
+  {
+   "fieldname": "payroll_settlements",
+   "fieldtype": "Table",
+   "label": "Payroll Settlements",
+   "options": "Opening Balance Payroll"
+  },
+  {
+   "fieldname": "fixed_assets",
+   "fieldtype": "Table",
+   "label": "Fixed Assets",
+   "options": "Opening Balance Asset"
+  },
+  {
+   "fieldname": "inventory_serials",
+   "fieldtype": "Table",
+   "label": "Inventory Serials",
+   "options": "Opening Balance Serial"
+  },
+  {
+   "fieldname": "commission_stock",
+   "fieldtype": "Table",
+   "label": "Commission Stock",
+   "options": "Opening Balance Commission"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "delete": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC"
+}

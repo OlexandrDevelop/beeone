@@ -1,0 +1,35 @@
+{
+ "doctype": "DocType",
+ "name": "Ledger Account",
+ "module": "Ledger",
+ "autoname": "field:code",
+ "engine": "InnoDB",
+ "is_tree": 1,
+ "nsm_parent_field": "parent_account",
+ "show_title_field_in_link": 1,
+ "title_field": "display_title",
+ "search_fields": "code,account_name",
+ "field_order": ["code", "account_name", "display_title", "parent_account", "account_kind", "is_group", "off_balance", "quantity_accounting", "currency_accounting", "subconto", "is_predefined", "description", "deletion_mark"],
+ "fields": [
+  {"fieldname": "code", "fieldtype": "Data", "label": "Code", "length": 10, "reqd": 1, "in_list_view": 1, "unique": 1},
+  {"fieldname": "account_name", "fieldtype": "Data", "label": "Account Name", "length": 150, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "display_title", "fieldtype": "Data", "label": "Display Title", "read_only": 1},
+  {"fieldname": "parent_account", "fieldtype": "Link", "label": "Parent Account", "options": "Ledger Account"},
+  {"fieldname": "account_kind", "fieldtype": "Select", "label": "Account Kind", "options": "active\npassive\nactive_passive", "default": "active_passive", "reqd": 1},
+  {"fieldname": "is_group", "fieldtype": "Check", "label": "Is Group", "read_only": 1, "default": "0"},
+  {"fieldname": "off_balance", "fieldtype": "Check", "label": "Off Balance", "default": "0"},
+  {"fieldname": "quantity_accounting", "fieldtype": "Check", "label": "Quantity Accounting", "default": "0"},
+  {"fieldname": "currency_accounting", "fieldtype": "Check", "label": "Currency Accounting", "default": "0"},
+  {"fieldname": "subconto", "fieldtype": "Table", "label": "Subconto", "options": "Ledger Account Subconto"},
+  {"fieldname": "is_predefined", "fieldtype": "Check", "label": "Is Predefined", "hidden": 1, "default": "0"},
+  {"fieldname": "description", "fieldtype": "Text", "label": "Description"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "hidden": 1, "default": "0"}
+ ],
+ "permissions": [
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Бухгалтер", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Керівник", "read": 1, "write": 0, "create": 0, "delete": 0}
+ ],
+ "sort_field": "code",
+ "sort_order": "ASC"
+}

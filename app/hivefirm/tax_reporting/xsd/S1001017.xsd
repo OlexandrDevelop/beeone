@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:annotation>
+    <xs:documentation>№ 10-зез (квартальна). Звіт підприємства з іноземними інвестиціями</xs:documentation>
+  </xs:annotation>
+
+<xs:include schemaLocation="common_types.xsd" />
+
+  <xs:element name="DECLAR" type="DeclarContent"/>
+  <xs:complexType name="DeclarContent">
+    <xs:sequence>
+      <xs:element name="DECLARHEAD" type="DHead"/>
+      <xs:element name="DECLARBODY" type="DBody"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="DHead">
+    <xs:sequence>
+      <xs:element name="TIN" type="DGLong" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="C_DOC" type="xs:string" minOccurs="1" maxOccurs="1" fixed="S10"/>
+      <xs:element name="C_DOC_SUB" type="xs:string" minOccurs="1" maxOccurs="1" fixed="010"/>
+      <xs:element name="C_DOC_VER" type="xs:string" minOccurs="1" maxOccurs="1" fixed="17"/>
+      <xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="C_REG" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="C_RAJ" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="PERIOD_MONTH" type="DGMonth" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="PERIOD_TYPE" type="DGPType" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="PERIOD_YEAR" type="DGYear" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="D_FILL" type="DGDate" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="SOFTWARE" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="DBody">
+    <xs:sequence>
+      <!-- Main -->
+      <xs:element name="FIRM_EDRPOU" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_NAME" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="REP_PERNM" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_ZIP" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_OBL" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_RAYON" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_TERGROM" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_CITY" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_RAYGOR" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_STREET" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_DOM1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_KORPUS" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="FIRM_KVART" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="OBL" type="STATOBL"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="RAY" type="STATRAY"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="VIK_TEL" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="VIK_EMAIL" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="ZERO_ZVIT" type="xs:integer"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="REASON" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="KATOTTG_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="REASON_KOD" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="RUK" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="ZIP_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="OBL_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="RAYON_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="TERGROM_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="CITY_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="RAYGOR_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="STREET_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="DOM1_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="KORPUS_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="KVART_FACT" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3001_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3001_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3001_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3002_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3002_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3002_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3003_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3003_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3003_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3004_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3004_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3004_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3005_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3005_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3005_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3006_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3006_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3006_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3007_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3007_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3007_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3008_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3008_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3008_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3009_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3009_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3009_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3010_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3010_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3010_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3011_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3011_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3011_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3012_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3012_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3012_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3013_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3013_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3013_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3014_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3014_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3014_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3015_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3015_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3015_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3016_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3016_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3016_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3017_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3017_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3017_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3018_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3018_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3018_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3019_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3019_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3019_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3020_1" type="xs:string"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3020_2" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3020_3" type="DGdecimal1"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3064_1" type="xs:integer"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3064_2" type="xs:integer"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3065_1" type="xs:integer"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3065_2" type="xs:integer"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3066_1" type="xs:integer"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="A3066_2" type="xs:integer"  nillable="true" minOccurs="0" maxOccurs="1"/>
+      <!-- Tab1 -->
+      <xs:element name="T1RXXXXG1S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG2S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG3S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG4S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG5S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG6S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG7" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG8" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG9" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG10" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG11" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG12" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG13" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG14" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG15" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG16" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG17" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG18" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG19" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG20" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG21" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG22" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG23" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG24" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG25" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG26" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG27" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG28" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG29" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG30" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG31" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG32" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG33" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG34" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG35" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG36" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG37" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG38" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG39" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG40" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG41" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG42" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG43" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG44" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG45" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG46" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG47" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG48" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG49" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG50" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG51" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG52" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG53" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG54" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG55" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG56" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG57" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG58" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG59" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG60" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG61" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG62" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG63" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG64" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG65" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG66" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG67" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG68" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG69" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG70S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG71S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG72S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG73S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG74S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG75S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG76" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG77" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG78" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG79" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG80" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG81" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG82" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG83" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG84" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG85" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG86" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG87" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG88" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG89" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG90" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG91" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG92" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG93" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG94" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG95" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG96" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG97" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG98" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG99" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG100" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG101" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG102" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG103" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG104" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG105" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG106" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG107" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG108" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG109S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG110S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG111S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG112S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG113S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG114S" type="StrColumn"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG115" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG116" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG117" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG118" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG119" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG120" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG121" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG122" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG123" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG124" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG125" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG126" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG127" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG128" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG129" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG130" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG131" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG132" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG133" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG134" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG135" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG136" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG137" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG138" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG139" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG140" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG141" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG142" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG143" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG144" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG145" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG146" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG147" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG148" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG149" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG150" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG151" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG152" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG153" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG154" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG155" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG156" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG157" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG158" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+      <xs:element name="T1RXXXXG159" type="Decimal1Column"  nillable="true" minOccurs="0" maxOccurs="9999"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>
+<!-- 30.10.2024 15:27:24 -->

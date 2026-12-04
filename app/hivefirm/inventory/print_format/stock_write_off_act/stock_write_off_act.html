@@ -1,0 +1,89 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
+{%- set dept = frappe.db.get_value("Business Unit", doc.department, "title") if doc.department else "" -%}
+{%- set expense = frappe.db.get_value("Income Expense Item", doc.expense_item, "title") if doc.expense_item else "" -%}
+{%- set resp = frappe.db.get_value("Employee", doc.responsible, "title") if doc.responsible else "" -%}
+{%- set culprit = frappe.db.get_value("Individual", doc.culprit, "full_name") if doc.culprit else "" -%}
+{%- set kinds = {"shortage": "Нестача", "spoilage": "Псування", "to_expenses": "На витрати"} -%}
+{%- set see_cost = frappe.session.user == "Administrator" or "Бачити собівартість" in frappe.get_roles() -%}
+{%- set posted = doc.docstatus == 1 -%}
+{%- set show_cost = see_cost and posted -%}
+{%- set line_costs = {} -%}
+{%- if show_cost -%}
+  {%- for m in frappe.get_all("Stock", filters={"registrar_type": "Stock Write-off", "registrar": doc.name, "qty": ["<", 0]}, fields=["line_no", "amount"]) -%}
+    {%- if line_costs.update({m.line_no: (line_costs.get(m.line_no) or 0) - (m.amount or 0)}) -%}{%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- macro item_name(r) -%}
+  {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}{{ nm }}
+{%- endmacro -%}
+{%- macro variant_name(r) -%}
+  {%- if r.item_variant -%}{{ frappe.db.get_value("Item Variant", r.item_variant, "variant_name") or r.item_variant }}{%- endif -%}
+{%- endmacro -%}
+{%- macro bin_name(r) -%}
+  {%- if r.bin -%}{{ frappe.db.get_value("Storage Bin", r.bin, "title") or r.bin }}{%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
+<div class="stock-write-off-act">
+  <h2 style="text-align:center">Акт списання запасів № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Номер</b></td><td>{{ doc.name }}</td></tr>
+    <tr><td><b>Дата</b></td><td>{{ fmt_date(doc.posting_date) }}</td></tr>
+    <tr><td><b>Вид операції</b></td><td>{{ kinds.get(doc.operation_kind, doc.operation_kind) }}</td></tr>
+    <tr><td><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
+    <tr><td><b>Підрозділ</b></td><td>{{ dept or doc.department or "" }}</td></tr>
+    <tr><td><b>Стаття витрат</b></td><td>{{ expense or doc.expense_item or "" }}</td></tr>
+    <tr><td><b>Інвентаризація</b></td><td>{{ doc.stock_count or "" }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Номенклатура</th><th>Характеристика</th><th>Партія</th><th>Комірка</th><th>Одиниця</th><th style="text-align:right">Кількість</th><th>Причина</th>
+        {%- if see_cost %}<th class="amount" style="text-align:right">Вартість</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.inventory %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item_name(r) }}</td>
+        <td>{{ variant_name(r) }}</td>
+        <td>{{ r.batch or "" }}</td>
+        <td>{{ bin_name(r) }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ qty(r.qty) }}</td>
+        <td class="reason">{{ r.reason or "" }}</td>
+        {%- if see_cost %}
+        <td class="amount" style="text-align:right">{% if show_cost %}{{ money(line_costs.get(r.idx)) }}{% endif %}</td>
+        {%- endif %}
+      </tr>
+      {%- endfor %}
+    </tbody>
+    {%- if show_cost %}
+    <tfoot>
+      <tr><td colspan="8" style="text-align:right"><b>Разом:</b></td><td class="total-cost" style="text-align:right"><b>{{ money(doc.total_cost) }}</b></td></tr>
+    </tfoot>
+    {%- endif %}
+  </table>
+  {%- if show_cost %}
+  <p class="amount-in-words">Сума прописом: <b>{{ amount_in_words(doc.total_cost or 0, "UAH", "uk") }}</b></p>
+  {%- endif %}
+  {%- if doc.culprit %}
+  <p class="culprit">Винна особа: <b>{{ culprit or doc.culprit }}</b>, сума відшкодування <b>{{ money(doc.compensation_amount) }}</b></p>
+  {%- endif %}
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr><td style="width:50%">Відповідальна особа: <b>{{ resp }}</b></td><td>________________</td></tr>
+    {%- for i in range(3) %}
+    <tr><td style="padding-top:18px">Член комісії: ____________________</td><td style="padding-top:18px">________________</td></tr>
+    {%- endfor %}
+  </table>
+</div>

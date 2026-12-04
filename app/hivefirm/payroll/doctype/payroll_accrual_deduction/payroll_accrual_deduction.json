@@ -1,0 +1,78 @@
+{
+ "doctype": "DocType",
+ "name": "Payroll Accrual Deduction",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "earning_kind",
+  "base_amount",
+  "rate_percent",
+  "amount",
+  "writ_of_execution",
+  "payee"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "earning_kind",
+   "fieldtype": "Link",
+   "label": "Earning Deduction Kind",
+   "options": "Earning Deduction Kind",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "base_amount",
+   "fieldtype": "Currency",
+   "label": "Base Amount",
+   "reqd": 1,
+   "in_list_view": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "rate_percent",
+   "fieldtype": "Float",
+   "label": "Rate Percent",
+   "precision": "4",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "reqd": 1,
+   "in_list_view": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "writ_of_execution",
+   "label": "Writ of Execution",
+   "fieldtype": "Link",
+   "options": "Writ of Execution",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payee",
+   "label": "Payee",
+   "fieldtype": "Link",
+   "options": "Counterparty",
+   "read_only": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "creation",
+ "sort_order": "ASC"
+}

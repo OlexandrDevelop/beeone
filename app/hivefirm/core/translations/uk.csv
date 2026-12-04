@@ -1,0 +1,154 @@
+Administration,Адміністрування
+Allowed DocTypes is required when Subconto Kind is dynamic,Для динамічного виду субконто потрібно вказати дозволені типи документів
+Cannot change predefined ID of predefined element,Не можна змінювати визначений ідентифікатор визначеного елемента
+Code,Код
+Discount Method is required,Потрібно вказати спосіб знижки
+Is Group,Група
+Is Predefined,Визначений елемент
+Ledger,Бухгалтерський облік
+Mandatory Field,Обов’язкове поле
+Money,Грошові кошти
+Only a submitted document can be reposted,Перепровести можна лише проведений документ
+Parent Item,Батьківський елемент
+Predefined Element,Визначений елемент
+Predefined ID,Визначений ідентифікатор
+Pricing,Ціноутворення
+Reference DocType is required when Subconto Kind is not dynamic,Для нединамічного виду субконто потрібно вказати тип документа
+Register {0} not found,Регістр {0} не знайдено
+Stage Order is required,Потрібно вказати порядок етапу
+Title is required,Потрібно вказати назву
+Value is required,Потрібно вказати значення
+CRM,Керування взаємовідносинами з клієнтами
+Registers,Реєстри
+Register explorer,Огляд регістрів
+Movements and balances,Рухи та залишки
+Activity Log Report,Звіт журналу дій
+Numbering Setting,Налаштування нумерації
+A document on the basis is created from a posted one.,Документ на підставі створюється з проведеного.
+Add,Додати
+Add · Ins,Додати · Ins
+Amend,Змінити
+Cancel posting,Скасувати проведення
+Cancelled,Скасовано
+Change history,Історія змін
+Close,Закрити
+Copy,Скопіювати
+Copy · F9,Скопіювати · F9
+Create on the basis,Створити на підставі
+Delete record,Видалити запис
+Delete row,Видалити рядок
+Delete {0}?,Видалити {0}?
+Dense rows,Щільні рядки
+Do not save,Не записувати
+Document Movements,Рухи документа
+Document movements,Рух документа
+Document posted,Проведено
+Document status,Статус
+Down · Ctrl + Shift + ↓,Вниз · Ctrl + Shift + ↓
+Fill,Заповнити
+Form commands,Команди форми
+Form sections,Розділи форми
+Go to,Перейти
+Hide panel,Сховати панель
+Keep editing,Скасувати
+Mandatory fields are empty,Є незаповнені обов'язкові поля
+Mark the rows,Відмітьте рядки
+Marked for deletion,Позначено на видалення
+More,Ще
+Move down,Перемістити вниз
+Move up,Перемістити вгору
+New record,Новий
+No other actions,Інших дій немає
+Post,Провести
+Post and close,Провести і закрити
+Post the document first,Спочатку проведіть документ
+Print,Друк
+Regular rows,Звичайні рядки
+Reload from the database,Оновити з бази
+Rows: {0},Рядків: {0}
+Save,Записати
+Save and close,Записати і закрити
+Save the changes?,Записати зміни?
+Selected {0} of {1},Вибрано {0} з {1}
+Show panel,Показати панель
+Sum of rows,Сума рядків
+Table commands,Команди таблиці
+Table parts,Табличні частини
+The new record is not saved yet.,Новий запис ще не записано.
+Tick the box to the left of a row.,Поставте позначку зліва від рядка.
+To the list,До списку
+Unsaved changes,Є незаписані зміни
+Up · Ctrl + Shift + ↑,Вгору · Ctrl + Shift + ↑
+{0} dated {1},{0} від {1}
+{0} has unsaved changes.,У записі {0} є незаписані зміни.
+Main,Основне
+Additional fields,Додатково
+Account {0} not found,Рахунок {0} не знайдено
+Actions,Дії
+Campaign Mailing,Розсилка
+Check,Перевірити
+Correspondence,Кореспонденція
+Depreciation,Амортизація
+Duplicate,Дублікат
+End,Кінець
+Errors,Помилки
+Not posted,Не проведено
+OK,OK
+Recipient,Одержувач
+Resource Load Register,Завантаження ресурсів
+Restore,Відновити
+Show,Показувати
+Start,Початок
+Supplier Orders Register,Замовлення постачальникам (регістр)
+Tax Invoice Adjustment,Коригування податкової накладної
+Text,Текст
+VAT Liabilities,Податкові зобов'язання з ПДВ
+Verify,Перевірити
+leads,ліди
+rows,рядків
+segment,Сегмент
+zero_other,Нульова ставка: інші операції
+{0} cannot be a grouping of register {1},{0} не може бути групуванням регістра {1}
+{0}: {1},{0}: {1}
+Date and time,Дата і час
+Prices and currency,Ціни і валюта
+As Of Date,На дату
+Asset Modernization,Модернізація майна
+Asset Revaluation,Переоцінка майна
+Cost Before Revaluation,Вартість до переоцінки
+Cost Increase Amount,Збільшення вартості
+Depreciation Before Revaluation,Знос до переоцінки
+Leased Asset Receipt,Надходження орендованого майна
+"New Useful Life (Remaining), Months","Новий залишковий строк корисного використання, міс."
+Revaluation Index,Індекс переоцінки
+Revalued Cost,Переоцінена вартість
+Revalued Depreciation,Переоцінений знос
+doubtful_debts,Сумнівні борги
+warranty,Гарантійні зобов'язання
+SWIFT має складатися з 8 або 11 латинських літер і цифр,SWIFT має складатися з 8 або 11 латинських літер і цифр
+XML не відповідає схемі ДПС {0}: {1},XML не відповідає схемі ДПС {0}: {1}
+XML не відповідає схемі ДПС {0}: {1}{2},XML не відповідає схемі ДПС {0}: {1}{2}
+Адреса API має використовувати https,Адреса API має використовувати https
+Адреса API не може вказувати на приватну мережу,Адреса API не може вказувати на приватну мережу
+Адреса шлюзу ДПС має бути HTTPS і задана в налаштуванні подання,Адреса шлюзу ДПС має бути HTTPS і задана в налаштуванні подання
+Бібліотека EUSign недоступна на сервері,Бібліотека EUSign недоступна на сервері
+Бібліотека EUSign недоступна: {0},Бібліотека EUSign недоступна: {0}
+Вкажіть телефон або e-mail ліда,Вкажіть телефон або e-mail ліда
+Вміст XML,Вміст XML
+Відправник SMS — не більше 11 латинських символів,Відправник SMS — не більше 11 латинських символів
+Для релізу схеми ДПС {0} потрібне підтвердження (evidence),Для релізу схеми ДПС {0} потрібне підтвердження (evidence)
+"Квитанція (CAdES, base64)","Квитанція (CAdES, base64)"
+Код ДКПП має формат NN.NN.NN,Код ДКПП має формат NN.NN.NN
+Не заповнено поле „Ключ / токен API“,Не заповнено поле „Ключ / токен API“
+Невірний формат e-mail,Невірний формат e-mail
+Некоректний C_DOC {0},Некоректний C_DOC {0}
+Некоректний C_DOC_SUB / C_DOC_VER: {0}/{1},Некоректний C_DOC_SUB / C_DOC_VER: {0}/{1}
+Некоректний тип документа C_DOC_TYPE: {0},Некоректний тип документа C_DOC_TYPE: {0}
+Немає XML для підпису,Немає XML для підпису
+Оберіть клас КВЕД формату NN.NN,Оберіть клас КВЕД формату NN.NN
+"Підпис (CAdES, base64)","Підпис (CAdES, base64)"
+Реліз схеми ДПС потребує імені XSD і дати початку дії,Реліз схеми ДПС потребує імені XSD і дати початку дії
+Розбіжність (diff),Розбіжність
+У налаштуванні подання не задано шляхи send / receipts,У налаштуванні подання не задано шляхи send / receipts
+Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md),Формувати бухгалтерські проводки документа
+Хеш XML (SHA-256),Хеш XML (SHA-256)

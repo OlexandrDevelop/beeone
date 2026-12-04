@@ -1,0 +1,175 @@
+{
+  "doctype": "Report",
+  "name": "Asset Register Report",
+  "report_name": "Asset Register Report",
+  "module": "Assets",
+  "report_type": "Script Report",
+  "ref_doctype": "Asset Balance",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Бухгалтер"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "period_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1
+    },
+    {
+      "fieldname": "period_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1, "mandatory": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "MultiSelectList",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "asset",
+      "label": "Asset",
+      "fieldtype": "MultiSelectList",
+      "options": "Fixed Asset"
+    },
+    {
+      "fieldname": "asset_group",
+      "label": "Asset Group",
+      "fieldtype": "Select",
+      "options": "\nland\nbuildings\nmachinery\nvehicles\ntools_furniture\nother_fixed\nlow_value\nintangible"
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Link",
+      "options": "Business Unit"
+    },
+    {
+      "fieldname": "responsible",
+      "label": "Accountable Person",
+      "fieldtype": "Link",
+      "options": "Employee"
+    },
+    {
+      "fieldname": "asset_state",
+      "label": "State",
+      "fieldtype": "Select",
+      "options": "\nnot_accepted\nin_use\ndisposed",
+      "default": "in_use"
+    },
+    {
+      "fieldname": "detail",
+      "label": "Show",
+      "fieldtype": "Select",
+      "options": "Totals\nBy Assets",
+      "default": "By Assets",
+      "reqd": 1, "mandatory": 1
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "asset",
+      "label": "Asset",
+      "fieldtype": "Link",
+      "width": 220,
+      "options": "Fixed Asset"
+    },
+    {
+      "fieldname": "inventory_number",
+      "label": "Inventory Number",
+      "fieldtype": "Data",
+      "width": 130
+    },
+    {
+      "fieldname": "cost_opening",
+      "label": "Initial Cost: Opening",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "cost_in",
+      "label": "Cost Additions",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "cost_out",
+      "label": "Cost Disposals",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "cost_closing",
+      "label": "Initial Cost: Closing",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "dep_opening",
+      "label": "Depreciation: Opening",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "dep_accrued",
+      "label": "Depreciation Accrued",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "dep_out",
+      "label": "Depreciation Written Off",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "dep_closing",
+      "label": "Depreciation: Closing",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "residual_opening",
+      "label": "Residual Value: Opening",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "residual_closing",
+      "label": "Residual Value: Closing",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "method_term",
+      "label": "Method / Term",
+      "fieldtype": "Data",
+      "width": 180
+    }
+  ]
+}

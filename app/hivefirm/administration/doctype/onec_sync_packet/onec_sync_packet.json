@@ -1,0 +1,184 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "ОБ1С-.#####",
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Administration",
+ "name": "OneC Sync Packet",
+ "naming_rule": "Expression (old style)",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "fields": [
+  {
+   "fieldname": "file_name",
+   "fieldtype": "Data",
+   "label": "File Name",
+   "length": 255,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "file_path",
+   "fieldtype": "Data",
+   "label": "File Path",
+   "length": 500,
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "created_in_1c",
+   "fieldtype": "Datetime",
+   "label": "Created in 1C",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "received_at",
+   "fieldtype": "Datetime",
+   "label": "Received At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "http\nmanual",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "queued\nrunning\ndone\npartial\nfailed",
+   "default": "queued",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "started_at",
+   "fieldtype": "Datetime",
+   "label": "Started At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "finished_at",
+   "fieldtype": "Datetime",
+   "label": "Finished At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "catalogs_created",
+   "fieldtype": "Int",
+   "label": "Catalogs Created",
+   "read_only": 1
+  },
+  {
+   "fieldname": "catalogs_updated",
+   "fieldtype": "Int",
+   "label": "Catalogs Updated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "documents_created",
+   "fieldtype": "Int",
+   "label": "Documents Created",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "documents_updated",
+   "fieldtype": "Int",
+   "label": "Documents Updated",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "documents_unposted",
+   "fieldtype": "Int",
+   "label": "Documents Unposted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "documents_deleted",
+   "fieldtype": "Int",
+   "label": "Documents Marked for Deletion",
+   "read_only": 1
+  },
+  {
+   "fieldname": "skipped",
+   "fieldtype": "Int",
+   "label": "Unchanged",
+   "read_only": 1
+  },
+  {
+   "fieldname": "issues",
+   "fieldtype": "Int",
+   "label": "Issues",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "errors",
+   "fieldtype": "Int",
+   "label": "Errors",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "objects",
+   "fieldtype": "Int",
+   "label": "Objects in Packet",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error_message",
+   "fieldtype": "Long Text",
+   "label": "Error",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "delete": 1,
+   "report": 1,
+   "role": "Адміністратор"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Керівник"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Бухгалтер-обліковець"
+  }
+ ],
+ "title_field": "file_name",
+ "field_order": [
+  "file_name",
+  "file_path",
+  "created_in_1c",
+  "received_at",
+  "source",
+  "status",
+  "started_at",
+  "finished_at",
+  "catalogs_created",
+  "catalogs_updated",
+  "documents_created",
+  "documents_updated",
+  "documents_unposted",
+  "documents_deleted",
+  "skipped",
+  "issues",
+  "errors",
+  "objects",
+  "error_message"
+ ]
+}

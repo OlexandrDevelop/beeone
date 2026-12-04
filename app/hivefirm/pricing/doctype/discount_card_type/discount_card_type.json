@@ -1,0 +1,151 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "card_kind",
+  "code_kind",
+  "fixed_percent",
+  "accumulation_period",
+  "scale",
+  "comment",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "card_kind",
+   "fieldtype": "Select",
+   "label": "Card Kind",
+   "options": "fixed\naccumulative",
+   "reqd": 1,
+   "default": "fixed",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "code_kind",
+   "fieldtype": "Select",
+   "label": "Code Kind",
+   "options": "barcode\nmagnetic",
+   "reqd": 1,
+   "default": "barcode"
+  },
+  {
+   "fieldname": "fixed_percent",
+   "fieldtype": "Percent",
+   "label": "Discount Percent",
+   "precision": "2",
+   "depends_on": "eval:doc.card_kind=='fixed'",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "accumulation_period",
+   "fieldtype": "Select",
+   "label": "Accumulation Period",
+   "options": "\nall_time\nyear\nquarter\nmonth",
+   "depends_on": "eval:doc.card_kind=='accumulative'"
+  },
+  {
+   "fieldname": "scale",
+   "fieldtype": "Table",
+   "label": "Discount Scale",
+   "options": "Discount Card Type Scale",
+   "depends_on": "eval:doc.card_kind=='accumulative'"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "modified": "2026-11-16 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Pricing",
+ "name": "Discount Card Type",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Адміністратор",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Керівник",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Менеджер з цін",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Менеджер з продажу",
+   "share": 1,
+   "write": 0
+  }
+ ],
+ "search_fields": "code,title",
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "show_title_field_in_link": 1,
+ "title_field": "title"
+}

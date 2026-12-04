@@ -1,0 +1,47 @@
+{%- set p = frappe.call("hivefirm.ledger.print_format.ledger_statement.ledger_statement.get_print_context", name=doc.name) -%}
+<div class="ledger-statement">
+  <h2 style="text-align:center">{{ p.title }}</h2>
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:25%"><b>{{ p.labels.organization }}</b></td><td>{{ p.organization }}</td></tr>
+    <tr><td><b>{{ p.labels.number }}</b></td><td>{{ doc.name }}</td></tr>
+    <tr><td><b>{{ p.labels.date }}</b></td><td>{{ p.date }}</td></tr>
+    <tr><td><b>{{ p.labels.content }}</b></td><td>{{ doc.operation_content }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>{{ p.labels.dr }}</th>
+        <th>{{ p.labels.subconto_dr }}</th>
+        <th>{{ p.labels.cr }}</th>
+        <th>{{ p.labels.subconto_cr }}</th>
+        <th style="text-align:right">{{ p.labels.amount }}</th>
+        <th>{{ p.labels.entry_content }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in p.rows %}
+      <tr>
+        <td>{{ r.account_dr }}</td>
+        <td>{{ r.subconto_dr }}</td>
+        <td>{{ r.account_cr }}</td>
+        <td>{{ r.subconto_cr }}</td>
+        <td style="text-align:right">{{ r.amount }}</td>
+        <td>{{ r.content }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4"><b>{{ p.labels.total }}</b></td>
+        <td style="text-align:right"><b>{{ p.total }}</b></td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%">{{ p.labels.chief_accountant }}: ____________ {{ p.chief_accountant }}</td>
+      <td>{{ p.labels.executor }}: ____________ {{ p.executor }}</td>
+    </tr>
+  </table>
+</div>

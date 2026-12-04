@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "istable": 1,
+ "field_order": [
+  "recipient_doctype",
+  "recipient",
+  "counterparty",
+  "address",
+  "recipient_state",
+  "error",
+  "sent_at",
+  "gateway_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "recipient_doctype",
+   "fieldtype": "Select",
+   "label": "Recipient Type",
+   "options": "Counterparty\nContact Person\nLead",
+   "default": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "recipient",
+   "fieldtype": "Dynamic Link",
+   "label": "Recipient",
+   "options": "recipient_doctype",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Data",
+   "label": "Address / Number",
+   "length": 250,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "recipient_state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "queued\nsent\ndelivered\nfailed\nskipped",
+   "default": "queued",
+   "reqd": 1,
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Data",
+   "label": "Error",
+   "length": 500,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sent_at",
+   "fieldtype": "Datetime",
+   "label": "Sent At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gateway_id",
+   "fieldtype": "Data",
+   "label": "Gateway ID",
+   "length": 100,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "CRM",
+ "name": "Campaign Mailing Recipient",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

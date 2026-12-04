@@ -1,0 +1,18 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Hire Transfer Dismissal",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "hire_order",
+ "html": "{%- set p = hire_order_context(doc) -%}\n{%- for r in p.rows %}\n<div class=\"hr-order\" style=\"{% if not loop.last %}page-break-after:always;{% endif %}\">\n  <p style=\"text-align:right\">Типова форма № П-1<br>затверджена наказом Мінстату від 05.12.2008 № 489</p>\n  <p style=\"text-align:center\">{{ p.organization }}{% if p.edrpou %}<br>Код ЄДРПОУ {{ p.edrpou }}{% endif %}</p>\n  <h2 style=\"text-align:center\">Наказ про прийом на роботу</h2>\n  <p style=\"text-align:center\">№ {{ p.number }} від {{ p.date }}</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><td>Прийняти на роботу</td><td>{{ r.employee_name }}</td></tr>\n    <tr><td>Табельний номер</td><td>{{ r.employee_number }}</td></tr>\n    <tr><td>Структурний підрозділ</td><td>{{ r.department }}</td></tr>\n    <tr><td>Посада</td><td>{{ r.position }}</td></tr>\n    <tr><td>Дата набрання чинності</td><td>{{ r.effective_date }}</td></tr>\n    <tr><td>Тип зайнятості</td><td>{{ r.employment_type }}</td></tr>\n    <tr><td>Графік роботи</td><td>{{ r.work_schedule }}</td></tr>\n    <tr><td>Оклад</td><td>{{ r.salary }}</td></tr>\n  </table>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.head.position or \"Керівник\" }}</td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td>{{ p.chief_accountant.position or \"Головний бухгалтер\" }}</td><td style=\"text-align:right\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n</div>\n{%- endfor %}\n"
+}

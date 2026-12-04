@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Money",
+ "name": "bank_statement",
+ "page_name": "bank_statement",
+ "roles": [
+  {"role": "Бухгалтер-обліковець"},
+  {"role": "Керівник"},
+  {"role": "Адміністратор"}
+ ],
+ "standard": "Yes",
+ "title": "Банківська виписка"
+}

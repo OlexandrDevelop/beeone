@@ -1,0 +1,320 @@
+{
+ "doctype": "DocType",
+ "name": "Ledger Entry",
+ "module": "Ledger",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "field_order": [
+  "registrar_type",
+  "registrar",
+  "line_no",
+  "posting_date",
+  "posting_time",
+  "organization",
+  "account_dr",
+  "subconto_dr_1",
+  "subconto_dr_kind_1",
+  "subconto_dr_doctype_1",
+  "subconto_dr_2",
+  "subconto_dr_kind_2",
+  "subconto_dr_doctype_2",
+  "subconto_dr_3",
+  "subconto_dr_kind_3",
+  "subconto_dr_doctype_3",
+  "currency_dr",
+  "account_cr",
+  "subconto_cr_1",
+  "subconto_cr_kind_1",
+  "subconto_cr_doctype_1",
+  "subconto_cr_2",
+  "subconto_cr_kind_2",
+  "subconto_cr_doctype_2",
+  "subconto_cr_3",
+  "subconto_cr_kind_3",
+  "subconto_cr_doctype_3",
+  "currency_cr",
+  "amount",
+  "qty_dr",
+  "qty_cr",
+  "currency_amount_dr",
+  "currency_amount_cr",
+  "content",
+  "rule_code",
+  "is_manual"
+ ],
+ "fields": [
+  {
+   "fieldname": "registrar_type",
+   "fieldtype": "Link",
+   "label": "Registrar Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "registrar",
+   "fieldtype": "Dynamic Link",
+   "label": "Registrar",
+   "options": "registrar_type",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "line_no",
+   "fieldtype": "Int",
+   "label": "Line No",
+   "length": 6,
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "read_only": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "account_dr",
+   "fieldtype": "Link",
+   "label": "Account Dr",
+   "options": "Ledger Account",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_1",
+   "fieldtype": "Data",
+   "label": "Subconto Dr 1",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_kind_1",
+   "fieldtype": "Link",
+   "label": "Subconto Dr Kind 1",
+   "options": "Subconto Kind",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_doctype_1",
+   "fieldtype": "Link",
+   "label": "Subconto Dr DocType 1",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_2",
+   "fieldtype": "Data",
+   "label": "Subconto Dr 2",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_kind_2",
+   "fieldtype": "Link",
+   "label": "Subconto Dr Kind 2",
+   "options": "Subconto Kind",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_doctype_2",
+   "fieldtype": "Link",
+   "label": "Subconto Dr DocType 2",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_3",
+   "fieldtype": "Data",
+   "label": "Subconto Dr 3",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_kind_3",
+   "fieldtype": "Link",
+   "label": "Subconto Dr Kind 3",
+   "options": "Subconto Kind",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_dr_doctype_3",
+   "fieldtype": "Link",
+   "label": "Subconto Dr DocType 3",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency_dr",
+   "fieldtype": "Link",
+   "label": "Currency Dr",
+   "options": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "account_cr",
+   "fieldtype": "Link",
+   "label": "Account Cr",
+   "options": "Ledger Account",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_1",
+   "fieldtype": "Data",
+   "label": "Subconto Cr 1",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_kind_1",
+   "fieldtype": "Link",
+   "label": "Subconto Cr Kind 1",
+   "options": "Subconto Kind",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_doctype_1",
+   "fieldtype": "Link",
+   "label": "Subconto Cr DocType 1",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_2",
+   "fieldtype": "Data",
+   "label": "Subconto Cr 2",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_kind_2",
+   "fieldtype": "Link",
+   "label": "Subconto Cr Kind 2",
+   "options": "Subconto Kind",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_doctype_2",
+   "fieldtype": "Link",
+   "label": "Subconto Cr DocType 2",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_3",
+   "fieldtype": "Data",
+   "label": "Subconto Cr 3",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_kind_3",
+   "fieldtype": "Link",
+   "label": "Subconto Cr Kind 3",
+   "options": "Subconto Kind",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subconto_cr_doctype_3",
+   "fieldtype": "Link",
+   "label": "Subconto Cr DocType 3",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency_cr",
+   "fieldtype": "Link",
+   "label": "Currency Cr",
+   "options": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "qty_dr",
+   "fieldtype": "Float",
+   "label": "Quantity Dr",
+   "precision": "3",
+   "read_only": 1
+  },
+  {
+   "fieldname": "qty_cr",
+   "fieldtype": "Float",
+   "label": "Quantity Cr",
+   "precision": "3",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency_amount_dr",
+   "fieldtype": "Currency",
+   "label": "Currency Amount Dr",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency_amount_cr",
+   "fieldtype": "Currency",
+   "label": "Currency Amount Cr",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "content",
+   "fieldtype": "Data",
+   "label": "Content",
+   "length": 250,
+   "read_only": 1
+  },
+  {
+   "fieldname": "rule_code",
+   "fieldtype": "Data",
+   "label": "Rule Code",
+   "length": 40,
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_manual",
+   "fieldtype": "Check",
+   "label": "Is Manual",
+   "default": "0",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1, "report": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "read": 1, "report": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1, "report": 1
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC"
+}

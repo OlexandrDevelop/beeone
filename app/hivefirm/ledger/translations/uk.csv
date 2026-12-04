@@ -1,0 +1,748 @@
+active,Активний
+passive,Пасивний
+active_passive,Активно-пасивний
+debit,Дебет
+credit,Кредит
+full,Повна (НП(С)БО 1)
+small,"Мала (НП(С)БО 25, форми 1-м, 2-м)"
+micro,"Мікро (НП(С)БО 25, форми 1-мс, 2-мс)"
+month,Місяць
+quarter,Квартал
+year,Рік
+check,Перевірка
+cost_adjustment,Коригування собівартості
+fx_revaluation,Курсові різниці
+production_costs,Розподіл виробничих витрат
+close_income_expense,Закриття доходів і витрат
+close_result,Закриття рахунку 79
+pending,Не виконано
+done,Виконано
+warning,Попередження
+error,Помилка
+skipped,Не потрібен
+materials,Матеріальні затрати
+labour,Витрати на оплату праці
+social,Відрахування на соціальні заходи
+depreciation,Амортизація
+other,Інші операційні витрати,Ledger Account Mapping
+stock,Запаси
+revenue,Дохід від реалізації
+cost_of_sales,Собівартість реалізації
+consigned_stock,"Запаси, передані на комісію"
+settlements,Розрахунки з контрагентом,Ledger Account Mapping
+advances,Аванси за розрахунками
+income_expense,Доходи і витрати за статтею
+payroll_expense,Витрати на оплату праці
+Subconto Kind,Види субконто
+Kind Name,Найменування
+Reference DocType,Тип значення
+Is Dynamic,Динамічний,Subconto Kind
+Allowed DocTypes,Допустимі типи
+kind_name,Найменування
+reference_doctype,Тип значення
+is_dynamic,Динамічний
+allowed_doctypes,Допустимі типи
+is_predefined,Предвизначений
+deletion_mark,Позначка вилучення,ledger
+Ledger Account,Рахунок бухгалтерського обліку
+Ledger Account Subconto,Субконто рахунку
+Code,Код
+Account Name,Найменування рахунку
+Display Title,Назва для посилання
+Parent Account,Батьківський рахунок
+Account Kind,Вид рахунку
+Is Group,Група
+Off Balance,Позабалансовий
+Quantity Accounting,Кількісний облік
+Currency Accounting,Валютний облік
+Subconto,Субконто
+Turnover Only,Лише обороти
+Description,Опис
+A ledger account can have at most three subconto kinds,Рахунок може мати не більше трьох видів субконто
+Ledger Policy,Параметри бухобліку
+Organization,Організація
+organization,Організація
+Valid From,Діє з
+period,Діє з
+Ledger Enabled,Вести бухоблік
+ledger_enabled,Вести бухоблік
+Statement Form,Форма фінансової звітності
+statement_form,Форма фінансової звітності
+Result Closing Period,Періодичність закриття фінансового результату
+result_closing_period,Періодичність закриття фінансового результату
+Comment,Коментар
+comment,Коментар
+For organization '{0}' policy effective from {1} already exists,"Для організації «{0}» уже є параметри, що діють з {1}"
+No permission to read {0},Немає прав на читання {0}
+"Код може містити лише латинські малі літери, цифри і _","Код може містити лише латинські малі літери, цифри і _"
+Вид субконто «{0}» уже існує,Вид субконто «{0}» уже існує
+DocType «{0}» не існує,DocType «{0}» не існує
+Вид субконто «{0}» уже використовується в проводках; тип значення змінити не можна,Вид субконто «{0}» уже використовується в проводках; тип значення змінити не можна
+Тип значення предвизначеного виду субконто не можна змінити,Тип значення предвизначеного виду субконто не можна змінити
+Не вказано тип значення субконто,Не вказано тип значення субконто
+Allowed DocTypes is required when Subconto Kind is dynamic,Не вказано допустимі типи динамічного субконто,ledger
+Код виду субконто після запису змінювати не можна,Код виду субконто після запису змінювати не можна
+Предвизначений вид субконто «{0}» не можна видалити,Предвизначений вид субконто «{0}» не можна видалити
+ (копія), (копія)
+
+Ledger Entry,Проводка
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Line No,Номер рядка,Ledger Entry
+Posting Date,Дата проводки,Ledger Entry
+Posting Date,Дата проводки,Ledger Operation
+Posting Date,Дата проводки,Ledger Period Closing
+Posting Time,Час проводки,Ledger Entry
+Posting Time,Час проводки,Ledger Operation
+Posting Time,Час проводки,Ledger Period Closing
+Account Dr,Рахунок Дт
+Account Cr,Рахунок Кт
+Currency Dr,Валюта Дт
+Currency Cr,Валюта Кт
+Amount,Сума
+Quantity Dr,Кількість Дт
+Quantity Cr,Кількість Кт
+Currency Amount Dr,Валютна сума Дт
+Currency Amount Cr,Валютна сума Кт
+Content,Зміст
+Rule Code,Код правила
+Is Manual,Ручна,Ledger Entry
+Subconto Dr 1,Субконто Дт 1
+Subconto Dr Kind 1,Вид субконто Дт 1
+Subconto Dr DocType 1,Тип субконто Дт 1
+Subconto Dr 2,Субконто Дт 2
+Subconto Dr Kind 2,Вид субконто Дт 2
+Subconto Dr DocType 2,Тип субконто Дт 2
+Subconto Dr 3,Субконто Дт 3
+Subconto Dr Kind 3,Вид субконто Дт 3
+Subconto Dr DocType 3,Тип субконто Дт 3
+Subconto Cr 1,Субконто Кт 1
+Subconto Cr Kind 1,Вид субконто Кт 1
+Subconto Cr DocType 1,Тип субконто Кт 1
+Subconto Cr 2,Субконто Кт 2
+Subconto Cr Kind 2,Вид субконто Кт 2
+Subconto Cr DocType 2,Тип субконто Кт 2
+Subconto Cr 3,Субконто Кт 3
+Subconto Cr Kind 3,Вид субконто Кт 3
+Subconto Cr DocType 3,Тип субконто Кт 3
+Tax Kind,Вид податку
+Tax Name,Найменування податку
+Account,Рахунок обліку,Ledger Account Mapping
+Account,Рахунок обліку,Ledger Totals
+Account,Рахунок обліку,Tax Kind
+Budget Code,Код бюджетної класифікації
+Is Predefined,Предвизначений,Ledger Account
+Is Predefined,Предвизначений,Subconto Kind
+Is Predefined,Предвизначений,Tax Kind
+Deletion Mark,Помітка видалення,Ledger Account
+Deletion Mark,Помітка видалення,Subconto Kind
+Deletion Mark,Помітка видалення,Tax Kind
+Tax Kind with name {0} already exists: {1},Вид податку з найменуванням {0} уже існує: {1}
+counterparty,Контрагенти,ledger
+contract,Договори,ledger
+settlement_document,Документи розрахунків з контрагентами
+item,Номенклатура
+item_category,Номенклатурні групи
+warehouse,Склад
+department,Підрозділи,ledger
+cash_box,Каси
+bank_account,Банківські рахунки
+cash_flow_item,Статті руху грошових коштів
+income_expense_item,Статті доходів і витрат
+employee,Співробітник
+earning_kind,Види нарахувань і утримань
+fixed_asset,Необоротні активи
+tax_kind,Податки і збори
+Заповнити ознаки і субконто з рахунку {0}?,Заповнити ознаки і субконто з рахунку {0}?
+Account with code {0} already exists,Рахунок з кодом {0} уже існує
+Account code may contain digits only,Код рахунку може містити лише цифри
+Account name is not filled in,Не заповнено найменування рахунку
+Subaccount code must start with the account code {0},Код субрахунку має починатися з коду рахунку {0}
+Account {0} has entries; first move them to subaccounts (by an accounting operation),На рахунку {0} є проводки; спершу перенесіть їх на субрахунки (бухгалтерською операцією)
+No more than three levels of subaccounts are allowed,Допускається не більше трьох рівнів субрахунків
+"Subaccount must be off-balance, like account {0}","Субрахунок має бути забалансовим, як рахунок {0}"
+Account {0} is used in entries; the code cannot be changed,Рахунок {0} використовується в проводках; код змінити не можна
+Account {0} is used in entries and cannot be deleted,Рахунок {0} використовується в проводках і не може бути видалений
+A predefined account cannot be deleted,Предвизначений рахунок не можна видаляти
+Field {0} of a predefined account cannot be changed,Поле {0} предвизначеного рахунку змінювати не можна
+Ledger Account Mapping,Рахунки обліку
+Account Purpose,Призначення рахунку
+Currency Account,Валютний рахунок
+Warehouse,Склад
+Object Type,Вид об'єкта
+Object,Об'єкт
+Expense Element,Елемент витрат
+Ledger Operation,Операція (бухгалтерська)
+Ledger Operation Entry,Проводка операції
+Operation Content,Зміст операції
+Document Amount,Сума операції,Ledger Operation
+Responsible,Відповідальний
+Operation Entries,Проводки
+Entry Content,Зміст проводки
+Ledger Period Closing,Закриття періоду (бухоблік)
+Ledger Period Closing Step,Крок закриття періоду
+Period,Місяць,Ledger Period Closing
+Period,Місяць,Ledger Totals
+Closing State,Стан,Ledger Period Closing
+Steps,Кроки
+Step,Крок
+State,Стан
+Entries Count,Проводок
+Entries Amount,Сума проводок
+Message,Повідомлення
+Executed At,Виконано
+Ledger Account Mapping {0} with the same key already exists,Відповідність рахунків {0} з таким самим ключем уже існує
+Failed to build the entry {0} — {1} ({2}): {3},Не вдалося сформувати проводку {0} — {1} ({2}): {3}
+Ledger Totals,Підсумки проводок
+Subconto 1,Субконто 1
+Subconto 2,Субконто 2
+Subconto 3,Субконто 3
+Debit,Дебет
+Credit,Кредит
+Quantity Debit,Кількість Дт
+Quantity Credit,Кількість Кт
+Currency Debit,Сума у валюті Дт,Ledger Totals
+Currency Credit,Сума у валюті Кт,Ledger Totals
+Long-term loans,Довгострокові позики
+Long-term bank loans in national currency,Довгострокові кредити банків у національній валюті
+Long-term bank loans in foreign currency,Довгострокові кредити банків в іноземній валюті
+Other long-term liabilities,Інші довгострокові зобов'язання
+Short-term loans,Короткострокові позики
+Short-term bank loans in national currency,Короткострокові кредити банків у національній валюті
+Short-term bank loans in foreign currency,Короткострокові кредити банків в іноземній валюті
+Settlements with suppliers and contractors,Розрахунки з постачальниками та підрядниками
+Settlements with domestic suppliers,Розрахунки з вітчизняними постачальниками
+Settlements with foreign suppliers,Розрахунки з іноземними постачальниками
+Settlements for taxes and payments,Розрахунки за податками й платежами
+Settlements for taxes,Розрахунки за податками
+Settlements for mandatory payments,Розрахунки за обов'язковими платежами
+Tax liabilities,Податкові зобов'язання
+Tax credit,Податковий кредит
+Settlements for insurance,Розрахунки за страхуванням
+Settlements for compulsory state social insurance,За розрахунками із загальнообов'язкового державного соціального страхування
+Settlements for payments to employees,Розрахунки за виплатами працівникам
+Settlements for wages,Розрахунки за заробітною платою
+Settlements for other payments,Розрахунки за іншими виплатами
+Settlements for other operations,Розрахунки за іншими операціями
+Settlements for advances received,Розрахунки за авансами одержаними
+Settlements with other creditors,Розрахунки з іншими кредиторами
+Deferred income,Доходи майбутніх періодів
+vat,Податок на додану вартість,ledger
+income_tax,Податок на прибуток
+pit,Податок на доходи фізичних осіб,ledger
+military_levy,Військовий збір
+ssc,Єдиний соціальний внесок,ledger
+single_tax,Єдиний податок
+Cannot change account of predefined Tax Kind,Не можна змінювати рахунок визначеного виду податку
+Create Subaccount,Створити субрахунок
+Account Card,Картка рахунку
+Account Turnover Balance,ОСВ по рахунку
+Only used in entries,Лише використовувані в проводках
+Show off-balance,Показувати забалансові
+Account Tree,Дерево рахунків
+Chart of Accounts,План рахунків
+Cannot change code of predefined Tax Kind,Не можна змінювати код визначеного виду податку
+Податок з кодом «{0}» уже існує,Податок з кодом «{0}» уже існує
+На рахунку {0} немає субконто «Податки і збори»,На рахунку {0} немає субконто «Податки і збори»
+Код бюджетної класифікації має складатися з 8 цифр,Код бюджетної класифікації має складатися з 8 цифр
+Податок «{0}» уже існує,Податок «{0}» уже існує
+Предвизначений елемент «{0}» не можна видалити,Предвизначений елемент «{0}» не можна видалити
+"Рахунок «{значення}» не підходить: дозволені 641, 642, 651 та їхні субрахунки","Рахунок «{значення}» не підходить: дозволені 641, 642, 651 та їхні субрахунки"
+Account {0} is used in entries; the flag «{1}» cannot be changed,Рахунок {0} використовується в проводках; ознаку «{1}» змінити не можна
+A ledger account can have at most three subconto,Рахунок може мати не більше трьох субконто
+Subconto kind is not filled in row {0},Не заповнено вид субконто в рядку {0}
+Subconto kind «{0}» is specified twice,Вид субконто «{0}» указано двічі
+Account {0} is used in entries; the subconto composition cannot be changed,Рахунок {0} використовується в проводках; склад субконто змінити не можна
+Rebuild the register totals (processing «Register check») after changing «Turnover only»,Після зміни «Лише обороти» перебудуйте підсумки регістру (обробка «Перевірка регістрів»)
+Cannot change ledger policy for a closed period (until {0}),Не можна змінювати параметри бухобліку за закритий період (до {0})
+Organization '{1}' has ledger entries since {0}; the ledger cannot be disabled,За період з {0} є бухгалтерські проводки організації «{1}»; вимкнути бухоблік не можна
+Statutory ledger is not kept for an individual entrepreneur,Для ФОП регламентований бухоблік не ведеться
+The ledger cannot be disabled for a legal entity,Для юридичної особи бухоблік вимкнути не можна
+The period changes not from the start of the year; account 79 may have a balance at the end of a quarter,Періодичність змінюється не з початку року; рахунок 79 може мати сальдо на кінець кварталу
+Ledger Journal,Журнал проводок
+Period Start,Початок періоду
+Period End,Кінець періоду
+Organizations,Організації
+Debit Account,Рахунок Дт
+Credit Account,Рахунок Кт
+Document Type,Тип документа
+Document,Документ
+Manual Only,Лише ручні
+Subconto Value,Субконто (будь-яка сторона)
+Row Limit,Ліміт рядків
+Початок періоду не може бути пізніше за кінець періоду,Початок періоду не може бути пізніше за кінець періоду
+Немає доступу до звіту «Журнал проводок»,Немає доступу до звіту «Журнал проводок»
+Ledger Trial Balance,Оборотно-сальдова відомість
+Detail Level,Деталізація
+Expanded Balance,Розгорнуте сальдо
+Off-Balance Accounts,Забалансові рахунки
+By Currency,Валюта
+With Quantity,Кількість
+Accounts,Рахунки
+Only With Data,Лише з даними
+Department,Підрозділ
+Quick Period,Швидкий вибір періоду
+Year to Date,З початку року
+Немає доступу до звіту «Оборотно-сальдова відомість»,Немає доступу до звіту «Оборотно-сальдова відомість»
+Ledger Account Card,Картка рахунку
+Period From,Початок періоду,ledger
+Period To,Кінець періоду,ledger
+Subconto Filters,Відбори за субконто
+Currency,Валюта
+Side,Сторона
+Correspondent Account,Кор. рахунок
+Date,Дата
+Operation,Операція
+Account Subconto,Субконто рахунку
+Correspondent Subconto,Субконто кор. рахунку
+Balance,Сальдо,ledger
+Not permitted,Немає доступу
+Account is not specified,Не вказано рахунок
+Specify a single organization,Вкажіть одну організацію
+Period From must not be after Period To,Початок періоду не може бути пізніше за кінець
+Invalid side: {0},Некоректна сторона: {0}
+Row limit must be positive,Ліміт рядків має бути додатним
+Object «{0}» cannot have the account purpose «{1}»,Об'єкт «{0}» не може мати рахунок призначення «{1}»
+Account {0} cannot be used as «{1}»,Рахунок {0} не можна використовувати як «{1}»
+Account {0} does not keep records by item,Рахунок {0} не веде облік за номенклатурою
+Account {0} does not keep currency records,Рахунок {0} не веде валютний облік
+Business unit «{0}» is not a warehouse,Структурна одиниця «{0}» не є складом
+Warehouse «{0}» does not belong to organization «{1}»,Склад «{0}» не належить організації «{1}»
+Expense element is required for an expense item,Для статті витрат потрібно вказати елемент витрат
+An account is already specified for {0} / {1} / {2} / {3},Для {0} / {1} / {2} / {3} уже вказано рахунок
+all organizations,усіх організацій
+by default,за замовчуванням
+Ledger Account Trial Balance,Оборотно-сальдова відомість по рахунку
+Grouping,Групування
+By Correspondence,Кореспонденція
+Не вказано рахунок,Не вказано рахунок
+Немає доступу до звіту «Оборотно-сальдова відомість по рахунку»,Немає доступу до звіту «Оборотно-сальдова відомість по рахунку»
+Balance Sheet F1,Фінансова звітність: Ф1 Баланс
+Report Date,На дату
+Unit,Одиниця виміру
+Item,Стаття,Balance Sheet F1
+Line Code,Код рядка
+At Start of Reporting Year,На початок звітного року
+At End of Reporting Period,На кінець звітного періоду
+Звітна дата має бути кінцем кварталу,Звітна дата має бути кінцем кварталу
+Оберіть одну організацію,Оберіть одну організацію
+Оберіть організацію,Оберіть організацію
+Немає доступу до організації {0},Немає доступу до організації {0}
+Організація {0} не веде бухоблік,Організація {0} не веде бухоблік
+Невірна одиниця виміру,Невірна одиниця виміру
+Балансовий і забалансовий рахунки не можна поєднувати в одній проводці,Балансовий і забалансовий рахунки не можна поєднувати в одній проводці
+Рахунок «{значення}» не підходить для вибору,Рахунок «{значення}» не підходить для вибору
+Accounting statement,Бухгалтерська довідка
+Number,Номер
+Dr,Дт
+Cr,Кт
+Subconto Dr,Субконто Дт
+Subconto Cr,Субконто Кт
+Total,Всього
+Chief accountant,Головний бухгалтер
+Executor,Виконавець
+Income Statement F2,Фінансова звітність: Ф2
+Line Name,Стаття
+Current Period,За звітний період
+Previous Year Period,За аналогічний період попереднього року
+Reporting Period End,Звітний період (кінець кварталу)
+report_date,Звітний період
+{0}: subconto is not defined on the account {1},{0}: субконто не визначене на рахунку {1}
+Document «{0}» cannot be the subconto «{1}»,Документ «{0}» не може бути субконто «{1}»
+Ledger Account {0} not found,Рахунок {0} не знайдено
+Subaccount {0} requires a DocType and a value,Субконто {0} потребує DocType і значення
+Показано перші {0} проводок; звузьте період або відбори,Показано перші {0} проводок; звузьте період або відбори
+Разом,Разом
+Debit Subconto,Субконто Дт
+Credit Subconto,Субконто Кт
+Debit Quantity,Кількість Дт
+Credit Quantity,Кількість Кт
+Debit Currency,Валюта Дт
+Credit Currency,Валюта Кт
+Debit Currency Amount,Валютна сума Дт
+Credit Currency Amount,Валютна сума Кт
+No.,№
+Rule,Правило
+Unknown period preset: {0},Невідомий швидкий вибір періоду: {0}
+"Opening Balance, Dr","Сальдо на початок, Дт"
+"Opening Balance, Cr","Сальдо на початок, Кт"
+"Turnover, Dr","Оборот за період, Дт"
+"Turnover, Cr","Оборот за період, Кт"
+"Closing Balance, Dr","Сальдо на кінець, Дт"
+"Closing Balance, Cr","Сальдо на кінець, Кт"
+Balance Total,Разом
+Сальдо на початок,Сальдо на початок
+Обороти за період,Обороти за період
+Сальдо на кінець,Сальдо на кінець
+{0} {1} від {2},{0} {1} від {2}
+Subconto / Subaccount,Субконто / субрахунок
+Opening Balance,Сальдо на початок,ledger
+Turnover,Оборот
+Closing Balance,Сальдо на кінець,ledger
+{0} {1},{0} {1}
+Quantity Balance,Сальдо кількості,ledger
+Currency Balance,Сальдо у валюті
+Variant,Варіант
+By Documents,За документами
+Manual Entries,Ручні проводки
+Excel,Excel
+PDF,PDF
+Export,Вивантаження,ledger
+Unknown report variant: {0},Невідомий варіант звіту: {0}
+Журнал проводок за {0} – {1},Журнал проводок за {0} – {1}
+Invalid variant: {0},Некоректний варіант: {0}
+Report Variant,Варіант звіту
+Обороти за {0},Обороти за {0}
+Картка рахунку {0} за {1} – {2},Картка рахунку {0} за {1} – {2}
+Організація: {0},Організація: {0}
+Відбори: {0},Відбори: {0}
+card,Картка
+daily,З підсумками за днями
+both,Обидві,ledger
+Циклічне посилання в формулах рядків: {0},Циклічне посилання в формулах рядків: {0}
+Формула рядка {0} посилається на невідомий рядок {1},Формула рядка {0} посилається на невідомий рядок {1}
+Неприпустима формула рядка {0}: {1},Неприпустима формула рядка {0}: {1}
+Quantity,Кількість
+Currency Amount,Валютна сума
+{0} {1} {2},{0} {1} {2}
+Off-Balance Total,Разом забалансові
+"{0}: {1}, {2}","{0}: {1}, {2}"
+Оборотно-сальдова відомість за {0} – {1},Оборотно-сальдова відомість за {0} – {1}
+Організації: {0},Організації: {0}
+Дата формування: {0},Дата формування: {0}
+Сальдо протилежне виду рахунку,Сальдо протилежне виду рахунку
+Порушено баланс: дебет не дорівнює кредиту,Порушено баланс: дебет не дорівнює кредиту
+Невідомий варіант звіту: {0},Невідомий варіант звіту: {0}
+ОСВ,ОСВ
+ОСВ з кількістю і валютами,ОСВ з кількістю і валютами
+ОСВ по рахунках першого рівня,ОСВ по рахунках першого рівня
+Оборотно-сальдова відомість по рахунку {0} за {1} – {2},Оборотно-сальдова відомість по рахунку {0} за {1} – {2}
+Варіант «{0}» недоступний для рахунку {1},Варіант «{0}» недоступний для рахунку {1}
+За субконто,За субконто
+Розрахунки за контрагентами,Розрахунки за контрагентами
+Запаси за складами,Запаси за складами
+З кореспонденцією,З кореспонденцією
+Курсова різниця при розрахунках,Курсова різниця при розрахунках
+Exchange difference on settlements,Курсова різниця при розрахунках
+Дохід від продажу через комісіонера,Дохід від продажу через комісіонера
+ПДВ з доходу,ПДВ з доходу
+"Собівартість товарів, проданих комісіонером","Собівартість товарів, проданих комісіонером"
+Винагорода комісіонера,Винагорода комісіонера
+ПДВ з винагороди комісіонера,ПДВ з винагороди комісіонера
+Залік авансу,Залік авансу
+Сторнувати,Сторнувати
+Заповнити за шаблоном,Заповнити за шаблоном
+Шаблон: операція,Шаблон: операція
+Документ не проведено,Документ не проведено
+Звіт про фінансові результати (Звіт про сукупний дохід) — форма № {0},Звіт про фінансові результати (Звіт про сукупний дохід) — форма № {0}
+Актив не дорівнює пасиву на {0}: різниця {1},Актив не дорівнює пасиву на {0}: різниця {1}
+Рядок {0} не збігається з розрахунком {1} на {2}: різниця {3},Рядок {0} не збігається з розрахунком {1} на {2}: різниця {3}
+Зміна рядка 1420 за період ({0}) не дорівнює чистому фінансовому результату Ф2 ({1}),Зміна рядка 1420 за період ({0}) не дорівнює чистому фінансовому результату Ф2 ({1})
+Сальдо рахунку {0} не потрапило до балансу,Сальдо рахунку {0} не потрапило до балансу
+Невідома колонка {0},Невідома колонка {0}
+Невідомий рядок {0},Невідомий рядок {0}
+"Дата (рік, місяць, число)","Дата (рік, місяць, число)"
+Підприємство,Підприємство
+за ЄДРПОУ,за ЄДРПОУ
+Територія (за КАТОТТГ),Територія (за КАТОТТГ)
+Організаційно-правова форма господарювання,Організаційно-правова форма господарювання
+Вид економічної діяльності (за КВЕД),Вид економічної діяльності (за КВЕД)
+Середня кількість працівників,Середня кількість працівників
+Адреса,Адреса
+Телефон,Телефон
+Одиниця виміру,Одиниця виміру
+Складається за,Складається за
+Актив,Актив
+Пасив,Пасив
+Стаття,Стаття
+Код рядка,Код рядка
+На початок звітного року,На початок звітного року
+На кінець звітного періоду,На кінець звітного періоду
+Керівник,Керівник
+Головний бухгалтер,Головний бухгалтер
+Юридична особа,Юридична особа
+Фізична особа — підприємець,Фізична особа — підприємець
+"Валовий результат не збігається з різницею доходу і собівартості за {0}: 2090 − 2095 ≠ 2000 − 2050, різниця {1}","Валовий результат не збігається з різницею доходу і собівартості за {0}: 2090 − 2095 ≠ 2000 − 2050, різниця {1}"
+"Чистий результат не збігається з розрахунком за {0}: 2350 − 2355 ≠ 2290 − 2295 − 2300 + 2305, різниця {1}","Чистий результат не збігається з розрахунком за {0}: 2350 − 2355 ≠ 2290 − 2295 − 2300 + 2305, різниця {1}"
+Чистий результат Ф2 ({0}) не дорівнює оборотам рахунку 79 у кореспонденції з рахунками класів 7 і 9 ({1}),Чистий результат Ф2 ({0}) не дорівнює оборотам рахунку 79 у кореспонденції з рахунками класів 7 і 9 ({1})
+Чистий фінансовий результат Ф2 ({0}) не дорівнює зміні рядка 1420 Ф1 за рік ({1}),Чистий фінансовий результат Ф2 ({0}) не дорівнює зміні рядка 1420 Ф1 за рік ({1})
+Звітний період,Звітний період
+аналогічний період,аналогічний період
+Рядок {0} не має оборотів для розшифровки,Рядок {0} не має оборотів для розшифровки
+I. ФІНАНСОВІ РЕЗУЛЬТАТИ,I. ФІНАНСОВІ РЕЗУЛЬТАТИ
+II. СУКУПНИЙ ДОХІД,II. СУКУПНИЙ ДОХІД
+III. ЕЛЕМЕНТИ ОПЕРАЦІЙНИХ ВИТРАТ,III. ЕЛЕМЕНТИ ОПЕРАЦІЙНИХ ВИТРАТ
+IV. РОЗРАХУНОК ПОКАЗНИКІВ ПРИБУТКОВОСТІ АКЦІЙ,IV. РОЗРАХУНОК ПОКАЗНИКІВ ПРИБУТКОВОСТІ АКЦІЙ
+Не заповнюється,Не заповнюється
+Звіт про фінансові результати (Звіт про сукупний дохід),Звіт про фінансові результати (Звіт про сукупний дохід)
+за,за
+Дата,Дата
+За звітний період,За звітний період
+За аналогічний період попереднього року,За аналогічний період попереднього року
+Дохід від реалізації,Дохід від реалізації
+Залік авансу покупця,Залік авансу покупця
+Виручка комітента від продажу,Виручка комітента від продажу
+Собівартість реалізації,Собівартість реалізації
+Передача товарів комісіонеру,Передача товарів комісіонеру
+Передача сировини в переробку,Передача сировини в переробку
+Дохід від продажу необоротного активу,Дохід від продажу необоротного активу
+ПДВ з продажу необоротного активу,ПДВ з продажу необоротного активу
+Для організації «{0}» за {1} уже є документ закриття періоду {2},Для організації «{0}» за {1} уже є документ закриття періоду {2}
+Місяць {0} закрито для змін (дата заборони {1}),Місяць {0} закрито для змін (дата заборони {1})
+Спершу скасуйте закриття {0},Спершу скасуйте закриття {0}
+Закриття періоду не проведено,Закриття періоду не проведено
+Закриття періоду,Закриття періоду
+Документи місяця змінено після закриття; виконайте закриття знову,Документи місяця змінено після закриття; виконайте закриття знову
+Документ позначено на видалення,Документ позначено на видалення
+Місяць,Місяць
+Організація,Організація
+Стан,Стан
+Номер,Номер
+Відповідальний,Відповідальний
+Виконати закриття,Виконати закриття
+Виконати з кроку…,Виконати з кроку…
+Скасувати закриття,Скасувати закриття
+ОСВ за місяць,ОСВ за місяць
+Команди,Команди
+Крок,Крок
+Виконано,Виконано
+Виконано з попередженнями,Виконано з попередженнями
+Помилка,Помилка
+Не виконано,Не виконано
+Не потрібен,Не потрібен
+Журнал проводок,Журнал проводок
+Classes,Класи
+month,Щомісяця,Ledger Policy
+quarter,Щокварталу,Ledger Policy
+year,Щороку,Ledger Policy
+warning,Виконано з попередженнями,Ledger Period Closing Step
+warning,Виконано з попередженнями,Ledger Period Closing
+Reflect In Ledger,Відображати в бухобліку
+Provision Settings,Налаштування резервів і забезпечень
+Provision Settings Class,Клас боргів за строком непогашення
+Provision Settings Debt,Сумнівна заборгованість
+Provision Settings Warranty,Гарантійна норма
+Organization,Організація,Provision Settings
+Title,Подання,Provision Settings
+Doubtful Debt Method,Метод резерву сумнівних боргів,Provision Settings
+"Doubtful Coefficient, %","Коефіцієнт сумнівності, %",Provision Settings
+Debt Classes by Overdue Term,Класи боргів за строком непогашення,Provision Settings
+Doubtful Debts,Сумнівна заборгованість,Provision Settings
+Item: Reserve Release,Стаття: зменшення резерву,Provision Settings
+Create Vacation Reserve,Створювати резерв відпусток,Provision Settings
+Planned Vacation Pay per Year,Планова сума відпусткових на рік,Provision Settings
+Planned Wage Fund per Year,Плановий фонд оплати праці на рік,Provision Settings
+"SSC Rate, %","Ставка ЄСВ, %",Provision Settings
+Item: Vacation Reserve,Стаття: резерв відпусток,Provision Settings
+Create Warranty Provision,Створювати забезпечення гарантій,Provision Settings
+Item: Warranty Obligations,Стаття: гарантійні зобов'язання,Provision Settings
+Warranty Norms,Гарантійні норми,Provision Settings
+Deletion Mark,Позначка видалення,Provision Settings
+classification,Класифікація за строками непогашення,Provision Settings
+coefficient,Коефіцієнт сумнівності,Provision Settings
+absolute,Абсолютна сума сумнівної заборгованості,Provision Settings
+Overdue Days From,Днів прострочення від,Provision Settings Class
+Overdue Days To,Днів прострочення до,Provision Settings Class
+Reserve Percent,Відсоток резерву,Provision Settings Class
+Counterparty,Контрагент,Provision Settings Debt
+Contract,Договір,Provision Settings Debt
+Settlement Document Type,Тип документа розрахунків,Provision Settings Debt
+Settlement Document,Документ розрахунків,Provision Settings Debt
+Doubtful Amount,Сума сумнівної заборгованості,Provision Settings Debt
+Item Category,Номенклатурна група,Provision Settings Warranty
+Percent of Revenue without VAT,Відсоток від виручки без ПДВ,Provision Settings Warranty
+"Warranty Term, Months","Гарантійний строк, міс.",Provision Settings Warranty
+Dividend Accrual,Нарахування дивідендів
+Dividend Accrual Founder,Учасник нарахування дивідендів
+Decision (Minutes),Рішення (протокол),Dividend Accrual
+Profit Period,Період прибутку,Dividend Accrual
+Total Dividends,Разом дивідендів,Dividend Accrual
+Founders,Учасники,Dividend Accrual
+Founder,Учасник,Dividend Accrual Founder
+"Share, %","Частка, %",Dividend Accrual Founder
+Dividend Amount,Сума дивідендів,Dividend Accrual Founder
+"PIT Rate, %","Ставка ПДФО, %",Dividend Accrual Founder
+"Military Levy Rate, %","Ставка військового збору, %",Dividend Accrual Founder
+PIT,ПДФО,Dividend Accrual Founder
+Military Levy,Військовий збір,Dividend Accrual Founder
+Net Payable,До виплати,Dividend Accrual Founder
+Provision Accrual,Нарахування резервів
+Provision Accrual Row,Рядки розрахунку
+Provision Kind,Вид резерву,Provision Accrual
+Required Amount,Потрібна сума,Provision Accrual
+Current Balance,Поточний залишок,Provision Accrual
+Accrue (Decrease),Нарахувати (зменшити),Provision Accrual
+Calculation Rows,Рядки розрахунку,Provision Accrual
+Counterparty,Контрагент,Provision Accrual Row
+Contract,Договір,Provision Accrual Row
+Settlement Document Type,Тип документа розрахунків,Provision Accrual Row
+Settlement Document,Документ розрахунків,Provision Accrual Row
+Item Category,Номенклатурна група,Provision Accrual Row
+Expense Account,Рахунок витрат,Provision Accrual Row
+Income and Expense Item,Стаття доходів і витрат,Provision Accrual Row
+Department,Підрозділ,Provision Accrual Row
+Base Amount,База,Provision Accrual Row
+Overdue Days,Днів прострочення,Provision Accrual Row
+Percent,Відсоток,Provision Accrual Row
+Amount,Сума,Provision Accrual Row
+Ledger Account Analysis,Аналіз рахунку
+Correspondent Accounts Down To,Кор. рахунки до рівня
+Expand By Periods,Розгорнути за періодами
+Не вказано організації,Не вказано організації
+Рахунок {0} не веде валютний облік,Рахунок {0} не веде валютний облік
+Організація {0} не веде бухгалтерський облік або недоступна,Організація {0} не веде бухгалтерський облік або недоступна
+Недопустимий рівень кореспондуючих рахунків: {0},Недопустимий рівень кореспондуючих рахунків: {0}
+Недопустимий крок періоду: {0},Недопустимий крок періоду: {0}
+Немає доступу до звіту «Аналіз рахунку»,Немає доступу до звіту «Аналіз рахунку»
+Ledger Account Turnover,Обороти рахунку
+Period Step,Періодичність
+Account,Рахунок
+General Ledger,Головна книга
+Debit by Corresponding Accounts,Дебет за кор. рахунками
+Account Level,Рівень рахунків
+Month,Місяць
+Account,Рахунок
+Початок періоду не може бути пізніше за кінець періоду,Початок періоду не може бути пізніше за кінець періоду
+Journal Order,Журнал-ордер і відомість по рахунку
+Account,Рахунок
+By Subconto,За субконто
+Expand By Days,Розгорнути за днями
+Subconto / Date,Субконто / дата
+Немає доступу до звіту «Журнал-ордер і відомість по рахунку»,Немає доступу до звіту «Журнал-ордер і відомість по рахунку»
+Вкажіть організацію,Вкажіть організацію
+Організація «{0}» не веде бухоблік або недоступна,Організація «{0}» не веде бухоблік або недоступна
+Вкажіть рахунок,Вкажіть рахунок
+Ledger Subconto Trial Balance,ОСВ по субконто
+Subconto Kinds,Види субконто
+With Accounts,Показувати рахунки
+Вкажіть від 1 до 3 видів субконто,Вкажіть від 1 до 3 видів субконто
+Рахунок {0} не має всіх вибраних видів субконто,Рахунок {0} не має всіх вибраних видів субконто
+З відбору вилучено рахунки без вибраних видів субконто: {0},З відбору вилучено рахунки без вибраних видів субконто: {0}
+Немає доступу до звіту «ОСВ по субконто»,Немає доступу до звіту «ОСВ по субконто»
+Specify from 1 to 3 subconto kinds,Вкажіть від 1 до 3 видів субконто
+Accounts without the chosen subconto kinds were removed: {0},З відбору вилучено рахунки без вибраних видів субконто: {0}
+Severity,Важливість
+Problem,Проблема
+Reference,Посилання
+Check Groups,Групи перевірок
+Accounting Express Check,Експрес-перевірка ведення обліку
+Не вказано організацію,Не вказано організацію
+Не вказано групи перевірок,Не вказано групи перевірок
+Невідома група перевірок: {0},Невідома група перевірок: {0}
+Немає доступу до звіту «Експрес-перевірка ведення обліку»,Немає доступу до звіту «Експрес-перевірка ведення обліку»
+Помилок не знайдено,Помилок не знайдено
+unposted_document,Непроведений документ
+no_entries,Документ без проводок
+red_balance,Червоне сальдо
+negative_stock,Від'ємні залишки запасів
+aux_account_balance,Сальдо позабалансового рахунку 000
+vat_unmatched,Непідтверджений ПДВ
+advances_offset,Незалікований аванс
+closing_not_done,Місяць не закрито
+classes_not_closed,"Не закриті рахунки класів 7, 9"
+depreciation_missing,Не нараховано амортизацію
+provisions_missing,Не нараховано резерви
+cash_limit,Від'ємне сальдо грошей
+Немає доступу до звіту «Податкові різниці»,Немає доступу до звіту «Податкові різниці»
+Початок періоду має бути 1 січня,Початок періоду має бути 1 січня
+"Кінець періоду має бути кінцем кварталу, півріччя, 9 місяців або року","Кінець періоду має бути кінцем кварталу, півріччя, 9 місяців або року"
+Початок і кінець періоду мають бути в одному році,Початок і кінець періоду мають бути в одному році
+Організація «{0}» не є платником податку на прибуток,Організація «{0}» не є платником податку на прибуток
+Не заповнено параметр звіту: {0},Не заповнено параметр звіту: {0}
+Усього коригування,Усього коригування
+Tax Differences Report,Податкові різниці
+Apply Differences,Застосовувати різниці
+Difference Kind,Вид різниці
+PKU Article,Стаття ПКУ
+Book Amount,Сума за бухобліком
+Tax Amount,Сума за податковим обліком
+Adjustment,Коригування
+Previous Year Income,Дохід за попередній рік
+Income Threshold,Поріг доходу
+Tax differences are not applied: the report shows only the income and the threshold,Різниці не застосовуються: звіт показує лише дохід і поріг
+Opening Balance Dr,Сальдо на початок Дт
+Opening Balance Cr,Сальдо на початок Кт
+Turnover Dr,Оборот Дт
+Turnover Cr,Оборот Кт
+Closing Balance Dr,Сальдо на кінець Дт
+Closing Balance Cr,Сальдо на кінець Кт
+Dr from Cr of {0},Дт з кредиту {0}
+"General Ledger for {0} - {1}",Головна книга за {0} - {1}
+Списання з рахунку (виплата дивідендів),Списання з рахунку (виплата дивідендів)
+Видаток з каси (виплата дивідендів),Видаток з каси (виплата дивідендів)
+Списання з рахунку (сплата податків),Списання з рахунку (сплата податків)
+Рядок учасника не знайдено,Рядок учасника не знайдено
+Немає суми до виплати,Немає суми до виплати
+Немає податків до сплати,Немає податків до сплати
+Turnover Dr,Оборот Дт
+Turnover Cr,Оборот Кт
+Balance Side,Д/К
+Аналіз рахунку {0} за {1} – {2},Аналіз рахунку {0} за {1} – {2}
+Ledger Chess Sheet,Шахова відомість
+By Subaccounts,За субрахунками
+Off-Balance,Забалансові
+Cr {0},Кт {0}
+Total (by Debit),Усього (за дебетом)
+Off-Balance Turnover Dr,Забалансові: оборот Дт
+Off-Balance Turnover Cr,Забалансові: оборот Кт
+Journal Order: Credit Turnovers of Account {0},Журнал-ордер: обороти по кредиту рахунку {0}
+Statement: Debit Turnovers of Account {0},Відомість: обороти по дебету рахунку {0}
+Without subconto,Без субконто
+Without correspondent account,Без кор. рахунку
+Journal Order for {0} - {1},Журнал-ордер і відомість по рахунку за {0} - {1}
+Chief Accountant,Головний бухгалтер
+ОСВ по субконто {0} за {1} – {2},ОСВ по субконто {0} за {1} – {2}
+Невідомий варіант звіту «{0}»,Невідомий варіант звіту «{0}»
+Розрахунки з контрагентами,Розрахунки з контрагентами
+Витрати за статтями,Витрати за статтями
+Subconto Values,Значення
+Detail,Деталізація
+Opening Debit,Сальдо на початок Дт
+Opening Credit,Сальдо на початок Кт
+Turnover Debit,Оборот Дт
+Turnover Credit,Оборот Кт
+Closing Debit,Сальдо на кінець Дт
+Closing Credit,Сальдо на кінець Кт
+Ledger Subconto Analysis,Аналіз субконто
+Вкажіть вид субконто,Вкажіть вид субконто
+Рахунок {0} не має виду субконто {1},Рахунок {0} не має виду субконто {1}
+Недопустима деталізація: {0},Недопустима деталізація: {0}
+Невідомий варіант звіту: {0},Невідомий варіант звіту: {0}
+Аналіз субконто: {0} за {1} – {2},Аналіз субконто: {0} за {1} – {2}
+Немає доступу до звіту «Аналіз субконто»,Немає доступу до звіту «Аналіз субконто»
+За контрагентами,За контрагентами
+За працівниками,За працівниками
+Без деталізації,Без деталізації
+Рахунки і кор. рахунки,Рахунки і кор. рахунки
+Вкажіть значення субконто,Вкажіть значення субконто
+Немає доступу до звіту «Картка субконто»,Немає доступу до звіту «Картка субконто»
+"Картка субконто: {0} за {1} – {2}","Картка субконто: {0} за {1} – {2}"
+Balance Debit,Сальдо Дт
+Balance Credit,Сальдо Кт
+Document Movements,Рухи документа
+Counterparty Card,Картка контрагента
+Employee Card,Картка працівника
+Ledger Subconto Card,Картка субконто
+Founder Settlements Report,Розрахунки із засновниками
+Founder,Учасник
+Unpaid Capital at End,Неоплачений капітал на кінець
+Debt at Start,Борг на початок
+Dividends Accrued,Нараховано дивідендів
+Taxes Withheld,Утримано податків
+Paid,Сплачено
+Payable (Debt at End),До виплати (борг на кінець)
+Чернетка,Чернетка
+Проведено,Проведено
+Скасовано,Скасовано
+Заповнити,Заповнити
+balance_sheet_f1,Баланс (форма № 1)
+ledger_statement,Бухгалтерська довідка
+provision_statement,Розрахунок резерву
+closing_statement,Довідка-розрахунок закриття періоду
+dividend_statement,Довідка про нарахування дивідендів
+income_statement_f2,Звіт про фінансові результати (форма № 2)
+Drill down,Розшифровка
+Reflect In Management,Відображати в управлінському обліку
+Document Amount,Сума операції,ledger
+Period,Місяць,ledger
+Closing State,Стан,ledger

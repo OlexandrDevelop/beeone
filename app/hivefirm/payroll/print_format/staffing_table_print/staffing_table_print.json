@@ -1,0 +1,22 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Staffing Table",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "staffing_table_print",
+ "html": "{%- set p = staffing_table_context(doc) -%}\n<div class=\"hr-order\">\n  <table style=\"width:100%\"><tr>\n    <td>{{ p.organization }}{% if p.edrpou %}<br>Код ЄДРПОУ {{ p.edrpou }}{% endif %}</td>\n    <td style=\"text-align:right\">ЗАТВЕРДЖЕНО<br>наказом {{ p.approval_order or \"№ ____ від «___» ____________ 20__ р.\" }}<br>ЗАТВЕРДЖУЮ<br>{{ p.head.position or \"Керівник\" }}<br>____________ {{ p.head.name }}</td>\n  </tr></table>\n  <h2 style=\"text-align:center\">Штатний розпис на {{ p.year }} рік</h2>\n  <p style=\"text-align:center\">№ {{ p.number }} від {{ p.date }}; вводиться в дію з {{ p.effective_date }}</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><th>№ з/п</th><th>Назва структурного підрозділу та посади</th><th>Код КП</th><th>Кількість штатних посад</th><th>Посадовий оклад, грн</th><th>Фонд заробітної плати на місяць, грн</th></tr>\n    {%- for d in p.departments %}\n    <tr><td colspan=\"6\"><b>{{ d.title }}</b></td></tr>\n    {%- for r in d.rows %}\n    <tr><td>{{ r.number }}</td><td>{{ r.position }}</td><td>{{ r.kp_code }}</td><td style=\"text-align:right\">{{ r.units }}</td><td style=\"text-align:right\">{{ r.salary }}</td><td style=\"text-align:right\">{{ r.fund }}</td></tr>\n    {%- endfor %}\n    <tr><td></td><td><b>Разом</b></td><td></td><td style=\"text-align:right\"><b>{{ d.units }}</b></td><td></td><td style=\"text-align:right\"><b>{{ d.fund }}</b></td></tr>\n    {%- endfor %}\n    <tr><td></td><td><b>Усього</b></td><td></td><td style=\"text-align:right\"><b>{{ p.total_units }}</b></td><td></td><td style=\"text-align:right\"><b>{{ p.total_fund }}</b></td></tr>\n  </table>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.head.position or \"Керівник\" }}</td><td style=\"width:30%;border-bottom:1px solid #000\"></td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td style=\"padding-top:20px\">{{ p.chief_accountant.position or \"Головний бухгалтер\" }}</td><td style=\"width:30%;border-bottom:1px solid #000\"></td><td style=\"text-align:right;padding-top:20px\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n</div>\n",
+ "creation": "2026-11-29 14:00:00.000000",
+ "modified": "2026-11-29 14:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator"
+}

@@ -1,0 +1,120 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "vat_code",
+  "vat_name",
+  "vat_kind",
+  "rate",
+  "comment",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "vat_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "VAT Code",
+   "length": 3,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "vat_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "VAT Name",
+   "length": 20,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "vat_kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "VAT Kind",
+   "options": "taxable\nexempt\nnot_object",
+   "reqd": 1,
+   "default": "taxable"
+  },
+  {
+   "default": "0",
+   "fieldname": "rate",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Rate",
+   "reqd": 1,
+   "precision": 2
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "default": "0",
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "is_tree": 0,
+ "links": [],
+ "modified": "2026-11-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Products",
+ "name": "VAT Rate",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  }
+ ],
+ "search_fields": "vat_code,vat_name,rate",
+ "sort_field": "rate",
+ "sort_order": "DESC",
+ "states": [],
+ "show_title_field_in_link": 1,
+ "title_field": "vat_name"
+}

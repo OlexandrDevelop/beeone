@@ -1,0 +1,41 @@
+{
+ "doctype": "DocType",
+ "name": "Asset Modernization",
+ "module": "Assets",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "reflect_in_ledger",
+  "reflect_in_management",
+  "asset",
+  "amount",
+  "new_useful_life_months",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "default": "Today", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_standard_filter": 1},
+  {"fieldname": "reflect_in_ledger", "fieldtype": "Check", "label": "Reflect In Ledger", "default": "1", "description": "Формувати бухгалтерські проводки документа"},
+  {"fieldname": "reflect_in_management", "fieldtype": "Check", "label": "Reflect In Management", "default": "1", "description": "Писати рухи управлінських регістрів документа (склад, розрахунки, гроші тощо)"},
+  {"fieldname": "asset", "fieldtype": "Link", "label": "Asset", "options": "Fixed Asset", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Cost Increase Amount", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "new_useful_life_months", "fieldtype": "Int", "label": "New Useful Life (Remaining), Months", "length": 4, "default": "0"},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0"}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1},
+  {"role": "Керівник", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1},
+  {"role": "System Manager", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1}
+ ]
+}

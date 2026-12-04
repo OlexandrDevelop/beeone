@@ -1,0 +1,54 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
+{%- set dept = frappe.db.get_value("Business Unit", doc.department, "title") if doc.department else "" -%}
+{%- set emp = frappe.db.get_value("Employee", doc.employee, "title") if doc.employee else "" -%}
+{%- set methods = {"at_once": "100 % при передачі", "half": "50 % + 50 %", "even": "Рівномірно"} -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
+{%- macro item_name(r) -%}{{ frappe.db.get_value("Item", r.item, "item_name") or r.item }}{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}{%- endif -%}
+{%- endmacro -%}
+{%- set term = (doc.useful_life_months ~ " міс.") if doc.writeoff_method == "even" and doc.useful_life_months else "" -%}
+{%- set recipient = emp if doc.recipient_type == "employee" else (dept or doc.department) -%}
+<div class="special-wear-issue-sheet">
+  <p style="text-align:right">Типова форма № МШ-8</p>
+  <p>{{ org.full_name or org.title or doc.organization }}</p>
+  <h2 style="text-align:center">Відомість обліку видачі спецодягу № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
+    <tr><td><b>Працівник</b></td><td class="employee">{{ emp }}</td></tr>
+    <tr><td><b>Підрозділ</b></td><td class="department">{{ dept or doc.department or "" }}</td></tr>
+    <tr><td><b>Дата видачі</b></td><td class="issue-date">{{ fmt_date(doc.posting_date) }}</td></tr>
+    <tr><td><b>Метод списання</b></td><td>{{ methods.get(doc.writeoff_method, doc.writeoff_method) }}</td></tr>
+    <tr><td><b>Строк використання</b></td><td class="term">{{ term }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Номенклатура</th><th>Одиниця</th><th style="text-align:right">Кількість</th><th style="text-align:right">Вартість</th><th>Дата видачі</th><th>Строк</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.items %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item_name(r) }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td class="qty" style="text-align:right">{{ qty(r.quantity) }}</td>
+        <td class="cost" style="text-align:right">{{ money(r.cost) }}</td>
+        <td>{{ fmt_date(doc.posting_date) }}</td>
+        <td>{{ term }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="3" style="text-align:right"><b>Разом:</b></td><td style="text-align:right"><b>{{ qty(doc.items | sum(attribute="quantity")) }}</b></td><td class="total-cost" style="text-align:right"><b>{{ money(doc.items | sum(attribute="cost")) }}</b></td><td colspan="2"></td></tr>
+    </tfoot>
+  </table>
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr><td style="width:50%">Отримувач: <b>{{ recipient }}</b></td><td class="recipient-signature">Підпис отримувача: ________________</td></tr>
+    <tr><td style="padding-top:18px">Видав: ____________________</td><td style="padding-top:18px">Підпис: ________________</td></tr>
+  </table>
+</div>

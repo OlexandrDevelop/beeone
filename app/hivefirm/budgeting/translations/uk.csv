@@ -1,0 +1,69 @@
+Default,Основний
+Inactive,Недіючий
+Budget,Бюджет
+Budget Row,Рядок бюджету
+Budget Kind,Вид бюджету
+Scenario,Сценарій
+Period From,Період з
+Period To,Період по
+State,Стан
+Basis Budget,На основі бюджету
+Responsible,Відповідальний
+Total Receipts / Income,Всього надходжень / доходів
+Total Payments / Expenses,Всього виплат / витрат
+Net Result,Результат
+Lines,Показники
+Department,Підрозділ
+Income and Expense Item,Стаття доходів і витрат
+Cash Flow Item,Стаття руху грошових коштів
+Account,Рахунок
+income_expense,Доходи і витрати,Budget
+income_expense,Доходи і витрати,Budget Register
+cash_flow,Рух грошових коштів
+balance,Баланс
+draft,Чернетка
+approved,Затверджений,Budget
+Budget Register,Бюджети
+Planning Scenario,Сценарій планування
+Period,Період
+Budget Direction,Напрям показника
+Item Type,Тип номенклатури
+Item,Стаття,Budget Register
+Amount,Сума
+Registrar Type,Тип реєстратора
+Недопустимий тип статті „{0}“,Недопустимий тип статті „{0}“
+Недопустимий вид бюджету „{0}“,Недопустимий вид бюджету „{0}“
+Недопустимий напрям показника „{0}“,Недопустимий напрям показника „{0}“
+Регістр „Бюджети“ змінюють лише документи проведення,Регістр „Бюджети“ змінюють лише документи проведення
+Показники за {0} сценарію „{1}“ вже є в бюджеті {2},Показники за {0} сценарію „{1}“ вже є в бюджеті {2}
+Budget vs Actual Cash,План-факт руху грошей
+Plan,План
+Actual,Факт
+Deviation,Відхилення
+"Fulfillment, %","Виконання, %"
+Opening Balance,Залишок на початок
+Closing Balance,Залишок на кінець
+Cumulative Net Flow,Накопичений чистий потік
+scenario_step,За кроком сценарію
+none,Без розбивки
+Вкажіть сценарій планування,Вкажіть сценарій планування
+Невірна періодичність,Невірна періодичність
+Budget vs Actual P&L,План-факт доходів і витрат
+Fact Basis,Метод факту
+Show Deviation In,Показувати відхилення в
+"Only Deviation Above, %","Лише відхилення понад, %"
+"Deviation, %","Відхилення, %"
+Cumulative Plan,Накопичено план
+Cumulative Actual,Накопичено факт
+accrual,За нарахуванням,Budget vs Actual P&L
+cash,Касовий метод,Budget vs Actual P&L
+year,Рік,Budget vs Actual P&L
+amount,Сума
+percent,Відсоток
+both,Обидва
+Невірний метод факту,Невірний метод факту
+Касовий метод звітності вимкнено,Касовий метод звітності вимкнено
+Невірний вигляд відхилення,Невірний вигляд відхилення
+Поріг відхилення має бути від 0 до 1000,Поріг відхилення має бути від 0 до 1000
+Budgeting,Бюджетування
+Item Type,Тип статті,Budget Register

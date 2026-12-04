@@ -1,0 +1,54 @@
+{
+ "doctype": "DocType",
+ "name": "Absence Month Amount",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "creation": "2026-11-27 15:00:00.000000",
+ "modified": "2026-11-27 15:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "field_order": [
+  "month",
+  "earning_kind",
+  "days",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "month",
+   "fieldtype": "Date",
+   "label": "Month",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "earning_kind",
+   "fieldtype": "Link",
+   "label": "Earning Deduction Kind",
+   "options": "Earning Deduction Kind",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "days",
+   "fieldtype": "Int",
+   "label": "Days",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "in_list_view": 1,
+   "precision": "2"
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "actions": [],
+ "istable": 1,
+ "editable_grid": 1
+}

@@ -1,0 +1,27 @@
+{
+  "doctype": "Report",
+  "name": "Ledger Account Card",
+  "report_name": "Ledger Account Card",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "date_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period To", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "account", "label": "Account", "fieldtype": "Link", "options": "Ledger Account", "reqd": 1},
+    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Data", "hidden": 1},
+    {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
+    {"fieldname": "with_quantity", "label": "With Quantity", "fieldtype": "Check"},
+    {"fieldname": "side", "label": "Side", "fieldtype": "Select", "options": "both\ndebit\ncredit", "default": "both", "reqd": 1},
+    {"fieldname": "corr_account", "label": "Correspondent Account", "fieldtype": "Link", "options": "Ledger Account"},
+    {"fieldname": "limit", "label": "Row Limit", "fieldtype": "Int", "default": 5000, "reqd": 1}
+  ],
+  "columns": []
+}

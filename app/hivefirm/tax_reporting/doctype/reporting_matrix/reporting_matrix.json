@@ -1,0 +1,67 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "RM-.#####",
+  "creation": "2026-11-17 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "tax_system",
+    "report_kind",
+    "is_mandatory",
+    "deletion_mark"
+  ],
+  "fields": [
+    {
+      "fieldname": "tax_system",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "label": "Система оподаткування",
+      "options": "\ngeneral_tax\nep_group_1\nep_group_2\nep_group_3_3pct\nep_group_3_5pct",
+      "reqd": 1
+    },
+    {
+      "fieldname": "report_kind",
+      "fieldtype": "Link",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "label": "Вид звіту",
+      "options": "Report Kind",
+      "reqd": 1
+    },
+    {
+      "default": "1",
+      "fieldname": "is_mandatory",
+      "fieldtype": "Check",
+      "in_list_view": 1,
+      "label": "Обов'язковий"
+    },
+    {
+      "default": "0",
+      "fieldname": "deletion_mark",
+      "fieldtype": "Check",
+      "label": "Помічено на видалення",
+      "no_copy": 1
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "is_submittable": 0,
+  "links": [],
+  "modified": "2026-11-17 00:00:00.000000",
+  "module": "Tax Reporting",
+  "name": "Reporting Matrix",
+  "naming_rule": "Expression (old style)",
+  "permissions": [
+    {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
+    {"create": 1, "delete": 1, "read": 1, "role": "Адміністратор", "write": 1},
+    {"create": 1, "delete": 1, "read": 1, "role": "Головний бухгалтер", "write": 1},
+    {"read": 1, "role": "Бухгалтер"},
+    {"read": 1, "role": "Керівник"}
+  ],
+  "search_fields": "tax_system,report_kind",
+  "sort_field": "tax_system",
+  "sort_order": "ASC",
+  "states": [],
+  "title_field": "report_kind"
+}

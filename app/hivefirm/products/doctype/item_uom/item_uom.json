@@ -1,0 +1,103 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "uom_code",
+  "item",
+  "uom",
+  "conversion_factor",
+  "uom_name",
+  "weight",
+  "volume",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "uom_code",
+   "fieldtype": "Data",
+   "label": "UOM Code",
+   "length": 11,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "conversion_factor",
+   "fieldtype": "Float",
+   "label": "Conversion Factor",
+   "precision": "3",
+   "default": "1",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom_name",
+   "fieldtype": "Data",
+   "label": "UOM Name",
+   "length": 50,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "weight",
+   "fieldtype": "Float",
+   "label": "Weight",
+   "precision": "3"
+  },
+  {
+   "fieldname": "volume",
+   "fieldtype": "Float",
+   "label": "Volume",
+   "precision": "3"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "module": "Products",
+ "name": "Item UOM",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "Керівник", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Закупівельник", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Менеджер з продажу", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Комірник", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Касир", "read": 1, "write": 0, "create": 0, "delete": 0},
+  {"role": "Бухгалтер", "read": 1, "write": 0, "create": 0, "delete": 0},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1}
+ ],
+ "search_fields": "uom_name,uom_code",
+ "show_title_field_in_link": 1,
+ "sort_field": "uom_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "uom_name"
+}

@@ -1,0 +1,22 @@
+{
+ "doctype": "Print Format",
+ "name": "regulated_report_blank",
+ "module": "Tax Reporting",
+ "doc_type": "Regulated Report",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "margin_top": 10,
+ "margin_bottom": 10,
+ "margin_left": 10,
+ "margin_right": 10,
+ "html": "{{ print_html(doc) | safe }}"
+}

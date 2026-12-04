@@ -1,0 +1,56 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
+{%- set resp = frappe.db.get_value("Employee", doc.responsible, "title") if doc.responsible else "" -%}
+{%- macro item_name(r) -%}
+  {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}{{ nm }}
+{%- endmacro -%}
+{%- macro variant_name(r) -%}
+  {%- if r.item_variant -%}{{ frappe.db.get_value("Item Variant", r.item_variant, "variant_name") or r.item_variant }}{%- endif -%}
+{%- endmacro -%}
+{%- macro bin_name(r) -%}
+  {%- if r.bin -%}{{ frappe.db.get_value("Storage Bin", r.bin, "title") or r.bin }}{%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+<div class="stock-count-sheet">
+  <h2 style="text-align:center">Інвентаризаційний опис № {{ doc.name }}</h2>
+  <p style="text-align:center">Форма ІНВ-3</p>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
+    <tr><td><b>Дата</b></td><td>{{ fmt_date(doc.posting_date) }}</td></tr>
+    <tr><td><b>Початок інвентаризації</b></td><td>{{ fmt_date(doc.count_start) }}</td></tr>
+    <tr><td><b>Закінчення інвентаризації</b></td><td>{{ fmt_date(doc.count_end) }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Номенклатура</th><th>Характеристика</th><th>Партія</th><th>Комірка</th><th>Одиниця</th><th class="actual-qty" style="width:15%">Фактично</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.inventory %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item_name(r) }}</td>
+        <td>{{ variant_name(r) }}</td>
+        <td>{{ r.batch or "" }}</td>
+        <td>{{ bin_name(r) }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td class="actual-qty">&nbsp;</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  <table class="commission" style="width:100%;margin-top:30px">
+    <tr><td style="width:50%">Відповідальна особа: <b>{{ resp }}</b></td><td>________________</td></tr>
+    {%- for i in range(3) %}
+    <tr><td style="padding-top:18px">Член комісії: ____________________</td><td style="padding-top:18px">________________</td></tr>
+    {%- endfor %}
+  </table>
+</div>

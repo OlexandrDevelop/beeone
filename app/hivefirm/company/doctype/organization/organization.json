@@ -1,0 +1,364 @@
+{
+ "doctype": "DocType",
+ "name": "Organization",
+ "module": "Company",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "title_field": "title",
+ "search_fields": "title,full_name,edrpou,rnokpp",
+ "show_title_field_in_link": 1,
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "field_order": [
+  "title",
+  "full_name",
+  "legal_entity_kind",
+  "tab_main",
+  "code",
+  "edrpou",
+  "rnokpp",
+  "refused_rnokpp",
+  "passport_series_number",
+  "proprietor_name",
+  "vat_number",
+  "activity_start_date",
+  "registration_date",
+  "main_kved",
+  "legal_address",
+  "katottg",
+  "actual_address",
+  "phone",
+  "email",
+  "main_bank_account",
+  "main_cash_box",
+  "own_counterparty",
+  "consolidation_parent",
+  "pfu_counterparty",
+  "tab_policy",
+  "current_tax_system",
+  "policy_list",
+  "tab_responsible",
+  "responsible_list",
+  "tab_print",
+  "logo",
+  "stamp_image",
+  "signature_image",
+  "tab_extra",
+  "comment",
+  "document_prefix",
+  "additional_attributes_section",
+  "additional_attributes_html",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name",
+   "length": 255,
+   "reqd": 1
+  },
+  {
+   "fieldname": "legal_entity_kind",
+   "fieldtype": "Select",
+   "label": "Legal Entity Kind",
+   "reqd": 1,
+   "options": "legal_entity\nindividual_entrepreneur",
+   "default": "legal_entity",
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.has_documents",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tab_main",
+   "fieldtype": "Tab Break",
+   "label": "Main"
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "edrpou",
+   "fieldtype": "Data",
+   "label": "EDRPOU",
+   "length": 8,
+   "depends_on": "eval:doc.legal_entity_kind=='legal_entity'",
+   "mandatory_depends_on": "eval:doc.legal_entity_kind=='legal_entity'",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rnokpp",
+   "fieldtype": "Data",
+   "label": "RNOKPP",
+   "length": 10,
+   "depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'",
+   "mandatory_depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur' && !doc.refused_rnokpp",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "refused_rnokpp",
+   "fieldtype": "Check",
+   "label": "Refused RNOKPP",
+   "depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'"
+  },
+  {
+   "fieldname": "passport_series_number",
+   "fieldtype": "Data",
+   "label": "Passport Series and Number",
+   "length": 20,
+   "depends_on": "eval:doc.refused_rnokpp",
+   "mandatory_depends_on": "eval:doc.refused_rnokpp"
+  },
+  {
+   "fieldname": "proprietor_name",
+   "fieldtype": "Data",
+   "label": "Proprietor Name",
+   "length": 150,
+   "depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'",
+   "mandatory_depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'"
+  },
+  {
+   "fieldname": "vat_number",
+   "fieldtype": "Data",
+   "label": "VAT Number",
+   "length": 12,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "activity_start_date",
+   "fieldtype": "Date",
+   "label": "Activity Start Date"
+  },
+  {
+   "fieldname": "registration_date",
+   "fieldtype": "Date",
+   "label": "Registration Date",
+   "depends_on": "eval:doc.legal_entity_kind=='legal_entity'"
+  },
+  {
+   "fieldname": "main_kved",
+   "fieldtype": "Link",
+   "label": "Main KVED",
+   "options": "Economic Activity"
+  },
+  {
+   "fieldname": "legal_address",
+   "fieldtype": "Text",
+   "label": "Legal Address",
+   "reqd": 1
+  },
+  {
+   "fieldname": "katottg",
+   "fieldtype": "Data",
+   "label": "Код КАТОТТГ",
+   "length": 19,
+   "description": "Кодифікатор адміністративно-територіальних одиниць: UA і 17 цифр (для звітності ДПС)"
+  },
+  {
+   "fieldname": "actual_address",
+   "fieldtype": "Text",
+   "label": "Actual Address"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "length": 50
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "length": 100
+  },
+  {
+   "fieldname": "main_bank_account",
+   "fieldtype": "Link",
+   "label": "Main Bank Account",
+   "options": "Bank Account",
+   "read_only_depends_on": "eval:doc.__islocal",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "main_cash_box",
+   "fieldtype": "Link",
+   "label": "Main Cash Box",
+   "options": "Cash Box",
+   "read_only_depends_on": "eval:doc.__islocal"
+  },
+  {
+   "fieldname": "own_counterparty",
+   "fieldtype": "Link",
+   "label": "Own Counterparty",
+   "options": "Counterparty",
+   "depends_on": "eval:doc.__onload && doc.__onload.use_multiple_organizations",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "consolidation_parent",
+   "fieldtype": "Link",
+   "label": "Parent Organization (for consolidation)",
+   "options": "Organization",
+   "description": "Материнська організація групи: консолідована фінзвітність складається за нею"
+  },
+  {
+   "fieldname": "pfu_counterparty",
+   "fieldtype": "Link",
+   "label": "Pension Fund (sick leave settlements)",
+   "options": "Counterparty",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "tab_policy",
+   "fieldtype": "Tab Break",
+   "label": "Accounting Policy"
+  },
+  {
+   "fieldname": "current_tax_system",
+   "fieldtype": "Select",
+   "label": "Current Tax System",
+   "options": "\ngeneral\nsimplified_1\nsimplified_2\nsimplified_3\nsimplified_4",
+   "is_virtual": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Change accounting policy"
+  },
+  {
+   "fieldname": "policy_list",
+   "fieldtype": "HTML",
+   "label": "Accounting Policy Records"
+  },
+  {
+   "fieldname": "tab_responsible",
+   "fieldtype": "Tab Break",
+   "label": "Responsible Persons"
+  },
+  {
+   "fieldname": "responsible_list",
+   "fieldtype": "HTML",
+   "label": "Responsible Persons List"
+  },
+  {
+   "fieldname": "tab_print",
+   "fieldtype": "Tab Break",
+   "label": "Print"
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo"
+  },
+  {
+   "fieldname": "stamp_image",
+   "fieldtype": "Attach Image",
+   "label": "Stamp Image"
+  },
+  {
+   "fieldname": "signature_image",
+   "fieldtype": "Attach Image",
+   "label": "Signature Image"
+  },
+  {
+   "fieldname": "tab_extra",
+   "fieldtype": "Tab Break",
+   "label": "Extra"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "document_prefix",
+   "fieldtype": "Data",
+   "label": "Document Prefix",
+   "length": 5
+  },
+  {
+   "fieldname": "additional_attributes_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Attributes"
+  },
+  {
+   "fieldname": "additional_attributes_html",
+   "fieldtype": "HTML",
+   "label": "Additional Attributes"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 0
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
+ ]
+}

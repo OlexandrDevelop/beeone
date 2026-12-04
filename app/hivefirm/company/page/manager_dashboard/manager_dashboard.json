@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "module": "Company",
+ "name": "manager-dashboard",
+ "page_name": "manager-dashboard",
+ "roles": [
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Адміністратор"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Монітор керівника"
+}

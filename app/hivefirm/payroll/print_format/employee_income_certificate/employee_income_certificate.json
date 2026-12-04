@@ -1,0 +1,22 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Employee Certificate",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "creation": "2026-11-29 12:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "name": "Employee Income Certificate",
+ "html": "{%- set p = employee_income_certificate_context(doc) -%}\n<div class=\"hf-certificate\">\n  <p style=\"text-align:center\"><b>{{ p.organization.name }}</b><br>{{ p.organization.code_label }} {{ p.organization.code }}{% if p.organization.address %}<br>{{ p.organization.address }}{% endif %}{% if p.organization.phone %}<br>тел. {{ p.organization.phone }}{% endif %}</p>\n  <p>№ {{ p.number }} від {{ p.date }}</p>\n  <h2 style=\"text-align:center\">Довідка про доходи</h2>\n  <p>Видана {{ p.person.full_name }}{% if p.person.tax_id %}, РНОКПП {{ p.person.tax_id }}{% endif %}, у тому, що {% if p.is_working %}{{ p.person.pronoun }} дійсно {{ p.person.works }} в {{ p.organization.name }} з {{ p.hire_date }} по теперішній час{% else %}{{ p.person.pronoun }} {{ p.person.worked }} в {{ p.organization.name }} з {{ p.hire_date }} по {{ p.dismissal_date }}{% endif %} на посаді {{ p.position }}{% if p.department %} ({{ p.department }}){% endif %}, і отримав(ла) за період з {{ p.period_from }} по {{ p.period_to }} такі доходи (грн):</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><th>Місяць</th><th>Нараховано</th><th>ПДФО</th><th>Військовий збір</th><th>Інші утримання</th><th>До виплати</th></tr>\n    {%- for r in p.rows %}\n    <tr><td>{{ r.month }}</td><td style=\"text-align:right\">{{ r.accrued }}</td><td style=\"text-align:right\">{{ r.pit }}</td><td style=\"text-align:right\">{{ r.military_levy }}</td><td style=\"text-align:right\">{{ r.other_withheld }}</td><td style=\"text-align:right\">{{ r.net }}</td></tr>\n    {%- endfor %}\n    <tr><th>Разом</th><th style=\"text-align:right\">{{ p.totals.accrued }}</th><th style=\"text-align:right\">{{ p.totals.pit }}</th><th style=\"text-align:right\">{{ p.totals.military_levy }}</th><th style=\"text-align:right\">{{ p.totals.other_withheld }}</th><th style=\"text-align:right\">{{ p.totals.net }}</th></tr>\n  </table>\n  <p>Разом нараховано: {{ p.totals.accrued }} ({{ p.accrued_in_words }}).</p>\n  {%- if p.is_bank %}\n  <p>Середньомісячний дохід: нараховано {{ p.average_accrued }} грн, до виплати {{ p.average_net }} грн.</p>\n  {%- endif %}\n  <p>Довідка видана {{ p.purpose }}.</p>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.head.position }}</td><td style=\"width:30%;border-bottom:1px solid #000\"></td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td style=\"padding-top:20px\">{{ p.chief_accountant.position }}</td><td style=\"width:30%;border-bottom:1px solid #000\"></td><td style=\"text-align:right;padding-top:20px\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n  <p style=\"margin-top:20px\">М. П.</p>\n</div>\n"
+}

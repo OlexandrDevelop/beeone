@@ -1,0 +1,312 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "is_group",
+  "parent_item",
+  "item_code",
+  "item_name",
+  "full_name",
+  "sku",
+  "item_type",
+  "category",
+  "stock_uom",
+  "vat_rate",
+  "vat_benefit_code",
+  "customs_code",
+  "service_code",
+  "weight",
+  "standard_duration_hours",
+  "min_stock",
+  "order_multiple",
+  "replenishment_method",
+  "write_off_method",
+  "use_variants",
+  "use_batches",
+  "use_serial_numbers",
+  "is_returnable_packaging",
+  "deposit_price",
+  "description",
+  "image",
+  "comment",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "parent_item",
+   "fieldtype": "Link",
+   "label": "Parent Item",
+   "options": "Item",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Data",
+   "label": "Item Code",
+   "length": 11,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Small Text",
+   "label": "Full Name"
+  },
+  {
+   "fieldname": "sku",
+   "fieldtype": "Data",
+   "label": "SKU",
+   "length": 25,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_type",
+   "fieldtype": "Select",
+   "label": "Item Type",
+   "options": "stock\nservice\nwork\noperation\nbundle",
+   "default": "stock",
+   "mandatory_depends_on": "eval:!doc.is_group",
+   "depends_on": "eval:!doc.is_group",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Link",
+   "label": "Category",
+   "options": "Item Category",
+   "depends_on": "eval:!doc.is_group",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "stock_uom",
+   "fieldtype": "Link",
+   "label": "Stock UOM",
+   "options": "UOM",
+   "mandatory_depends_on": "eval:!doc.is_group",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "VAT Rate",
+   "options": "VAT Rate",
+   "mandatory_depends_on": "eval:!doc.is_group",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "vat_benefit_code",
+   "fieldtype": "Data",
+   "label": "VAT Benefit Code (STS benefits list)",
+   "length": 8,
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "customs_code",
+   "fieldtype": "Link",
+   "label": "UKTZED Code",
+   "options": "Customs Code",
+   "depends_on": "eval:in_list(['stock','bundle'],doc.item_type)"
+  },
+  {
+   "fieldname": "service_code",
+   "fieldtype": "Data",
+   "label": "Service Code",
+   "length": 15,
+   "depends_on": "eval:in_list(['service','work'],doc.item_type)"
+  },
+  {
+   "fieldname": "weight",
+   "fieldtype": "Float",
+   "label": "Weight",
+   "precision": "3",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "standard_duration_hours",
+   "fieldtype": "Float",
+   "label": "Standard Duration (Hours)",
+   "precision": "2",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "min_stock",
+   "fieldtype": "Float",
+   "label": "Min Stock",
+   "precision": "3",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "order_multiple",
+   "fieldtype": "Float",
+   "label": "Order Multiple",
+   "precision": "3",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "replenishment_method",
+   "fieldtype": "Select",
+   "label": "Replenishment Method",
+   "options": "purchase\nproduction\nprocessing",
+   "default": "purchase",
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
+  },
+  {
+   "fieldname": "write_off_method",
+   "fieldtype": "Select",
+   "label": "Write-off Method",
+   "options": "\naverage\nfifo",
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
+  },
+  {
+   "fieldname": "use_variants",
+   "fieldtype": "Check",
+   "label": "Use Variants",
+   "default": "0",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "use_batches",
+   "fieldtype": "Check",
+   "label": "Use Batches",
+   "default": "0",
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
+  },
+  {
+   "fieldname": "use_serial_numbers",
+   "fieldtype": "Check",
+   "label": "Use Serial Numbers",
+   "default": "0",
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
+  },
+  {
+   "fieldname": "is_returnable_packaging",
+   "fieldtype": "Check",
+   "label": "Returnable Packaging",
+   "default": "0",
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
+  },
+  {
+   "fieldname": "deposit_price",
+   "fieldtype": "Currency",
+   "label": "Deposit Price",
+   "precision": "2",
+   "default": "0",
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock' && doc.is_returnable_packaging"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach Image",
+   "label": "Image"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "is_tree": 1,
+ "links": [],
+ "module": "Products",
+ "name": "Item",
+ "naming_rule": "Random",
+ "nsm_parent_field": "parent_item",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1, "report": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Бухгалтер",
+   "read": 1, "report": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1, "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "search_fields": "item_code,item_name,full_name,sku",
+ "show_title_field_in_link": 1,
+ "sort_field": "item_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "item_name"
+}

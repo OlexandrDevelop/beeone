@@ -1,0 +1,25 @@
+{
+ "doctype": "DocType",
+ "name": "Ledger Account Mapping",
+ "module": "Ledger",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "field_order": ["account_purpose", "organization", "object_type", "object", "warehouse", "account", "currency_account", "expense_element"],
+ "fields": [
+  {"fieldname": "account_purpose", "fieldtype": "Select", "label": "Account Purpose", "options": "stock\nrevenue\ncost_of_sales\nconsigned_stock\nsettlements\nadvances\nincome_expense\npayroll_expense", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "in_list_view": 1},
+  {"fieldname": "object_type", "fieldtype": "Link", "label": "Object Type", "options": "DocType"},
+  {"fieldname": "object", "fieldtype": "Dynamic Link", "label": "Object", "options": "object_type", "in_list_view": 1},
+  {"fieldname": "warehouse", "fieldtype": "Link", "label": "Warehouse", "options": "Business Unit"},
+  {"fieldname": "account", "fieldtype": "Link", "label": "Account", "options": "Ledger Account", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "currency_account", "fieldtype": "Link", "label": "Currency Account", "options": "Ledger Account"},
+  {"fieldname": "expense_element", "fieldtype": "Select", "label": "Expense Element", "options": "materials\nlabour\nsocial\ndepreciation\nother"}
+ ],
+ "permissions": [
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Бухгалтер", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Керівник", "read": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

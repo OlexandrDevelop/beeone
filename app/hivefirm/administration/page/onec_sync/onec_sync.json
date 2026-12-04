@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Administration",
+ "name": "onec_sync",
+ "page_name": "onec_sync",
+ "roles": [
+  {"role": "Адміністратор"},
+  {"role": "Керівник"},
+  {"role": "Бухгалтер-обліковець"}
+ ],
+ "standard": "Yes",
+ "title": "Обмін з 1С"
+}

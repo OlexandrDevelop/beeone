@@ -1,0 +1,45 @@
+{
+ "doctype": "DocType",
+ "name": "POS Return Payment",
+ "module": "Retail",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "payment_kind",
+  "amount",
+  "auth_code",
+  "rrn"
+ ],
+ "fields": [
+  {
+   "fieldname": "payment_kind",
+   "fieldtype": "Select",
+   "label": "Payment Kind",
+   "options": "cash\ncard\nbonus",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "auth_code",
+   "fieldtype": "Data",
+   "label": "Authorization Code",
+   "length": 20
+  },
+  {
+   "fieldname": "rrn",
+   "fieldtype": "Data",
+   "label": "RRN",
+   "length": 20
+  }
+ ],
+ "permissions": []
+}

@@ -1,0 +1,205 @@
+access_kind,Види доступу
+scope,Обсяг перепроведення
+on_error,Дія при помилці
+mode,Режим видалення
+target,Об'єкт завантаження
+import_mode,Режим завантаження
+error_policy,Політика помилок
+criteria,Критерій пошуку дублів
+direction,Напрям обміну
+schedule,Розклад
+last_status,Статус запуску
+transform,Перетворення значення
+action,Дія журналу змін
+log_level,Рівні журналювання
+organization,Організації,Access Profile Access Kind
+warehouse,Склад
+counterparty_group,Групи контрагентів
+posted,Проведені
+all,Проведені і непроведені,administration:scope
+stop,Зупинитися
+continue,Пропустити і продовжити
+all,Автоматично всі позначені,administration:mode
+selected,Вибірково
+item,Номенклатура
+counterparty,Контрагенти,administration
+item_price,Ціни номенклатури
+insert,Лише створити нові
+update,Лише оновити наявні
+upsert,Створити або оновити
+skip,Пропускати помилкові
+abort,Все або нічого
+edrpou,За ЄДРПОУ/РНОКПП
+itn,За ІПН
+name,За найменуванням
+all,За кодами і найменуванням,administration:criteria
+Import,Імпорт
+Export,Експорт
+Manual,Вручну
+Hourly,Щогодини,Exchange Rule
+Daily,Щодня
+Weekly,Щотижня
+Success,Успішно
+Partial,Частково
+Failed,Помилка
+Strip,Обрізати пробіли
+Upper,Верхній регістр
+Lower,Нижній регістр
+Number,Число,Exchange Rule Mapping
+Integer,Ціле
+Date,Дата
+Create,Створення,Change Log View
+Update,Зміна,Change Log View
+Submit,Проведення,Change Log View
+Cancel,Скасування проведення,Change Log View
+Delete,Видалення,Change Log View
+info,Інформація
+warning,Попередження,administration
+error,Помилка
+Access Profile,Профіль доступу
+Exchange Rule,Правило обміну
+Access Profile Role,Роль профілю доступу
+Title,Назва,administration
+Exchange Direction,Напрям обміну
+Schedule,Розклад
+Target DocType,Цільовий тип документа
+Format,Формат
+Is Active,Активне,administration
+Description,Опис
+Roles,Ролі
+Role,Роль
+Deletion Mark,Позначка на видалення,Access Group
+Deletion Mark,Позначка на видалення,Access Profile
+Change Log View,Журнал змін
+Timestamp,Дата і час
+User,Користувач
+Action,Дія
+Object Type,Вид об'єкта
+Object,Об'єкт
+Field,Поле
+Old Value,Було
+New Value,Стало
+Activity Log Report,Журнал реєстрації,Activity Log Report
+csv,CSV
+export,Експорт,administration
+import,Імпорт
+json,JSON
+sync,Синхронізація
+xml,XML
+Date and Time,Дата і час
+IP Address,IP-адреса
+Operation,Подія,administration
+Status,Статус
+Subject,Тема
+Content,Деталі,administration
+Reference,Об’єкт,Activity Log Report
+Period From,Період з,Change Log View
+Period To,Період по,Change Log View
+Log Level,Рівень журналювання
+Search Text,Текст пошуку
+Record Limit,Кількість записів
+Login,Вхід
+Logout,Вихід
+Impersonate,Вхід від імені іншого користувача
+Processing,Обробка
+Exchange,Обмін
+Settings,Налаштування
+
+Access Profile Access Kind,Вид доступу профілю
+Access Kind,Вид доступу
+All Allowed,Всі дозволені
+Profile Name,Найменування профілю
+Is Supplied,Постачається із застосунком
+Supplied ID,Ідентифікатор постачання
+Role Profile,Профіль платформи
+Access Kinds,Види доступу
+Rule Name,Найменування
+rule_name,Найменування
+Handler,Обробник
+handler,Обробник
+Direction,Напрям
+Enabled,Увімкнено
+enabled,Увімкнено
+Last Run,Останній запуск
+last_run,Останній запуск
+Last Status,Статус останнього запуску
+Options,Параметри
+options,Параметри
+Mappings,Відповідність полів
+mappings,Відповідність полів
+Exchange Rule Mapping,Відповідність полів правила обміну
+exchange_rule_mapping,Відповідність полів правила обміну
+Source Field,Поле джерела
+source,Джерело
+Target Field,Поле призначення
+Transform,Перетворення
+Default Value,Значення за замовчуванням
+default_value,Значення за замовчуванням
+Limit,Кількість записів
+limit,Кількість записів
+period_from,Період з
+period_to,Період по
+Параметри мають бути коректним JSON-об'єктом,Параметри мають бути коректним JSON-об'єктом
+Delete Marked Items,Видалення позначених об'єктів
+Mode,Режим
+Object Types,Види об'єктів
+Selected for Deletion,Вибрані для видалення
+Blocking References,Посилається непозначених
+Stop on First Error,Зупинитися при першій помилці
+delete_flag,Видалити
+object_type,Вид об'єкта
+object_name,Об'єкт
+blocking_refs,Посилається непозначених
+stop_on_error,Зупинитися при першій помилці
+background,У фоні
+Background,У фоні
+Automatically All Marked,Автоматично всі позначені
+Selected,Вибірково
+Find Marked Items,Знайти позначені
+Access Group,Група доступу
+Access Group User,Користувач групи доступу
+Access Group Organization,Організація групи доступу
+Access Group Warehouse,Склад групи доступу
+Access Group Counterparty Group,Група контрагентів групи доступу
+Group Name,Найменування групи
+Profile,Профіль
+Responsible,Відповідальний
+Comment,Коментар
+All Organizations,Усі організації
+All Warehouses,Усі склади
+All Counterparty Groups,Усі групи контрагентів
+Users,Користувачі
+Organizations,Організації
+Warehouses,Склади
+Counterparty Groups,Групи контрагентів
+Batch Reposting,Групове перепроведення документів
+Register Integrity Check,Перевірка регістрів
+Недостатньо прав для перевірки регістрів,Недостатньо прав для перевірки регістрів
+Місяць має вигляд РРРР-ММ: {0},Місяць має вигляд РРРР-ММ: {0}
+Місяць не може бути пізнішим за поточний: {0},Місяць не може бути пізнішим за поточний: {0}
+Регістр „{0}“ не існує,Регістр „{0}“ не існує
+Під час закриття місяця виправлення підсумків заборонене,Під час закриття місяця виправлення підсумків заборонене
+Access Groups Count,Кількість груп доступу
+Supplied,Постачається
+warehouse,Склади,Access Profile Access Kind
+Object Identifier,Ідентифікатор об'єкта,Change Log View
+Created by access groups,Створено групами доступу,User Permission
+Changes,Зміни
+Duplicate Merge Log,Журнал заміни дублів
+"Файл (xlsx, csv)",Файл (xlsx, csv)
+No data,Немає даних
+A predefined item cannot be marked for deletion,Предвизначений елемент не можна позначити на видалення
+Data Import Tool,Завантаження даних з файлу
+Google Calendar,Календар Google
+Google Contacts,Контакти Google
+Register,Регістр
+Register Control Field,Контрольне поле регістру
+Register Field,Поле регістру
+Register Fixture,Початкові дані регістру
+Sequence Boundary,Межа послідовності
+Sequence Document,Документ послідовності
+Sequence Entry,Запис послідовності
+Sequence Register,Регістр послідовності
+Site Setup State,Стан налаштування сайту
+URL Slack Webhook,URL вебхука Slack
+Webhook,Вебхук

@@ -1,0 +1,49 @@
+{%- set p = frappe.call("hivefirm.money.print_format.interest_statement.interest_statement.get_print_context", name=doc.name) -%}
+<div class="interest-statement" style="position:relative">
+  {%- if p.watermark %}
+  <div class="watermark" style="position:absolute;top:30%;left:0;right:0;text-align:center;font-size:72px;color:#ddd;transform:rotate(-30deg);z-index:0">{{ p.watermark }}</div>
+  {%- endif %}
+  <h2 style="text-align:center">{{ p.title }}</h2>
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:25%"><b>{{ p.labels.organization }}</b></td><td>{{ p.organization }}</td></tr>
+    <tr><td><b>{{ p.labels.period }}</b></td><td>{{ p.period }}</td></tr>
+    {%- if p.comment %}
+    <tr><td><b>{{ p.labels.comment }}</b></td><td>{{ p.comment }}</td></tr>
+    {%- endif %}
+  </table>
+  {%- for l in p.loans %}
+  <p style="margin-top:14px"><b>{{ l.title }}</b></p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>{{ p.labels.date }}</th>
+        <th style="text-align:right">{{ p.labels.balance }}</th>
+        <th style="text-align:right">{{ p.labels.days }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in l.runs %}
+      <tr>
+        <td>{{ r.date }}</td>
+        <td style="text-align:right">{{ r.balance }}</td>
+        <td style="text-align:right">{{ r.days }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2"><b>{{ p.labels.rate }}</b></td><td style="text-align:right">{{ l.rate }}</td></tr>
+      <tr><td colspan="2"><b>{{ p.labels.amount }}</b></td><td style="text-align:right"><b>{{ l.amount }}</b></td></tr>
+      {%- if l.show_uah %}
+      <tr><td colspan="2"><b>{{ p.labels.amount_uah }}</b></td><td style="text-align:right"><b>{{ l.amount_uah }}</b></td></tr>
+      {%- endif %}
+    </tfoot>
+  </table>
+  {%- endfor %}
+  <p style="margin-top:14px;text-align:right"><b>{{ p.labels.total }}: {{ p.total_amount }}</b></p>
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%">{{ p.labels.chief_accountant }}: ____________ {{ p.chief_accountant }}</td>
+      <td>{{ p.labels.executor }}: ____________ {{ p.executor }}</td>
+    </tr>
+  </table>
+</div>

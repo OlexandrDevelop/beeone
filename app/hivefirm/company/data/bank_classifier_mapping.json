@@ -1,0 +1,14 @@
+{
+ "columns": {
+  "mfo": ["MFO", "GLMFO", "МФО", "mfo"],
+  "title": ["NAME_SHORT", "SHORTNAME", "SHORT_NAME", "NAME", "NKB", "Назва", "Найменування", "title"],
+  "edrpou": ["EDRPOU", "KOD_EDRPOU", "ЄДРПОУ", "edrpou"],
+  "swift": ["SWIFT", "SWIFT_CODE", "swift"],
+  "city": ["CITY", "NP", "Місто", "city"],
+  "address": ["ADDRESS", "ADR", "Адреса", "address"],
+  "phone": ["PHONE", "TEL", "Телефон", "phone"],
+  "active": ["STATUS", "STAN", "N_STAN", "Статус", "active"]
+ },
+ "active_values": ["1", "true", "так", "діє", "діючий", "дійсний", "active", "normal", "нормальний"],
+ "inactive_values": ["0", "false", "ні", "не діє", "недіючий", "ліквідований", "виключений", "inactive", "closed"]
+}
