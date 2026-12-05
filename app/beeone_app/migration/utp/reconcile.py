@@ -103,11 +103,12 @@ def _text(agg):
 	return "\n".join(f"Дт {dr or '—'} Кт {cr or '—'}: {amount:,.2f}".replace(",", " ") for (dr, cr), amount in sorted(agg.items()))
 
 
-def save_check(onec_type, ref, title, organization, day, onec_rows, accounts, packet=None, orgs=None):
+def save_check(onec_type, ref, title, organization, day, onec_rows, accounts, packet=None, orgs=None, targets=None):
 	"""Звірити проводки одного документа 1С; результат — запис «Звірка проводок з 1С» (один на документ 1С). Документ
-	організації без бухобліку в BeeOne і документ без проводок в обох системах — без запису (наявний видаляється)."""
+	організації без бухобліку в BeeOne і документ без проводок в обох системах — без запису (наявний видаляється).
+	`targets` — документи BeeOne, якщо їх визначено разом для кількох документів 1С (закриття місяця)."""
 	orgs = ledger_organizations() if orgs is None else orgs
-	targets = beeone_targets(onec_type, ref)
+	targets = beeone_targets(onec_type, ref) if targets is None else targets
 	onec = parity.aggregate(onec_entries(onec_rows, accounts))
 	beeone = parity.aggregate(beeone_entries(targets))
 	existing = frappe.db.get_value(CHECK, {"onec_ref": ref})
@@ -150,26 +151,72 @@ class _Headers:
 		return self.cache[onec_type].get(ref) or ("", "")
 
 
-def _check_rows(by_registrar, accounts, headers, orgs, packet=None, commit_every=0):
+def _siblings(targets):
+	"""Документи 1С [(вид, посилання)], що потрапили в ті самі документи BeeOne (закриття місяця 1С — два документи
+	в одному закритті BeeOne)."""
+	out = set()
+	for dt, dn in targets:
+		for onec_type, onec_ref in frappe.db.sql("select onec_type, onec_ref from utp_map where doctype = %s and docname = %s",
+				(dt, dn)):
+			if onec_type.startswith("Документ."):
+				out.add((onec_type.split(":", 1)[0], onec_ref[:36]))
+	return out
+
+
+def _check_rows(by_registrar, accounts, headers, orgs, packet=None, commit_every=0, rows_of=None):
+	"""Звірка документів 1С {(вид, посилання): проводки 1С}. Документи 1С зі спільними документами BeeOne звіряються
+	разом (запис — на перший з них, решта записів прибирається); проводки документа, якого немає в `by_registrar`, —
+	`rows_of(вид, посилання)` (дзеркало)."""
 	org_map = {}
 	stats = collections.Counter()
+	done = set()
 	for n, ((onec_type, ref), rows) in enumerate(by_registrar.items(), 1):
-		number, day = headers.get(onec_type, ref)
-		onec_org = _ref(rows[0].get("Организация")) if rows else None
+		if (onec_type, ref) in done:
+			continue
+		targets = beeone_targets(onec_type, ref)
+		group = sorted(_siblings(targets) | {(onec_type, ref)}) if targets else [(onec_type, ref)]
+		if len(group) > 1:
+			rows = []
+			for key in group:
+				rows += by_registrar[key] if key in by_registrar else (rows_of(*key) if rows_of else [])
+			done |= set(group)
+			for _t, other in group[1:]:
+				name = frappe.db.get_value(CHECK, {"onec_ref": other})
+				if name:
+					frappe.delete_doc(CHECK, name, force=1, ignore_permissions=True)
+		first_type, first_ref = group[0]
+		number, day = headers.get(first_type, first_ref)
+		onec_org = next((_ref(r.get("Организация")) for r in rows if _ref(r.get("Организация"))), None)
 		if onec_org not in org_map:
 			org_map[onec_org] = (frappe.db.sql("select docname from utp_map where onec_type='Справочник.Организации' "
 				"and onec_ref=%s", onec_org) or [[None]])[0][0] if onec_org else None
 		organization = org_map[onec_org]
-		if not organization:
-			targets = beeone_targets(onec_type, ref)
-			organization = targets and frappe.db.get_value(targets[0][0], targets[0][1], "organization")
+		if not organization and targets:
+			organization = frappe.db.get_value(targets[0][0], targets[0][1], "organization")
 		day = day or (cstr(rows[0].get("Период"))[:10] if rows else None)
-		title = f"{onec_type.split('.', 1)[-1]} {number} від {day}" if day else f"{onec_type.split('.', 1)[-1]} {number}"
-		category = save_check(onec_type, ref, title, organization or None, day or None, rows, accounts, packet, orgs)
+		titles = []
+		for t, r in group:
+			num, d = headers.get(t, r)
+			titles.append(f"{t.split('.', 1)[-1]} {num}".strip())
+		title = " + ".join(titles) + (f" від {day}" if day else "")
+		category = save_check(first_type, first_ref, title, organization or None, day or None, rows, accounts, packet, orgs,
+			targets=targets)
 		stats[category or "без звірки"] += 1
 		if commit_every and n % commit_every == 0:
 			frappe.db.commit()
 	return stats
+
+
+class _MirrorRows:
+	"""Проводки 1С документа з дзеркала (дзеркало читається один раз, коли вперше потрібне)."""
+
+	def __init__(self, mirror):
+		self.mirror, self.data = mirror, None
+
+	def __call__(self, onec_type, ref):
+		if self.data is None:
+			self.data = _group(self.mirror.records(ACCOUNTING) or [])
+		return self.data.get((onec_type, ref), [])
 
 
 def _group(rows):
@@ -195,7 +242,8 @@ def check_packet(root, packet=None):
 			for r in read_jsonl(os.path.join(folder, file)):
 				by_registrar.setdefault((r["_type"], r["Ссылка"]["ref"]), [])
 	mirror = Package(mirror_path())
-	return _check_rows(by_registrar, Accounts(mirror), _Headers(Package(root), mirror), ledger_organizations(), packet)
+	return _check_rows(by_registrar, Accounts(mirror), _Headers(Package(root), mirror), ledger_organizations(), packet,
+		rows_of=_MirrorRows(mirror))
 
 
 def check_refs(refs):
@@ -210,7 +258,7 @@ def check_refs(refs):
 		if ref in wanted:
 			found[ref].append(r)
 	return _check_rows({(t, ref): found.get(ref, []) for t, ref in refs}, Accounts(mirror), _Headers(mirror),
-		ledger_organizations())
+		ledger_organizations(), rows_of=_MirrorRows(mirror))
 
 
 def check_all(date_from=None):
@@ -221,7 +269,9 @@ def check_all(date_from=None):
 	rows = mirror.records(ACCOUNTING) or []
 	if date_from:
 		rows = (r for r in rows if cstr(r.get("Период"))[:10] >= cstr(date_from)[:10])
-	stats = _check_rows(_group(rows), Accounts(mirror), _Headers(mirror), ledger_organizations(), commit_every=200)
+	grouped = _group(rows)
+	stats = _check_rows(grouped, Accounts(mirror), _Headers(mirror), ledger_organizations(), commit_every=200,
+		rows_of=lambda t, r: grouped.get((t, r), []))
 	frappe.db.commit()
 	print(json.dumps(stats, ensure_ascii=False))
 	return dict(stats)
