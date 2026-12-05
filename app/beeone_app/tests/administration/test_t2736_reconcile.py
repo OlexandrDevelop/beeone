@@ -132,3 +132,40 @@ class TestTotals(BeeOneTestCase):
 			self.assertEqual(len(reconcile._totals("ledger")), 1)
 			self.assertIn("received_at", reconcile.totals_meta())
 			self.assertFalse(reconcile.save_totals(tempfile.mkdtemp()))
+
+
+class TestLedgerTotals(BeeOneTestCase):
+	def test_ledger_without_closings_and_mirror_completeness(self):
+		mirror = tempfile.mkdtemp()
+		write(mirror, "accounts/Хозрасчетный.jsonl", [{"_type": "ПланСчетов.Хозрасчетный", "Ссылка": {"ref": "r361"}, "Код": "361"},
+			{"_type": "ПланСчетов.Хозрасчетный", "Ссылка": {"ref": "r702"}, "Код": "702"}])
+		org = {"type": "Справочник.Организации", "ref": "o-1"}
+		sale = entry("d-1", "r361", "r702", 100)
+		closing = dict(entry("c-1", "r702", "r361", 30), Регистратор={"type": "Документ.ЗакрытиеМесяца", "ref": "c-1"})
+		write(mirror, "accounting/Хозрасчетный.jsonl", [dict(sale, Организация=org), dict(closing, Организация=org)])
+		totals = tempfile.mkdtemp()
+		# підсумок 1С за 361 Дт — 100 (як у дзеркалі), за 702 Кт — 150 (у дзеркалі 100: бракує документа)
+		write(totals, "ledger.jsonl", [{"Организация": org, "Период": "2026-11-01T00:00:00", "Счет": "361", "Дт": 100, "Кт": 30},
+			{"Организация": org, "Период": "2026-11-01T00:00:00", "Счет": "702", "Дт": 30, "Кт": 150}])
+
+		def sql(query, *args, **kwargs):
+			if "Ledger Operation" in query:
+				return []
+			return [("ORG", "2026-11", "361", "702", "Sales Shipment", "SS-1", 100.0)]
+
+		reconcile._MIRROR_LEDGER.clear()
+		with patch("beeone_app.migration.utp.sync.mirror_path", lambda: mirror), \
+				patch.object(reconcile, "ledger_organizations", lambda: {"ORG"}), \
+				patch.object(reconcile.Refs, "get", lambda self, t, v: {"o-1": "ORG"}.get((v or {}).get("ref"))), \
+				patch.object(reconcile.Accounts, "__init__", lambda self, pkg: self.__dict__.update(
+					codes={"r361": "361", "r702": "702"}, existing={"361", "702"}, to_parent={})), \
+				patch.object(reconcile.frappe.db, "sql", side_effect=sql):
+			rows = reconcile.compare_ledger(totals)
+		reconcile._MIRROR_LEDGER.clear()
+		regular = {r["object"]: r for r in rows if not r["object"].startswith("дзеркало")}
+		# без закриття місяця обороти збігаються
+		self.assertFalse(any(r["different"] for r in regular.values()))
+		self.assertEqual(regular["рахунок 361, оборот Дт"]["onec"], 100)
+		mirror_rows = {r["object"]: r for r in rows if r["object"].startswith("дзеркало")}
+		self.assertTrue(mirror_rows["дзеркало проводок 1С: рахунок 702, оборот Кт"]["different"])
+		self.assertFalse(mirror_rows["дзеркало проводок 1С: рахунок 361, оборот Дт"]["different"])

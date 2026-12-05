@@ -480,6 +480,21 @@ def remember_sent(data):
 		_write_sent_state(state)
 
 
+def resend(prefix="Документ."):
+	"""Об'єкти виду `prefix` прибираються зі стану обміну: наступний запуск обробки 1С надішле їх знову (T-2736:
+	документи — разом із проводками 1С для звірки). Документи з тим самим змістом обмін лише запам'ятовує.
+
+		bench --site <site> execute beeone_app.migration.utp.sync.resend"""
+	from frappe.utils.synchronization import filelock
+
+	with filelock("onec-sent-state", timeout=60):
+		state = _read_sent_state()
+		kept = {k: v for k, v in state.items() if not k.startswith(prefix)}
+		_write_sent_state(kept)
+	print(json.dumps({"resend": len(state) - len(kept), "kept": len(kept)}))
+	return len(state) - len(kept)
+
+
 @frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
 def sent_state():
 	"""Стан обміну для обробки 1С (за ключем `X-BeeOne-Key`): перший рядок `#beeone-state<Tab><кількість>`, далі

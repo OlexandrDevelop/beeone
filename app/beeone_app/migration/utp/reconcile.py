@@ -307,28 +307,78 @@ def _label(doctype, name, field="title"):
 	return (frappe.db.get_value(doctype, name, field) if name else None) or name or "—"
 
 
-def compare_ledger(path=None):
-	refs = Refs()
-	orgs = ledger_organizations()
+# документи закриття місяця: BeeOne і 1С закривають місяці в різний час (1С — до березня 2026, BeeOne — і пізніше),
+# тож ОСВ звіряється без них
+CLOSING_TYPES = ("Документ.ЗакрытиеМесяца", "Документ.ОпределениеФинансовыхРезультатов", "Документ.РасчетыПоНалогуНаПрибыль")
+_MIRROR_LEDGER = {}
+
+
+def _mirror_turnovers(accounts):
+	"""Обороти 1С з дзеркала проводок: {(орг. 1С, місяць, рахунок BeeOne, Дт|Кт): сума} — усі і без закриття місяця."""
 	from beeone_app.migration.utp.sync import mirror_path
 
+	path = os.path.join(mirror_path(), "accounting", "Хозрасчетный.jsonl")
+	stamp = os.path.getmtime(path) if os.path.exists(path) else None
+	if _MIRROR_LEDGER.get("stamp") != stamp:
+		every, regular = collections.defaultdict(float), collections.defaultdict(float)
+		for r in read_jsonl(path) or []:
+			if r.get("Активность") is False:
+				continue
+			org, month = _ref(r.get("Организация")), _month(r.get("Период"))
+			closing = (r.get("Регистратор") or {}).get("type") in CLOSING_TYPES
+			for side, field in (("Дт", "СчетДт"), ("Кт", "СчетКт")):
+				code = accounts.codes.get(_ref(r.get(field)))
+				if not code:
+					continue
+				key = (org, month, code, side)
+				every[key] += flt(r.get("Сумма"))
+				if not closing:
+					regular[key] += flt(r.get("Сумма"))
+		_MIRROR_LEDGER.update(stamp=stamp, every=every, regular=regular)
+	return _MIRROR_LEDGER["every"], _MIRROR_LEDGER["regular"]
+
+
+def compare_ledger(path=None):
+	"""ОСВ: обороти Дт / Кт по організації, місяцю й рахунку без проводок закриття місяця (1С — з дзеркала проводок).
+	Підсумки 1С з обміну перевіряють, що дзеркало повне: їхні обороти (з закриттям) мають збігатися з дзеркалом."""
+	from beeone_app.migration.utp.sync import mirror_path
+
+	refs = Refs()
+	orgs = ledger_organizations()
 	accounts = Accounts(Package(mirror_path()))
-	onec = collections.defaultdict(float)
+	every, regular = _mirror_turnovers(accounts)
+
+	def to_beeone(source):
+		out = collections.defaultdict(float)
+		for (org, month, code, side), value in source.items():
+			org = refs.get("Справочник.Организации", {"ref": org})
+			if org in orgs:
+				out[(org, month, accounts.code(code) or code, side)] += value
+		return out
+
+	onec = {k: round(v, 2) for k, v in to_beeone(regular).items()}
+	rows = []
+	totals = collections.defaultdict(float)
 	for r in _totals("ledger", path):
 		org = refs.get("Справочник.Организации", r.get("Организация"))
-		if org not in orgs:
-			continue
-		account = accounts.code(r.get("Счет"))
-		month = _month(r.get("Период"))
-		onec[(org, month, account or cstr(r.get("Счет")), "Дт")] += flt(r.get("Дт"))
-		onec[(org, month, account or cstr(r.get("Счет")), "Кт")] += flt(r.get("Кт"))
+		if org in orgs:
+			code = accounts.code(r.get("Счет")) or cstr(r.get("Счет"))
+			totals[(org, _month(r.get("Период")), code, "Дт")] += flt(r.get("Дт"))
+			totals[(org, _month(r.get("Период")), code, "Кт")] += flt(r.get("Кт"))
+	if totals:
+		mirror = to_beeone(every)
+		rows += _compare("ledger", totals, {k: v for k, v in mirror.items() if k[1] >= min(m for _, m, _, _ in totals)},
+			lambda k: (k[0], k[1], f"дзеркало проводок 1С: рахунок {k[2]}, оборот {k[3]}"),
+			note=lambda k: "проводки 1С в дзеркалі не збігаються з підсумком 1С: обмін передав не всі документи")
 	if not onec:
-		return []
+		return rows
+	closing_ops = {dn for (dn,) in frappe.db.sql("select docname from utp_map where doctype = 'Ledger Operation' and ("
+		+ " or ".join(["onec_type = %s"] * len(CLOSING_TYPES)) + ")", [t + ":ledger" for t in CLOSING_TYPES])}
 	beeone = collections.defaultdict(float)
-	for org, month, dr, cr, amount in frappe.db.sql(
-		'''select organization, to_char(posting_date, 'YYYY-MM'), account_dr, account_cr, sum(amount) from "tabLedger Entry"
-		group by 1, 2, 3, 4'''):
-		if org not in orgs:
+	for org, month, dr, cr, rtype, registrar, amount in frappe.db.sql(
+		'''select organization, to_char(posting_date, 'YYYY-MM'), account_dr, account_cr, registrar_type, registrar, sum(amount)
+		from "tabLedger Entry" where registrar_type != 'Ledger Period Closing' group by 1, 2, 3, 4, 5, 6'''):
+		if org not in orgs or (rtype == "Ledger Operation" and registrar in closing_ops):
 			continue
 		if dr:
 			beeone[(org, month, dr, "Дт")] += flt(amount)
@@ -336,8 +386,8 @@ def compare_ledger(path=None):
 			beeone[(org, month, cr, "Кт")] += flt(amount)
 	first = min(m for _, m, _, _ in onec)
 	beeone = {k: v for k, v in beeone.items() if k[1] >= first}
-	return _compare("ledger", onec, beeone,
-		lambda k: (k[0], k[1], f"рахунок {k[2]}, оборот {k[3]}"))
+	return rows + _compare("ledger", onec, beeone, lambda k: (k[0], k[1], f"рахунок {k[2]}, оборот {k[3]}"),
+		note=lambda k: "без закриття місяця")
 
 
 def compare_stock(path=None):
@@ -393,13 +443,18 @@ def _org_month_section(section, name, beeone_sql, path=None, value=("Прихо�
 	return _compare(section, onec, beeone, lambda k: (k[0], k[1], "залишок на кінець місяця"))
 
 
+OWED_BY_CUSTOMER = "case when settlement_type = 'advance' then -amount else amount end"
+OWED_BY_SUPPLIER = "case when settlement_type = 'advance' then amount else -amount end"
+
+
 def compare_settlements(path=None):
 	refs = Refs()
-	# 1С: плюс — борг контрагента нам; BeeOne: розрахунки з покупцями (плюс — борг покупця) мінус розрахунки з
-	# постачальниками (плюс — наш борг)
-	sql = '''select organization, m, sum(v) from (
-		select organization, to_char(posting_date, 'YYYY-MM') m, amount v from "tabCustomer Settlements"
-		union all select organization, to_char(posting_date, 'YYYY-MM'), -amount from "tabSupplier Settlements") t group by 1, 2'''
+	# 1С: плюс — борг контрагента нам. BeeOne веде «борг» і «аванс» окремо, обидва з плюсом: покупець винен борг мінус
+	# аванс, постачальник винен аванс мінус борг
+	sql = f'''select organization, m, sum(v) from (
+		select organization, to_char(posting_date, 'YYYY-MM') m, {OWED_BY_CUSTOMER} v from "tabCustomer Settlements"
+		union all select organization, to_char(posting_date, 'YYYY-MM'), {OWED_BY_SUPPLIER} from "tabSupplier Settlements") t
+		group by 1, 2'''
 	rows = _org_month_section("settlements", "settlements_months", sql, path)
 	onec = collections.defaultdict(float)
 	for r in _totals("settlements_now", path):
@@ -408,9 +463,9 @@ def compare_settlements(path=None):
 		onec[key] += flt(r.get("Сумма"))
 	if onec:
 		beeone = collections.defaultdict(float)
-		for org, cp, amount in frappe.db.sql('''select organization, counterparty, sum(v) from (
-			select organization, counterparty, amount v from "tabCustomer Settlements"
-			union all select organization, counterparty, -amount from "tabSupplier Settlements") t group by 1, 2'''):
+		for org, cp, amount in frappe.db.sql(f'''select organization, counterparty, sum(v) from (
+			select organization, counterparty, {OWED_BY_CUSTOMER} v from "tabCustomer Settlements"
+			union all select organization, counterparty, {OWED_BY_SUPPLIER} from "tabSupplier Settlements") t group by 1, 2'''):
 			beeone[(org, cp)] += flt(amount)
 		rows += _compare("settlements", onec, beeone,
 			lambda k: (k[0], "зараз", _label("Counterparty", k[1], "counterparty_name")))
