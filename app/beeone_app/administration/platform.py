@@ -29,3 +29,6 @@ DESK["administration"].append({"doctype": "OneC Sync", "type": "page", "target":
 DESK["administration"].append({"doctype": "OneC Sync Issue", "subsection": "Обмін даними"})
 # T-2731: сумнівні місця в даних 1С (docs/інтеграції/перевірка-даних-1С.md)
 DESK["administration"].append({"doctype": "OneC Data Check", "subsection": "Обмін даними", "column": "reps"})
+# T-2736: звірка з 1С (docs/інтеграції/звірка-з-1С.md)
+DESK["administration"].append({"doctype": "OneC Reconciliation", "subsection": "Обмін даними", "column": "reps"})
+DESK["administration"].append({"doctype": "OneC Ledger Check", "subsection": "Обмін даними"})

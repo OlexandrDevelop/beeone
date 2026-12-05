@@ -249,6 +249,10 @@ class OverlayPackage(Package):
 			for file in os.listdir(folder):
 				for r in read_jsonl(os.path.join(folder, file)):
 					self.registrars.add(r["Ссылка"]["ref"])
+		# видалений у 1С документ: його рухи зникають разом із ним
+		for onec_type, refs in self.deleted.items():
+			if onec_type.startswith("Документ."):
+				self.registrars |= set(refs)
 
 	def mirror_digest(self, full_name, ref):
 		"""Відбиток запису дзеркала (до цього пакета) або None, якщо його там немає."""
@@ -267,6 +271,17 @@ class OverlayPackage(Package):
 		delta = self.delta_file(full_name)
 		has_delta = os.path.exists(delta)
 		if kind == "РегистрСведений" and has_delta:
+			yield from read_jsonl(delta)
+			return
+		if kind == "РегистрБухгалтерии":
+			# T-2736: проводки 1С документів пакета замінюють їхні проводки в дзеркалі; пакет без проводок (обробка
+			# до звірки з 1С) дзеркала не змінює
+			if not has_delta:
+				yield from read_jsonl(self.file(full_name))
+				return
+			for r in read_jsonl(self.file(full_name)):
+				if (r.get("Регистратор") or {}).get("ref") not in self.registrars:
+					yield r
 			yield from read_jsonl(delta)
 			return
 		if kind == "РегистрНакопления":
@@ -304,7 +319,7 @@ class OverlayPackage(Package):
 		names |= set(self.deleted)
 		for full_name in sorted(names):
 			kind = full_name.split(".", 1)[0]
-			if FOLDERS[kind] not in REF_FOLDERS + ("info", "accumulation"):
+			if FOLDERS[kind] not in REF_FOLDERS + ("info", "accumulation", "accounting"):
 				continue
 			if kind == "РегистрСведений" and full_name.split(".", 1)[1] not in FULL_REGISTERS:
 				continue
@@ -569,6 +584,7 @@ def process_packet(name):
 		sync.run(pkg, root, changes)
 		pkg.merge()
 		_write_meta({"updated_at": str(now_datetime()), "packets": cint(_meta().get("packets")) + 1, "last_packet": name})
+		_reconcile(root, name)
 		status = "partial" if (sync.stats["issues"] or sync.stats["errors"]) else "done"
 		_finish(name, status, sync.stats)
 	except Exception as e:
@@ -577,6 +593,20 @@ def process_packet(name):
 		_finish(name, "failed", sync.stats if sync else {}, f"{type(e).__name__}: {cstr(e)[:2000]}")
 	finally:
 		shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _reconcile(root, packet):
+	"""T-2736 (docs/інтеграції/звірка-з-1С.md): підсумки 1С пакета й звірка проводок його документів; збій звірки
+	не зупиняє обмін."""
+	from beeone_app.migration.utp import reconcile
+
+	try:
+		reconcile.save_totals(root)
+		reconcile.check_packet(root, packet)
+		frappe.db.commit()
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title=f"Обмін з 1С: звірка пакета {packet}")
 
 
 def _finish(name, status, stats, error=None):
@@ -1165,6 +1195,7 @@ def resolve(names, action):
 	if isinstance(names, str):
 		names = json.loads(names) if names.strip().startswith("[") else [names]
 	result = {"done": 0, "errors": []}
+	applied = []
 	for name in names:
 		issue = frappe.get_doc(ISSUE, name)
 		if issue.state != "open":
@@ -1182,10 +1213,22 @@ def resolve(names, action):
 				"resolved_by": frappe.session.user, "resolved_at": now_datetime()})
 			frappe.db.commit()
 			result["done"] += 1
+			if action == "apply" and issue.onec_type.startswith("Документ.") and issue.onec_ref:
+				applied.append((issue.onec_type, issue.onec_ref))
 		except Exception as e:
 			frappe.db.rollback()
 			frappe.local.message_log = []
 			result["errors"].append({"issue": name, "title": issue.onec_title, "message": cstr(e)[:500]})
+	if applied:
+		# T-2736: застосовані документи — звірка проводок з 1С (дзеркало читається один раз)
+		from beeone_app.migration.utp import reconcile
+
+		try:
+			reconcile.check_refs(applied)
+			frappe.db.commit()
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(title="Обмін з 1С: звірка застосованих документів")
 	return result
 
 

@@ -1,85 +1,497 @@
-"""Звірка після перенесення: кінцеві залишки регістрів 1С УТП (з рухів пакета) проти регістрів BeeOne.
+"""Звірка з 1С (docs/інтеграції/звірка-з-1С.md): проводки кожного документа 1С проти проводок BeeOne і підсумки регістрів
+1С (обороти й залишки за місяць) проти тих самих підсумків BeeOne.
 
-bench --site <site> execute beeone_app.migration.utp.reconcile.run --kwargs "{'path': '/home/frappe/utp-dump'}"
-Звіт: <path>-reconcile.txt (розбіжності більші за поріг, найбільші зверху).
+Проводки 1С — з дзеркала (`accounting/Хозрасчетный.jsonl`: повний журнал, кожен пакет обміну замінює рухи своїх
+документів) або з пакета; підсумки 1С — останні, що прийшли з пакетом (`private/onec-totals/<розділ>.jsonl`).
+
+	bench --site <site> execute beeone_app.migration.utp.reconcile.check_all
 """
 
-from collections import defaultdict
+import collections
+import json
+import os
+import shutil
 
 import frappe
+from frappe.utils import cstr, flt, now_datetime
 
-from beeone_app.migration.utp.base import Context
-from beeone_app.migration.utp.package import empty
+from beeone_app.ledger import parity
+from beeone_app.migration.utp.package import EMPTY_REF, Package, read_jsonl
+
+ACCOUNTING = "РегистрБухгалтерии.Хозрасчетный"
+CHECK = "OneC Ledger Check"
+SECTIONS = ("documents", "ledger", "stock", "settlements", "money", "payroll")
+SECTION_TITLES = {"documents": "Проводки документів", "ledger": "ОСВ", "stock": "Товари", "settlements": "Розрахунки з контрагентами",
+	"money": "Гроші", "payroll": "Зарплата"}
+EPS, QTY_EPS = 0.01, 0.001
 
 
-def sign(r):
-	kind = (r.get("ВидДвижения") or {}).get("value", "")
-	return -1 if kind in ("Expense", "Расход") else 1
+def totals_path():
+	return frappe.get_site_path("private", "onec-totals")
 
 
-def onec_balances(ctx, register, keys, resource):
-	out = defaultdict(float)
-	for r in ctx.pkg.records("РегистрНакопления." + register):
-		if not r.get("Активность", True):
+def _ref(v):
+	return v.get("ref") if isinstance(v, dict) and v.get("ref") and v.get("ref") != EMPTY_REF else None
+
+
+def _month(v):
+	return cstr(v)[:7]
+
+
+# ------------------------------------------------------------------------------------------- рахунки 1С → план BeeOne
+
+
+class Accounts:
+	"""Код рахунку 1С → рахунок BeeOne так само, як при перенесенні проводок (ledger_import._account): субрахунок, якого
+	в плані BeeOne немає, — батьківський."""
+
+	def __init__(self, pkg):
+		from beeone_app.migration.utp.ledger_import import TO_PARENT
+
+		self.codes = {r["Ссылка"]["ref"]: cstr(r.get("Код")).strip() for r in pkg.records("ПланСчетов.Хозрасчетный") or []}
+		self.existing = set(frappe.get_all("Ledger Account", pluck="name"))
+		self.to_parent = TO_PARENT
+
+	def code(self, code):
+		code = cstr(code).strip()
+		if not code:
+			return None
+		if code not in self.existing:
+			code = self.to_parent.get(code, code)
+		return code if code in self.existing else None
+
+	def of(self, v):
+		return self.code(self.codes.get(_ref(v)))
+
+
+def onec_entries(rows, accounts):
+	"""Проводки 1С документа як рядки для parity.aggregate (неактивні рухи — без них)."""
+	out = []
+	for r in rows:
+		if r.get("Активность") is False:
 			continue
-		k = tuple(ctx.map.target(r.get(f)) if not empty(r.get(f)) else None for f in keys)
-		out[k] += sign(r) * float(r.get(resource) or 0)
+		dr, cr = accounts.of(r.get("СчетДт")), accounts.of(r.get("СчетКт"))
+		if dr or cr:
+			out.append({"account_dr": dr or "", "account_cr": cr or "", "amount": flt(r.get("Сумма"))})
 	return out
 
 
-def hf_balances(doctype, keys, resource, where=""):
-	"""Balance by `keys`: the plain sum of `resource`. Every BeeOne register stores an expense with the minus sign
-	(docs/05-платформа.md «Знак видатку»), the same as `frappe.beeone.registers.query.balance`."""
-	table = f'"tab{doctype}"'
-	cols = ", ".join(keys)
-	rows = frappe.db.sql(
-		f"""select {cols}, sum({resource})
-		from {table} {where} group by {cols}"""
-	)
-	return {tuple(r[:-1]): float(r[-1] or 0) for r in rows}
+# ------------------------------------------------------------------------------------------- документи BeeOne документа 1С
 
 
-def compare(title, onec, hf, label, tolerance):
-	lines = []
-	for k in set(onec) | set(hf):
-		a, b = onec.get(k, 0.0), hf.get(k, 0.0)
-		if abs(a - b) > tolerance:
-			lines.append((abs(a - b), f"{label(k)}: 1С {a:,.2f} / BeeOne {b:,.2f} / різниця {b - a:,.2f}"))
-	lines.sort(reverse=True)
-	head = f"== {title}: позицій {len(set(onec) | set(hf))}, розбіжностей {len(lines)}; разом 1С {sum(onec.values()):,.2f}, BeeOne {sum(hf.values()):,.2f}"
-	return [head] + [x[1] for x in lines[:300]]
+def beeone_targets(onec_type, ref):
+	"""[(doctype, ім'я)] документів BeeOne документа 1С (кілька видів операцій, бухоперація «Проводки з 1С»)."""
+	rows = frappe.db.sql("select doctype, docname from utp_map where onec_type in (%s, %s) and left(onec_ref, 36) = %s",
+		(onec_type, onec_type + ":ledger", ref[:36]))
+	return [(dt, dn) for dt, dn in rows if dt and dn and frappe.db.exists(dt, dn)]
 
 
-def run(path="/home/frappe/utp-dump"):
-	ctx = Context(path)
-	report = []
+def beeone_entries(targets):
+	if not targets:
+		return []
+	where = " or ".join(["(registrar_type = %s and registrar = %s)"] * len(targets))
+	return frappe.db.sql(f'select account_dr, account_cr, amount from "tabLedger Entry" where {where}',
+		[x for t in targets for x in t], as_dict=True)
 
-	# товари: склад × номенклатура, кількість
-	onec = onec_balances(ctx, "ТоварыНаСкладах", ["Склад", "Номенклатура"], "Количество")
-	onec = {(k[0][1] if k[0] else None, k[1][1] if k[1] else None): v for k, v in onec.items()}
-	hf = hf_balances("Stock In Warehouses", ["warehouse", "item"], "qty")
-	names = dict(frappe.db.sql('select name, item_name from "tabItem"'))
-	report += compare("Товари на складах (кількість)", onec, hf, lambda k: f"{k[0]} · {names.get(k[1], k[1])}", 0.001)
 
-	# розрахунки: контрагент, сальдо (борг контрагента перед нами «+», наш борг «−»)
-	onec = onec_balances(ctx, "ВзаиморасчетыСКонтрагентами", ["Контрагент"], "СуммаУпр")
-	onec = {(k[0][1] if k[0] else None,): v for k, v in onec.items()}
-	# борг і аванс — окремі сальдо (обидва додатні): борг покупця − аванс покупця + аванс постачальнику − борг постачальнику
-	hf = defaultdict(float)
-	for register, sign in (("Customer Settlements", 1), ("Supplier Settlements", -1)):
-		for kind, kind_sign in (("debt", 1), ("advance", -1)):
-			for k, v in hf_balances(register, ["counterparty"], "amount", f"where settlement_type='{kind}'").items():
-				hf[k] += sign * kind_sign * v
-	cps = dict(frappe.db.sql('select name, counterparty_name from "tabCounterparty"'))
-	report += compare("Розрахунки з контрагентами (грн)", onec, dict(hf), lambda k: cps.get(k[0], k[0]), 0.01)
+def ledger_organizations():
+	"""Організації, що ведуть бухоблік у BeeOne (є політика бухобліку з ledger_enabled)."""
+	return set(frappe.get_all("Ledger Policy", filters={"ledger_enabled": 1}, pluck="organization"))
 
-	# гроші: каса / банківський рахунок
-	onec = onec_balances(ctx, "ДенежныеСредства", ["БанковскийСчетКасса"], "СуммаУпр")
-	onec = {(k[0][1] if k[0] else None,): v for k, v in onec.items()}
-	hf = hf_balances("Cash Balance", ["cash_account"], "amount")
-	report += compare("Грошові кошти (грн)", onec, hf, lambda k: str(k[0]), 0.01)
 
-	text = "\n".join(report)
-	with open(path.rstrip("/") + "-reconcile.txt", "w") as fh:
-		fh.write(text)
-	print("\n".join(line for line in report if line.startswith("==")))
+def _text(agg):
+	return "\n".join(f"Дт {dr or '—'} Кт {cr or '—'}: {amount:,.2f}".replace(",", " ") for (dr, cr), amount in sorted(agg.items()))
+
+
+def save_check(onec_type, ref, title, organization, day, onec_rows, accounts, packet=None, orgs=None):
+	"""Звірити проводки одного документа 1С; результат — запис «Звірка проводок з 1С» (один на документ 1С). Документ
+	організації без бухобліку в BeeOne і документ без проводок в обох системах — без запису (наявний видаляється)."""
+	orgs = ledger_organizations() if orgs is None else orgs
+	targets = beeone_targets(onec_type, ref)
+	onec = parity.aggregate(onec_entries(onec_rows, accounts))
+	beeone = parity.aggregate(beeone_entries(targets))
+	existing = frappe.db.get_value(CHECK, {"onec_ref": ref})
+	if (organization and organization not in orgs) or (not onec and not beeone):
+		if existing:
+			frappe.delete_doc(CHECK, existing, force=1, ignore_permissions=True)
+		return None
+	category = parity.classify(beeone, onec)
+	values = {
+		"category": category, "onec_type": onec_type[:200], "onec_ref": ref[:80], "onec_title": cstr(title)[:255],
+		"organization": organization, "posting_date": day,
+		"beeone_documents": "\n".join(f"{dt} {dn}" for dt, dn in targets),
+		"onec_total": round(sum(onec.values()), 2), "beeone_total": round(sum(beeone.values()), 2),
+		"difference": "" if category == parity.EQUAL else "\n".join(
+			f"{'більше в BeeOne' if side == 'HF' else 'більше в 1С'}: Дт/Кт {pair} {amount:,.2f}".replace(",", " ")
+			for side, pair, amount in parity.differences(beeone, onec)),
+		"onec_entries": _text(onec), "beeone_entries": _text(beeone), "packet": packet, "checked_at": now_datetime(),
+	}
+	if existing:
+		frappe.db.set_value(CHECK, existing, values, update_modified=False)
+	else:
+		frappe.get_doc({"doctype": CHECK, **values}).insert(ignore_permissions=True)
+	return category
+
+
+class _Headers:
+	"""Номер і дата документа 1С за посиланням (файл виду документа читається один раз)."""
+
+	def __init__(self, *pkgs):
+		self.pkgs = pkgs
+		self.cache = {}
+
+	def get(self, onec_type, ref):
+		if onec_type not in self.cache:
+			found = {}
+			for pkg in self.pkgs:
+				for r in pkg.records(onec_type) or []:
+					found[r["Ссылка"]["ref"]] = (cstr(r.get("Номер")).strip(), cstr(r.get("Дата"))[:10])
+			self.cache[onec_type] = found
+		return self.cache[onec_type].get(ref) or ("", "")
+
+
+def _check_rows(by_registrar, accounts, headers, orgs, packet=None, commit_every=0):
+	org_map = {}
+	stats = collections.Counter()
+	for n, ((onec_type, ref), rows) in enumerate(by_registrar.items(), 1):
+		number, day = headers.get(onec_type, ref)
+		onec_org = _ref(rows[0].get("Организация")) if rows else None
+		if onec_org not in org_map:
+			org_map[onec_org] = (frappe.db.sql("select docname from utp_map where onec_type='Справочник.Организации' "
+				"and onec_ref=%s", onec_org) or [[None]])[0][0] if onec_org else None
+		organization = org_map[onec_org]
+		if not organization:
+			targets = beeone_targets(onec_type, ref)
+			organization = targets and frappe.db.get_value(targets[0][0], targets[0][1], "organization")
+		day = day or (cstr(rows[0].get("Период"))[:10] if rows else None)
+		title = f"{onec_type.split('.', 1)[-1]} {number} від {day}" if day else f"{onec_type.split('.', 1)[-1]} {number}"
+		category = save_check(onec_type, ref, title, organization or None, day or None, rows, accounts, packet, orgs)
+		stats[category or "без звірки"] += 1
+		if commit_every and n % commit_every == 0:
+			frappe.db.commit()
+	return stats
+
+
+def _group(rows):
+	out = collections.defaultdict(list)
+	for r in rows:
+		reg = r.get("Регистратор") or {}
+		if _ref(reg):
+			out[(reg["type"], reg["ref"])].append(r)
+	return out
+
+
+def check_packet(root, packet=None):
+	"""Звірка проводок документів пакета (після їх завантаження): проводки 1С — з пакета (якщо обробка їх передала)."""
+	path = os.path.join(root, "accounting", "Хозрасчетный.jsonl")
+	if not os.path.exists(path):
+		return collections.Counter()
+	from beeone_app.migration.utp.sync import mirror_path
+
+	by_registrar = _group(read_jsonl(path))
+	folder = os.path.join(root, "documents")
+	if os.path.isdir(folder):
+		for file in os.listdir(folder):
+			for r in read_jsonl(os.path.join(folder, file)):
+				by_registrar.setdefault((r["_type"], r["Ссылка"]["ref"]), [])
+	mirror = Package(mirror_path())
+	return _check_rows(by_registrar, Accounts(mirror), _Headers(Package(root), mirror), ledger_organizations(), packet)
+
+
+def check_refs(refs):
+	"""Звірка документів 1С [(вид, посилання)] (після «Застосувати») — проводки 1С з дзеркала (читається один раз)."""
+	from beeone_app.migration.utp.sync import mirror_path
+
+	wanted = {ref for _t, ref in refs}
+	mirror = Package(mirror_path())
+	found = collections.defaultdict(list)
+	for r in mirror.records(ACCOUNTING) or []:
+		ref = (r.get("Регистратор") or {}).get("ref")
+		if ref in wanted:
+			found[ref].append(r)
+	return _check_rows({(t, ref): found.get(ref, []) for t, ref in refs}, Accounts(mirror), _Headers(mirror),
+		ledger_organizations())
+
+
+def check_all(date_from=None):
+	"""Звірка проводок усіх документів, проводки яких є в дзеркалі (уся історія)."""
+	from beeone_app.migration.utp.sync import mirror_path
+
+	mirror = Package(mirror_path())
+	rows = mirror.records(ACCOUNTING) or []
+	if date_from:
+		rows = (r for r in rows if cstr(r.get("Период"))[:10] >= cstr(date_from)[:10])
+	stats = _check_rows(_group(rows), Accounts(mirror), _Headers(mirror), ledger_organizations(), commit_every=200)
+	frappe.db.commit()
+	print(json.dumps(stats, ensure_ascii=False))
+	return dict(stats)
+
+
+# ------------------------------------------------------------------------------------------- підсумки
+
+
+def save_totals(root):
+	"""Підсумки 1С пакета (totals/) — останні підсумки сайту (замінюють попередні)."""
+	src = os.path.join(root, "totals")
+	if not os.path.isdir(src):
+		return False
+	dst = totals_path()
+	tmp = dst + ".tmp"
+	shutil.rmtree(tmp, ignore_errors=True)
+	shutil.copytree(src, tmp)
+	with open(os.path.join(tmp, "meta.json"), "w", encoding="utf-8") as fh:
+		json.dump({"received_at": str(now_datetime())}, fh)
+	shutil.rmtree(dst, ignore_errors=True)
+	os.replace(tmp, dst)
+	return True
+
+
+def totals_meta():
+	try:
+		with open(os.path.join(totals_path(), "meta.json"), encoding="utf-8") as fh:
+			return json.load(fh)
+	except (OSError, ValueError):
+		return {}
+
+
+def _totals(name, path=None):
+	return list(read_jsonl(os.path.join(path or totals_path(), name + ".jsonl")) or [])
+
+
+class Refs:
+	"""Посилання 1С → записи BeeOne (utp_map) за видом довідника."""
+
+	def __init__(self):
+		self.data = {}
+
+	def get(self, onec_type, v):
+		ref = _ref(v)
+		if not ref:
+			return None
+		if onec_type not in self.data:
+			self.data[onec_type] = dict(frappe.db.sql("select onec_ref, docname from utp_map where onec_type = %s", onec_type))
+		return self.data[onec_type].get(ref)
+
+
+def _cumulate(turnovers):
+	"""{(ключ, місяць): сума обороту} → {(ключ, місяць): залишок на кінець місяця} для всіх місяців від першого руху ключа."""
+	months = sorted({m for _, m in turnovers})
+	by_key = collections.defaultdict(dict)
+	for (key, month), value in turnovers.items():
+		by_key[key][month] = value
+	out = {}
+	for key, series in by_key.items():
+		total, started = 0.0, False
+		for month in months:
+			if month in series:
+				started = True
+				total += series[month]
+			if started:
+				out[(key, month)] = round(total, 2)
+	return out
+
+
+def _compare(section, onec, beeone, describe, eps=EPS, note=None):
+	"""Рядки звіту: ключі з обох сторін; `describe(key)` → (організація, місяць, об'єкт)."""
+	rows = []
+	for key in set(onec) | set(beeone):
+		a, b = flt(onec.get(key)), flt(beeone.get(key))
+		organization, month, obj = describe(key)
+		rows.append({"section": section, "organization": organization, "month": month, "object": obj,
+			"onec": round(a, 3), "beeone": round(b, 3), "difference": round(b - a, 3), "different": abs(b - a) >= eps,
+			"note": note(key) if note else ""})
+	return rows
+
+
+def _label(doctype, name, field="title"):
+	return (frappe.db.get_value(doctype, name, field) if name else None) or name or "—"
+
+
+def compare_ledger(path=None):
+	refs = Refs()
+	orgs = ledger_organizations()
+	from beeone_app.migration.utp.sync import mirror_path
+
+	accounts = Accounts(Package(mirror_path()))
+	onec = collections.defaultdict(float)
+	for r in _totals("ledger", path):
+		org = refs.get("Справочник.Организации", r.get("Организация"))
+		if org not in orgs:
+			continue
+		account = accounts.code(r.get("Счет"))
+		month = _month(r.get("Период"))
+		onec[(org, month, account or cstr(r.get("Счет")), "Дт")] += flt(r.get("Дт"))
+		onec[(org, month, account or cstr(r.get("Счет")), "Кт")] += flt(r.get("Кт"))
+	if not onec:
+		return []
+	beeone = collections.defaultdict(float)
+	for org, month, dr, cr, amount in frappe.db.sql(
+		'''select organization, to_char(posting_date, 'YYYY-MM'), account_dr, account_cr, sum(amount) from "tabLedger Entry"
+		group by 1, 2, 3, 4'''):
+		if org not in orgs:
+			continue
+		if dr:
+			beeone[(org, month, dr, "Дт")] += flt(amount)
+		if cr:
+			beeone[(org, month, cr, "Кт")] += flt(amount)
+	first = min(m for _, m, _, _ in onec)
+	beeone = {k: v for k, v in beeone.items() if k[1] >= first}
+	return _compare("ledger", onec, beeone,
+		lambda k: (k[0], k[1], f"рахунок {k[2]}, оборот {k[3]}"))
+
+
+def compare_stock(path=None):
+	refs = Refs()
+	rows = []
+	# залишок по складу на кінець місяця: кількість і вартість (1С — обороти, сума всіх організацій BeeOne)
+	for name, field, unit in (("stock_months", "qty", "кількість"), ("stock_cost_months", "amount", "вартість")):
+		turn = collections.defaultdict(float)
+		for r in _totals(name, path):
+			wh = refs.get("Справочник.Склады", r.get("Склад")) or f"1С {_ref(r.get('Склад'))}"
+			turn[(wh, _month(r.get("Период")))] += flt(r.get("Приход")) - flt(r.get("Расход"))
+		if not turn:
+			continue
+		onec = _cumulate(turn)
+		bturn = collections.defaultdict(float)
+		for wh, month, value in frappe.db.sql(
+			f'''select warehouse, to_char(posting_date, 'YYYY-MM'), sum("{field}") from "tabStock" group by 1, 2'''):
+			bturn[(wh, month)] += flt(value)
+		beeone = {k: v for k, v in _cumulate(bturn).items() if k[1] >= min(m for _, m in onec)}
+		rows += _compare("stock", onec, beeone, lambda k, unit=unit: (None, k[1], f"{_label('Business Unit', k[0])}: {unit}"),
+			eps=QTY_EPS if field == "qty" else EPS)
+	# поточний залишок по складу й номенклатурі
+	qty, cost = {}, {}
+	for r in _totals("stock_now", path):
+		key = (refs.get("Справочник.Склады", r.get("Склад")), refs.get("Справочник.Номенклатура", r.get("Номенклатура")))
+		qty[key] = qty.get(key, 0) + flt(r.get("Количество"))
+	for r in _totals("stock_cost_now", path):
+		key = (refs.get("Справочник.Склады", r.get("Склад")), refs.get("Справочник.Номенклатура", r.get("Номенклатура")))
+		cost[key] = cost.get(key, 0) + flt(r.get("Стоимость"))
+	if qty or cost:
+		bqty, bcost = {}, {}
+		for wh, item, q, a in frappe.db.sql('select warehouse, item, sum(qty), sum(amount) from "tabStock" group by 1, 2'):
+			bqty[(wh, item)], bcost[(wh, item)] = flt(q), flt(a)
+		describe = lambda unit: (lambda k: (None, "зараз", f"{_label('Business Unit', k[0])} / {_label('Item', k[1], 'item_name')}: {unit}"))
+		rows += _compare("stock", qty, bqty, describe("кількість"), eps=QTY_EPS)
+		rows += _compare("stock", cost, bcost, describe("вартість"))
+	return rows
+
+
+def _org_month_section(section, name, beeone_sql, path=None, value=("Приход", "Расход")):
+	refs = Refs()
+	turn = collections.defaultdict(float)
+	for r in _totals(name, path):
+		org = refs.get("Справочник.Организации", r.get("Организация"))
+		turn[(org, _month(r.get("Период")))] += flt(r.get(value[0])) - flt(r.get(value[1]))
+	if not turn:
+		return []
+	onec = _cumulate(turn)
+	bturn = collections.defaultdict(float)
+	for org, month, amount in frappe.db.sql(beeone_sql):
+		bturn[(org, month)] += flt(amount)
+	beeone = {k: v for k, v in _cumulate(bturn).items() if k[1] >= min(m for _, m in onec)}
+	return _compare(section, onec, beeone, lambda k: (k[0], k[1], "залишок на кінець місяця"))
+
+
+def compare_settlements(path=None):
+	refs = Refs()
+	# 1С: плюс — борг контрагента нам; BeeOne: розрахунки з покупцями (плюс — борг покупця) мінус розрахунки з
+	# постачальниками (плюс — наш борг)
+	sql = '''select organization, m, sum(v) from (
+		select organization, to_char(posting_date, 'YYYY-MM') m, amount v from "tabCustomer Settlements"
+		union all select organization, to_char(posting_date, 'YYYY-MM'), -amount from "tabSupplier Settlements") t group by 1, 2'''
+	rows = _org_month_section("settlements", "settlements_months", sql, path)
+	onec = collections.defaultdict(float)
+	for r in _totals("settlements_now", path):
+		key = (refs.get("Справочник.Организации", r.get("Организация")), refs.get("Справочник.Контрагенты", r.get("Контрагент"))
+			or f"1С {_ref(r.get('Контрагент'))}")
+		onec[key] += flt(r.get("Сумма"))
+	if onec:
+		beeone = collections.defaultdict(float)
+		for org, cp, amount in frappe.db.sql('''select organization, counterparty, sum(v) from (
+			select organization, counterparty, amount v from "tabCustomer Settlements"
+			union all select organization, counterparty, -amount from "tabSupplier Settlements") t group by 1, 2'''):
+			beeone[(org, cp)] += flt(amount)
+		rows += _compare("settlements", onec, beeone,
+			lambda k: (k[0], "зараз", _label("Counterparty", k[1], "counterparty_name")))
+	return rows
+
+
+def compare_money(path=None):
+	refs = Refs()
+	turn = collections.defaultdict(float)
+	for r in _totals("money_months", path):
+		org = refs.get("Справочник.Организации", r.get("Организация"))
+		account = refs.get((r.get("Счет") or {}).get("type") or "", r.get("Счет")) or f"1С {_ref(r.get('Счет'))}"
+		turn[((org, account), _month(r.get("Период")))] += flt(r.get("Приход")) - flt(r.get("Расход"))
+	if not turn:
+		return []
+	onec = _cumulate(turn)
+	bturn = collections.defaultdict(float)
+	for org, account, month, amount in frappe.db.sql(
+		'''select organization, cash_account, to_char(posting_date, 'YYYY-MM'), sum(amount) from "tabCash Balance" group by 1, 2, 3'''):
+		bturn[((org, account), month)] += flt(amount)
+	beeone = {k: v for k, v in _cumulate(bturn).items() if k[1] >= min(m for _, m in onec)}
+
+	def describe(k):
+		(org, account), month = k
+		title = frappe.db.get_value("Bank Account", account, "title") or frappe.db.get_value("Cash Box", account, "title") or account
+		return org, month, title
+
+	return _compare("money", onec, beeone, describe)
+
+
+def compare_payroll(path=None):
+	refs = Refs()
+	rows = _org_month_section("payroll", "payroll_months",
+		'''select organization, to_char(posting_date, 'YYYY-MM'), sum(amount) from "tabPayroll Settlements" group by 1, 2''', path)
+	onec = collections.defaultdict(float)
+	for r in _totals("payroll_now", path):
+		key = (refs.get("Справочник.Организации", r.get("Организация")),
+			refs.get("Справочник.СотрудникиОрганизаций", r.get("Сотрудник")) or f"1С {_ref(r.get('Сотрудник'))}")
+		onec[key] += flt(r.get("Сумма"))
+	if onec:
+		beeone = collections.defaultdict(float)
+		for org, emp, amount in frappe.db.sql(
+			'select organization, employee, sum(amount) from "tabPayroll Settlements" group by 1, 2'):
+			beeone[(org, emp)] += flt(amount)
+		rows += _compare("payroll", onec, beeone, lambda k: (k[0], "зараз", _label("Employee", k[1], "title")))
+	return rows
+
+
+def document_rows(organization=None, month_from=None):
+	filters = {"category": ["!=", parity.EQUAL]}
+	if organization:
+		filters["organization"] = organization
+	if month_from:
+		filters["posting_date"] = [">=", f"{month_from[:7]}-01"]
+	out = []
+	for c in frappe.get_all(CHECK, filters=filters, fields=["name", "category", "onec_title", "organization", "posting_date",
+			"onec_total", "beeone_total", "difference", "beeone_documents"], order_by="posting_date, onec_title", limit_page_length=0):
+		out.append({"section": "documents", "organization": c.organization, "month": cstr(c.posting_date)[:7],
+			"object": c.onec_title, "onec": c.onec_total, "beeone": c.beeone_total,
+			"difference": round(flt(c.beeone_total) - flt(c.onec_total), 2), "different": True,
+			"note": f"{c.category}. {(c.difference or '').replace(chr(10), '; ')}"[:500] + (
+				f" BeeOne: {c.beeone_documents.replace(chr(10), ', ')}" if c.beeone_documents else ""), "check": c.name})
+	return out
+
+
+COMPARERS = {"ledger": compare_ledger, "stock": compare_stock, "settlements": compare_settlements, "money": compare_money,
+	"payroll": compare_payroll}
+
+
+def rows(sections=None, organization=None, month_from=None, only_differences=True):
+	out = []
+	for section in sections or SECTIONS:
+		found = document_rows(organization, month_from) if section == "documents" else COMPARERS[section]()
+		for r in found:
+			if only_differences and not r["different"]:
+				continue
+			if organization and r["organization"] and r["organization"] != organization:
+				continue
+			if month_from and r["month"] not in ("зараз",) and r["month"] and r["month"] < month_from[:7]:
+				continue
+			out.append(r)
+	order = list(SECTIONS)
+	out.sort(key=lambda r: (order.index(r["section"]), r["organization"] or "", r["month"] or "", cstr(r["object"])))
+	return out

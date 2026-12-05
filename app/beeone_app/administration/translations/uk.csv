@@ -204,3 +204,14 @@ Site Setup State,Стан налаштування сайту
 URL Slack Webhook,URL вебхука Slack
 Webhook,Вебхук
 OneC Data Check,Перевірка даних 1С
+OneC Reconciliation,Звірка з 1С
+OneC Ledger Check,Звірка проводок з 1С
+1C Amount,Сума 1С
+BeeOne Amount,Сума BeeOne
+BeeOne Documents,Документи BeeOne
+1C Entries,Проводки 1С
+BeeOne Entries,Проводки BeeOne
+Difference,Розбіжність
+Checked At,Звірено
+Category,Категорія
+1C Document,Документ 1С

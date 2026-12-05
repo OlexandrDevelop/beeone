@@ -1,0 +1,167 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "ЗП1С-.######",
+ "creation": "2026-12-05 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Administration",
+ "name": "OneC Ledger Check",
+ "naming_rule": "Expression (old style)",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "onec_title",
+ "in_create": 1,
+ "description": "Звірка проводок документа 1С з проводками BeeOne (docs/інтеграції/звірка-з-1С.md)",
+ "field_order": [
+  "category",
+  "onec_type",
+  "onec_ref",
+  "onec_title",
+  "organization",
+  "posting_date",
+  "beeone_documents",
+  "onec_total",
+  "beeone_total",
+  "difference",
+  "onec_entries",
+  "beeone_entries",
+  "packet",
+  "checked_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "category",
+   "fieldtype": "Select",
+   "label": "Category",
+   "options": "збігається\nлише субрахунки\nті самі суми, інші рахунки\nрізні суми\nBeeOne не робить проводок\nу 1С немає проводок",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "onec_type",
+   "fieldtype": "Data",
+   "label": "1C Type",
+   "length": 200,
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "onec_ref",
+   "fieldtype": "Data",
+   "label": "1C Reference",
+   "length": 80,
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "onec_title",
+   "fieldtype": "Data",
+   "label": "1C Document",
+   "length": 255,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "beeone_documents",
+   "fieldtype": "Small Text",
+   "label": "BeeOne Documents",
+   "read_only": 1
+  },
+  {
+   "fieldname": "onec_total",
+   "fieldtype": "Currency",
+   "label": "1C Amount",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "beeone_total",
+   "fieldtype": "Currency",
+   "label": "BeeOne Amount",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "difference",
+   "fieldtype": "Long Text",
+   "label": "Difference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "onec_entries",
+   "fieldtype": "Long Text",
+   "label": "1C Entries",
+   "read_only": 1
+  },
+  {
+   "fieldname": "beeone_entries",
+   "fieldtype": "Long Text",
+   "label": "BeeOne Entries",
+   "read_only": 1
+  },
+  {
+   "fieldname": "packet",
+   "fieldtype": "Link",
+   "label": "Packet",
+   "options": "OneC Sync Packet",
+   "read_only": 1
+  },
+  {
+   "fieldname": "checked_at",
+   "fieldtype": "Datetime",
+   "label": "Checked At",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "System Manager",
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "Адміністратор",
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "Керівник"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "Бухгалтер-обліковець"
+  }
+ ],
+ "modified": "2026-12-05 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "states": []
+}
