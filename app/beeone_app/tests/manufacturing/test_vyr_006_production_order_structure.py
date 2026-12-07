@@ -279,14 +279,14 @@ class TestVyr006ProductionOrderStructure(BeeOneTestCase):
         )
         first = make_production_order(organization=organization, posting_date="2026-12-30")
         second = make_production_order(organization=organization, posting_date="2026-12-30")
-        self.assertEqual(first.name, "ЗВ-26-00000001")
-        self.assertEqual(second.name, "ЗВ-26-00000002")
+        self.assertEqual(first.name, "ЗВ-00000001-26")
+        self.assertEqual(second.name, "ЗВ-00000002-26")
         next_year = make_production_order(organization=organization, posting_date="2027-01-02")
-        self.assertEqual(next_year.name, "ЗВ-27-00000001")
+        self.assertEqual(next_year.name, "ЗВ-00000001-27")
 
     def test_default_numbering_prefix_without_rule(self):
         doc = make_production_order()
-        self.assertTrue(doc.name.startswith("ЗВ-"), doc.name)
+        self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
     # ---------- platform ----------

@@ -138,7 +138,7 @@ class TestBuh008LedgerOperationStructure(BeeOneTestCase):
             with self.subTest(required=fieldname):
                 self.assertEqual(bool(fields[fieldname].reqd), fieldname in HEADER_REQUIRED)
         # the number is the name (no series, no separate code); the author is the standard owner
-        for absent in ("naming_series", "code", "number"):
+        for absent in ("naming_series", "code"):  # T-2739: «Номер» окремо від ідентифікатора
             with self.subTest(absent=absent):
                 self.assertNotIn(absent, fields)
 
@@ -266,14 +266,14 @@ class TestBuh008LedgerOperationStructure(BeeOneTestCase):
         self._rule(other, "ЛПА-БО")
         first = make_ledger_operation(organization=organization, entries=[])
         second = make_ledger_operation(organization=organization, entries=[])
-        self.assertEqual(first.name, "РМШ-БО-26-00000001")
-        self.assertEqual(second.name, "РМШ-БО-26-00000002")
+        self.assertEqual(first.name, "РМШ-БО-00000001-26")
+        self.assertEqual(second.name, "РМШ-БО-00000002-26")
         self.assertLessEqual(len(first.name), 20)
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "РМШ-БО-26-00000003", "a copy gets a new number")
+        self.assertEqual(copy.name, "РМШ-БО-00000003-26", "a copy gets a new number")
         # the counter of another organization is its own
-        self.assertEqual(make_ledger_operation(organization=other, entries=[]).name, "ЛПА-БО-26-00000001")
+        self.assertEqual(make_ledger_operation(organization=other, entries=[]).name, "ЛПА-БО-00000001-26")
 
     def test_numbering_resets_yearly(self):
         from beeone_app.tests.factories.company import make_organization
@@ -282,17 +282,17 @@ class TestBuh008LedgerOperationStructure(BeeOneTestCase):
         self._rule(organization, "РМШ-БО")
         make_ledger_operation(organization=organization, entries=[])
         next_year = make_ledger_operation(organization=organization, posting_date="2027-01-31", entries=[])
-        self.assertEqual(next_year.name, "РМШ-БО-27-00000001")
+        self.assertEqual(next_year.name, "РМШ-БО-00000001-27")
         self.assertTrue(frappe.db.exists(DOCTYPE, next_year.name))
         again = make_ledger_operation(organization=organization, entries=[])
-        self.assertEqual(again.name, "РМШ-БО-26-00000002", "the previous year goes on with its own counter")
+        self.assertEqual(again.name, "РМШ-БО-00000002-26", "the previous year goes on with its own counter")
 
     def test_default_numbering_prefix_without_rule(self):
         first = make_ledger_operation(entries=[])
         second = make_ledger_operation(entries=[])
         for doc in (first, second):
             with self.subTest(name=doc.name):
-                self.assertTrue(doc.name.startswith("БО-"), doc.name)
+                self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
                 self.assertLessEqual(len(doc.name), 20)
                 self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
         self.assertNotEqual(first.name, second.name)

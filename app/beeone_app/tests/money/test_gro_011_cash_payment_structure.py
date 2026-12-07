@@ -498,17 +498,17 @@ class TestGro011CashPaymentStructure(BeeOneTestCase):
         self._rule(other, "ВКБ")
         first = make_cash_payment(organization=organization)
         second = make_cash_payment(organization=organization)
-        self.assertEqual(first.name, "ВКО-26-00000001")
-        self.assertEqual(second.name, "ВКО-26-00000002")
+        self.assertEqual(first.name, "ВКО-00000001-26")
+        self.assertEqual(second.name, "ВКО-00000002-26")
         self.assertLessEqual(len(first.name), 20)
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "ВКО-26-00000003")
+        self.assertEqual(copy.name, "ВКО-00000003-26")
         # the counter of another organization is its own
-        self.assertEqual(make_cash_payment(organization=other).name, "ВКБ-26-00000001")
+        self.assertEqual(make_cash_payment(organization=other).name, "ВКБ-00000001-26")
         # a new year restarts the counter
         next_year = make_cash_payment(organization=organization, posting_date="2027-01-31")
-        self.assertEqual(next_year.name, "ВКО-27-00000001")
+        self.assertEqual(next_year.name, "ВКО-00000001-27")
         self.assertTrue(frappe.db.exists(DOCTYPE, next_year.name))
 
     def test_default_numbering_prefix_without_rule(self):
@@ -516,7 +516,7 @@ class TestGro011CashPaymentStructure(BeeOneTestCase):
         second = make_cash_payment()
         for doc in (first, second):
             with self.subTest(name=doc.name):
-                self.assertTrue(doc.name.startswith("ВКО-"), doc.name)
+                self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
                 self.assertLessEqual(len(doc.name), 20)
                 self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
         self.assertNotEqual(first.name, second.name)

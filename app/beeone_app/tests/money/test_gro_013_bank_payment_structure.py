@@ -603,17 +603,17 @@ class TestGro013BankPaymentStructure(BeeOneTestCase):
         self._rule(other, "СБ")
         first = make_bank_payment(organization=organization)
         second = make_bank_payment(organization=organization)
-        self.assertEqual(first.name, "СР-26-00000001")
-        self.assertEqual(second.name, "СР-26-00000002")
+        self.assertEqual(first.name, "СР-00000001-26")
+        self.assertEqual(second.name, "СР-00000002-26")
         self.assertLessEqual(len(first.name), 20)
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "СР-26-00000003")
+        self.assertEqual(copy.name, "СР-00000003-26")
         # the counter of another organization is its own
-        self.assertEqual(make_bank_payment(organization=other).name, "СБ-26-00000001")
+        self.assertEqual(make_bank_payment(organization=other).name, "СБ-00000001-26")
         # a new year restarts the counter
         next_year = make_bank_payment(organization=organization, posting_date="2027-01-31")
-        self.assertEqual(next_year.name, "СР-27-00000001")
+        self.assertEqual(next_year.name, "СР-00000001-27")
         self.assertTrue(frappe.db.exists(DOCTYPE, next_year.name))
 
     def test_insert_minimal_doc_via_factory(self):
@@ -622,7 +622,7 @@ class TestGro013BankPaymentStructure(BeeOneTestCase):
         for doc in (first, second):
             with self.subTest(name=doc.name):
                 self.assertEqual(int(doc.docstatus), 0)
-                self.assertTrue(doc.name.startswith("СР-"), doc.name)
+                self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
                 self.assertLessEqual(len(doc.name), 20)
                 self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
         self.assertNotEqual(first.name, second.name)

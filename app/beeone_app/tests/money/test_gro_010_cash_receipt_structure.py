@@ -348,15 +348,15 @@ class TestGro010CashReceiptStructure(BeeOneTestCase):
         self._rule(other, "ПКБ")
         first = make_cash_receipt(organization=organization)
         second = make_cash_receipt(organization=organization)
-        self.assertEqual(first.name, "ПКО-26-00000001")
-        self.assertEqual(second.name, "ПКО-26-00000002")
+        self.assertEqual(first.name, "ПКО-00000001-26")
+        self.assertEqual(second.name, "ПКО-00000002-26")
         self.assertLessEqual(len(first.name), 20)
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "ПКО-26-00000003")
-        self.assertEqual(make_cash_receipt(organization=other).name, "ПКБ-26-00000001")
+        self.assertEqual(copy.name, "ПКО-00000003-26")
+        self.assertEqual(make_cash_receipt(organization=other).name, "ПКБ-00000001-26")
         next_year = make_cash_receipt(organization=organization, posting_date="2027-01-31")
-        self.assertEqual(next_year.name, "ПКО-27-00000001")
+        self.assertEqual(next_year.name, "ПКО-00000001-27")
         self.assertTrue(frappe.db.exists(DOCTYPE, next_year.name))
 
     def test_default_numbering_prefix_without_rule(self):
@@ -364,7 +364,7 @@ class TestGro010CashReceiptStructure(BeeOneTestCase):
         second = make_cash_receipt()
         for doc in (first, second):
             with self.subTest(name=doc.name):
-                self.assertTrue(doc.name.startswith("ПКО-"), doc.name)
+                self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
                 self.assertLessEqual(len(doc.name), 20)
         self.assertNotEqual(first.name, second.name)
 
@@ -533,7 +533,7 @@ class TestGro010CashReceiptStructure(BeeOneTestCase):
                 self.assertEqual(rows[key][1], expected)
                 self.assertEqual(rows[key][2:], [])
                 self.assertEqual(frappe._(key, lang="uk", context="money"), expected)
-        self.assertEqual(_meta().title_field or "name", "name", "the title is the number")
+        self.assertEqual(_meta().title_field, "number", "the title is the number")
         known = set()
         for csv_path in APP.glob("*/translations/uk.csv"):
             with csv_path.open(encoding="utf-8", newline="") as stream:

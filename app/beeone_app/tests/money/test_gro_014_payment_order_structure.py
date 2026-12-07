@@ -362,7 +362,7 @@ class TestGro014PaymentOrderStructure(BeeOneTestCase):
         for doc in (first, second):
             with self.subTest(name=doc.name):
                 self.assertEqual(int(doc.docstatus), 0)
-                self.assertTrue(doc.name.startswith("ПД-"), doc.name)
+                self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
                 self.assertLessEqual(len(doc.name), 20)
                 self.assertEqual(doc.order_state, "prepared")
                 self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "order_state"), "prepared")
@@ -385,11 +385,11 @@ class TestGro014PaymentOrderStructure(BeeOneTestCase):
             )
         first = make_payment_order(organization=organization)
         second = make_payment_order(organization=organization)
-        self.assertEqual(first.name, "ПД-26-00000001")
-        self.assertEqual(second.name, "ПД-26-00000002")
+        self.assertEqual(first.name, "ПД-00000001-26")
+        self.assertEqual(second.name, "ПД-00000002-26")
         self.assertLessEqual(len(first.name), 20)
-        self.assertEqual(make_payment_order(organization=other).name, "ПО-26-00000001")
-        self.assertEqual(make_payment_order(organization=organization, posting_date="2027-01-31").name, "ПД-27-00000001")
+        self.assertEqual(make_payment_order(organization=other).name, "ПО-00000001-26")
+        self.assertEqual(make_payment_order(organization=organization, posting_date="2027-01-31").name, "ПД-00000001-27")
 
     def test_not_in_posted_editable(self):
         platform = importlib.import_module("beeone_app.money.platform")

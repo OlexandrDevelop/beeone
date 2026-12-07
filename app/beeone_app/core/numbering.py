@@ -65,6 +65,13 @@ def next_number(doc) -> str:
     setting = platform_numbering.get_setting_for(doc)
     day = _date(doc, setting)
     prefix = number_prefix(doc, setting)
+    if setting is not None:
+        # правило з роздільником і символами області: «РМШ-БО-00000001» (рік у номер не входить — він унікальний у році)
+        separator = setting.separator if setting.separator is not None else DEFAULT_SEPARATOR
+        scope = (setting.scope or "")[: cint(setting.scope_chars)]
+        prefix = separator.join(p for p in (prefix, scope) if p)
+        if prefix and separator:
+            prefix += separator
     reset = ((setting.reset if setting else None) or DEFAULT_RESET).lower()
     digits = cint(setting.digits) if setting and cint(setting.digits) else max(NUMBER_LENGTH - len(prefix), MIN_DIGITS)
     period = {"yearly": day.strftime("%Y"), "monthly": day.strftime("%Y%m")}.get(reset, "")

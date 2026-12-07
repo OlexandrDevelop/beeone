@@ -292,22 +292,22 @@ class TestZar077PayrollStatementStructure(BeeOneTestCase):
         self._rule(other, other_prefix)
         first = make_payroll_statement(organization=organization)
         second = make_payroll_statement(organization=organization)
-        self.assertEqual(first.name, f"{prefix}-26-0000001")
-        self.assertEqual(second.name, f"{prefix}-26-0000002")
+        self.assertEqual(first.name, f"{prefix}-0000001-26")
+        self.assertEqual(second.name, f"{prefix}-0000002-26")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, f"{prefix}-26-0000003")
+        self.assertEqual(copy.name, f"{prefix}-0000003-26")
         # the counter of another organization is its own
-        self.assertEqual(make_payroll_statement(organization=other).name, f"{other_prefix}-26-0000001")
+        self.assertEqual(make_payroll_statement(organization=other).name, f"{other_prefix}-0000001-26")
         # a new year restarts the counter
         next_year = make_payroll_statement(
             organization=organization, posting_date="2027-01-31", pay_period="2026-03-01"
         )
-        self.assertEqual(next_year.name, f"{prefix}-27-0000001")
+        self.assertEqual(next_year.name, f"{prefix}-0000001-27")
 
     def test_default_numbering_prefix_without_rule(self):
         doc = make_payroll_statement()
-        self.assertTrue(doc.name.startswith("ПВ-"), doc.name)
+        self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
     def test_title_format(self):
@@ -318,7 +318,7 @@ class TestZar077PayrollStatementStructure(BeeOneTestCase):
         prefix = "ПВ" + frappe.generate_hash(length=8)
         self._rule(organization, prefix)
         doc = make_payroll_statement(organization=organization, posting_date="2026-03-15")
-        self.assertEqual(doc.name, f"{prefix}-26-0000001")
+        self.assertEqual(doc.name, f"{prefix}-0000001-26")
         expected = f"Платіжна відомість № {doc.name} від 15.03.2026"
         self.assertEqual(doc.get_title(), expected)
         self.assertEqual(frappe.get_doc(DOCTYPE, doc.name).get_title(), expected)

@@ -133,7 +133,7 @@ class TestFin007OtherExpensesStructure(BeeOneTestCase):
         self.assertFalse(meta.istable)
         self.assertEqual(meta.autoname, "numbering")
         # the title is the number: no title_field means "name" (d56404e9 dropped the explicit "name")
-        self.assertEqual(meta.title_field or "name", "name")
+        self.assertEqual(meta.title_field, "number")
         self.assertNotIn("operation_kind", _fields(), "the only kind of operation: no field of the kind")
         module = importlib.import_module(CONTROLLER)
         self.assertTrue(issubclass(module.OtherExpenses, BeeOneDocument))
@@ -248,17 +248,17 @@ class TestFin007OtherExpensesStructure(BeeOneTestCase):
         self._rule(organization, "ІВ")
         first = make_other_expenses(organization=organization)
         second = make_other_expenses(organization=organization)
-        self.assertEqual(first.name, "ІВ-26-00000001")
-        self.assertEqual(second.name, "ІВ-26-00000002")
+        self.assertEqual(first.name, "ІВ-00000001-26")
+        self.assertEqual(second.name, "ІВ-00000002-26")
         self.assertLessEqual(len(first.name), 20)
-        self.assertEqual(make_other_expenses(organization=organization, posting_date="2027-01-31").name, "ІВ-27-00000001")
+        self.assertEqual(make_other_expenses(organization=organization, posting_date="2027-01-31").name, "ІВ-00000001-27")
 
     def test_default_numbering_prefix_without_rule(self):
         first = make_other_expenses()
         second = make_other_expenses()
         for doc in (first, second):
             with self.subTest(name=doc.name):
-                self.assertTrue(doc.name.startswith("ІВ-"), doc.name)
+                self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
                 self.assertLessEqual(len(doc.name), 20)
         self.assertNotEqual(first.name, second.name)
 

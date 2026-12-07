@@ -341,13 +341,13 @@ class TestGro012BankReceiptStructure(BeeOneTestCase):
         meta = _meta()
         self.assertEqual(meta.autoname, "numbering")
         self.assertNotIn("naming_series", _fields())
-        self.assertEqual(meta.title_field or "name", "name")
+        self.assertEqual(meta.title_field, "number")
         self.assertTrue(_fields().get("name") is None or _fields()["name"].read_only)
         first = make_bank_receipt()
         second = make_bank_receipt()
         for doc in (first, second):
             with self.subTest(name=doc.name):
-                self.assertTrue(doc.name.startswith("НР-"), doc.name)
+                self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
                 self.assertLessEqual(len(doc.name), 20)
         self.assertNotEqual(first.name, second.name)
 
@@ -360,18 +360,18 @@ class TestGro012BankReceiptStructure(BeeOneTestCase):
         self._rule(other, "НБ")
         first = make_bank_receipt(organization=organization)
         second = make_bank_receipt(organization=organization)
-        self.assertEqual(first.name, "НР-26-00000001")
-        self.assertEqual(second.name, "НР-26-00000002")
+        self.assertEqual(first.name, "НР-00000001-26")
+        self.assertEqual(second.name, "НР-00000002-26")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "НР-26-00000003")
+        self.assertEqual(copy.name, "НР-00000003-26")
         # the other organization has its own counter with the same numeric part
         third = make_bank_receipt(organization=other)
-        self.assertEqual(third.name, "НБ-26-00000001")
+        self.assertEqual(third.name, "НБ-00000001-26")
         self.assertEqual(third.name.split("-")[-1], first.name.split("-")[-1])
         # a new year restarts the counter
         next_year = make_bank_receipt(organization=organization, posting_date="2027-01-31")
-        self.assertEqual(next_year.name, "НР-27-00000001")
+        self.assertEqual(next_year.name, "НР-00000001-27")
 
     # ------------------------------------------------------------------ platform
 

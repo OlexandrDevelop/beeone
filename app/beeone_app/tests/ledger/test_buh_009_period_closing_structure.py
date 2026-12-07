@@ -145,7 +145,7 @@ class TestBuh009PeriodClosingStructure(BeeOneTestCase):
             with self.subTest(read_only=fieldname):
                 self.assertEqual(bool(fields[fieldname].read_only), fieldname in HEADER_READ_ONLY)
         # the number is the name (no series, no separate code); the author is the standard owner
-        for absent in ("naming_series", "code", "number"):
+        for absent in ("naming_series", "code"):  # T-2739: «Номер» окремо від ідентифікатора
             with self.subTest(absent=absent):
                 self.assertNotIn(absent, fields)
 
@@ -274,12 +274,12 @@ class TestBuh009PeriodClosingStructure(BeeOneTestCase):
         self._rule(other, "ЛПА-ЗПБ")
         first = make_ledger_period_closing(organization=organization, period="2026-01-01")
         second = make_ledger_period_closing(organization=organization, period="2026-02-01")
-        self.assertEqual(first.name, "РМШ-ЗПБ-26-00000001")
-        self.assertEqual(second.name, "РМШ-ЗПБ-26-00000002")
+        self.assertEqual(first.name, "РМШ-ЗПБ-00000001-26")
+        self.assertEqual(second.name, "РМШ-ЗПБ-00000002-26")
         self.assertLessEqual(len(first.name), 20)
         # the counter of another organization is its own
         self.assertEqual(
-            make_ledger_period_closing(organization=other, period="2026-01-01").name, "ЛПА-ЗПБ-26-00000001"
+            make_ledger_period_closing(organization=other, period="2026-01-01").name, "ЛПА-ЗПБ-00000001-26"
         )
 
     def test_numbering_resets_yearly(self):
@@ -289,17 +289,17 @@ class TestBuh009PeriodClosingStructure(BeeOneTestCase):
         self._rule(organization, "РМШ-ЗПБ")
         make_ledger_period_closing(organization=organization, period="2026-11-01")
         next_year = make_ledger_period_closing(organization=organization, period="2027-01-01")
-        self.assertEqual(next_year.name, "РМШ-ЗПБ-27-00000001")
+        self.assertEqual(next_year.name, "РМШ-ЗПБ-00000001-27")
         self.assertTrue(frappe.db.exists(DOCTYPE, next_year.name))
         again = make_ledger_period_closing(organization=organization, period="2026-12-01")
-        self.assertEqual(again.name, "РМШ-ЗПБ-26-00000002", "the previous year goes on with its own counter")
+        self.assertEqual(again.name, "РМШ-ЗПБ-00000002-26", "the previous year goes on with its own counter")
 
     def test_default_numbering_prefix_without_rule(self):
         first = make_ledger_period_closing()
         second = make_ledger_period_closing()
         for doc in (first, second):
             with self.subTest(name=doc.name):
-                self.assertTrue(doc.name.startswith("ЗПБ-"), doc.name)
+                self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
                 self.assertLessEqual(len(doc.name), 20)
                 self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
         self.assertNotEqual(first.name, second.name)

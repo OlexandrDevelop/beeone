@@ -254,15 +254,15 @@ class TestSkl020StockCountStructure(BeeOneTestCase):
         first_a = make_stock_count(organization=org_a, posting_date="2026-12-30")
         first_b = make_stock_count(organization=org_b, posting_date="2026-12-30")
         second_a = make_stock_count(organization=org_a, posting_date="2026-12-30")
-        self.assertEqual(first_a.name, "ІНА-26-00000001")
-        self.assertEqual(first_b.name, "ІНБ-26-00000001")
+        self.assertEqual(first_a.name, "ІНА-00000001-26")
+        self.assertEqual(first_b.name, "ІНБ-00000001-26")
         self.assertEqual(first_a.name.rsplit("-", 1)[1], first_b.name.rsplit("-", 1)[1], "the same number in two organizations")
-        self.assertEqual(second_a.name, "ІНА-26-00000002")
+        self.assertEqual(second_a.name, "ІНА-00000002-26")
         copy = _clean_copy(second_a)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "ІНА-26-00000003", "a copy gets a new number")
+        self.assertEqual(copy.name, "ІНА-00000003-26", "a copy gets a new number")
         next_year = make_stock_count(organization=org_a, posting_date="2027-01-02")
-        self.assertEqual(next_year.name, "ІНА-27-00000001")
+        self.assertEqual(next_year.name, "ІНА-00000001-27")
 
     # ------------------------------------------------------------------ rights
 

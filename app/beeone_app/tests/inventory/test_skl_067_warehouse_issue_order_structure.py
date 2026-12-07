@@ -291,11 +291,11 @@ class TestSkl067WarehouseIssueOrderStructure(BeeOneTestCase):
         first_a = make_warehouse_issue_order(organization=org_a, posting_date="2026-12-30")
         first_b = make_warehouse_issue_order(organization=org_b, posting_date="2026-12-30")
         second_a = make_warehouse_issue_order(organization=org_a, posting_date="2026-12-30")
-        self.assertEqual(first_a.name, "ВОА-26-00000001")
-        self.assertEqual(first_b.name, "ВОБ-26-00000001")
-        self.assertEqual(second_a.name, "ВОА-26-00000002")
+        self.assertEqual(first_a.name, "ВОА-00000001-26")
+        self.assertEqual(first_b.name, "ВОБ-00000001-26")
+        self.assertEqual(second_a.name, "ВОА-00000002-26")
         next_year = make_warehouse_issue_order(organization=org_a, posting_date="2027-01-02")
-        self.assertEqual(next_year.name, "ВОА-27-00000001")
+        self.assertEqual(next_year.name, "ВОА-00000001-27")
 
     # ------------------------------------------------------------------ rights
 

@@ -433,22 +433,22 @@ class TestZar047PayrollAccrualStructure(BeeOneTestCase):
         self._rule(other, "НЗБ")
         first = make_payroll_accrual(organization=organization)
         second = make_payroll_accrual(organization=organization)
-        self.assertEqual(first.name, "НЗ-26-0000001")
-        self.assertEqual(second.name, "НЗ-26-0000002")
+        self.assertEqual(first.name, "НЗ-0000001-26")
+        self.assertEqual(second.name, "НЗ-0000002-26")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "НЗ-26-0000003")
+        self.assertEqual(copy.name, "НЗ-0000003-26")
         # the counter of another organization is its own
         foreign = make_payroll_accrual(organization=other)
-        self.assertEqual(foreign.name, "НЗБ-26-0000001")
+        self.assertEqual(foreign.name, "НЗБ-0000001-26")
         # a new year restarts the counter
         # the month is not later than the next one (ZAR-048): December, posted in the new year
         next_year = make_payroll_accrual(organization=organization, posting_date="2027-01-31", pay_period="2026-12-01")
-        self.assertEqual(next_year.name, "НЗ-27-0000001")
+        self.assertEqual(next_year.name, "НЗ-0000001-27")
 
     def test_default_numbering_prefix_without_rule(self):
         doc = make_payroll_accrual()
-        self.assertTrue(doc.name.startswith("НЗ-"), doc.name)
+        self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
     def test_permissions_accountant_submits_hr_reads(self):
