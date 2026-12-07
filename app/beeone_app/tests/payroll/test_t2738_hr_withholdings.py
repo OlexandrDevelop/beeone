@@ -114,3 +114,14 @@ class TestHrWithholdings(BeeOneTestCase):
         frappe.db.delete("Hire Transfer Dismissal Withholding", {"parent": doc.name})
         self.assertEqual(refill_withholdings(doc.name), 4)
         self.assertEqual(len(frappe.get_doc("Hire Transfer Dismissal", doc.name).withholdings), 4)
+
+    def test_payroll_refuses_disabled_kind_without_certificate_in_the_month(self):
+        from datetime import date
+
+        from beeone_app.payroll.calc.ssc import employee_rates
+
+        with self.assertRaisesRegex(frappe.ValidationError, "немає довідки про інвалідність на 03.2026"):
+            employee_rates(self.employee, date(2026, 3, 1), "ssc_disabled")
+        self.disability()
+        rates = employee_rates(self.employee, date(2026, 3, 1), "ssc_disabled")
+        self.assertEqual((float(rates["rate"]), rates["min_base"]), (8.41, 0))
