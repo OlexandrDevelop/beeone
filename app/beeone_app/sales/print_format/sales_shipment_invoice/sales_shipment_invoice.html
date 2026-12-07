@@ -1,6 +1,6 @@
 {%- set p = build_context(doc, True) -%}
 <div class="sales-shipment-invoice">
-  <h2 style="text-align:center">Рахунок-фактура № {{ doc.name }} від {{ p.date }}{% if p.draft %} ПРОЕКТ{% endif %}</h2>
+  <h2 style="text-align:center">Рахунок-фактура № {{ doc.number or doc.name }} від {{ p.date }}{% if p.draft %} ПРОЕКТ{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr>
       <td style="width:50%;vertical-align:top">

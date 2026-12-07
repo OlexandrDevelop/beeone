@@ -34,7 +34,7 @@
   {%- endif -%}
 {%- endmacro -%}
 <div class="service-act">
-  <h2 style="text-align:center">Акт виконаних робіт № {{ doc.name }} від {{ act_date }}{% if draft %} ПРОЕКТ{% endif %}</h2>
+  <h2 style="text-align:center">Акт виконаних робіт № {{ doc.number or doc.name }} від {{ act_date }}{% if draft %} ПРОЕКТ{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr>
       <td style="width:50%;vertical-align:top">

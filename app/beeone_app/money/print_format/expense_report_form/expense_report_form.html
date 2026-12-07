@@ -5,7 +5,7 @@
 {%- set bal = doc.balance_total or 0 -%}
 <div class="expense-report">
   <h2 style="text-align:center">Авансовий звіт (АЗ-1)</h2>
-  <p style="text-align:center"><b>Авансовий звіт № {{ doc.name }} від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") if doc.posting_date else "" }}</b></p>
+  <p style="text-align:center"><b>Авансовий звіт № {{ doc.number or doc.name }} від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") if doc.posting_date else "" }}</b></p>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:30%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}{% if org.edrpou or org.rnokpp %} (ЄДРПОУ {{ org.edrpou or org.rnokpp }}){% endif %}</td></tr>
     <tr><td><b>Підзвітна особа</b></td><td>{{ emp.title or doc.advance_holder or "" }}{% if emp.position %}, {{ emp.position }}{% endif %}</td></tr>

@@ -487,6 +487,9 @@ export function refresh_title(win) {
 			const meta = frappe.get_meta(frm.doctype);
 			if (meta && meta.issingle) title = label_of(["Form", frm.doctype]) || __(frm.doctype);
 			else if (frm.is_new()) title = __("New {0}", [__(frm.doctype)]);
+			else if ((frappe.boot.numbered_doctypes || []).includes(frm.doctype) && frm.doc.number)
+				// beeone (T-2739): «<номер> від <дата>», as in 1C; the kind is the subtitle of the window
+				title = frm.doc.posting_date ? __("{0} dated {1}", [frm.doc.number, frappe.utils.bo_date(frm.doc.posting_date)]) : frm.doc.number;
 			else if (meta && meta.title_field && meta.title_field !== "name" && frm.doc[meta.title_field] && (!meta.is_submittable || meta.opaque_name))
 				title = frm.doc[meta.title_field];
 			set_title(win, title, meta && meta.issingle ? "" : label_of(["List", frm.doctype]) || __(frm.doctype));

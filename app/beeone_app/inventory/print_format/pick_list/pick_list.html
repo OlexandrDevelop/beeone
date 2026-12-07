@@ -27,7 +27,7 @@
 {%- for x in sorted_rows -%}{%- if x.bin not in bins.list -%}{%- set bins.list = bins.list + [x.bin] -%}{%- endif -%}{%- endfor -%}
 {%- set total = namespace(qty=0) -%}
 <div class="pick-list">
-  <h2 style="text-align:center">Лист відбору до видаткового ордера № {{ doc.name }}</h2>
+  <h2 style="text-align:center">Лист відбору до видаткового ордера № {{ doc.number or doc.name }}</h2>
   <table class="header" style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
     <tr><td><b>Дата</b></td><td>{{ fmt_date(doc.posting_date) }}</td></tr>

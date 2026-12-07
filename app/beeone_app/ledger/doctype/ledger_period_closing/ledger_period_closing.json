@@ -1,6 +1,9 @@
 {
  "doctype": "DocType",
  "name": "Ledger Period Closing",
+ "search_fields": "number",
+ "show_title_field_in_link": 1,
+ "title_field": "number",
  "module": "Ledger",
  "autoname": "numbering",
  "naming_rule": "Expression (old style)",
@@ -13,8 +16,9 @@
  "states": [],
  "sort_field": "posting_date",
  "sort_order": "DESC",
- "field_order": ["organization", "period", "posting_date", "posting_time", "closing_state", "responsible", "comment", "steps"],
+ "field_order": ["number", "organization", "period", "posting_date", "posting_time", "closing_state", "responsible", "comment", "steps"],
  "fields": [
+  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
   {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "period", "fieldtype": "Date", "label": "Period", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "read_only": 1},

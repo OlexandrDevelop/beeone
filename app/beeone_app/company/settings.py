@@ -76,6 +76,7 @@ SECTIONS = {
         "use_vat_accounting",
         "tax_invoice_numbering",
         "regulated_reporting_from",
+        "number_prefix",
         "default_business_line",
     ],
     "limits": [
@@ -299,7 +300,7 @@ _NON_BOOLEAN = {
     "rate_min_date", "rate_max_days_ahead", "rate_deviation_percent", "cash_settlement_limit", "dashboard_cache_minutes",
     "credit_limit_control", "default_slot_minutes", "production_default_days", "block_expired_batch_sale",
     "storekeeper_warehouses", "discount_apply_method", "pos_log_retention_days", "tax_invoice_numbering",
-    "regulated_reporting_from",
+    "regulated_reporting_from", "number_prefix",
 }
 CONFIRM_OPTIONS = tuple(name for names in SECTIONS.values() for name in names if name not in _NON_BOOLEAN)
 CONFIRMATION_TEXT = "Зміна налаштування вплине на форми документів. Продовжити?"

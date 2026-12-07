@@ -111,7 +111,7 @@ def get_print_context(name):
     ]
     classes, coefficient = _classes_and_coefficient(doc)
     return frappe._dict(
-        title=f"Розрахунок резерву № {doc.name} від {formatdate(day, 'dd.mm.yyyy')}",
+        title=f"Розрахунок резерву № {doc.get('number') or doc.name} від {formatdate(day, 'dd.mm.yyyy')}",
         labels=LABELS,
         watermark="" if doc.docstatus == 1 else LABELS["not_posted"],
         organization=get_link_title("Organization", doc.organization) or doc.organization,

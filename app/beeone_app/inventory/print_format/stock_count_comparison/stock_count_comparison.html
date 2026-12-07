@@ -19,7 +19,7 @@
   .stock-count-comparison .deviation-shortage td { color: #cf222e; }
 </style>
 <div class="stock-count-comparison">
-  <h2 style="text-align:center">Порівняльна відомість № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <h2 style="text-align:center">Порівняльна відомість № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
   <p>Організація: {{ org.full_name or org.title or doc.organization }}<br>
   Склад: {{ wh or doc.warehouse }}<br>
   Початок інвентаризації: {{ fmt_date(doc.count_start) }}; Закінчення інвентаризації: {{ fmt_date(doc.count_end) }}</p>

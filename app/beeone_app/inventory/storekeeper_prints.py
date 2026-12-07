@@ -44,7 +44,7 @@ def _template(name):
 def number_for_print(doc):
     """1С `ОбщегоНазначения.ПолучитьНомерНаПечать`: номер без префікса організації («БМ000000320» → «320»); номер з
     іншим префіксом лишається як є («УО000001401»). Суфікс року BeeOne («-26») — не частина номера 1С."""
-    number = re.sub(r"-\d{2}$", "", doc.name or "")
+    number = doc.get("number") or re.sub(r"-\d{2}$", "", doc.name or "")
     prefix = (frappe.db.get_value("Organization", doc.organization, "document_prefix") or "").strip() if doc.get("organization") else ""
     if prefix and number.startswith(prefix):
         number = number[len(prefix):]
@@ -300,7 +300,7 @@ def render(doc, form):
     template_name, build, page, title = FORMS[form]
     tpl = _template(template_name)
     page_obj = mxl.Page(**page) if page else None
-    return mxl.render_areas(tpl, build(doc), page=page_obj, title=f"{title} {doc.name}")
+    return mxl.render_areas(tpl, build(doc), page=page_obj, title=f"{title} {doc.get('number') or doc.name}")
 
 
 @frappe.whitelist()

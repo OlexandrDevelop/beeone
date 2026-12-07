@@ -2,7 +2,7 @@
 # License: MIT. See LICENSE
 
 """The presentation of a document as in 1C: «<kind of the document> <number> від <date>» («Видаткова накладна
-БМ000000294-26 від 04.11.2026»). Reports show a document (a registrar of movements, a basis document) this way
+БМ000000294 від 04.11.2026»). Reports show a document (a registrar of movements, a basis document) this way
 instead of its bare number. The kind is the translated name of the DocType; the date is the first date field
 of the document the DocType has (`posting_date`, `transaction_date`, `date`, ...); a record without a date
 gives «<kind> <number>». `document_titles` reads many documents with one query per DocType."""
@@ -36,14 +36,20 @@ def document_titles(pairs) -> dict:
 			out.update({(doctype, n): n for n in names})
 			continue
 		field = date_field(doctype)
-		dates = {}
-		if field:
+		# T-2739: the document's «Номер» (not its technical `name`) is in the presentation
+		number = "number" if frappe.get_meta(doctype).has_field("number") else None
+		values = {}
+		if field or number:
 			names = list(names)
+			fields = ["name"] + [f for f in (field, number) if f]
 			for start in range(0, len(names), 1000):
-				dates.update(dict(frappe.get_all(
-					doctype, filters={"name": ["in", names[start:start + 1000]]}, fields=["name", field], as_list=True,
-				)))
-		out.update({(doctype, n): _title(doctype, n, dates.get(n)) for n in names})
+				for row in frappe.get_all(doctype, filters={"name": ["in", names[start:start + 1000]]}, fields=fields):
+					values[row.name] = row
+		out.update({
+			(doctype, n): _title(doctype, (values.get(n) or {}).get(number) or n if number else n,
+				(values.get(n) or {}).get(field) if field else None)
+			for n in names
+		})
 	return out
 
 

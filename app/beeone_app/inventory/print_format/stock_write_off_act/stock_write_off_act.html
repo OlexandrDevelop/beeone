@@ -33,10 +33,10 @@
 {%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 {%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
 <div class="stock-write-off-act">
-  <h2 style="text-align:center">Акт списання запасів № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <h2 style="text-align:center">Акт списання запасів № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
-    <tr><td><b>Номер</b></td><td>{{ doc.name }}</td></tr>
+    <tr><td><b>Номер</b></td><td>{{ doc.number or doc.name }}</td></tr>
     <tr><td><b>Дата</b></td><td>{{ fmt_date(doc.posting_date) }}</td></tr>
     <tr><td><b>Вид операції</b></td><td>{{ kinds.get(doc.operation_kind, doc.operation_kind) }}</td></tr>
     <tr><td><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>

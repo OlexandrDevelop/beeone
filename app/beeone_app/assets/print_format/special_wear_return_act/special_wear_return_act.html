@@ -15,7 +15,7 @@
 {%- endfor -%}
 <div class="special-wear-return-act">
   <p>{{ org.full_name or org.title or doc.organization }}</p>
-  <h2 style="text-align:center">Акт повернення спецодягу на склад № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <h2 style="text-align:center">Акт повернення спецодягу на склад № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Утримувач</b></td><td class="holder">{{ holder }}</td></tr>
     <tr><td><b>Склад</b></td><td class="warehouse">{{ wh or doc.warehouse or "" }}</td></tr>

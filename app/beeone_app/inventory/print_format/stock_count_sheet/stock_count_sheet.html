@@ -18,7 +18,7 @@
 {%- endmacro -%}
 {%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
 <div class="stock-count-sheet">
-  <h2 style="text-align:center">Інвентаризаційний опис № {{ doc.name }}</h2>
+  <h2 style="text-align:center">Інвентаризаційний опис № {{ doc.number or doc.name }}</h2>
   <p style="text-align:center">Форма ІНВ-3</p>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>

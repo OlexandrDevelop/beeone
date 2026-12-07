@@ -3,7 +3,7 @@
 {%- set to_supplier = doc.operation_kind == "to_supplier" -%}
 {%- set cp_name = cp.full_name or cp.counterparty_name or doc.counterparty -%}
 <div class="packaging-return-note">
-  <h2 style="text-align:center">Накладна на повернення тари № {{ doc.name }} від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") }}</h2>
+  <h2 style="text-align:center">Накладна на повернення тари № {{ doc.number or doc.name }} від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") }}</h2>
   <p style="text-align:center">{{ "Повернення тари постачальнику" if to_supplier else "Повернення тари від покупця" }}</p>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr>

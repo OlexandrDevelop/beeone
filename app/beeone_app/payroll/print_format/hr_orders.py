@@ -81,7 +81,7 @@ def get_context(doc, kind):
         "form": form,
         "organization": org.get("full_name") or org.get("title") or doc.organization,
         "edrpou": org.get("edrpou") or "",
-        "number": f"{doc.name}{ORDER_SUFFIX}",
+        "number": f"{doc.get('number') or doc.name}{ORDER_SUFFIX}",
         "date": _date(doc.posting_date),
         "rows": rows,
         "head": _signer(doc.organization, "head", doc.posting_date),

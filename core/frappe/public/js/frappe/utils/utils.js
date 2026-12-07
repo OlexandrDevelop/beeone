@@ -1935,6 +1935,13 @@ Object.assign(frappe.utils, {
 		return arr;
 	},
 
+	// beeone (T-2739): a document date as in 1C presentations: 04.11.2026
+	bo_date(value) {
+		if (!value) return "";
+		const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+		return m ? `${m[3]}.${m[2]}.${m[1]}` : frappe.datetime.str_to_user(value);
+	},
+
 	get_link_title(doctype, name) {
 		if (!doctype || !name || !frappe._link_titles) {
 			return;

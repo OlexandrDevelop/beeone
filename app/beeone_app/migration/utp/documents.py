@@ -251,6 +251,8 @@ def save(ctx, r, doctype, values, submit):
 		return existing  # повторний запуск: документ уже перенесено
 	from beeone_app.migration.utp import management
 
+	if frappe.get_meta(doctype).has_field("number"):
+		head.setdefault("number", text(r.get("Номер")) or None)  # T-2739: номер точно як у 1С, без року й суфіксів
 	if management.has_flag(doctype):
 		# «Відображати в управлінському обліку» — до проведення: документ без управлінського обліку пише лише ПДВ і проводки
 		head.setdefault("reflect_in_management", management.flag(r))

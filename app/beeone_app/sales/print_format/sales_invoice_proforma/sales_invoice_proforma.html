@@ -14,7 +14,7 @@
 {%- set total = doc.document_amount or 0 -%}
 {%- set vat = (doc.vat_amount or 0) if taxable else 0 -%}
 <div class="sales-invoice-proforma">
-  <h2 style="text-align:center">Proforma invoice № {{ doc.name }} dated {{ dt }}{% if draft %} DRAFT{% endif %}</h2>
+  <h2 style="text-align:center">Proforma invoice № {{ doc.number or doc.name }} dated {{ dt }}{% if draft %} DRAFT{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr>
       <td style="width:50%;vertical-align:top">

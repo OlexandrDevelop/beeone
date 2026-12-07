@@ -9,7 +9,6 @@ GRO-234: states, commands of the approval, rejection reason, field locks, rights
 """
 
 import frappe
-from frappe.beeone import numbering as platform_numbering
 from frappe.beeone.registers import posting
 
 from beeone_app.core.document import BeeOneDocument
@@ -17,7 +16,6 @@ from beeone_app.core.numbering import name_for
 from beeone_app.money.platform import STATUS_MACHINES
 
 DEFAULT_PREFIX = "ЗВ"
-DEFAULT_DIGITS = 5
 
 # GRO-233: the mandatory header fields; the labels are the field names of the document
 LABELS = {
@@ -168,18 +166,7 @@ def set_state_system(name, new_state):
 
 class PaymentRequest(BeeOneDocument):
     def autoname(self):
-        if platform_numbering.get_setting_for(self):
-            self.name = name_for(self, DEFAULT_PREFIX)
-            return
-        # default rule: ЗВ-2026-00001, the counter restarts every year
-        year = frappe.utils.getdate(self.posting_date).strftime("%Y")
-        self.name = platform_numbering.next_name(
-            f"{DEFAULT_PREFIX}-{year}",
-            DEFAULT_DIGITS,
-            reset=platform_numbering.RESET_NEVER,
-            separator="-",
-            ref_doctype=self.doctype,
-        )
+        self.name = name_for(self, DEFAULT_PREFIX)
 
     def before_insert(self):
         # the author is the current user and is never taken from the caller

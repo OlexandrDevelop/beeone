@@ -17,7 +17,7 @@
 {%- endmacro -%}
 {%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
 <div class="transfer-issue-note">
-  <h2 style="text-align:center">Розхідний ордер до переміщення № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <h2 style="text-align:center">Розхідний ордер до переміщення № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
     <tr><td><b>Склад</b></td><td>{{ wh_from or doc.warehouse_from }}</td></tr>

@@ -17,7 +17,9 @@ const FORMATTED = [...NUMERIC, "Date", "Datetime", "Time", "Duration", "Check"];
 beeone.registers.link = function (value, column, row) {
 	const doctype = column.fieldtype === "Link" ? column.options : row && row[column.options];
 	if (!doctype) return esc(value);
-	const title = frappe.utils.get_link_title(doctype, value) || value;
+	let title = frappe.utils.get_link_title(doctype, value) || value;
+	if (column.fieldtype === "Dynamic Link" && title !== value && (frappe.boot.numbered_doctypes || []).includes(doctype))
+		title = `${__(doctype)} ${title}`; // T-2739: «<вид> <номер> від <дата>», as in 1C
 	if (!frappe.model.can_read(doctype)) return esc(title);
 	return (
 		`<a href="${esc(frappe.utils.get_form_link(doctype, value))}" ` +

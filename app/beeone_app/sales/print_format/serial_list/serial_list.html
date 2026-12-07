@@ -4,7 +4,7 @@
   <p>У документі немає серійних номерів</p>
 {%- else %}
   {%- set p = build_context(doc) -%}
-  <h2 style="text-align:center">Специфікація серійних номерів до видаткової накладної № {{ doc.name }} від {{ p.date }}</h2>
+  <h2 style="text-align:center">Специфікація серійних номерів до видаткової накладної № {{ doc.number or doc.name }} від {{ p.date }}</h2>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <thead>
       <tr><th>№ рядка запасів</th><th>Номенклатура</th><th>Серійний номер</th></tr>

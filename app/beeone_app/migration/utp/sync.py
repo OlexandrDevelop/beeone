@@ -841,6 +841,8 @@ class Sync:
 		head = {k: v for k, v in values.items() if not isinstance(v, list) and not k.startswith("__")}
 		after = values.get("__after")
 		doc = frappe.get_doc(doctype, name)
+		if doc.meta.has_field("number") and r.get("Номер"):
+			head.setdefault("number", str(r["Номер"]).strip())  # T-2739: номер 1С змінено в 1С — і тут
 		was_posted = doc.docstatus == 1
 		if not adjust and not after and doc.docstatus == (1 if r.get("Проведен") and doc.meta.is_submittable else 0) \
 				and _same_values(doc, head, children):

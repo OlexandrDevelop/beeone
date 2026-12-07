@@ -25,17 +25,42 @@ def get_link_title_field(doctype: str) -> str | None:
 	return title_field
 
 
+def number_date_field(doctype: str, title_field: str | None = None) -> str | None:
+	"""# beeone (T-2739): the date field of a numbered document whose title is its «Номер», or None."""
+	from frappe.beeone.presentation import date_field
+
+	meta = frappe.get_meta(doctype)
+	if (title_field or meta.title_field) != "number" or meta.autoname != "numbering":
+		return None
+	return date_field(doctype)
+
+
+def number_title(number, day) -> str:
+	"""«БМ000000294 від 04.11.2026» — the presentation of a document in a field of its kind, as in 1C."""
+	from frappe.utils import formatdate
+
+	if not number:
+		return number
+	return f"{number} {frappe._('від')} {formatdate(day, 'dd.MM.yyyy')}" if day else number
+
+
 def get_link_titles(doctype: str, title_field: str, names: set[str]) -> dict[str, str]:
-	"""Titles of the readable documents among `names`, keyed by document name."""
+	"""Titles of the readable documents among `names`, keyed by document name; a numbered document gets
+	«<номер> від <дата>» (T-2739)."""
 	titles = {}
+	day_field = number_date_field(doctype, title_field)
+	fields = ["name", title_field] + ([day_field] if day_field else [])
 	for names_batch in create_batch(list(names), TITLE_BATCH_SIZE):
 		rows = frappe.get_list(
 			doctype,
 			filters={"name": ("in", names_batch)},
-			fields=["name", title_field],
+			fields=fields,
 			limit=len(names_batch),
 		)
-		titles.update({row.name: row.get(title_field) for row in rows})
+		titles.update({
+			row.name: number_title(row.get(title_field), row.get(day_field)) if day_field else row.get(title_field)
+			for row in rows
+		})
 	return titles
 
 

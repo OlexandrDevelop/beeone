@@ -4,7 +4,7 @@
 {%- set recv_acc = frappe.db.get_value("Bank Account", doc.counterparty_bank_account, ["iban", "bank", "bank_mfo"], as_dict=True) or {} -%}
 {%- set payer_bank = frappe.db.get_value("Bank", payer_acc.bank, "title") if payer_acc.bank else None -%}
 {%- set recv_bank = frappe.db.get_value("Bank", recv_acc.bank, "title") if recv_acc.bank else None -%}
-{%- set number = doc.bank_document_number or doc.name -%}
+{%- set number = doc.bank_document_number or doc.number or doc.name -%}
 {%- set date = doc.bank_document_date or doc.posting_date -%}
 <div class="payment-order">
   <h2 style="text-align:center">Платіжне доручення</h2>

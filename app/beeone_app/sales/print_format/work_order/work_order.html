@@ -39,7 +39,7 @@
 {%- set vat = ns.vat if taxable else 0 -%}
 {%- macro dtm(v) -%}{%- if v -%}{{ frappe.utils.format_datetime(v, "dd.mm.yyyy HH:mm") }}{%- endif -%}{%- endmacro -%}
 <div class="work-order">
-  <h2 style="text-align:center">Замовлення-наряд № {{ doc.name }} від {{ dt }}{% if draft %} ПРОЕКТ{% endif %}</h2>
+  <h2 style="text-align:center">Замовлення-наряд № {{ doc.number or doc.name }} від {{ dt }}{% if draft %} ПРОЕКТ{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr>
       <td style="width:50%;vertical-align:top">

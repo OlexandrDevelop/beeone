@@ -71,7 +71,7 @@ def get_print_context(name):
             )
         )
     return frappe._dict(
-        title=f"Довідка-розрахунок відсотків № {doc.name} від {formatdate(day, 'dd.mm.yyyy')}",
+        title=f"Довідка-розрахунок відсотків № {doc.get('number') or doc.name} від {formatdate(day, 'dd.mm.yyyy')}",
         labels=LABELS,
         watermark="" if doc.docstatus == 1 else LABELS["not_posted"],
         organization=get_link_title("Organization", doc.organization) or doc.organization,

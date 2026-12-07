@@ -30,10 +30,10 @@
 {%- set total = namespace(qty=0) -%}
 {%- for r in doc.inventory -%}{%- set total.qty = total.qty + (r.qty or 0) * (r.conversion_factor or 1) -%}{%- endfor -%}
 <div class="warehouse-receipt-order">
-  <h2 style="text-align:center">Прибутковий ордер № {{ doc.name }}</h2>
+  <h2 style="text-align:center">Прибутковий ордер № {{ doc.number or doc.name }}</h2>
   <table class="header" style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
-    <tr><td><b>Номер</b></td><td>{{ doc.name }}</td></tr>
+    <tr><td><b>Номер</b></td><td>{{ doc.number or doc.name }}</td></tr>
     <tr><td><b>Дата</b></td><td>{{ fmt_date(doc.posting_date) }}</td></tr>
     <tr><td><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
     <tr><td><b>Документ-підстава</b></td><td>{%- if doc.basis_document -%}{{ _(doc.basis_doctype) }} {{ doc.basis_document }}{%- if basis_date %} від {{ fmt_date(basis_date) }}{%- endif -%}{%- endif -%}</td></tr>

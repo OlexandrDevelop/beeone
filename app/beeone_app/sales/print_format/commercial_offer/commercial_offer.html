@@ -14,7 +14,7 @@
 {%- set total = doc.document_amount or 0 -%}
 {%- set vat = (doc.vat_amount or 0) if taxable else 0 -%}
 <div class="commercial-offer">
-  <h2 style="text-align:center">{{ "Commercial offer" if en else "Комерційна пропозиція" }} № {{ doc.name }} {{ "dated" if en else "від" }} {{ dt }}{% if draft %} {{ "DRAFT" if en else "ПРОЕКТ" }}{% endif %}</h2>
+  <h2 style="text-align:center">{{ "Commercial offer" if en else "Комерційна пропозиція" }} № {{ doc.number or doc.name }} {{ "dated" if en else "від" }} {{ dt }}{% if draft %} {{ "DRAFT" if en else "ПРОЕКТ" }}{% endif %}</h2>
   <p>{{ "From" if en else "Від" }}: <b>{{ org.full_name or org.title or doc.organization }}</b>{% if org.legal_address %}, {{ org.legal_address }}{% endif %}<br>
   {{ "To" if en else "Кому" }}: <b>{{ cp.full_name or cp.counterparty_name or doc.counterparty }}</b></p>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">

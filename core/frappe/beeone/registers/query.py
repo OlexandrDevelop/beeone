@@ -41,11 +41,15 @@ def _label(meta, fieldname: str) -> str:
 
 def _column(meta, fieldname: str, role: str) -> dict:
 	df = meta.get_field(fieldname)
+	fieldtype, options = (df.fieldtype, df.options) if df else ("Data", None)
+	if fieldname == "registrar" and fieldtype == "Data" and meta.has_field("registrar_type"):
+		# T-2739: the registrar is shown as a document («<вид> <номер> від <дата>»), not by its technical name
+		fieldtype, options = "Dynamic Link", "registrar_type"
 	return {
 		"fieldname": fieldname,
 		"label": _label(meta, fieldname),
-		"fieldtype": df.fieldtype if df else "Data",
-		"options": df.options if df else None,
+		"fieldtype": fieldtype,
+		"options": options,
 		"role": role,
 	}
 

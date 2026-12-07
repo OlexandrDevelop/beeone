@@ -55,7 +55,7 @@ def _common(doc):
 
 def vacation_order_context(doc):
     """Jinja method (hooks.py `jinja`): the order П-3."""
-    return {**_common(doc), "number": f"{doc.name}{ORDER_SUFFIX}", "kind": VACATION_KINDS.get(doc.vacation_kind, "")}
+    return {**_common(doc), "number": f"{doc.get('number') or doc.name}{ORDER_SUFFIX}", "kind": VACATION_KINDS.get(doc.vacation_kind, "")}
 
 
 def average_earnings_context(doc):
@@ -64,7 +64,7 @@ def average_earnings_context(doc):
     titles = dict(frappe.get_all("Earning Deduction Kind", fields=["name", "title"], as_list=True))
     return {
         **_common(doc),
-        "number": doc.name,
+        "number": doc.get("number") or doc.name,
         "title": "Розрахунок допомоги з тимчасової непрацездатності" if sick else "Розрахунок відпускних",
         "basis": "Порядок, затверджений постановою КМУ від 26.09.2001 № 1266" if sick
         else "Порядок, затверджений постановою КМУ від 08.02.1995 № 100",
@@ -115,7 +115,7 @@ def vacation_schedule_context(doc):
         "organization": org.get("full_name") or org.get("title") or doc.organization,
         "edrpou": org.get("edrpou") or "",
         "year": doc.year,
-        "number": doc.name,
+        "number": doc.get("number") or doc.name,
         "date": _date(on),
         "rows": rows,
         "head": _signer(doc.organization, "head", on),
@@ -127,7 +127,7 @@ def business_trip_order_context(doc):
     """Jinja method: the order of the business trip (T-2561, відрядження.md)."""
     return {
         **_common(doc),
-        "number": f"{doc.name}{ORDER_SUFFIX}",
+        "number": f"{doc.get('number') or doc.name}{ORDER_SUFFIX}",
         "destination": doc.destination or "",
         "purpose": doc.purpose or "",
         "funding": doc.funding_source or "",
@@ -143,7 +143,7 @@ def pfu_claim_context(doc):
     individual = frappe.db.get_value("Employee", doc.employee, "individual")
     return {
         **common,
-        "number": doc.name,
+        "number": doc.get("number") or doc.name,
         "certificate": doc.certificate_number or "",
         "tax_id": (frappe.db.get_value("Individual", individual, "tax_id") if individual else None) or "",
         "kind": SICK_KINDS.get(doc.sick_kind, ""),

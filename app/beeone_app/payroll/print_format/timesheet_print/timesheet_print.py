@@ -91,7 +91,7 @@ def timesheet_print_context(doc):
         "edrpou": org.get("edrpou") or "",
         "department": department or "",
         "period": formatdate(month_start, "MM.yyyy"),
-        "number": doc.name,
+        "number": doc.get("number") or doc.name,
         "date": formatdate(doc.posting_date, "dd.mm.yyyy") if doc.posting_date else "",
         "columns": columns,
         "rows": rows,

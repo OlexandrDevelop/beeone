@@ -6,7 +6,7 @@
 {%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
 {%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 <div class="lease-return-act">
-  <h2 style="text-align:center">Акт повернення орендованого майна № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <h2 style="text-align:center">Акт повернення орендованого майна № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Орендар</b></td><td class="lessee">{{ org.full_name or org.title or doc.organization }}</td></tr>
     <tr><td><b>Орендодавець</b></td><td class="lessor">{{ lessor.full_name or lessor.counterparty_name or lease.counterparty or "" }}</td></tr>

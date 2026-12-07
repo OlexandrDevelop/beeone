@@ -39,7 +39,7 @@ def _header(doc):
     return {
         "organization": org.get("full_name") or org.get("title") or doc.organization,
         "edrpou": org.get("edrpou") or "",
-        "number": doc.name,
+        "number": doc.get("number") or doc.name,
         "date": formatdate(doc.posting_date, "dd.mm.yyyy") if doc.posting_date else "",
         "period": formatdate(doc.pay_period, "MM.yyyy") if doc.pay_period else "",
         "department": department or "",

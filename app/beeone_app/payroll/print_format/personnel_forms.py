@@ -93,7 +93,7 @@ def staffing_table_context(doc):
     return {
         "organization": organization,
         "edrpou": edrpou,
-        "number": doc.name,
+        "number": doc.get("number") or doc.name,
         "date": _date(doc.posting_date),
         "year": effective.year,
         "effective_date": _date(effective),

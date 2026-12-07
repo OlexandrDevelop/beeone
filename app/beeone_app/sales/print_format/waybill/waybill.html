@@ -2,7 +2,7 @@
 {%- set f = frappe.form_dict -%}
 {%- set places = p.rows | sum(attribute="qty") -%}
 <div class="waybill">
-  <h2 style="text-align:center">Товарно-транспортна накладна (форма 1-ТН) № {{ doc.name }} від {{ p.date }}{% if p.draft %} ПРОЕКТ{% endif %}</h2>
+  <h2 style="text-align:center">Товарно-транспортна накладна (форма 1-ТН) № {{ doc.number or doc.name }} від {{ p.date }}{% if p.draft %} ПРОЕКТ{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr>
       <td style="width:50%;vertical-align:top">

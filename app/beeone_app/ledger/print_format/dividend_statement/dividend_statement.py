@@ -56,7 +56,7 @@ def get_print_context(name):
         )
     sums = lambda field: money(sum(flt(r.get(field)) for r in doc.founders))
     return frappe._dict(
-        title=f"Довідка про нарахування дивідендів № {doc.name} від {formatdate(day, 'dd.mm.yyyy')}",
+        title=f"Довідка про нарахування дивідендів № {doc.get('number') or doc.name} від {formatdate(day, 'dd.mm.yyyy')}",
         labels=LABELS,
         watermark="" if doc.docstatus == 1 else LABELS["not_posted"],
         organization=get_link_title("Organization", doc.organization) or doc.organization,

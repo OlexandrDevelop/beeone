@@ -174,6 +174,10 @@ frappe.form.formatters = {
 		if (link_title === value) {
 			link_title = null;
 		}
+		if (link_title && docfield && docfield._dynamic && (frappe.boot.numbered_doctypes || []).includes(doctype)) {
+			// beeone (T-2739): a document in a field of any kind is «<вид> <номер> від <дата>», as in 1C
+			link_title = `${__(doctype)} ${link_title}`;
+		}
 
 		if (
 			link_title === undefined &&
@@ -458,6 +462,7 @@ frappe.format = function (value, df, options, doc) {
 	if (fieldtype === "Dynamic Link") {
 		fieldtype = "Link";
 		df._options = doc ? doc[df.options] : null;
+		df._dynamic = true;
 	}
 
 	var formatter =

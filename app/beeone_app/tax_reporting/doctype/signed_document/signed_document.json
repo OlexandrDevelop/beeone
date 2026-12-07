@@ -4,6 +4,7 @@
   "doctype": "DocType",
   "engine": "InnoDB",
   "field_order": [
+    "number",
     "signed_at",
     "organization",
     "source_doctype",
@@ -27,6 +28,7 @@
     "receipts"
   ],
   "fields": [
+    {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
     {
       "fieldname": "signed_at",
       "fieldtype": "Datetime",
@@ -201,6 +203,9 @@
   "links": [],
   "module": "Tax Reporting",
   "name": "Signed Document",
+  "search_fields": "number",
+  "show_title_field_in_link": 1,
+  "title_field": "number",
   "autoname": "numbering",
   "naming_rule": "Expression (old style)",
   "track_changes": 1,

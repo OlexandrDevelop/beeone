@@ -182,7 +182,7 @@ def get_context(doc):
     header = [
         (t("Organization"), frappe.db.get_value("Organization", doc.organization, "full_name") or doc.organization),
         (t("Date"), formatdate(doc.posting_date, "dd.mm.yyyy")),
-        (t("Opening Balance Number"), doc.name),
+        (t("Opening Balance Number"), doc.get("number") or doc.name),
         (t("Operation Kind"), enums.label("opening_balance_kind", kind)),
     ]
     if kind in WAREHOUSE_KINDS and doc.business_unit:

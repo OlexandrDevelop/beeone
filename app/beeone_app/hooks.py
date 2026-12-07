@@ -217,6 +217,8 @@ for _event, _handler in (
     ("on_submit", "beeone_app.core.posting_control.check_in_time"),
     ("on_cancel", "beeone_app.core.posting_control.check_in_time"),
     ("on_repost", "beeone_app.core.posting_control.check_in_time"),
+    # T-2739: номер документа унікальний у межах виду й року, як у 1С
+    ("validate", "beeone_app.core.numbering.check_number"),
 ):
     _handlers = doc_events.setdefault("*", {}).setdefault(_event, [])
     if isinstance(_handlers, str):

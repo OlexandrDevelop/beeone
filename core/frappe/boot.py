@@ -125,6 +125,7 @@ def get_bootinfo():
 	bootinfo.desk_settings = get_desk_settings()
 	bootinfo.app_logo_url = get_app_logo()
 	bootinfo.link_title_doctypes = get_link_title_doctypes()
+	bootinfo.numbered_doctypes = get_numbered_doctypes()
 	bootinfo.translated_doctypes = get_translated_doctypes()
 	bootinfo.doctype_ptype_map = get_doctype_ptype_map()
 	bootinfo.subscription_conf = add_subscription_conf()
@@ -566,6 +567,11 @@ def get_link_title_doctypes():
 	)
 	explicit = [d.name for d in dts + custom_dts if d]
 	return list(dict.fromkeys(explicit + get_implicit_link_title_doctypes()))
+
+
+def get_numbered_doctypes():
+	"""# beeone (T-2739): documents with a «Номер» shown as «<вид> <номер> від <дата>»; their `name` is never shown."""
+	return frappe.get_all("DocType", filters={"autoname": "numbering", "title_field": "number"}, pluck="name")
 
 
 def get_implicit_link_title_doctypes():

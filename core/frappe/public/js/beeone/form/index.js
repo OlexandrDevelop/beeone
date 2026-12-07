@@ -27,7 +27,7 @@ frappe.provide("beeone.form");
 	F.AUTO = F.AUTO || {
 		head: ["posting_date", "posting_time", "organization", "operation_kind", "counterparty", "contract", "warehouse"],
 		totals: ["document_amount", "vat_amount", "total", "vat_total", "amount"],
-		number: ["document_number", "onec_number"],
+		number: ["number", "document_number", "onec_number"],
 	};
 	// T-2309: a date and a time field of one group are one compact control (both stay real fields of the form)
 	F.PAIRS = F.PAIRS || [["posting_date", "posting_time", "Date and time"]];
@@ -555,7 +555,7 @@ frappe.provide("beeone.form");
 		if (frm.is_new()) return __("New record");
 		if (meta.is_submittable) {
 			const num = F.AUTO.number.map((n) => frm.doc[n]).find(Boolean) || frm.doc.name;
-			return frm.doc.posting_date ? __("{0} dated {1}", [num, frappe.datetime.str_to_user(frm.doc.posting_date)]) : num;
+			return frm.doc.posting_date ? __("{0} dated {1}", [num, frappe.utils.bo_date(frm.doc.posting_date)]) : num;
 		}
 		const spec = F.spec(frm);
 		const label = spec.head.map((n) => frm.doc[n]).find((v) => typeof v === "string" && v && v !== frm.doc.code) || frm.doc.name;

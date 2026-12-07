@@ -3,7 +3,7 @@
 <div class="cash-payment-order">
   <p>{{ c.organization_name }}<br>Ідентифікаційний код ЄДРПОУ: {{ c.edrpou }}</p>
   <h2 style="text-align:center">Видатковий касовий ордер (КО-2)</h2>
-  <p style="text-align:center"><b>№ {{ doc.name }} від {{ frappe.utils.formatdate(date, "dd.mm.yyyy") if date else "" }}</b></p>
+  <p style="text-align:center"><b>№ {{ doc.number or doc.name }} від {{ frappe.utils.formatdate(date, "dd.mm.yyyy") if date else "" }}</b></p>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:30%"><b>Кореспондуючий рахунок</b></td><td>{{ c.account }}</td></tr>
     <tr><td><b>Видати</b></td><td>{{ doc.issued_to or "" }}</td></tr>

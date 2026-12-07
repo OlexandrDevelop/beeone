@@ -8,7 +8,7 @@
 <div class="asset-modernization-act" style="font-size:12px">
   <p style="text-align:right">Типова форма № ОЗ-2</p>
   <p>Організація: <b>{{ org.full_name or org.title or "" }}</b></p>
-  <h3 style="text-align:center">АКТ № {{ doc.name }}<br>приймання-передачі відремонтованих, реконструйованих та модернізованих об'єктів</h3>
+  <h3 style="text-align:center">АКТ № {{ doc.number or doc.name }}<br>приймання-передачі відремонтованих, реконструйованих та модернізованих об'єктів</h3>
   <p style="text-align:center">від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") }}</p>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <tr><th>Об'єкт</th><th>Інвентарний номер</th><th>Вартість до модернізації</th><th>Сума витрат</th><th>Вартість після модернізації</th></tr>

@@ -68,6 +68,7 @@
   "use_vat_accounting",
   "tax_invoice_numbering",
   "regulated_reporting_from",
+  "number_prefix",
   "default_business_line",
   "limits",
   "rate_min_date",
@@ -461,6 +462,13 @@
    "fieldtype": "Date",
    "label": "Регламентована звітність у BeeOne — з періоду",
    "description": "Звіти за періоди до цієї дати подано в попередній програмі: робоче місце не вважає їх простроченими"
+  },
+  {
+   "fieldname": "number_prefix",
+   "fieldtype": "Data",
+   "length": 5,
+   "label": "Префікс бази для номерів",
+   "description": "Перед префіксом організації в номерах документів, створених у BeeOne (як «префікс інформаційної бази» 1С): відрізняє їх від документів 1С під час паралельної роботи"
   },
   {
    "fieldname": "default_business_line",

@@ -561,8 +561,10 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 				type: "Tag",
 			});
 
+			// beeone (T-2739): the technical ID is not shown where a record has its number / title in links, as in 1C
 			if (
 				!this.settings.hide_name_column &&
+				!(frappe.boot.link_title_doctypes || []).includes(this.doctype) &&
 				this.meta.title_field &&
 				this.meta.title_field !== "name"
 			) {

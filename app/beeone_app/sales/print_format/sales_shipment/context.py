@@ -27,7 +27,7 @@ def build_context(doc, invoice=False):
     vat = sum(flt(r["vat_amount"]) for r in all_rows)
 
     return {
-        "title": f"Видаткова накладна № {doc.name} від {_date(doc.posting_date)}",
+        "title": f"Видаткова накладна № {doc.get('number') or doc.name} від {_date(doc.posting_date)}",
         "date": _date(doc.posting_date),
         "draft": doc.docstatus == 0,
         "taxable": taxable,

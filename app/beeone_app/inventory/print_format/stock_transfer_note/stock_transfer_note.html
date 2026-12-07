@@ -22,7 +22,7 @@
 {%- endmacro -%}
 {%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
 <div class="stock-transfer-note">
-  <h2 style="text-align:center">Накладна на переміщення № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <h2 style="text-align:center">Накладна на переміщення № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
     <tr><td><b>Вид операції</b></td><td>{{ kinds.get(doc.operation_kind, doc.operation_kind or "") }}</td></tr>

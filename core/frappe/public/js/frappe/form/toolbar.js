@@ -47,10 +47,13 @@ frappe.ui.form.Toolbar = class Toolbar {
 		} else if (this.frm.meta.title_field) {
 			let title_field = (this.frm.doc[this.frm.meta.title_field] || "").toString().trim();
 			title = strip_html(title_field || this.frm.docname);
+			// beeone (T-2739): the technical ID of a numbered document or of a catalog with a title in links is not shown
+			const hide_id = (frappe.boot.link_title_doctypes || []).includes(this.frm.doctype);
 			if (
 				this.frm.doc.__islocal ||
 				title === this.frm.docname ||
-				this.frm.meta.autoname === "hash"
+				this.frm.meta.autoname === "hash" ||
+				hide_id
 			) {
 				this.page.set_title_sub("");
 			} else {
@@ -70,7 +73,11 @@ frappe.ui.form.Toolbar = class Toolbar {
 		this.page.set_title(title);
 		// Skip document title changes for forms embedded in dialogs
 		if (this.frm.meta.title_field && !this.frm.in_dialog) {
-			frappe.utils.set_title(title + " - " + this.frm.docname);
+			frappe.utils.set_title(
+				(frappe.boot.link_title_doctypes || []).includes(this.frm.doctype)
+					? `${__(this.frm.doctype)} ${title}`
+					: title + " - " + this.frm.docname
+			);
 		}
 		this.page.$title_area.toggleClass(
 			"editable-title",

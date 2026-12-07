@@ -5,7 +5,7 @@
 {%- set org_name = org.full_name or doc.organization -%}
 {%- set fmt = frappe.utils.formatdate -%}
 <div class="reconciliation-act">
-  <h2 style="text-align:center">Акт звірки взаєморозрахунків № {{ doc.name }}</h2>
+  <h2 style="text-align:center">Акт звірки взаєморозрахунків № {{ doc.number or doc.name }}</h2>
   <p style="text-align:center">за період з {{ fmt(doc.period_from, "dd.mm.yyyy") }} по {{ fmt(doc.period_to, "dd.mm.yyyy") }}, валюта звірки: {{ doc.currency }}</p>
   <p>Ми, {{ org_name }}{% if org.edrpou %} (код ЄДРПОУ {{ org.edrpou }}){% endif %}, і {{ cp_name }}{% if cp.edrpou %} (код ЄДРПОУ {{ cp.edrpou }}){% endif %}{% if doc.contract %}, за договором {{ doc.contract }}{% endif %}, склали цей акт про те, що стан взаєморозрахунків такий.</p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:10px" border="1" cellpadding="4">

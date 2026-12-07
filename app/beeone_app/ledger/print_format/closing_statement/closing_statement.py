@@ -218,7 +218,7 @@ def get_print_context(name):
         blocks.append(block)
 
     return frappe._dict(
-        title=f"Довідка-розрахунок закриття періоду № {doc.name} від {formatdate(doc.posting_date, 'dd.mm.yyyy')}",
+        title=f"Довідка-розрахунок закриття періоду № {doc.get('number') or doc.name} від {formatdate(doc.posting_date, 'dd.mm.yyyy')}",
         labels=frappe._dict(LABELS),
         organization=get_link_title("Organization", doc.organization) or doc.organization,
         period=month_label(doc.period),

@@ -4,7 +4,7 @@
 <div class="special-wear-monthly-statement">
   <h2 style="text-align:center">{{ _("Special Wear Cost Writeoff Statement") }}</h2>
   <p style="text-align:center">
-    {{ _("Special Wear Monthly Writeoff") }} {{ doc.name }} {{ _("dated") }} {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") }}
+    {{ _("Special Wear Monthly Writeoff") }} {{ doc.number or doc.name }} {{ _("dated") }} {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") }}
   </p>
   <table style="width:100%;margin-bottom:10px">
     <tr><td style="width:25%"><b>{{ _("Organization") }}</b></td><td>{{ org.get("full_name") or org.get("title") or doc.organization }}</td></tr>

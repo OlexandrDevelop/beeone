@@ -15,7 +15,7 @@
   {%- endif -%}
 {%- endmacro -%}
 <div class="toller-report">
-  <h2 style="text-align:center">Звіт про використання давальницької сировини № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}{% if doc.docstatus == 0 %} ПРОЕКТ{% endif %}</h2>
+  <h2 style="text-align:center">Звіт про використання давальницької сировини № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}{% if doc.docstatus == 0 %} ПРОЕКТ{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Переробник</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
     <tr><td><b>Замовник (давалець)</b></td><td>{{ cp.full_name or cp.counterparty_name or doc.counterparty }}</td></tr>

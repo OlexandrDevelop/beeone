@@ -1,6 +1,7 @@
 {
  "doctype": "DocType",
  "name": "Salary Project",
+ "show_title_field_in_link": 1,
  "module": "Payroll",
  "engine": "InnoDB",
  "field_order": [

@@ -8,7 +8,7 @@
 {%- set lang = frappe.lang or "uk" -%}
 {%- set ns = namespace(amount=0, vat=0) -%}
 <div class="payment-register">
-  <h2 style="text-align:center">Реєстр оплат до надходження на рахунок № {{ doc.name }} від {{ doc_date }}</h2>
+  <h2 style="text-align:center">Реєстр оплат до надходження на рахунок № {{ doc.number or doc.name }} від {{ doc_date }}</h2>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:30%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
     <tr><td><b>Банківський рахунок</b></td><td>{{ iban or doc.bank_account or "" }}</td></tr>

@@ -664,6 +664,11 @@ def get_link_title(doctype: str, docname: str | int):
 		try:
 			doc = frappe.get_lazy_doc(doctype, docname)
 			if has_permission(doctype, "read", doc, print_logs=False):
+				from frappe.desk.link_title import number_date_field, number_title
+
+				day_field = number_date_field(doctype)
+				if day_field:
+					return number_title(doc.get(meta.title_field), doc.get(day_field)) or docname
 				return doc.get(meta.title_field)
 		except frappe.DoesNotExistError:
 			frappe.clear_last_message()

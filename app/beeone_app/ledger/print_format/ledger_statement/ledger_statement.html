@@ -3,7 +3,7 @@
   <h2 style="text-align:center">{{ p.title }}</h2>
   <table style="width:100%;margin-bottom:10px">
     <tr><td style="width:25%"><b>{{ p.labels.organization }}</b></td><td>{{ p.organization }}</td></tr>
-    <tr><td><b>{{ p.labels.number }}</b></td><td>{{ doc.name }}</td></tr>
+    <tr><td><b>{{ p.labels.number }}</b></td><td>{{ doc.number or doc.name }}</td></tr>
     <tr><td><b>{{ p.labels.date }}</b></td><td>{{ p.date }}</td></tr>
     <tr><td><b>{{ p.labels.content }}</b></td><td>{{ doc.operation_content }}</td></tr>
   </table>

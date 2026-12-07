@@ -5,9 +5,9 @@
 
 import frappe
 
-# (prefix, DocType). Prefixes of different document kinds may coincide (ЗМ, ПД, РЗ):
-# a number is unique within the kind, so no cross-kind uniqueness check is made.
-DEFAULT_PREFIXES = [
+# T-2739: як у 1С, номер не містить скорочення виду документа (префікс бази + префікс організації + лічильник),
+# тому стандартних правил з префіксами видів немає. Колишні правила (prefix, DocType) прибирає патч t2739.
+OLD_DEFAULT_PREFIXES = [
     ("ТД", "Customer Order"),
     ("ЗМ", "POS Shift"),
     ("ЗМ", "Month Closing"),
@@ -22,6 +22,7 @@ DEFAULT_PREFIXES = [
     ("РЗ", "Material Allocation"),
     ("РЗ", "Regulated Report"),
 ]
+DEFAULT_PREFIXES: list = []
 
 
 def _has_rule(ref_doctype):

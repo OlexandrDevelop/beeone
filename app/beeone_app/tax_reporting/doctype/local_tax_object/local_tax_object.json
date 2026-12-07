@@ -1,6 +1,8 @@
 {
   "doctype": "DocType",
   "name": "Local Tax Object",
+  "title_field": "title",
+  "show_title_field_in_link": 1,
   "module": "Tax Reporting",
   "autoname": "LTO-.#####",
   "engine": "InnoDB",

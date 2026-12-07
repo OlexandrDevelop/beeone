@@ -1,6 +1,9 @@
 {
  "doctype": "DocType",
  "name": "Loan Interest Accrual",
+ "search_fields": "number",
+ "show_title_field_in_link": 1,
+ "title_field": "number",
  "module": "Money",
  "autoname": "numbering",
  "naming_rule": "Expression (old style)",
@@ -10,6 +13,7 @@
  "sort_field": "posting_date",
  "sort_order": "DESC",
  "field_order": [
+  "number",
   "posting_date",
   "posting_time",
   "organization",
@@ -23,6 +27,7 @@
   "loans"
  ],
  "fields": [
+  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
   {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "default": "Today", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "23:59:00", "reqd": 1},
   {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},

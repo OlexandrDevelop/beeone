@@ -15,7 +15,7 @@
 <div class="special-wear-issue-sheet">
   <p style="text-align:right">Типова форма № МШ-8</p>
   <p>{{ org.full_name or org.title or doc.organization }}</p>
-  <h2 style="text-align:center">Відомість обліку видачі спецодягу № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <h2 style="text-align:center">Відомість обліку видачі спецодягу № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:35%"><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
     <tr><td><b>Працівник</b></td><td class="employee">{{ emp }}</td></tr>

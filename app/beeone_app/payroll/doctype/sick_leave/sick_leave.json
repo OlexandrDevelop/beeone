@@ -1,6 +1,8 @@
 {
  "doctype": "DocType",
  "name": "Sick Leave",
+ "search_fields": "number",
+ "show_title_field_in_link": 1,
  "module": "Payroll",
  "engine": "InnoDB",
  "creation": "2026-11-27 15:00:00.000000",
@@ -8,6 +10,7 @@
  "modified_by": "Administrator",
  "owner": "Administrator",
  "field_order": [
+  "number",
   "posting_date",
   "posting_time",
   "organization",
@@ -59,6 +62,7 @@
   "comment"
  ],
  "fields": [
+  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
   {
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -411,5 +415,5 @@
  "is_submittable": 1,
  "autoname": "numbering",
  "naming_rule": "Expression (old style)",
- "title_field": "employee"
+ "title_field": "number"
 }

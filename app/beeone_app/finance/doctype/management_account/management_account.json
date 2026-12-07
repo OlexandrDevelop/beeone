@@ -131,6 +131,7 @@
  "modified_by": "Administrator",
  "module": "Finance",
  "name": "Management Account",
+ "show_title_field_in_link": 1,
  "naming_rule": "By fieldname",
  "nsm_parent_field": "parent_account",
  "owner": "Administrator",

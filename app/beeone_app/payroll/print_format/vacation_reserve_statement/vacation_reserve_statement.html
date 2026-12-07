@@ -5,7 +5,7 @@
 <div class="vacation-reserve-statement">
   <p style="text-align:center">{{ org.full_name or org.title or doc.organization }}</p>
   <h2 style="text-align:center">Розрахунок резерву відпусток на кінець року</h2>
-  <p style="text-align:center">№ {{ doc.name }} від {{ fmt_date(doc.posting_date) }}<br>Ставка ЄСВ: {{ money(doc.ssc_rate) }} %</p>
+  <p style="text-align:center">№ {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}<br>Ставка ЄСВ: {{ money(doc.ssc_rate) }} %</p>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <thead>
       <tr>

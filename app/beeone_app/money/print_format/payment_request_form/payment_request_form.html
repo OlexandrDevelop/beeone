@@ -16,7 +16,7 @@
   <div class="state-stamp" style="position:absolute;top:60px;right:20px;transform:rotate(-15deg);border:3px solid {{ stamp_colors.get(state, '#777777') }};color:{{ stamp_colors.get(state, '#777777') }};padding:4px 14px;font-size:22px;font-weight:bold;text-transform:uppercase;opacity:.8">
     {{ stamps.get(state, state) }}
   </div>
-  <h2 style="text-align:center">Заявка на витрачання коштів № {{ doc.name }} від {{ doc_date }}</h2>
+  <h2 style="text-align:center">Заявка на витрачання коштів № {{ doc.number or doc.name }} від {{ doc_date }}</h2>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <tr><td style="width:30%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
     <tr><td><b>Контрагент</b></td><td>{{ cp.full_name or cp.counterparty_name or doc.counterparty }}</td></tr>

@@ -53,7 +53,7 @@ def get_print_context(name):
 
     date = formatdate(doc.posting_date, "dd.mm.yyyy")
     return frappe._dict(
-        title=f"Бухгалтерська довідка № {doc.name} від {date}",
+        title=f"Бухгалтерська довідка № {doc.get('number') or doc.name} від {date}",
         labels=frappe._dict(LABELS),
         organization=get_link_title("Organization", doc.organization) or doc.organization,
         content=doc.content or "",

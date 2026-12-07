@@ -32,7 +32,7 @@
 {%- set total = doc.document_amount or 0 -%}
 {%- set vat = (doc.vat_amount or 0) if taxable else 0 -%}
 <div class="sales-receipt">
-  <h2 style="text-align:center">Товарний чек № {{ doc.name }} від {{ dt }}</h2>
+  <h2 style="text-align:center">Товарний чек № {{ doc.number or doc.name }} від {{ dt }}</h2>
   <p>{{ org.full_name or org.title or doc.organization }}{% if org.edrpou or org.rnokpp %}, код ЄДРПОУ {{ org.edrpou or org.rnokpp }}{% endif %}</p>
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <thead><tr><th>№</th><th>Найменування</th><th style="text-align:right">Кількість</th><th style="text-align:right">Ціна</th><th style="text-align:right">Сума</th></tr></thead>

@@ -2,7 +2,7 @@
 {%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) -%}
 {%- set lessor = frappe.db.get_value("Counterparty", lease.counterparty, ["full_name", "counterparty_name"], as_dict=True) -%}
 <div class="lease-receipt-act">
-  <h2 style="text-align:center">{{ _("Act of acceptance and transfer of leased property") }} {{ _("No.") }} {{ doc.name }}</h2>
+  <h2 style="text-align:center">{{ _("Act of acceptance and transfer of leased property") }} {{ _("No.") }} {{ doc.number or doc.name }}</h2>
   <p style="text-align:center">{{ _("dated") }} {{ frappe.utils.formatdate(doc.posting_date, "dd.MM.yyyy") }}</p>
   <table style="width:100%;margin-bottom:10px">
     <tr><td style="width:30%"><b>{{ _("Lessee") }}</b></td><td>{{ (org and (org.full_name or org.title)) or doc.organization }}</td></tr>

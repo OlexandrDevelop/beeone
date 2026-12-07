@@ -8,7 +8,7 @@
   {%- if doc.docstatus != 1 %}
   <div class="watermark" style="position:absolute;top:30%;left:0;right:0;text-align:center;font-size:72px;color:#ddd;transform:rotate(-30deg);z-index:0">Не проведено</div>
   {%- endif %}
-  <h2 style="text-align:center">Акт переоцінки необоротного активу № {{ doc.name }} від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") }}</h2>
+  <h2 style="text-align:center">Акт переоцінки необоротного активу № {{ doc.number or doc.name }} від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") }}</h2>
   <table style="width:100%;margin-bottom:10px">
     <tr><td style="width:30%"><b>Організація</b></td><td>{{ org }}</td></tr>
     <tr><td><b>Об'єкт</b></td><td>{{ asset.title or doc.asset }}{% if asset.inventory_number %} (інв. № {{ asset.inventory_number }}){% endif %}</td></tr>
