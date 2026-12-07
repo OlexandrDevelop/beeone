@@ -3,6 +3,7 @@
 import re
 
 import frappe
+from frappe.utils import getdate
 
 
 def next_code(doctype, digits=8):
@@ -46,9 +47,11 @@ def first_document_date(organization):
             continue
         if not frappe.db.table_exists(source):
             continue
-        value = frappe.db.get_value(source, {"organization": organization}, "min(posting_date)")
+        value = frappe.db.sql(
+            f"select min(posting_date) from `tab{source}` where organization = %s", organization
+        )[0][0]
         if value:
-            dates.append(value)
+            dates.append(getdate(value))
     return min(dates) if dates else None
 
 
