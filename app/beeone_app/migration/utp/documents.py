@@ -254,6 +254,9 @@ def save(ctx, r, doctype, values, submit):
 	if management.has_flag(doctype):
 		# «Відображати в управлінському обліку» — до проведення: документ без управлінського обліку пише лише ПДВ і проводки
 		head.setdefault("reflect_in_management", management.flag(r))
+	if frappe.get_meta(doctype).has_field("reflect_in_ledger"):
+		# get_doc(dict) не ставить типових значень: без прапорця документ (ПН, переміщення коштів) проводився без проводок
+		head.setdefault("reflect_in_ledger", ledger_flag(r))
 	doc = frappe.get_doc({"doctype": doctype, **head})
 	for field, rows in children.items():
 		doc.set(field, rows)
