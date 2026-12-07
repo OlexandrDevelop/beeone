@@ -30,3 +30,6 @@
 	color: var(--text-light);
 	opacity: 0.8;
 }
+.bo-no-status [data-fieldname="status_field"] {
+	display: none !important;
+}

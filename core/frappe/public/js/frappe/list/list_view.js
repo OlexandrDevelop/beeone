@@ -1007,6 +1007,15 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 	render() {
 		this.render_list();
 		this.set_rows_as_checked();
+		this.toggle_empty_status_column();
+	}
+
+	// beeone: the posting state of a document is the icon of the first column; a «Статус» column whose rows have no
+	// state of the business (only «Проведено / Чернетка» of the list settings) is hidden
+	toggle_empty_status_column() {
+		if (!frappe.model.is_submittable(this.doctype) || !this.$result) return;
+		const empty = !(this.data || []).some((doc) => frappe.get_business_indicator(doc, this.doctype));
+		this.$result.toggleClass("bo-no-status", empty && (this.data || []).length > 0);
 	}
 
 	render_list() {
