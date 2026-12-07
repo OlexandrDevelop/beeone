@@ -56,6 +56,9 @@ def _check_row_order(doc, row, item, no):
         return
     if order.counterparty != doc.counterparty:
         frappe.throw(f"Замовлення „{order.name}“ належить іншому контрагенту")
+    # документ з 1С (перенесення й обмін): 1С дозволяє в реалізації за замовленням послугу, якої в замовленні немає
+    if frappe.flags.get("in_migration_utp"):
+        return
     if order.organization != doc.organization or order.name not in orders_with_item(
         item.name, order.counterparty, order.organization
     ):
