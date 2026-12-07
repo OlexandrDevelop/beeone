@@ -139,7 +139,8 @@ services:
     networks:
       default: {}
       easypanel:
-        aliases: [beeone-clients-frontend]
+        # Easypanel: Traefik reaches the domains of the customers through this name
+        aliases: [beeone-clients-frontend, general_beeone_clients_frontend]
     depends_on:
       backend:
         condition: service_healthy
