@@ -25,6 +25,9 @@ def setup_tenant(email: str, full_name: str = "", installation_key: str = "", ma
 	if url:
 		frappe.local.conf.host_name = url.rstrip("/")
 	first, _, last = (full_name or email.split("@")[0]).strip().partition(" ")
+	if not last.strip():
+		# the last name of a user is required (KOM-015); a one-word name (often the company) becomes «Власник <name>»
+		first, last = "Власник", first or email.split("@")[0]
 	if frappe.db.exists("User", email):
 		user = frappe.get_doc("User", email)
 		user.enabled = 1

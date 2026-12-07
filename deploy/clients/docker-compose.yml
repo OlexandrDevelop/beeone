@@ -16,8 +16,11 @@ x-app: &app
   volumes:
     - sites:/home/frappe/frappe-bench/sites
     - logs:/home/frappe/frappe-bench/logs
+    # client apps (beeone-clients): each updated on its own by the provisioner, without a rebuild (T-2742)
+    - client-apps:/home/frappe/client-apps
+    - ./run.sh:/home/frappe/clients/run.sh:ro
   environment: &environment
-    PYTHONPATH: /home/frappe/frappe-bench
+    PYTHONPATH: /home/frappe/frappe-bench:/home/frappe/client-apps/py
   depends_on:
     init:
       condition: service_completed_successfully
@@ -83,7 +86,9 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - client-apps:/home/frappe/client-apps
       - ./bootstrap.sh:/home/frappe/clients/bootstrap.sh:ro
+      - ./provisioner.py:/home/frappe/clients/provisioner.py:ro
     depends_on:
       db:
         condition: service_healthy
@@ -94,6 +99,10 @@ services:
   backend:
     <<: *app
     logging: *logging
+    # gunicorn of the image; run.sh: graceful reload when a client app is updated
+    command: [bash, /home/frappe/clients/run.sh, hup, /home/frappe/frappe-bench/env/bin/gunicorn,
+              --chdir=/home/frappe/frappe-bench/sites, --bind=0.0.0.0:8000, --workers=8, --threads=4,
+              --worker-class=gthread, --timeout=120, frappe.app:application]
     healthcheck:
       test: [CMD-SHELL, 'bash -c "</dev/tcp/127.0.0.1/8000"']
       interval: 15s
@@ -106,11 +115,11 @@ services:
   worker:
     <<: *app
     logging: *logging
-    command: [bench, worker, --queue, "short,default,long"]
+    command: [bash, /home/frappe/clients/run.sh, term, bench, worker, --queue, "short,default,long"]
   scheduler:
     <<: *app
     logging: *logging
-    command: [bench, schedule]
+    command: [bash, /home/frappe/clients/run.sh, term, bench, schedule]
   provisioner:
     <<: *app
     logging: *logging
@@ -118,6 +127,7 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - client-apps:/home/frappe/client-apps
       - ./provisioner.py:/home/frappe/clients/provisioner.py:ro
     environment:
       <<: *environment
@@ -125,6 +135,8 @@ services:
       DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD}
       CLIENTS_DOMAIN: ${CLIENTS_DOMAIN:-beeone.tech}
       POOL_SIZE: ${POOL_SIZE:-3}
+      # deploy key (read-only) of beeone-clients: the provisioner fetches the client apps into the volume
+      CLIENTS_KEY_B64: ${CLIENTS_KEY_B64:-}
     expose: ['8091']
     # only the BeeOne admin calls it: the provisioner joins the internal network of the admin, not the shared «easypanel»
     # one (a generic name there would clash with the services of other projects)
@@ -138,6 +150,8 @@ services:
     logging: *logging
     volumes:
       - sites:/sites:ro
+      # sites/assets/<client app> links into the volume of the client apps
+      - client-apps:/home/frappe/client-apps:ro
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     expose: ['8080']
     networks:
@@ -157,6 +171,7 @@ networks:
     external: true
     name: ${ADMIN_NETWORK:-general_beeone_admin_default}
 volumes:
+  client-apps:
   sites:
   logs:
   pg-data:

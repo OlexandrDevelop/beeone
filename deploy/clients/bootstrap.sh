@@ -7,6 +7,9 @@ find sites/assets -maxdepth 1 -type l -delete
 cp -a /home/frappe/image-assets/. sites/assets/
 # the apps of the image: frappe, beeone_app and the client apps built in (CLIENT_APPS)
 cp /home/frappe/image-apps.txt sites/apps.txt 2>/dev/null || printf 'frappe\nbeeone_app\n' > sites/apps.txt
+# + the client apps of the volume (each updated on its own by the provisioner, T-2742)
+mkdir -p /home/frappe/client-apps
+./env/bin/python /home/frappe/clients/provisioner.py prepare
 bench set-config -g db_host beeone-clients-db
 bench set-config -gp db_port 5432
 bench set-config -g redis_cache redis://beeone-clients-redis-cache:6379
