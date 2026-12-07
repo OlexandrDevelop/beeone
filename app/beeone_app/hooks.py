@@ -579,6 +579,8 @@ jinja = {
     "methods": [
         *globals().get("jinja", {}).get("methods", []),
         "beeone_app.inventory.storekeeper_prints.storekeeper_print",
+        # друковані форми основних документів як у 1С (макети конфігурації 1С, beeone_app/onec_forms)
+        "beeone_app.onec_forms.onec_form",
     ],
 }
 
