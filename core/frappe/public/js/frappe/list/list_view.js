@@ -268,7 +268,9 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 			this.sort_by,
 			"enabled",
 			"disabled",
-			"color"
+			"color",
+			// beeone: the posting icon of a document shows the deletion mark
+			frappe.meta.has_field(this.doctype, "deletion_mark") ? "deletion_mark" : null
 		);
 
 		await Promise.all(
@@ -524,7 +526,7 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 			}
 
 			// 3rd column: Status indicator
-			if (frappe.has_indicator(this.doctype)) {
+			if (frappe.has_business_indicator(this.doctype)) {
 				// indicator
 				this.columns.push({
 					type: "Status",
@@ -536,7 +538,7 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 			this.columns = this.columns.concat(
 				fields_in_list_view
 					.filter((df) => {
-						if (frappe.has_indicator(this.doctype) && df.fieldname === "status") {
+						if (frappe.has_business_indicator(this.doctype) && df.fieldname === "status") {
 							return false;
 						}
 						if (!df.in_list_view || df.is_virtual) {
@@ -655,7 +657,7 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 
 		fields.forEach((field) => {
 			if (field.fieldname === "status_field") {
-				if (!frappe.has_indicator(this.doctype)) return;
+				if (!frappe.has_business_indicator(this.doctype)) return;
 				const col = { type: "Status", df: { fieldname: "status_field" } };
 				if (field.width) col.df.width = field.width;
 				columns.push(col);
@@ -2007,6 +2009,8 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 		}
 
 		div.appendChild(checkboxspan).appendChild(ef.get_checkbox_element(doc.name));
+		const icon = frappe.posting_icon(doc, this.doctype);
+		if (icon) div.insertAdjacentHTML("beforeend", icon);
 		div.appendChild(ellipsisSpan).appendChild(
 			ef.get_link_element(
 				doc.name,
@@ -2042,7 +2046,7 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 	}
 
 	get_indicator_html(doc, show_workflow_state) {
-		const indicator = frappe.get_indicator(doc, this.doctype, show_workflow_state);
+		const indicator = frappe.get_business_indicator(doc, this.doctype, show_workflow_state);
 		// sequence is important
 		const docstatus_description = [
 			__("Document is in draft state"),

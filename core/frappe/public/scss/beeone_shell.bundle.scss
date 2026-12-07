@@ -12,3 +12,21 @@
 @import "beeone/form";
 @import "beeone/link_field";
 @import "beeone/subordination";
+
+// beeone: the posting state of a document in the first column of a list, as in 1C (не проведено / проведено /
+// позначено на вилучення)
+.bo-posting {
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+	margin-right: 6px;
+	color: var(--text-muted);
+	cursor: default;
+}
+.bo-posting-posted {
+	color: var(--text-color);
+}
+.bo-posting-marked {
+	color: var(--text-light);
+	opacity: 0.8;
+}

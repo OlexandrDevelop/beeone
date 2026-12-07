@@ -122,3 +122,43 @@ frappe.get_indicator = function (doc, doctype, show_workflow_state) {
 		}
 	}
 };
+
+// beeone: a document is shown as in 1C — its posting state (не проведено / проведено / позначено на вилучення) is an
+// icon in the first column of the list; the «Статус» column keeps only the state of the business (замовлення «В роботі»…)
+frappe.has_business_indicator = function (doctype) {
+	if (!frappe.model.is_submittable(doctype)) return frappe.has_indicator(doctype);
+	const meta = frappe.get_meta(doctype);
+	return !!(
+		(frappe.listview_settings[doctype] || {}).get_indicator ||
+		frappe.workflow.get_state_fieldname(doctype) ||
+		(frappe.meta.has_field(doctype, "status") && meta && meta.states && meta.states.length)
+	);
+};
+
+frappe.get_business_indicator = function (doc, doctype, show_workflow_state) {
+	doctype = doctype || doc.doctype;
+	if (!frappe.model.is_submittable(doctype)) return frappe.get_indicator(doc, doctype, show_workflow_state);
+	// the docstatus branches of get_indicator are skipped: they are the icon now
+	const indicator = frappe.get_indicator(Object.assign({}, doc, { docstatus: 1 }), doctype, show_workflow_state);
+	if (!indicator || String(indicator[2] || "").startsWith("docstatus")) return null;
+	return indicator;
+};
+
+frappe.posting_icon = function (doc, doctype) {
+	if (!frappe.model.is_submittable(doctype || doc.doctype)) return "";
+	const marked = cint(doc.deletion_mark) || doc.docstatus == 2;
+	const posted = !marked && doc.docstatus == 1;
+	const kind = marked ? "marked" : posted ? "posted" : "draft";
+	const title = marked ? __("Позначено на вилучення") : posted ? __("Проведено") : __("Не проведено");
+	const mark = marked
+		? '<path d="M9 10.5l5 5M14 10.5l-5 5" stroke="var(--red-500, #e5484d)" stroke-width="1.8" stroke-linecap="round"/>'
+		: posted
+		? '<path d="M8.2 13.2l2.4 2.4 4.6-5" stroke="var(--green-500, #30a46c)" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+		: "";
+	return `<span class="bo-posting bo-posting-${kind}" title="${title}" data-filter="docstatus,=,${doc.docstatus || 0}">
+		<svg width="18" height="18" viewBox="0 0 22 22" aria-label="${title}">
+			<path d="M5.5 2.5h7.5l4.5 4.5v12.5h-12z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+			<path d="M13 2.5V7h4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+			${mark}
+		</svg></span>`;
+};
