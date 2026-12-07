@@ -204,6 +204,21 @@ def _mark(ctx, ref):
 	return "absent"
 
 
+def _employees_department(days):
+	"""Табель 1С без підрозділу (табель усієї організації): підрозділ, де працювала більшість його працівників."""
+	from collections import Counter
+
+	from beeone_app.payroll.employee_history import state_on
+
+	found = Counter()
+	for employee in {d["employee"] for d in days}:
+		worked = sorted(d["work_date"] for d in days if d["employee"] == employee)
+		state = state_on(employee, worked[0]) if worked else None
+		if state and state.get("department"):
+			found[state["department"]] += 1
+	return found.most_common(1)[0][0] if found else None
+
+
 @_documents().mapper("Документ.ТабельУчетаРабочегоВремениОрганизации")
 def timesheet(ctx, r):
 	"""Табель обліку робочого часу 1С (по днях) → «Табель»: рядок на працівника й день з першим видом часу і годинами;
@@ -234,7 +249,8 @@ def timesheet(ctx, r):
 		return []
 	return [("Timesheet", {
 		"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19], "organization": org,
-		"department": ctx.ref(r.get("ПодразделениеОрганизации"), "Business Unit") or docs.default_department(ctx),
+		"department": ctx.ref(r.get("ПодразделениеОрганизации"), "Business Unit") or _employees_department(days)
+			or docs.default_department(ctx),
 		"period_month": period, "comment": text(r.get("Комментарий")) or f"З 1С: Табель № {text(r.get('Номер'))}",
 		"days": days})]
 

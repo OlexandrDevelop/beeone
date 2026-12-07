@@ -43,7 +43,8 @@ def check_no_posted_accrual(doc):
     """
     from .timesheet_form import month_start
 
-    if not doc.get("period_month"):
+    # документ з 1С (перенесення й обмін): 1С — головна для своїх документів, табель після нарахування в ній дозволений
+    if frappe.flags.get("in_migration_utp") or not doc.get("period_month"):
         return
     month = month_start(doc.period_month)
     filters = {"docstatus": 1, "pay_period": month}
