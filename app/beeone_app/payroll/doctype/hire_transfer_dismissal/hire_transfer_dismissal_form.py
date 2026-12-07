@@ -517,9 +517,8 @@ def _ssc_kinds():
     return set(frappe.get_all("Earning Deduction Kind", filters={"calc_method": "ssc"}, pluck="name"))
 
 
-def _is_disabled_tariff(kind, day):
-    rates = _rates(kind, day)
-    return bool(rates) and abs(frappe.utils.flt(rates["rate"]) - DISABLED_SSC_RATE) < 1e-9
+DISABLED_SSC_KIND = "ssc_disabled"  # стандартний вид «за осіб з інвалідністю» — лише з довідкою; власні пільгові види
+# (напр. підприємства товариств осіб з інвалідністю, 8,41 % за всіх працівників) довідки не потребують
 
 
 def withholding_rows(doc):
@@ -593,7 +592,7 @@ def fill_withholdings(doc):
 
 
 def validate_ssc_rows(doc):
-    """ЄСВ у «Нарахуваннях»: один вид на співробітника; тариф 8,41 % — лише з довідкою про інвалідність на дату."""
+    """ЄСВ у «Нарахуваннях»: один вид на співробітника; «за осіб з інвалідністю» — лише з довідкою на дату."""
     ssc_kinds = _ssc_kinds()
     dates = {r.get("employee"): frappe.utils.getdate(r.get("effective_date") or doc.posting_date)
              for r in doc.get(TABLE) or [] if r.get("employee")}
@@ -605,7 +604,7 @@ def validate_ssc_rows(doc):
             frappe.throw(f"Для співробітника „{_title(r.employee)}“ можна обрати лише один вид ЄСВ")
         seen.add(r.employee)
         day = dates.get(r.employee) or frappe.utils.getdate(doc.posting_date)
-        if _is_disabled_tariff(r.earning_kind, day) and not _disability_basis(r.employee, day):
+        if r.earning_kind == DISABLED_SSC_KIND and not _disability_basis(r.employee, day):
             title = frappe.db.get_value("Earning Deduction Kind", r.earning_kind, "title") or r.earning_kind
             frappe.throw(f"Вид „{title}“: у фізособи співробітника „{_title(r.employee)}“ немає довідки про "
                          f"інвалідність, чинної на {_day(day)}")

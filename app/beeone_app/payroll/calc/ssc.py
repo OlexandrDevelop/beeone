@@ -32,7 +32,7 @@ def employee_rates(employee, period, kind=KIND):
         rates.update(rate=Decimal("8.41"), min_base=Decimal(0))
     if rates["rate"] == Decimal("8.41"):
         rates["min_base"] = Decimal(0)
-        if kind != KIND and not disabled_month(employee, period):
+        if kind == "ssc_disabled" and not disabled_month(employee, period):
             # T-2738: вид «за осіб з інвалідністю» з кадрового наказу — лише поки є довідка
             from frappe import _
 
