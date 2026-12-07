@@ -582,6 +582,9 @@ def withholding_rows(doc):
                 f"; мінімальна база {_money(rates['min_base'])} грн — за основним місцем роботи за повний місяць"
                 if rates.get("min_base") and employment == "main" else "")
         out.append({"employee": employee, "earning_kind": kind, "rate_percent": rates["rate"], "basis": basis})
+    for r in out:
+        if r["rate_percent"] is not None:
+            r["rate_percent"] = frappe.utils.flt(r["rate_percent"])
     return out
 
 

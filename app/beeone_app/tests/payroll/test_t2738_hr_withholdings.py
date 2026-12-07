@@ -105,6 +105,10 @@ class TestHrWithholdings(BeeOneTestCase):
             self.order(earnings=("ssc_disabled", other.name))
 
     def test_dismissal_has_no_rows_and_refill_rewrites_saved_order(self):
+        from beeone_app.tests.factories.payroll import make_employee_history
+
+        make_employee_history(employee=self.employee, period="2025-01-01", position=self.position,
+                              department=self.department)
         self.assertEqual(self.order(kind="dismissal").withholdings, [])
         doc = self.order()
         frappe.db.delete("Hire Transfer Dismissal Withholding", {"parent": doc.name})
