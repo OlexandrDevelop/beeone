@@ -116,7 +116,7 @@ class TestRoz004PosShiftStructure(BeeOneTestCase):
         meta = self._meta()
         self.assertEqual(str(meta.module).strip().lower(), "retail")
         # the shift is shown by its number (docs «Номер» `name`); the platform takes `name` when title_field is empty
-        self.assertEqual(meta.get_title_field(), "name")
+        self.assertEqual(meta.get_title_field(), "number")  # T-2739
         self.assertFalse(meta.istable)
         self.assertFalse(meta.issingle)
         for fieldname, (fieldtype, options, length, reqd) in EXPECTED_FIELDS.items():

@@ -99,10 +99,10 @@ class TestTimeSheetEntryStructure(BeeOneTestCase):
         self.assertEqual(doc.total_hours, 2)
 
     def test_numbering_prefix(self):
-        """Нумерація за docs: префікс «ОЧ», дві цифри року (YY) у номері."""
+        """Нумерація як у 1С (T-2739): номер без року, ідентифікатор — номер і дві цифри року."""
         doc = _factory()()
         self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
-        self.assertIn(f"-{frappe.utils.getdate(doc.posting_date):%y}-", doc.name)
+        self.assertTrue(doc.name.endswith(f"-{frappe.utils.getdate(doc.posting_date):%y}"), doc.name)
 
     def test_total_hours_server_calculated(self):
         """total_hours = Σ hours; значення з форми ігнорується, перерахунок при зміні рядків."""

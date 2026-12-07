@@ -359,7 +359,7 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
         self._numbering_rule(organization)
         for expected in range(1, 6):
             doc = make_customer_order(organization=organization, posting_date="2026-12-30")
-            self.assertEqual(doc.name, f"ТД-26-{expected:08d}")
+            self.assertEqual(doc.name, f"ТД-{expected:08d}-26")
         next_year = make_customer_order(organization=organization, posting_date="2027-01-02")
         self.assertEqual(next_year.name, "ТД-00000001-27")
         again = make_customer_order(organization=organization, posting_date="2026-12-31")

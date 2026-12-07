@@ -301,7 +301,7 @@ class TestPrd009ServiceActStructure(BeeOneTestCase):
         self._numbering_rule(organization)
         for expected in range(1, 4):
             doc = make_service_act(organization=organization, posting_date="2026-12-30")
-            self.assertEqual(doc.name, f"АВ-26-{expected:08d}")
+            self.assertEqual(doc.name, f"АВ-{expected:08d}-26")
         next_year = make_service_act(organization=organization, posting_date="2027-01-02")
         self.assertEqual(next_year.name, "АВ-00000001-27")
         again = make_service_act(organization=organization, posting_date="2026-12-31")
