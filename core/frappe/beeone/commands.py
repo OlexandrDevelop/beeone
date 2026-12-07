@@ -114,6 +114,34 @@ def prepare_site(context, language, country, time_zone, currency):
 		frappe.destroy()
 
 
+@beeone.command("setup-tenant")
+@click.option("--email", required=True, help="Owner of the site (BeeOne Cloud customer).")
+@click.option("--full-name", default="", help="Owner's name.")
+@click.option("--installation-key", default="", help="Installation key of the BeeOne admin.")
+@click.option("--max-users", default=0, type=int, help="Users allowed by the plan (0: no limit).")
+@click.option("--url", default="", help="Public URL of the site, e.g. https://romashka.beeone.tech.")
+@pass_context
+def setup_tenant(context, email, full_name, installation_key, max_users, url):
+	"""A site handed to a customer: owner user, installation key, users limit. Prints JSON with the login link."""
+	import json
+
+	from frappe.beeone.saas import setup_tenant as setup
+
+	if not context.sites:
+		raise frappe.SiteNotSpecifiedError
+
+	frappe.init(context.sites[0])
+	frappe.connect()
+	try:
+		frappe.set_user("Administrator")
+		print("BEEONE_TENANT " + json.dumps(setup(email, full_name, installation_key, max_users, url)))
+	except frappe.ValidationError as e:
+		print(f"Error: {e}", file=sys.stderr)
+		sys.exit(1)
+	finally:
+		frappe.destroy()
+
+
 @beeone.command("benchmark")
 @click.option("--movements", default=10_000_000, type=int, help="Number of movements of the dataset.")
 @click.option("--seed", default=42, type=int, help="The same seed gives the same data and keys.")

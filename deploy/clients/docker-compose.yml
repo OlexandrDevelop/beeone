@@ -1,0 +1,158 @@
+# BeeOne Cloud: the sites of the customers on <name>.beeone.tech (T-2741, deploy/clients/README.md).
+# Easypanel: Compose service from GitHub, root path /deploy/clients. One image of BeeOne, many sites (the host decides
+# the site); the provisioner hands out ready sites of its pool to the BeeOne admin (internal network only).
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: deploy/Dockerfile
+    args:
+      BEEONE_VERSION: ${BEEONE_VERSION:-dev}
+  image: beeone-clients:${BEEONE_VERSION:-local}
+  restart: unless-stopped
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+  environment: &environment
+    PYTHONPATH: /home/frappe/frappe-bench
+  depends_on:
+    init:
+      condition: service_completed_successfully
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+services:
+  db:
+    image: postgres:16
+    # a name of its own: the provisioner also joins the network of the admin, which has its own «db»
+    networks:
+      default:
+        aliases: [beeone-clients-db]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  redis-cache:
+    image: redis:7.4-alpine
+    # a name of its own: the provisioner also joins the network of the admin, which has its own «redis-cache»
+    networks:
+      default:
+        aliases: [beeone-clients-redis-cache]
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis-queue:
+    image: redis:7.4-alpine
+    command: [redis-server, --appendonly, 'yes']
+    # a name of its own: the provisioner also joins the network of the admin, which has its own «redis-queue»
+    networks:
+      default:
+        aliases: [beeone-clients-redis-queue]
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - redis-queue:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  init:
+    <<: *app
+    restart: 'no'
+    logging: *logging
+    command: [bash, /home/frappe/clients/bootstrap.sh]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+      - ./bootstrap.sh:/home/frappe/clients/bootstrap.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+  backend:
+    <<: *app
+    logging: *logging
+    healthcheck:
+      test: [CMD-SHELL, 'bash -c "</dev/tcp/127.0.0.1/8000"']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+  websocket:
+    <<: *app
+    logging: *logging
+    command: [node, apps/frappe/socketio.js]
+  worker:
+    <<: *app
+    logging: *logging
+    command: [bench, worker, --queue, "short,default,long"]
+  scheduler:
+    <<: *app
+    logging: *logging
+    command: [bench, schedule]
+  provisioner:
+    <<: *app
+    logging: *logging
+    command: [/home/frappe/frappe-bench/env/bin/python, /home/frappe/clients/provisioner.py]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+      - ./provisioner.py:/home/frappe/clients/provisioner.py:ro
+    environment:
+      <<: *environment
+      PROVISION_TOKEN: ${PROVISION_TOKEN:?Set PROVISION_TOKEN}
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD}
+      CLIENTS_DOMAIN: ${CLIENTS_DOMAIN:-beeone.tech}
+      POOL_SIZE: ${POOL_SIZE:-3}
+    expose: ['8091']
+    # only the BeeOne admin calls it: the provisioner joins the internal network of the admin, not the shared «easypanel»
+    # one (a generic name there would clash with the services of other projects)
+    networks:
+      default: {}
+      admin:
+        aliases: [beeone-clients-provisioner]
+  frontend:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - sites:/sites:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    expose: ['8080']
+    networks:
+      default: {}
+      easypanel:
+        aliases: [beeone-clients-frontend]
+    depends_on:
+      backend:
+        condition: service_healthy
+      websocket:
+        condition: service_started
+networks:
+  easypanel:
+    external: true
+  admin:
+    external: true
+    name: ${ADMIN_NETWORK:-general_beeone_admin_default}
+volumes:
+  sites:
+  logs:
+  pg-data:
+  redis-queue:
