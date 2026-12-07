@@ -518,7 +518,10 @@ class Handler(BaseHTTPRequestHandler):
 		if not self._auth():
 			return
 		if self.path == "/apps":
-			return self._send(200, read_state())
+			state = read_state()
+			for entry in state.values():  # only the sites that still exist on this stack
+				entry["sites"] = [x for x in entry.get("sites", []) if os.path.exists(os.path.join(SITES, x, "site_config.json"))]
+			return self._send(200, state)
 		m = re.match(r"^/sites/([a-z0-9-]+)$", self.path)
 		if m:
 			return self._send(*site_state(m.group(1)))
