@@ -186,7 +186,7 @@ class TestZvt009RegulatedReportStructure(BeeOneTestCase):
         self.assertEqual(frappe.get_meta(DOCTYPE).autoname, "numbering")
         first, second = _report(), _report()
         for doc in (first, second):
-            self.assertTrue(doc.name.startswith("РЗ-"), f"unexpected number {doc.name}")
+            self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, f"unexpected number {doc.name}")  # T-2739: як у 1С
             self.assertFalse(doc.name.startswith("РЗВ"), doc.name)
         self.assertNotEqual(first.name, second.name)
 

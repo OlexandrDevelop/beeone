@@ -188,7 +188,7 @@ class TestRoz006PosReceiptStructure(BeeOneTestCase):
         meta = self._meta()
         self.assertEqual(str(meta.module).strip().lower(), "retail")
         # the number is the title: no title_field (d56404e9, «name» as title_field broke a fresh install)
-        self.assertFalse(meta.title_field)
+        self.assertEqual(meta.title_field, "number")  # T-2739
         self.assertFalse(meta.istable)
         _check_fields(self, meta, HEADER)
         uid = meta.get_field("receipt_uid")
@@ -329,9 +329,9 @@ class TestRoz006PosReceiptStructure(BeeOneTestCase):
         for doc, prefix in ((one, prefix_a), (two, prefix_a), (other, prefix_b)):
             self.assertTrue(doc.name.startswith(prefix), doc.name)
             self.assertLessEqual(len(doc.name), 20)
-        counter = lambda name: int(name.rsplit("-", 1)[-1])
-        self.assertEqual(counter(two.name), counter(one.name) + 1)
-        self.assertEqual(counter(other.name), counter(one.name), "another register has its own counter")
+        counter = lambda doc: int(doc.number.rsplit("-", 1)[-1])  # T-2739: «Ч…-00000001», ідентифікатор — номер і рік
+        self.assertEqual(counter(two), counter(one) + 1)
+        self.assertEqual(counter(other), counter(one), "another register has its own counter")
 
     def test_roles(self):
         self._ensure_role(CASHIER)

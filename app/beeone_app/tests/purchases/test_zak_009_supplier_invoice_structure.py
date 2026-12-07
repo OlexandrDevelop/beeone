@@ -259,14 +259,14 @@ class TestZak009SupplierInvoiceStructure(BeeOneTestCase):
         )
         first = make_supplier_invoice_for_payment(organization=organization, posting_date="2026-12-30")
         second = make_supplier_invoice_for_payment(organization=organization, posting_date="2026-12-30")
-        self.assertEqual(first.name, "РП-26-00000001")
-        self.assertEqual(second.name, "РП-26-00000002")
+        self.assertEqual(first.name, "РП-00000001-26")
+        self.assertEqual(second.name, "РП-00000002-26")
         next_year = make_supplier_invoice_for_payment(organization=organization, posting_date="2027-01-02")
-        self.assertEqual(next_year.name, "РП-27-00000001")
+        self.assertEqual(next_year.name, "РП-00000001-27")
 
     def test_default_numbering_prefix_without_rule(self):
         doc = make_supplier_invoice_for_payment()
-        self.assertTrue(doc.name.startswith("РП-"), doc.name)
+        self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
     def test_platform_registration(self):

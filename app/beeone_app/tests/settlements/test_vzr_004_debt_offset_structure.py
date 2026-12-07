@@ -320,11 +320,11 @@ class TestVzr004DebtOffsetStructure(BeeOneTestCase):
         self._numbering_rule(organization)
         first = make_debt_offset(organization=organization, posting_date="2026-12-30")
         second = make_debt_offset(organization=organization, posting_date="2026-12-30")
-        self.assertEqual(first.name, "ВЗ-26-00000001")
-        self.assertEqual(second.name, "ВЗ-26-00000002")
+        self.assertEqual(first.name, "ВЗ-00000001-26")
+        self.assertEqual(second.name, "ВЗ-00000002-26")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "ВЗ-26-00000003")
+        self.assertEqual(copy.name, "ВЗ-00000003-26")
 
     def test_numbering_resets_each_year(self):
         from beeone_app.tests.factories.company import make_organization
@@ -335,7 +335,7 @@ class TestVzr004DebtOffsetStructure(BeeOneTestCase):
             doc = make_debt_offset(organization=organization, posting_date="2026-12-30")
             self.assertEqual(doc.name, f"ВЗ-26-{expected:08d}")
         next_year = make_debt_offset(organization=organization, posting_date="2027-01-02")
-        self.assertEqual(next_year.name, "ВЗ-27-00000001")
+        self.assertEqual(next_year.name, "ВЗ-00000001-27")
 
     def test_platform_registration(self):
         platform = importlib.import_module("beeone_app.settlements.platform")

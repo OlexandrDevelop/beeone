@@ -132,7 +132,7 @@ class TestZak039SupplierReturnStructure(BeeOneTestCase):
         self.assertEqual(str(meta.get("module")).strip().lower(), "purchases")
         self.assertEqual(int(meta.get("is_submittable") or 0), 1)
         self.assertEqual(meta.get("autoname"), "numbering")
-        self.assertFalse(meta.get("title_field"))
+        self.assertEqual(meta.get("title_field"), "number")  # T-2739
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE))
         self.assertEqual(frappe.get_meta(DOCTYPE).is_submittable, 1)
         self.assertEqual(frappe.db.get_value("DocType", DOCTYPE, "module"), "Purchases")
@@ -280,13 +280,13 @@ class TestZak039SupplierReturnStructure(BeeOneTestCase):
         )
         first = make_supplier_return(organization=organization, posting_date="2026-12-30")
         second = make_supplier_return(organization=organization, posting_date="2026-12-30")
-        self.assertEqual(first.name, "ВП-26-00000001")
-        self.assertEqual(second.name, "ВП-26-00000002")
+        self.assertEqual(first.name, "ВП-00000001-26")
+        self.assertEqual(second.name, "ВП-00000002-26")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "ВП-26-00000003")
+        self.assertEqual(copy.name, "ВП-00000003-26")
         next_year = make_supplier_return(organization=organization, posting_date="2027-01-02")
-        self.assertEqual(next_year.name, "ВП-27-00000001")
+        self.assertEqual(next_year.name, "ВП-00000001-27")
 
     def test_platform_registration(self):
         platform = importlib.import_module("beeone_app.purchases.platform")

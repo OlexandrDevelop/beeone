@@ -320,7 +320,7 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
         meta = _header()
         self.assertEqual(int(meta.get("is_submittable") or 0), 1)
         self.assertEqual(meta.get("autoname"), "numbering")
-        self.assertFalse(meta.get("title_field"))
+        self.assertEqual(meta.get("title_field"), "number")  # T-2739
         self.assertEqual(_fields(meta)["deletion_mark"]["fieldtype"], "Check")
         self.assertEqual(frappe.get_meta(DOCTYPE).is_submittable, 1)
 
@@ -346,11 +346,11 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
         self._numbering_rule(organization)
         first = make_customer_order(organization=organization, posting_date="2026-12-30")
         second = make_customer_order(organization=organization, posting_date="2026-12-30")
-        self.assertEqual(first.name, "ТД-26-00000001")
-        self.assertEqual(second.name, "ТД-26-00000002")
+        self.assertEqual(first.name, "ТД-00000001-26")
+        self.assertEqual(second.name, "ТД-00000002-26")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "ТД-26-00000003")
+        self.assertEqual(copy.name, "ТД-00000003-26")
 
     def test_numbering_resets_each_year(self):
         from beeone_app.tests.factories.company import make_organization
@@ -361,14 +361,14 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
             doc = make_customer_order(organization=organization, posting_date="2026-12-30")
             self.assertEqual(doc.name, f"ТД-26-{expected:08d}")
         next_year = make_customer_order(organization=organization, posting_date="2027-01-02")
-        self.assertEqual(next_year.name, "ТД-27-00000001")
+        self.assertEqual(next_year.name, "ТД-00000001-27")
         again = make_customer_order(organization=organization, posting_date="2026-12-31")
-        self.assertEqual(again.name, "ТД-26-00000006")
+        self.assertEqual(again.name, "ТД-00000006-26")
 
     def test_default_numbering_prefix_without_rule(self):
         """Without an organization rule the documented default prefix «ТД» applies."""
         doc = make_customer_order()
-        self.assertTrue(doc.name.startswith("ТД-"), doc.name)
+        self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
     def test_platform_registration(self):

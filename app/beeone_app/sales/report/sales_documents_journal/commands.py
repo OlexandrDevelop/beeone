@@ -150,7 +150,7 @@ def copy(doc) -> dict:
     source = frappe.get_doc(doctype, name)
     source.check_permission("read")
     frappe.has_permission(doctype, "create", throw=True)
-    new = frappe.copy_doc(source)
+    new = frappe.copy_doc(source, ignore_no_copy=False)  # як у формі: номер і службові поля не копіюються (T-2739)
     new.insert()
     return {"doctype": new.doctype, "name": new.name}
 

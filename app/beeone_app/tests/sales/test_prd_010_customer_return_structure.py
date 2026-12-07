@@ -293,18 +293,18 @@ class TestPrd010CustomerReturnStructure(BeeOneTestCase):
         self._numbering_rule(other, prefix="ПБ")
         first = make_customer_return(organization=organization, posting_date="2026-12-30")
         second = make_customer_return(organization=organization, posting_date="2026-12-30")
-        self.assertEqual(first.name, "ПВ-26-00000001")
-        self.assertEqual(second.name, "ПВ-26-00000002")
+        self.assertEqual(first.name, "ПВ-00000001-26")
+        self.assertEqual(second.name, "ПВ-00000002-26")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "ПВ-26-00000003")
+        self.assertEqual(copy.name, "ПВ-00000003-26")
         foreign = make_customer_return(organization=other, posting_date="2026-12-30")
-        self.assertEqual(foreign.name, "ПБ-26-00000001")
+        self.assertEqual(foreign.name, "ПБ-00000001-26")
 
     def test_default_numbering_prefix_without_rule(self):
         """Without an organization rule the documented default prefix «ПВ» applies."""
         doc = make_customer_return()
-        self.assertTrue(doc.name.startswith("ПВ-"), doc.name)
+        self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
     def test_platform_registration(self):

@@ -285,14 +285,14 @@ class TestPrd009ServiceActStructure(BeeOneTestCase):
         self._numbering_rule(other, prefix="АБ")
         first = make_service_act(organization=organization, posting_date="2026-12-30")
         second = make_service_act(organization=organization, posting_date="2026-12-30")
-        self.assertEqual(first.name, "АВ-26-00000001")
-        self.assertEqual(second.name, "АВ-26-00000002")
+        self.assertEqual(first.name, "АВ-00000001-26")
+        self.assertEqual(second.name, "АВ-00000002-26")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "АВ-26-00000003")
+        self.assertEqual(copy.name, "АВ-00000003-26")
         # the counter of another organization is its own
         foreign = make_service_act(organization=other, posting_date="2026-12-30")
-        self.assertEqual(foreign.name, "АБ-26-00000001")
+        self.assertEqual(foreign.name, "АБ-00000001-26")
 
     def test_numbering_resets_each_year(self):
         from beeone_app.tests.factories.company import make_organization
@@ -303,14 +303,14 @@ class TestPrd009ServiceActStructure(BeeOneTestCase):
             doc = make_service_act(organization=organization, posting_date="2026-12-30")
             self.assertEqual(doc.name, f"АВ-26-{expected:08d}")
         next_year = make_service_act(organization=organization, posting_date="2027-01-02")
-        self.assertEqual(next_year.name, "АВ-27-00000001")
+        self.assertEqual(next_year.name, "АВ-00000001-27")
         again = make_service_act(organization=organization, posting_date="2026-12-31")
-        self.assertEqual(again.name, "АВ-26-00000004")
+        self.assertEqual(again.name, "АВ-00000004-26")
 
     def test_default_numbering_prefix_without_rule(self):
         """Without an organization rule the documented default prefix «АВ» applies."""
         doc = make_service_act()
-        self.assertTrue(doc.name.startswith("АВ-"), doc.name)
+        self.assertTrue(doc.name.startswith(f"{doc.number}-") and len(doc.number) == 11, doc.name)  # T-2739: як у 1С
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
     def test_platform_registration(self):

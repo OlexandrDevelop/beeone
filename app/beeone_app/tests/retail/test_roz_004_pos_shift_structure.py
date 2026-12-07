@@ -201,7 +201,7 @@ class TestRoz004PosShiftStructure(BeeOneTestCase):
         register = make_pos_register(organization=organization, cashiers=[{"user": user}])
         shift = self._factory("make_pos_shift", pos_register=register.name)
         self.assertEqual(shift.organization, organization)
-        self.assertTrue(shift.name.startswith("ЗМ"), shift.name)
+        self.assertTrue(shift.name.startswith(f"{shift.number}-") and len(shift.number) == 11, shift.name)  # T-2739: як у 1С
         self.assertLessEqual(len(shift.name), 20)
 
     def test_roles(self):

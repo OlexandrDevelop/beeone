@@ -120,7 +120,8 @@ def copy(doc):
 
     if frappe and hasattr(frappe, "copy_doc"):
         try:
-            copied = frappe.copy_doc(doc)
+            # як копіювання у формі: поля «не копіювати» (номер документа, T-2739) не переносяться
+            copied = frappe.copy_doc(doc, ignore_no_copy=False)
         except Exception:
             copied = _copy_dict_or_obj(doc)
     else:
