@@ -1,5 +1,5 @@
 #!/bin/bash
-# BeeOne Cloud clients stack (T-2741): common config, assets of the image, migrate of every customer site.
+# BeeOne Cloud clients stack (T-2741): common config, assets of the image; the sites are marked for «migrate».
 set -euo pipefail
 cd /home/frappe/frappe-bench
 mkdir -p sites/assets sites/archive
@@ -16,23 +16,12 @@ bench set-config -g redis_cache redis://beeone-clients-redis-cache:6379
 bench set-config -g redis_queue redis://beeone-clients-redis-queue:6379
 bench set-config -g redis_socketio redis://beeone-clients-redis-queue:6379
 bench set-config -gp socketio_port 9000
-# every site is migrated on its own: a site that fails (e.g. its client app on the new BeeOne) does not stop the others;
-# the result is kept in sites/.beeone_migrate.json (the provisioner shows it in /health)
-report=sites/.beeone_migrate.json.tmp
-echo '{"version": "'"$(cat /home/frappe/BEEONE_VERSION 2>/dev/null || echo dev)"'", "at": "'"$(date -Is)"'", "failed": [' > "$report"
-sep=""
+# the sites are migrated by the service «migrate» (migrate.sh) while the new backends already serve: until its migration
+# is done a site is held by nginx (hold.js; the marker below), the others work (T-2745)
 for d in sites/*/; do
     site=$(basename "$d")
     [ -f "sites/$site/site_config.json" ] || continue
     mkdir -p "sites/$site/logs" "sites/$site/private/files" "sites/$site/public/files"
-    echo "migrate $site"
-    if ! bench --site "$site" migrate > "sites/$site/logs/migrate.log" 2>&1; then
-        echo "MIGRATE FAILED: $site (sites/$site/logs/migrate.log)" >&2
-        tail -5 "sites/$site/logs/migrate.log" >&2
-        printf '%s"%s"' "$sep" "$site" >> "$report"
-        sep=", "
-    fi
+    touch "sites/$site/.beeone_migrating"
 done
-echo ']}' >> "$report"
-mv "$report" sites/.beeone_migrate.json
-echo "Ready: BeeOne Cloud clients ($(cat /home/frappe/BEEONE_VERSION 2>/dev/null || echo dev))"
+echo "Ready: BeeOne Cloud clients ($(cat /home/frappe/BEEONE_VERSION 2>/dev/null || echo dev)); the sites are migrated by «migrate»"

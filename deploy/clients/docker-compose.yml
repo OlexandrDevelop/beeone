@@ -1,4 +1,6 @@
 # BeeOne Cloud: the sites of the customers on <name>.beeone.tech (T-2741, deploy/clients/README.md).
+# Several stacks may run side by side (T-2745: e.g. one for new customers on main, one for big customers updated later
+# from the branch stable): each Easypanel service sets STACK_ALIAS and TRAEFIK_ALIAS of its own.
 # Easypanel: Compose service from GitHub, root path /deploy/clients. One image of BeeOne, many sites (the host decides
 # the site); the provisioner hands out ready sites of its pool to the BeeOne admin (internal network only).
 x-app: &app
@@ -96,18 +98,43 @@ services:
         condition: service_healthy
       redis-queue:
         condition: service_healthy
-  backend:
+  # the migration of the sites (migrate.sh) runs while the new backends serve: a site is held by nginx only until its
+  # own migration is done (T-2745)
+  migrate:
+    <<: *app
+    restart: 'no'
+    command: [bash, /home/frappe/clients/migrate.sh]
+    environment:
+      <<: *environment
+      MIGRATE_PARALLEL: ${MIGRATE_PARALLEL:-3}
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+      - client-apps:/home/frappe/client-apps
+      - ./migrate.sh:/home/frappe/clients/migrate.sh:ro
+  # Two backends (T-2745): a Deploy recreates backend first and backend2 only when backend is healthy again, nginx
+  # sends every request to a backend that is up — an update of BeeOne cuts no request. gunicorn stops gracefully (TERM:
+  # the running requests end). run.sh: graceful reload when a client app is updated.
+  backend: &backend
     <<: *app
     logging: *logging
-    # gunicorn of the image; run.sh: graceful reload when a client app is updated
     command: [bash, /home/frappe/clients/run.sh, hup, /home/frappe/frappe-bench/env/bin/gunicorn,
-              --chdir=/home/frappe/frappe-bench/sites, --bind=0.0.0.0:8000, --workers=8, --threads=4,
-              --worker-class=gthread, --timeout=120, frappe.app:application]
+              --chdir=/home/frappe/frappe-bench/sites, --bind=0.0.0.0:8000, --workers=4, --threads=4,
+              --worker-class=gthread, --timeout=120, --graceful-timeout=60, frappe.app:application]
+    stop_grace_period: 70s
     healthcheck:
       test: [CMD-SHELL, 'bash -c "</dev/tcp/127.0.0.1/8000"']
-      interval: 15s
+      interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 60
+      start_period: 10s
+  backend2:
+    <<: *backend
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      backend:
+        condition: service_healthy
   websocket:
     <<: *app
     logging: *logging
@@ -143,7 +170,7 @@ services:
     networks:
       default: {}
       admin:
-        aliases: [beeone-clients-provisioner]
+        aliases: ['${STACK_ALIAS:-beeone-clients}-provisioner']
   frontend:
     image: nginx:1.28-alpine
     restart: unless-stopped
@@ -153,12 +180,18 @@ services:
       # sites/assets/<client app> links into the volume of the client apps
       - client-apps:/home/frappe/client-apps:ro
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx-main.conf:/etc/nginx/nginx.conf:ro
+      - ./hold.js:/etc/nginx/njs/hold.js:ro
     expose: ['8080']
     networks:
       default: {}
       easypanel:
         # Easypanel: Traefik reaches the domains of the customers through this name
-        aliases: [beeone-clients-frontend, general_beeone_clients_frontend]
+        # TRAEFIK_ALIAS = general_<Easypanel service>_frontend
+        aliases: ['${STACK_ALIAS:-beeone-clients}-frontend', '${TRAEFIK_ALIAS:-general_beeone_clients_frontend}']
+    labels:
+      # bumped when nginx.conf changes: a Deploy recreates nginx only when its service changes
+      beeone.nginx-conf: "4"
     depends_on:
       backend:
         condition: service_healthy

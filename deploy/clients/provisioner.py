@@ -104,6 +104,18 @@ def create_pool_site():
 	log("pool: ready", name)
 
 
+def drop_unfinished_pool_sites():
+	"""Pool sites without the ready marker: their creation was cut (a Deploy restarted the provisioner) — dropped."""
+	for name in site_dirs():
+		if name.startswith(POOL_PREFIX) and not os.path.exists(os.path.join(SITES, name, READY)):
+			log("pool: dropping unfinished", name)
+			try:
+				bench("drop-site", name, "--db-root-username", "postgres", "--db-root-password", os.environ["DB_ROOT_PASSWORD"],
+					"--no-backup", "--force", timeout=600)
+			except Exception as e:
+				log("pool: drop failed", name, str(e)[:300])
+
+
 def fill_pool():
 	if _filling.is_set():
 		return
@@ -269,14 +281,19 @@ def note_site(app, site):
 
 
 def migrate_sites(sites):
+	"""Each site is held by nginx while it is migrated (the marker of hold.js), the others are not touched."""
 	failed = []
 	for site in sites:
+		marker = os.path.join(SITES, site, ".beeone_migrating")
+		open(marker, "w").close()
 		try:
 			bench("--site", site, "migrate", timeout=3600)
 			bench("--site", site, "clear-cache", timeout=120)
 		except Exception as e:
 			log("migrate failed", site, str(e)[:300])
 			failed.append(site)
+		finally:
+			os.remove(marker)
 	return failed
 
 
@@ -557,6 +574,14 @@ if __name__ == "__main__":
 		raise SystemExit(0)
 	if not TOKEN:
 		raise SystemExit("PROVISION_TOKEN is not set")
-	fill_pool_async()
+	def start_pool():
+		_filling.set()  # no pool site is created while the unfinished ones are dropped
+		try:
+			drop_unfinished_pool_sites()
+		finally:
+			_filling.clear()
+		fill_pool()
+
+	threading.Thread(target=start_pool, daemon=True).start()
 	log(f"provisioner on :8091, domain {DOMAIN}, pool {POOL_SIZE}")
 	ThreadingHTTPServer(("0.0.0.0", 8091), Handler).serve_forever()
