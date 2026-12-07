@@ -6,9 +6,11 @@ x-live-volumes: &live-volumes
   - /home/dev/projects/BeeOne/core:/home/frappe/frappe-bench/apps/frappe
   # the host checkout has no node_modules; the named volume is seeded from the image on first use
   - frappe-node-modules:/home/frappe/frappe-bench/apps/frappe/node_modules
+  # the client apps (private repo beeone-clients, live.sh links apps/<a> and sets LIVE_PYTHONPATH)
+  - ${CLIENTS:-/home/dev/projects/beeone-clients}:/home/frappe/beeone-clients
 # the env of an image built before the rename has no editable install of beeone_app: the app is imported from the mount
 x-live-env: &live-env
-  PYTHONPATH: /home/frappe/frappe-bench:/home/frappe/frappe-bench/apps/beeone_app
+  PYTHONPATH: ${LIVE_PYTHONPATH:-/home/frappe/frappe-bench:/home/frappe/frappe-bench/apps/beeone_app}
 
 services:
   backend:
@@ -31,6 +33,7 @@ services:
       # sites/assets/{frappe,beeone_app} are symlinks into the apps in live mode
       - /home/dev/projects/BeeOne/app:/home/frappe/frappe-bench/apps/beeone_app:ro
       - /home/dev/projects/BeeOne/core:/home/frappe/frappe-bench/apps/frappe:ro
+      - ${CLIENTS:-/home/dev/projects/beeone-clients}:/home/frappe/beeone-clients:ro
       - /home/dev/projects/BeeOne/app/dev/live/nginx.conf:/etc/nginx/templates/default.conf.template:ro
 
 volumes:

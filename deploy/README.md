@@ -33,6 +33,18 @@
 `sites`, `logs`) зберігаються, повторний запуск `init` безпечний. Сайт, встановлений до перейменування застосунку
 (`hivefirm`), `init` переводить сам (`beeone_app.rename_site`) перед `migrate`.
 
+## Доробки під клієнта
+
+Код конкретного клієнта — у приватному репозиторії `OlexandrDevelop/beeone-clients` (застосунок `beeone_<код>` на
+клієнта, хуки замість правок ядра; як писати й тестувати — README там). У змінних Easypanel:
+
+- `CLIENT_APPS` — застосунки, які вбудувати в образ (`beeone_vimax …`); порожньо — образ без доробок;
+- `CLIENTS_KEY_B64` — deploy key (read-only) репозиторію beeone-clients у base64 (build secret, в образ не потрапляє);
+- `CLIENTS_REF` — гілка/тег beeone-clients (`main`);
+- `SITE_APPS` — які з них `init` ставить на цей сайт (один раз, далі — `migrate` разом з усім).
+
+Оновлення BeeOne для клієнта з доробками: спершу `./test.sh` у beeone-clients (доробки на новій версії BeeOne), потім Deploy.
+
 ## Сервер без Easypanel
 
 ```

@@ -7,6 +7,10 @@ x-app: &app
     dockerfile: deploy/Dockerfile
     args:
       BEEONE_VERSION: ${BEEONE_VERSION:-dev}
+      # доробки клієнтів з приватного репозиторію beeone-clients (README там); ключ — CLIENTS_KEY_B64
+      CLIENT_APPS: ${CLIENT_APPS:-}
+      CLIENTS_REF: ${CLIENTS_REF:-main}
+    secrets: [clients_key]
   image: beeone-clients:${BEEONE_VERSION:-local}
   restart: unless-stopped
   volumes:
@@ -157,3 +161,7 @@ volumes:
   logs:
   pg-data:
   redis-queue:
+secrets:
+  # deploy key (read-only) репозиторію beeone-clients у base64; порожній — образ без доробок
+  clients_key:
+    environment: CLIENTS_KEY_B64

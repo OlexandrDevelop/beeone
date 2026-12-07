@@ -9,7 +9,8 @@ mkdir -p sites/assets
 # Replace only those links, never uploaded site files.
 find sites/assets -maxdepth 1 -type l -delete
 cp -a /home/frappe/image-assets/. sites/assets/
-printf 'frappe\nbeeone_app\n' > sites/apps.txt
+# the apps of the image: frappe, beeone_app and the client apps built in (CLIENT_APPS)
+cp /home/frappe/image-apps.txt sites/apps.txt 2>/dev/null || printf 'frappe\nbeeone_app\n' > sites/apps.txt
 bench set-config -g db_host db
 bench set-config -gp db_port 5432
 bench set-config -g redis_cache redis://redis-cache:6379
@@ -31,6 +32,13 @@ fi
 if ! bench --site "$SITE_NAME" list-apps --format json | python -c 'import json,os,sys; sys.exit("beeone_app" not in json.load(sys.stdin).get(os.environ["SITE_NAME"], []))'; then
     bench --site "$SITE_NAME" install-app beeone_app
 fi
+# the client apps of this site (SITE_APPS, built into the image by CLIENT_APPS): installed once, then migrated with the rest
+for app in ${SITE_APPS:-}; do
+    grep -qx "$app" sites/apps.txt || { echo "SITE_APPS: $app is not in the image (CLIENT_APPS)" >&2; exit 1; }
+    if ! bench --site "$SITE_NAME" list-apps --format json | APP=$app python -c 'import json,os,sys; sys.exit(os.environ["APP"] not in json.load(sys.stdin).get(os.environ["SITE_NAME"], []))'; then
+        bench --site "$SITE_NAME" install-app "$app"
+    fi
+done
 bench --site "$SITE_NAME" migrate
 # the stock setup wizard is completed without questions; the site is fixed to Ukrainian
 bench --site "$SITE_NAME" beeone prepare-site --language "${SITE_LANGUAGE:-uk}" \

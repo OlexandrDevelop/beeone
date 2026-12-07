@@ -6,9 +6,10 @@
 Internal HTTP API (only the compose / Easypanel network, header `X-Provision-Token: $PROVISION_TOKEN`):
 
   GET  /health                        → {"ok", "pool_ready", "sites"}
-  POST /sites   {name, email, full_name, installation_key, max_users}
+  POST /sites   {name, email, full_name, installation_key, max_users, apps?}
                                       → a ready site of the pool becomes <name>; {"site", "url", "login_url"}
-  GET  /sites/<name>                  → {"site", "exists", "suspended"}
+  GET  /sites/<name>                  → {"site", "exists", "suspended", "apps"}
+  POST /sites/<name>/apps  {apps}     → the client apps (beeone-clients, built into the image) installed on this site only
   POST /sites/<name>/suspend | /resume  → maintenance mode on / off
   POST /sites/<name>/delete           → backup kept in sites/archive, the site and its database dropped
   POST /pool/fill                     → fill the pool in the background
@@ -32,6 +33,8 @@ SITES = os.path.join(BENCH, "sites")
 ARCHIVE = os.path.join(SITES, "archive")
 POOL_PREFIX = "pool-"
 READY = ".beeone_pool_ready"
+IMAGE_APPS = "/home/frappe/image-apps.txt"
+BASE_APPS = ("frappe", "beeone_app")
 TOKEN = os.environ.get("PROVISION_TOKEN", "")
 DOMAIN = os.environ.get("CLIENTS_DOMAIN", "beeone.tech")
 POOL_SIZE = int(os.environ.get("POOL_SIZE", "3"))
@@ -105,6 +108,35 @@ def set_config(site, **values):
 		json.dump(conf, f, indent=1)
 
 
+def image_apps():
+	try:
+		with open(IMAGE_APPS) as f:
+			return [l.strip() for l in f if l.strip()]
+	except OSError:
+		return list(BASE_APPS)
+
+
+def installed_apps(site):
+	out = bench("--site", site, "list-apps", "--format", "json", timeout=120)
+	return json.loads(out[out.index("{"):]).get(site, [])
+
+
+def install_apps(site, apps):
+	"""The client apps of the site: each must be built into the image (CLIENT_APPS); the missing ones are installed."""
+	apps = [str(a).strip() for a in apps or [] if str(a).strip()]
+	unknown = [a for a in apps if a not in image_apps() or a in BASE_APPS]
+	if unknown:
+		raise ValueError(f"not client apps of the image: {', '.join(unknown)}")
+	have = installed_apps(site)
+	for app in apps:
+		if app not in have:
+			bench("--site", site, "install-app", app, timeout=1800)
+			log("installed", app, "on", site)
+	if apps:
+		bench("--site", site, "clear-cache", timeout=120)
+	return installed_apps(site)
+
+
 def assign(data):
 	name = str(data.get("name") or "").strip().lower()
 	if not NAME_RE.match(name):
@@ -127,6 +159,8 @@ def assign(data):
 			"--full-name", data.get("full_name") or "", "--installation-key", data.get("installation_key") or "",
 			"--max-users", str(int(data.get("max_users") or 0)), "--url", url, timeout=300)
 		bench("--site", site, "clear-cache", timeout=120)
+		if data.get("apps"):
+			install_apps(site, data["apps"])
 	fill_pool_async()
 	line = next((l for l in out.splitlines() if l.startswith("BEEONE_TENANT ")), "")
 	result = json.loads(line[len("BEEONE_TENANT "):]) if line else {}
@@ -141,7 +175,27 @@ def site_state(name):
 		return 404, {"site": site, "exists": False}
 	with open(path) as f:
 		conf = json.load(f)
-	return 200, {"site": site, "exists": True, "suspended": bool(conf.get("maintenance_mode"))}
+	return 200, {"site": site, "exists": True, "suspended": bool(conf.get("maintenance_mode")), "apps": installed_apps(site)}
+
+
+def set_apps(name, data):
+	site = full_name(name)
+	if not os.path.exists(os.path.join(SITES, site, "site_config.json")):
+		return 404, {"error": "not_found"}
+	try:
+		with _lock:
+			apps = install_apps(site, data.get("apps"))
+	except ValueError as e:
+		return 400, {"error": "bad_apps", "detail": str(e)}
+	return 200, {"site": site, "apps": apps}
+
+
+def migrate_report():
+	try:
+		with open(os.path.join(SITES, ".beeone_migrate.json")) as f:
+			return json.load(f)
+	except (OSError, ValueError):
+		return None
 
 
 def suspend(name, on):
@@ -194,7 +248,8 @@ class Handler(BaseHTTPRequestHandler):
 	def do_GET(self):
 		if self.path == "/health":
 			return self._send(200, {"ok": True, "pool_ready": len(ready_pool()),
-				"sites": len([d for d in site_dirs() if not d.startswith(POOL_PREFIX)])})
+				"sites": len([d for d in site_dirs() if not d.startswith(POOL_PREFIX)]), "apps": image_apps(),
+				"migrate": migrate_report()})
 		if not self._auth():
 			return
 		m = re.match(r"^/sites/([a-z0-9-]+)$", self.path)
@@ -214,6 +269,12 @@ class Handler(BaseHTTPRequestHandler):
 			if self.path == "/pool/fill":
 				fill_pool_async()
 				return self._send(202, {"ok": True})
+			m = re.match(r"^/sites/([a-z0-9-]+)/apps$", self.path)
+			if m:
+				data = self._body()
+				if data is None:
+					return self._send(400, {"error": "bad_json"})
+				return self._send(*set_apps(m.group(1), data))
 			m = re.match(r"^/sites/([a-z0-9-]+)/(suspend|resume|delete)$", self.path)
 			if m:
 				name, action = m.groups()

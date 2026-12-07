@@ -31,3 +31,13 @@
 
 `DB_ROOT_PASSWORD`, `PROVISION_TOKEN` (той самий — у «Налаштуваннях BeeOne Cloud» адмінки), `POOL_SIZE` (2–5),
 `CLIENTS_DOMAIN` (`beeone.tech`), `ADMIN_NETWORK` (`general_beeone_admin_default`).
+
+Доробки клієнтів (репозиторій beeone-clients): `CLIENT_APPS` (у образ), `CLIENTS_KEY_B64`, `CLIENTS_REF` — як у
+`deploy/README.md`. На сайт конкретного клієнта їх ставить адмінка: «BeeOne Cloud Site» → поле «Доробки» → кнопка
+«Застосувати доробки» (провізіонер `POST /sites/<n>/apps`), або під час видачі сайту.
+
+## Оновлення
+
+Deploy: `init` робить `migrate` кожного сайту окремо; невдалий сайт не зупиняє інших і записується в
+`sites/.beeone_migrate.json` (видно в `GET /health` провізіонера, поле `migrate.failed`), журнал — `sites/<сайт>/logs/migrate.log`.
+Перед Deploy — `./test.sh` у beeone-clients для доробок клієнтів хмари.

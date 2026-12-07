@@ -5,6 +5,10 @@ x-app: &app
     dockerfile: deploy/Dockerfile
     args:
       BEEONE_VERSION: ${BEEONE_VERSION:-dev}
+      # доробки клієнтів з приватного репозиторію beeone-clients (README там); ключ — CLIENTS_KEY_B64
+      CLIENT_APPS: ${CLIENT_APPS:-}
+      CLIENTS_REF: ${CLIENTS_REF:-main}
+    secrets: [clients_key]
   image: beeone:${BEEONE_VERSION:-local}
   restart: unless-stopped
   volumes:
@@ -13,6 +17,8 @@ x-app: &app
   environment: &environment
     PYTHONPATH: /home/frappe/frappe-bench
     SITE_NAME: ${SITE_NAME:?Set SITE_NAME to your domain}
+    # застосунки доробок, які bootstrap.sh ставить на сайт (мають бути в образі: CLIENT_APPS)
+    SITE_APPS: ${SITE_APPS:-}
   depends_on:
     init:
       condition: service_completed_successfully
@@ -132,3 +138,7 @@ volumes:
   logs:
   pg-data:
   redis-queue:
+secrets:
+  # deploy key (read-only) репозиторію beeone-clients у base64; порожній — образ без доробок
+  clients_key:
+    environment: CLIENTS_KEY_B64
