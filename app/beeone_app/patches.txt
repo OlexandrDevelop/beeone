@@ -62,3 +62,4 @@ beeone_app.patches.t2609_supplied_vat_rates
 beeone_app.patches.t2597_min_wage_topup
 beeone_app.pricing.patches.t2622_condition_segment_link
 beeone_app.patches.t2722_investment_item_subconto
+beeone_app.patches.t2738_hr_withholdings

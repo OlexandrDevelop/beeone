@@ -75,9 +75,11 @@ class HireTransferDismissal(BeeOneDocument):
     def validate(self):
         self.check_header()
         from beeone_app.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_form import (
+            fill_withholdings,
             validate_condition_columns,
             validate_earning_rows,
             validate_employee_rows,
+            validate_ssc_rows,
         )
 
         # rows: the date defaults to the document date; employee checks (ZAR-022)
@@ -87,6 +89,8 @@ class HireTransferDismissal(BeeOneDocument):
         validate_employee_rows(self)
         validate_condition_columns(self)
         validate_earning_rows(self)
+        validate_ssc_rows(self)
+        fill_withholdings(self)
         from beeone_app.payroll.vacation_balance import fill_dismissal
 
         fill_dismissal(self)

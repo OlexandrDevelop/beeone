@@ -1,0 +1,59 @@
+{
+ "doctype": "DocType",
+ "name": "Hire Transfer Dismissal Withholding",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "creation": "2026-12-07 13:00:00.000000",
+ "modified": "2026-12-07 13:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "field_order": [
+  "employee",
+  "earning_kind",
+  "rate_percent",
+  "basis"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "earning_kind",
+   "fieldtype": "Link",
+   "label": "Earning Deduction Kind",
+   "options": "Earning Deduction Kind",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "rate_percent",
+   "fieldtype": "Float",
+   "label": "Rate Percent",
+   "precision": "2",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "basis",
+   "fieldtype": "Small Text",
+   "label": "Basis",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 4
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

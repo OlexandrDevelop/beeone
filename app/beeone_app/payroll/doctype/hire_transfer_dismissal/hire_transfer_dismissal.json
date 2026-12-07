@@ -20,7 +20,8 @@
   "comment",
   "employees_tab",
   "employees",
-  "earnings"
+  "earnings",
+  "withholdings"
  ],
  "fields": [
   {
@@ -83,6 +84,14 @@
    "fieldtype": "Table",
    "label": "Earnings",
    "options": "Hire Transfer Dismissal Earning",
+   "depends_on": "eval:doc.operation_kind!='dismissal'"
+  },
+  {
+   "fieldname": "withholdings",
+   "fieldtype": "Table",
+   "label": "Withholdings",
+   "options": "Hire Transfer Dismissal Withholding",
+   "read_only": 1,
    "depends_on": "eval:doc.operation_kind!='dismissal'"
   }
  ],

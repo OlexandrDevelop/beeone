@@ -65,6 +65,21 @@ PREDEFINED = (
             {"valid_from": "2026-01-01", "rate_percent": 22, "min_base": 8647, "max_base": 172940},
         ),
     ),
+    # T-2738: ЄСВ за працівника з інвалідністю (ст. 8 Закону № 2464-VI) — вибирається в кадровому наказі (ТЧ «Нарахування»),
+    # як «ВзносыФОТ» 1С; без мінімальної бази
+    (
+        "ssc_disabled",
+        "ЄСВ роботодавця за осіб з інвалідністю",
+        "employer_contribution",
+        "ssc",
+        100,
+        "social_contributions",
+        "ssc",
+        (
+            {"valid_from": "2025-01-01", "rate_percent": 8.41, "min_base": 0, "max_base": 160000},
+            {"valid_from": "2026-01-01", "rate_percent": 8.41, "min_base": 0, "max_base": 172940},
+        ),
+    ),
 )
 
 

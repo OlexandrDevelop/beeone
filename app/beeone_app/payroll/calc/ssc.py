@@ -32,6 +32,13 @@ def employee_rates(employee, period, kind=KIND):
         rates.update(rate=Decimal("8.41"), min_base=Decimal(0))
     if rates["rate"] == Decimal("8.41"):
         rates["min_base"] = Decimal(0)
+        if kind != KIND and not disabled_month(employee, period):
+            # T-2738: вид «за осіб з інвалідністю» з кадрового наказу — лише поки є довідка
+            from frappe import _
+
+            title = frappe.db.get_value("Employee", employee, "title") or employee
+            frappe.throw(_("У співробітника „{0}“ немає довідки про інвалідність на {1}: змініть вид ЄСВ переведенням")
+                .format(title, period.strftime("%m.%Y")))
     return rates
 
 

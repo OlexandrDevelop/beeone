@@ -468,3 +468,154 @@ def current_earnings(employees, on_date=None):
             if row["earning_kind"] not in salary:
                 out.append({"employee": employee, "earning_kind": row["earning_kind"], "amount": row["amount"], "percent": row["percent"]})
     return out
+
+
+# ---------------------------------------------------------------- «Утримання і внески» (T-2738)
+
+DISABLED_SSC_RATE = 8.41
+
+
+def _rates(kind, day):
+    from beeone_app.payroll.rates import rate_for_month
+
+    if not frappe.db.exists("Earning Deduction Kind", kind):
+        return None
+    try:
+        return rate_for_month(kind, day.year, day.month)
+    except frappe.ValidationError:
+        if getattr(frappe.local, "message_log", None):
+            frappe.local.message_log.pop()  # немає ставки на дату — рядка у вкладці немає, наказ записується
+        return None
+
+
+def _money(value):
+    return f"{frappe.utils.flt(value):,.2f}".replace(",", " ").replace(".", ",")
+
+
+def _day(value):
+    return frappe.utils.getdate(value).strftime("%d.%m.%Y")
+
+
+def _disability_basis(employee, day):
+    """«довідка від … (з … по …)» of the Individual Disability Period of the employee in force on the day, or None."""
+    individual = frappe.db.get_value("Employee", employee, "individual")
+    if not individual:
+        return None
+    for r in frappe.get_all("Individual Disability Period", filters={"parent": individual, "parenttype": "Individual",
+            "parentfield": "disability_periods"}, fields=["valid_from", "valid_to", "received_on", "evidence"],
+            order_by="valid_from"):
+        start = max(frappe.utils.getdate(r.valid_from), frappe.utils.getdate(r.received_on))
+        end = frappe.utils.getdate(r.valid_to) if r.valid_to else None
+        if start <= day and (end is None or day <= end):
+            evidence = f"«{r.evidence}» " if r.evidence else ""
+            return f"довідка {evidence}від {_day(r.received_on)}, діє з {_day(r.valid_from)}" + (
+                f" по {_day(r.valid_to)}" if r.valid_to else " безстроково")
+    return None
+
+
+def _ssc_kinds():
+    return set(frappe.get_all("Earning Deduction Kind", filters={"calc_method": "ssc"}, pluck="name"))
+
+
+def _is_disabled_tariff(kind, day):
+    rates = _rates(kind, day)
+    return bool(rates) and abs(frappe.utils.flt(rates["rate"]) - DISABLED_SSC_RATE) < 1e-9
+
+
+def withholding_rows(doc):
+    """Rows of «Утримання і внески»: for every employee of a hire / transfer — the indexation (with a salary), ПДФО,
+    військовий збір and ЄСВ that payroll applies from the effective date, the rate of the kind on that date and the basis
+    (ПСП, the disability certificate, the SSC kind chosen in «Нарахування», the civil contract). Nothing for a dismissal."""
+    if doc.get("operation_kind") == "dismissal":
+        return []
+    from beeone_app.payroll.insurance import employment_on
+
+    ssc_kinds = _ssc_kinds()
+    out, seen = [], set()
+    for row in doc.get(TABLE) or []:
+        employee = row.get("employee")
+        if not employee or employee in seen:
+            continue
+        seen.add(employee)
+        day = frappe.utils.getdate(row.get("effective_date") or doc.posting_date)
+        employment = row.get("employment_type") or employment_on(employee, day)
+        civil = employment == "civil_contract"
+        individual = frappe.db.get_value("Employee", employee, "individual")
+
+        if frappe.utils.flt(row.get("salary_amount")) > 0 and frappe.db.exists("Earning Deduction Kind", "indexation"):
+            out.append({"employee": employee, "earning_kind": "indexation", "rate_percent": None,
+                "basis": "Автоматично в розрахунку зарплати: щомісяця, коли індекс споживчих цін від базового місяця "
+                         "перевищує 103 % (до прожиткового мінімуму)"})
+
+        rates = _rates("pit", day)
+        if rates:
+            if not (individual and frappe.db.get_value("Individual", individual, "social_benefit")):
+                psp = "ПСП не заявлено"
+            elif employment != "main":
+                psp = "ПСП не застосовується: не основне місце роботи"
+            else:
+                psp = "ПСП застосовується (заява у фізособі), якщо дохід місяця не більший за граничний"
+            out.append({"employee": employee, "earning_kind": "pit", "rate_percent": rates["rate"],
+                "basis": f"З оподатковуваного доходу; {psp}"})
+
+        rates = _rates("military_levy", day)
+        if rates:
+            out.append({"employee": employee, "earning_kind": "military_levy", "rate_percent": rates["rate"],
+                "basis": "З оподатковуваного доходу"})
+
+        chosen = [r.earning_kind for r in doc.get("earnings") or []
+                  if r.get("employee") == employee and r.get("earning_kind") in ssc_kinds]
+        kind = chosen[0] if chosen else "ssc"
+        rates = _rates(kind, day)
+        if not rates:
+            continue
+        disability = _disability_basis(employee, day)
+        if chosen:
+            basis = "Вид ЄСВ обрано в «Нарахуваннях» наказу" + (f"; інвалідність: {disability}" if disability else "")
+        elif disability and not civil:
+            rates = {**rates, "rate": DISABLED_SSC_RATE}
+            basis = f"Автоматично 8,41 % без мінімальної бази: інвалідність — {disability}"
+        elif civil:
+            basis = "Договір ЦПД: з фактичного доходу, без мінімальної бази"
+        else:
+            basis = "Загальна ставка" + (
+                f"; мінімальна база {_money(rates['min_base'])} грн — за основним місцем роботи за повний місяць"
+                if rates.get("min_base") and employment == "main" else "")
+        out.append({"employee": employee, "earning_kind": kind, "rate_percent": rates["rate"], "basis": basis})
+    return out
+
+
+def fill_withholdings(doc):
+    doc.set("withholdings", withholding_rows(doc))
+
+
+def validate_ssc_rows(doc):
+    """ЄСВ у «Нарахуваннях»: один вид на співробітника; тариф 8,41 % — лише з довідкою про інвалідність на дату."""
+    ssc_kinds = _ssc_kinds()
+    dates = {r.get("employee"): frappe.utils.getdate(r.get("effective_date") or doc.posting_date)
+             for r in doc.get(TABLE) or [] if r.get("employee")}
+    seen = set()
+    for r in doc.get("earnings") or []:
+        if r.get("earning_kind") not in ssc_kinds or not r.get("employee"):
+            continue
+        if r.employee in seen:
+            frappe.throw(f"Для співробітника „{_title(r.employee)}“ можна обрати лише один вид ЄСВ")
+        seen.add(r.employee)
+        day = dates.get(r.employee) or frappe.utils.getdate(doc.posting_date)
+        if _is_disabled_tariff(r.earning_kind, day) and not _disability_basis(r.employee, day):
+            title = frappe.db.get_value("Earning Deduction Kind", r.earning_kind, "title") or r.earning_kind
+            frappe.throw(f"Вид „{title}“: у фізособи співробітника „{_title(r.employee)}“ немає довідки про "
+                         f"інвалідність, чинної на {_day(day)}")
+
+
+def refill_withholdings(name):
+    """Rewrite «Утримання і внески» of a saved order (patch, 1C exchange): the rows only, the order is not reposted."""
+    doc = frappe.get_doc(DOCTYPE, name)
+    rows = withholding_rows(doc)
+    frappe.db.delete("Hire Transfer Dismissal Withholding", {"parent": name, "parenttype": DOCTYPE,
+        "parentfield": "withholdings"})
+    for idx, values in enumerate(rows, 1):
+        child = frappe.get_doc({"doctype": "Hire Transfer Dismissal Withholding", "parent": name,
+            "parenttype": DOCTYPE, "parentfield": "withholdings", "idx": idx, **values})
+        child.db_insert()
+    return len(rows)

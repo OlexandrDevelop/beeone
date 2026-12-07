@@ -193,7 +193,32 @@ def hr_values(ctx, r):
                 "salary_amount": _salary(r, row["Сотрудник"]["ref"]) or None})
         rows.append(x)
     return {"posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "operation_kind": kind, "organization": org,
-        "comment": _note(r), "employees": rows}
+        "comment": _note(r), "employees": rows, "earnings": [] if kind == "dismissal" else _hr_earnings(ctx, r)}
+
+
+def _hr_earnings(ctx, r):
+    """T-2738: ТЧ «Нарахування» наказу з 1С — планові нарахування «Начисления», крім окладу (колонка «Оклад») та індексації
+    (BeeOne рахує її сам), і вид ЄСВ «ВзносыФОТ» для осіб з інвалідністю (решта ЄСВ — загальний, автоматично)."""
+    from beeone_app.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_form import earning_kind_filters
+
+    planned = set(frappe.get_all("Earning Deduction Kind", filters=earning_kind_filters(), pluck="name"))
+    out, seen = [], set()
+    for x in r.get("Начисления") or []:
+        calc = ctx.get(x.get("ВидРасчета")) or {}
+        kind = EARNING_KINDS.get(text(calc.get("Наименование")))
+        emp = ctx.ref(x.get("Сотрудник"), "Employee")
+        if not emp or kind not in planned or (emp, kind) in seen:
+            continue
+        seen.add((emp, kind))
+        out.append({"employee": emp, "earning_kind": kind, "amount": num(x.get("Показатель1")) or None})
+    for x in r.get("ВзносыФОТ") or []:
+        tax = text((ctx.get(x.get("Налог")) or {}).get("Наименование")).lower()
+        emp = ctx.ref(x.get("Сотрудник"), "Employee")
+        if emp and "инвалид" in tax and frappe.db.exists("Earning Deduction Kind", "ssc_disabled") \
+                and (emp, "ssc_disabled") not in seen:
+            seen.add((emp, "ssc_disabled"))
+            out.append({"employee": emp, "earning_kind": "ssc_disabled"})
+    return out
 
 
 def _note(r):
