@@ -164,7 +164,7 @@ class TestKom021OpeningBalanceStructure(BeeOneTestCase):
     def test_no_autoname_no_title_no_hierarchy(self):
         data = self._header()
         self.assertEqual(data.get("autoname"), "numbering", "the numbering of the documents (KOM-190)")
-        self.assertFalse(data.get("title_field"))
+        self.assertEqual(data.get("title_field"), "number", "the «Номер» is the title (T-2739)")
         self.assertFalse(data.get("is_tree"))
 
     def test_operation_kind_options(self):

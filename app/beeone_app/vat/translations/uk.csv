@@ -178,3 +178,4 @@ Tax Invoice No,Номер ПН
 decrease,Зменшення,Tax Invoice Adjustment
 increase,Збільшення,Tax Invoice Adjustment
 cancellation,Скасування операції,Tax Invoice Adjustment
+Number,Номер

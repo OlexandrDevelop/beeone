@@ -285,3 +285,4 @@ stock_write_off_act,Акт списання запасів
 stock_transfer_note,Накладна на переміщення
 pick_list,Лист відбору
 warehouse_receipt_order,Прибутковий ордер
+Number,Номер

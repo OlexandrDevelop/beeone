@@ -29,7 +29,8 @@ class TestRegistrarLevel(BeeOneTestCase):
 
         shipment = make_sales_shipment(posting_date="2026-06-15")
         title = document_title("Sales Shipment", shipment.name)
-        self.assertEqual(title, f"{frappe._('Sales Shipment')} {shipment.name} від 15.06.2026")
+        # T-2739: the «Номер» of the document, not its technical name
+        self.assertEqual(title, f"{frappe._('Sales Shipment')} {shipment.number} від 15.06.2026")
         self.assertEqual(document_titles([("No Such DocType", "X-1")]), {("No Such DocType", "X-1"): "X-1"})
 
     def test_running_balances_follow_the_documents(self):

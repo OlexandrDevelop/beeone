@@ -339,3 +339,4 @@ Income code must be a three-digit code on an accrual kind,Код доходу м
 Only one SSC contribution kind may be planned for an employee,Для співробітника можна запланувати лише один вид внеску ЄСВ
 D6: the insured person has no TIN,Д6: у застрахованої особи немає РНОКПП
 Disability dates and evidence are required,"Вкажіть початок інвалідності, дату отримання підтвердження та документ"
+Number,Номер
