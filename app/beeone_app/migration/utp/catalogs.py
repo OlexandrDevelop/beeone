@@ -1,6 +1,7 @@
 """Довідники УТП → BeeOne. Порядок функцій у LOADERS — порядок залежностей."""
 
 import frappe
+from frappe.utils import cstr
 
 from beeone_app.migration.utp.base import date, empty, enum, num, safe_code, text, upsert
 
@@ -62,9 +63,30 @@ def each(ctx, full_name, fn, groups_first=True):
 			ctx.count(full_name)
 		except Exception as e:
 			frappe.db.rollback()
+			if ctx.as_is and not isinstance(e, NotLoaded) and _as_is(ctx, fn, r, e):
+				ctx.count(full_name)
+				continue
 			ctx.log("catalog", f"{full_name} {r.get('Код')} {r.get('Наименование')}", e)
 		else:
 			frappe.db.commit()
+
+
+class NotLoaded(ValueError):
+	"""Немає власника запису в BeeOne — «як є» записати нікуди."""
+
+
+def _as_is(ctx, fn, r, err):
+	"""Повтор запису довідника «як є» з приміткою про ваду; True — записано."""
+	ctx.as_is_problem = cstr(err).strip()[:300] or type(err).__name__
+	try:
+		fn(r)
+		frappe.db.commit()
+		return True
+	except Exception:
+		frappe.db.rollback()
+		return False
+	finally:
+		ctx.as_is_problem = None
 
 
 def depth(ctx, full_name, r):
@@ -173,6 +195,8 @@ def banks(ctx):
 			"is_active": 1, "deletion_mark": 0}
 		if not ctx.map.get(r["Ссылка"]) and frappe.db.exists("Bank", mfo):
 			ctx.map.set(r["Ссылка"], "Bank", mfo)
+			if ctx.as_is_problem:
+				return  # дубль банку класифікатора в 1С: реквізити класифікатора не переписуються
 		upsert(ctx, r["Ссылка"], "Bank", vals, name=mfo)
 	each(ctx, "Справочник.Банки", one, groups_first=False)
 
@@ -235,6 +259,13 @@ def business_units(ctx):
 				"deletion_mark": 0}
 			if not r.get("ЭтоГруппа"):
 				vals["unit_type"] = "department"
+			if ctx.as_is_problem and not ctx.map.get(r["Ссылка"], "Business Unit"):
+				# підрозділ і підрозділ організації 1С з однією назвою — у BeeOne одна структурна одиниця
+				same = frappe.db.get_value("Business Unit", {"title": vals["title"],
+					"parent_business_unit": vals["parent_business_unit"] or ["is", "not set"]}, "name")
+				if same:
+					ctx.map.set(r["Ссылка"], "Business Unit", same)
+					return
 			upsert(ctx, r["Ссылка"], "Business Unit", vals, name=vals["code"])
 		return one
 	each(ctx, "Справочник.Подразделения", department("П"))
@@ -280,13 +311,13 @@ def bank_accounts(ctx):
 	def one(r):
 		owner = ctx.map.target(r.get("Владелец"))
 		if not owner:
-			raise ValueError("власник не завантажений")
+			raise NotLoaded("власник не завантажений")
 		bank = ctx.ref(r.get("Банк"), "Bank")
-		if not bank:
-			raise ValueError("банк не завантажений")
+		if not bank and not ctx.as_is_problem:
+			raise ValueError("банк рахунку в 1С не заповнено або його немає серед банків")
 		iban = safe_code(r.get("НомерСчета")).upper()
-		if not (iban.startswith("UA") and len(iban) == 29):
-			raise ValueError(f"рахунок {iban} не IBAN — пропущено (документи візьмуть основний рахунок)")
+		if not (iban.startswith("UA") and len(iban) == 29) and not ctx.as_is_problem:
+			raise ValueError(f"номер рахунку „{iban}“ не IBAN")
 		vals = {
 			"code": short_code(ctx, r, "Bank Account", "Р"), "owner_type": "organization" if owner[0] == "Organization" else "counterparty",
 			"owner_doctype": owner[0], "owner": owner[1], "iban": iban,
@@ -402,7 +433,7 @@ def contracts(ctx):
 		kind = CONTRACT_KIND.get(enum(r.get("ВидДоговора")), "other")
 		by_docs = r.get("ВестиПоДокументамРасчетовСКонтрагентом")
 		if not ctx.ref(r.get("Владелец"), "Counterparty"):
-			raise ValueError("контрагент-власник не завантажений")
+			raise NotLoaded("контрагент-власник не завантажений")
 		vals = {
 			"contract_name": text(r["Наименование"], 140), "counterparty": ctx.ref(r.get("Владелец"), "Counterparty"),
 			"organization": ctx.ref(r.get("Организация"), "Organization"), "contract_kind": kind,
@@ -517,7 +548,8 @@ def item_uoms(ctx):
 	def one(r):
 		item = ctx.ref(r.get("Владелец"), "Item")
 		if not item:
-			raise ValueError("номенклатура не завантажена")
+			# одиниця номенклатурної групи 1С: у BeeOne одиниці бувають лише в номенклатури
+			raise NotLoaded("власник — не номенклатура (номенклатурна група) або номенклатуру не завантажено")
 		uom = ctx.ref(r.get("ЕдиницаПоКлассификатору"), "UOM") or frappe.db.get_value("Item", item, "stock_uom")
 		if uom == frappe.db.get_value("Item", item, "stock_uom") and abs(num(r.get("Коэффициент")) - 1) < 1e-9:
 			ctx.map.set(r["Ссылка"], "UOM", uom)  # базова одиниця: у BeeOne це сама UOM, а не Item UOM
