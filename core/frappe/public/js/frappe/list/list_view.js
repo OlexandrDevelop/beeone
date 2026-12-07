@@ -2727,67 +2727,8 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 			});
 		}
 
-		if (frappe.user_roles.includes("System Manager")) {
-			items.push({
-				label: __("User Permissions", null, "Button in list view menu"),
-				action: () =>
-					frappe.set_route("list", "user-permission", {
-						allow: doctype,
-					}),
-				standard: true,
-			});
-		}
-
-		if (frappe.user_roles.includes("System Manager")) {
-			items.push({
-				label: __("Role Permissions Manager", null, "Button in list view menu"),
-				action: () => frappe.set_route("permission-manager", doctype),
-				standard: true,
-			});
-		}
-
-		if (
-			frappe.model.can_create("Custom Field") &&
-			frappe.model.can_create("Property Setter") &&
-			!frappe.model.core_doctypes_list.includes(doctype)
-		) {
-			items.push({
-				label: __("Customize", null, "Button in list view menu"),
-				action: () => {
-					if (!this.meta) return;
-					if (this.meta.custom) {
-						frappe.set_route("form", "doctype", doctype);
-					} else if (!this.meta.custom) {
-						frappe.set_route("form", "customize-form", {
-							doc_type: doctype,
-						});
-					}
-				},
-				standard: true,
-				shortcut: "Ctrl+Y",
-			});
-
-			items.push({
-				label: __("Settings"),
-				action: () => {
-					// The DocType Settings feature ships as its own on-demand bundle
-					// (kept out of desk.bundle.js), so load it before opening.
-					frappe.require("doctype_settings.bundle.js", () => {
-						frappe.doctype_settings.open(doctype);
-					});
-				},
-				standard: true,
-			});
-		}
-
-		if (frappe.user.has_role("System Manager") && frappe.boot.developer_mode) {
-			// edit doctype
-			items.push({
-				label: __("Edit DocType", null, "Button in list view menu"),
-				action: () => frappe.set_route("form", "doctype", doctype),
-				standard: true,
-			});
-		}
+		// beeone: «Дозволи користувача», «Менеджер прав ролей», «Налаштувати», «Налаштування», «Змінити тип
+		// документа» — інструменти розробника платформи, у списках BeeOne їх немає (права й налаштування — в адмініструванні)
 
 		items.push({
 			label: __("Customize Quick Filters", null, "Customize qucik filters of List View"),
