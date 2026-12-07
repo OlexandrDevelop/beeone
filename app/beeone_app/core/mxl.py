@@ -194,6 +194,7 @@ FORMAT_BITS = {
 	11: "back_color",
 	14: "placement",
 	15: "fill",
+	20: "joined",
 	24: "number_format",
 }
 
@@ -566,13 +567,16 @@ def parse(source) -> Template:
 		colors=colors,
 		page=page,
 	)
+	# [4] the sheet's default format: its width is the width of the columns without their own
+	sheet = _parse_format(root[4]) if isinstance(root[4], list) and root[4] else None
+	default_width = (sheet.get("width") if sheet else None) or DEFAULT_COLUMN_WIDTH
 	for s in sets:
 		s.widths = []
 		for c in range(s.count):
 			idx = s.formats.get(c, s.formats.get(-1))
 			fmt = tpl.format(idx)
 			w = fmt.get("width") if fmt else None
-			s.widths.append(w if w else DEFAULT_COLUMN_WIDTH)
+			s.widths.append(w if w else default_width)
 	return tpl
 
 
@@ -814,6 +818,24 @@ def _render_rows(tpl: Template, top: int, bottom: int, params: dict, lang: str) 
 			for cc in range(l2, r2 + 1):
 				if (rr, cc) != (t2, l2):
 					covered.add((rr, cc))
+	# format bit 20 = 1 marks a horizontal run of cells joined into one (a cell with the text and the empty cells to
+	# its right, e.g. the payer of a payment order, the title of КО-2): the text spans the whole run, as in 1C
+	for ri in range(top, bottom + 1):
+		ci = 0
+		while ci < ncols:
+			if (ri, ci) in covered or (ri, ci) in spans or tpl.effective_format(ri, ci).get("joined") != 1:
+				ci += 1
+				continue
+			end = ci
+			while (end + 1 < ncols and (ri, end + 1) not in covered and (ri, end + 1) not in spans
+					and tpl.effective_format(ri, end + 1).get("joined") == 1
+					and not getattr(tpl.cell(ri, end + 1), "text", None)):
+				end += 1
+			if end > ci:
+				spans[(ri, ci)] = (end - ci + 1, 1, None)
+				for cc in range(ci + 1, end + 1):
+					covered.add((ri, cc))
+			ci = end + 1
 	out = []
 	for ri in range(top, bottom + 1):
 		h = tpl.row_height(ri)

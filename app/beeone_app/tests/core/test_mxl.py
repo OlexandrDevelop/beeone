@@ -66,6 +66,13 @@ class TestParse(unittest.TestCase):
 		self.assertEqual(len(self.ttn.column_sets), 6)
 		self.assertEqual(self.ttn.column_set_for_row(47).count, 12)
 
+	def test_sheet_default_column_width(self):
+		"""A column without its own width takes the sheet's default format width (ОприходованиеТоваров: 24)."""
+		tpl = mxl.parse(os.path.join(os.path.dirname(__file__), "..", "..", "onec_forms", "templates", "oprybutkuvannia.mxl"))
+		cs = tpl.column_sets[mxl.ZERO_UUID]
+		self.assertEqual(cs.widths[0], 24)
+		self.assertLess(mxl.width_mm(sum(cs.widths)), 190)
+
 	def test_merges_inside_grid(self):
 		for tpl in (self.skl, self.ttn):
 			self.assertTrue(tpl.merges)

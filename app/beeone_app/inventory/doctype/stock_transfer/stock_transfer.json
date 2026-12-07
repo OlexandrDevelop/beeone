@@ -1,6 +1,7 @@
 {
  "doctype": "DocType",
  "name": "Stock Transfer",
+ "default_print_format": "Переміщення товарів (1С)",
  "search_fields": "number",
  "show_title_field_in_link": 1,
  "title_field": "number",

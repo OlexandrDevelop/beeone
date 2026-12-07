@@ -12,6 +12,7 @@
  "sort_field": "posting_date",
  "sort_order": "DESC",
  "name": "Service Act",
+ "default_print_format": "Акт виконаних робіт (1С)",
  "search_fields": "number",
  "show_title_field_in_link": 1,
  "title_field": "number",

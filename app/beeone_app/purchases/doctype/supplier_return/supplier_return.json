@@ -1,6 +1,7 @@
 {
  "doctype": "DocType",
  "name": "Supplier Return",
+ "default_print_format": "Повернення постачальнику (1С)",
  "search_fields": "number",
  "show_title_field_in_link": 1,
  "title_field": "number",
