@@ -518,6 +518,9 @@ def _income_movements(doc, stock):
 
 def _check_not_used(movements):
     """Unposting or editing a posted document: the balance of the receiver's keys is not below 0, else it is used."""
+    # документ з 1С (перенесення й обмін): 1С — головна для своїх документів, зміна в ній уже використаних запасів дозволена
+    if frappe.flags.get("in_migration_utp"):
+        return
     for register, dimensions in (
         (STOCK, ("organization", "warehouse", "item", "item_variant", "batch")),
         (IN_WAREHOUSES, ("organization", "warehouse", "bin", "item", "item_variant", "batch")),

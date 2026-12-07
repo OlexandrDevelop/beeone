@@ -348,6 +348,9 @@ def run_post_checks(doc):
 
 def check_not_used(movements):
     """Unposting or lowering a posted receipt: the balance of its keys is not below 0, else the stock is already used."""
+    # документ з 1С (перенесення й обмін): 1С — головна для своїх документів, зміна в ній уже використаних запасів дозволена
+    if frappe.flags.get("in_migration_utp"):
+        return
     for register, dimensions in (
         ("Stock", ("organization", "warehouse", "item", "item_variant", "batch")),
         ("Stock In Warehouses", ("organization", "warehouse", "bin", "item", "item_variant", "batch")),
