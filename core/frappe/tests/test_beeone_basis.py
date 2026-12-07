@@ -26,12 +26,18 @@ def make_note(source_name, extra=None):
 	return {"doctype": "Note", "title": source_name, "extra": extra}
 
 
-def hooks(*entries):
+def fill_note(source_doctype, source_name, target):
+	target["filled_from"] = f"{source_doctype} {source_name}"
+
+
+def hooks(*entries, fills=()):
 	real = frappe.get_hooks
 
 	def get_hooks(hook=None, *args, **kwargs):
 		if hook == basis.HOOK:
 			return list(entries)
+		if hook == basis.FILL_HOOK:
+			return list(fills)
 		return real(hook, *args, **kwargs)
 
 	return patch("frappe.get_hooks", get_hooks)
@@ -58,6 +64,12 @@ class TestBasisRegistry(IntegrationTestCase):
 		with hooks(ENTRY):
 			result = basis.make_on_basis("ToDo", self.todo.name, NOTE)
 		self.assertEqual(result, {"doctype": "Note", "title": self.todo.name, "extra": ["ToDo", {"k": self.todo.name}]})
+
+	def test_apps_fill_the_new_document(self):
+		with hooks(ENTRY, fills=["frappe.tests.test_beeone_basis.fill_note"]):
+			result = basis.make_on_basis("ToDo", self.todo.name, NOTE)
+		self.assertEqual(result["filled_from"], f"ToDo {self.todo.name}")
+		self.assertEqual(result["title"], self.todo.name)
 
 	def test_default_args_are_source_name(self):
 		with hooks(dict(ENTRY, args=None)):

@@ -21,7 +21,11 @@ An app lists the commands of its documents in the hook `basis_map` of its hooks.
 	]
 
 The server has one mapper, `make_on_basis`: it finds the command in the registry, checks the rights and calls
-the method of the app. The method returns the same dict as before. The client has one function,
+the method of the app. The method returns the same dict as before.
+
+An app may add to the new document of every command (e.g. a client app copies its own fields of the basis) with the
+hook `basis_fill`: a list of functions `fill(source_doctype, source_name, target)`, called in the order of the apps
+after the method; `target` is what the method returned (a Document or a dict) and is changed in place. The client has one function,
 `beeone.basis.create` (frappe/public/js/beeone/basis.js), and adds the buttons by itself.
 """
 
@@ -31,6 +35,7 @@ import frappe
 from frappe import _
 
 HOOK = "basis_map"
+FILL_HOOK = "basis_fill"
 KEYS = ("source", "target", "label", "method", "args", "submitted", "submit_first", "when", "unless", "onload_flag")
 
 
@@ -96,4 +101,7 @@ def make_on_basis(source_doctype: str, source_name: str, method: str, target: st
 	function = frappe.get_attr(entry["method"])
 	frappe.is_whitelisted(function)
 	args = fill_args(entry.get("args") or {"source_name": "{name}"}, source_name, source_doctype)
-	return function(**args)
+	target = function(**args)
+	for fill in frappe.get_hooks(FILL_HOOK) or []:
+		frappe.get_attr(fill)(source_doctype, source_name, target)
+	return target
