@@ -691,3 +691,12 @@ jinja = {
         "beeone_app.core.print_options.order_weight",
     ],
 }
+
+# T-2748: the printed rows of the order forms with the printed markup of the goods (print option `markup`)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "beeone_app.core.print_options.print_lines",
+    ],
+}

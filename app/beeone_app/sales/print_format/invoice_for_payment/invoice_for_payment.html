@@ -44,8 +44,9 @@
     {%- set ns.total = ns.total + (r.total or 0) -%}{%- set ns.vat = ns.vat + (r.vat_amount or 0) -%}
   {%- endfor -%}
 {%- else -%}
-  {%- for r in doc.inventory -%}
-    {%- set ns.lines = ns.lines + [{"r": r, "qty": r.qty, "price": r.price, "amount": r.amount}] -%}
+  {#- the goods printed with the markup of the print options (the document does not change) -#}
+  {%- for l in print_lines(doc, opts.markup).lines -%}
+    {%- set ns.lines = ns.lines + [{"r": l.r, "qty": l.r.qty, "price": l.price, "amount": l.amount}] -%}
   {%- endfor -%}
   {%- set ns.total = doc.document_amount or 0 -%}{%- set ns.vat = doc.vat_amount or 0 -%}
 {%- endif -%}
@@ -96,11 +97,17 @@
       {%- endfor %}
     </tbody>
     <tfoot>
+      {%- set printed = ns.lines | sum(attribute="amount") %}
+      {%- if opts.markup and not work_order %}
+      <tr><td colspan="5" style="text-align:right">{{ "Total" if en else "Всього" }}</td><td style="text-align:right">{{ money(printed) }}</td></tr>
+      <tr><td colspan="5" style="text-align:right">{{ "Discount" if en else "Знижка" }}</td><td style="text-align:right">{{ money(printed - total) }}</td></tr>
+      {%- else %}
       <tr><td colspan="5" style="text-align:right">{{ "Subtotal" if en else "Сума" }}</td><td style="text-align:right">{{ money(total - vat) }}</td></tr>
+      {%- endif %}
       {%- if taxable %}
       <tr><td colspan="5" style="text-align:right">{{ "Including VAT" if en else "У т. ч. ПДВ" }}</td><td style="text-align:right">{{ money(vat) }}</td></tr>
       {%- endif %}
-      <tr><td colspan="5" style="text-align:right"><b>{{ "Total to pay" if en else "Всього до сплати" }}</b></td><td style="text-align:right"><b>{{ money(total) }}</b></td></tr>
+      <tr><td colspan="5" style="text-align:right"><b>{{ ("To pay" if en else "До оплати") if (opts.markup and not work_order) else ("Total to pay" if en else "Всього до сплати") }}</b></td><td style="text-align:right"><b>{{ money(total) }}</b></td></tr>
     </tfoot>
   </table>
   {%- if opts.weight and not work_order %}

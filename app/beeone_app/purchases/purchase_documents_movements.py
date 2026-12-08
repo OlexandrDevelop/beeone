@@ -106,7 +106,8 @@ def _order_calendar_movements(doc):
 
 # ---------------------------------------------------------------- Landed Cost
 
-LANDED_COST_REGISTERS = ["Stock", "Purchases Register", "Supplier Settlements", "VAT First Event"]
+LANDED_COST_REGISTERS = ["Stock", "Purchases Register", "Supplier Settlements", "VAT First Event",
+    "Counterparty Item Price"]
 
 
 def landed_cost_movements(doc):
@@ -149,7 +150,50 @@ def landed_cost_movements(doc):
                 "base": _money(base_amount * factor), "vat_amount": _money(vat * factor),
                 "event_date": doc.get("posting_date"), "movement": "receipt"})
     return {"Stock": stock, "Purchases Register": purchases, "Supplier Settlements": settlements,
-        "VAT First Event": first_event}
+        "VAT First Event": first_event, "Counterparty Item Price": landed_supplier_prices(doc)}
+
+
+def landed_supplier_prices(doc):
+    """«Ціни номенклатури контрагентів» with the additional costs: for every allocated row of a receipt that registers
+    supplier prices, the price of the receipt row + the allocated costs per unit of the row (with the VAT of the costs
+    when the price type includes VAT), at the moment of this document — the «last purchase» of the pricing then includes
+    delivery etc. (1С: (СуммаТовара + Сумма + НДС) / Количество)."""
+    from frappe.utils import get_datetime
+
+    from beeone_app.purchases.doctype.purchase_receipt.purchase_receipt_movements import (
+        supplier_price_context,
+        supplier_price_row,
+    )
+
+    allocated_total = _dec(doc.get("document_amount")) or sum(
+        (_dec(r.get("allocated_amount")) for r in doc.get("allocation") or []), Decimal(0))
+    if not allocated_total:
+        return []
+    costs = doc.get("costs") or []
+    with_vat = sum((_dec(r.get("total")) for r in costs), Decimal(0)) or allocated_total
+    without_vat = sum((_dec(r.get("total")) - _dec(r.get("vat_amount")) for r in costs), Decimal(0)) or allocated_total
+    date = str(doc.get("posting_date"))[:10]
+    at = get_datetime(f"{date} {doc.get('posting_time') or '00:00:00'}")
+    receipts, rows = {}, []
+    for row in doc.get("allocation") or []:
+        amount, number = _dec(row.get("allocated_amount")), int(row.get("receipt_row") or 0)
+        if not amount or not row.get("receipt") or number < 1:
+            continue
+        if row.receipt not in receipts:
+            receipt = frappe.get_doc("Purchase Receipt", row.receipt)
+            receipts[row.receipt] = (receipt, supplier_price_context(receipt))
+        receipt, context = receipts[row.receipt]
+        inventory = receipt.get("inventory") or []
+        if not context or number > len(inventory) or not _dec(inventory[number - 1].get("qty")):
+            continue
+        source = inventory[number - 1]
+        _type, type_includes_vat, type_factor = context
+        costs_amount = amount * (with_vat if type_includes_vat else without_vat) / allocated_total
+        extra = costs_amount * _factor(doc) / type_factor / _dec(source.get("qty"))
+        found = supplier_price_row(receipt, source, context, extra)
+        if found:
+            rows.append({"period": at, **found})
+    return rows
 
 
 # ---------------------------------------------------------------- Cash Transfer

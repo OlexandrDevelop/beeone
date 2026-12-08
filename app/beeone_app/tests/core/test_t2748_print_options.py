@@ -9,7 +9,7 @@ from unittest.mock import patch
 import frappe
 
 from beeone_app.core import forms
-from beeone_app.core.print_options import order_weight, print_options
+from beeone_app.core.print_options import order_weight, print_lines, print_options
 from beeone_app.inventory import storekeeper_prints as sp
 from beeone_app.onec_forms import onec_form
 from beeone_app.tests.base import BeeOneTestCase
@@ -126,6 +126,54 @@ class TestPrintOptions(BeeOneTestCase):
         path = os.path.join(os.path.dirname(sp.__file__), "storekeeper_prints.py")
         with open(path, encoding="utf-8") as f:
             self.assertNotIn("Чорнобай", f.read())
+
+
+class TestPrintedMarkup(BeeOneTestCase):
+    """Print option `markup`: the goods are printed with the markup, «Знижка» = printed − document, «До оплати» =
+    the document amount; the document does not change."""
+
+    def setUp(self):
+        super().setUp()
+        _OPTIONS.clear()
+
+    def _order(self):
+        from beeone_app.tests.factories.products import make_item
+        from beeone_app.tests.factories.sales import _order_line
+
+        line = {**_order_line(make_item(), qty=2, price=12), "amount": 24, "vat_amount": 4, "total": 24}
+        return make_customer_order(inventory=[line], amount_includes_vat=1)
+
+    def test_print_lines(self):
+        order = self._order()
+        self.assertEqual([(l.price, l.amount) for l in print_lines(order).lines], [(12, 24)])
+        printed = print_lines(order, 10)
+        self.assertEqual([(l.price, l.amount) for l in printed.lines], [(13.2, 26.4)])
+        self.assertEqual(printed.total, 26.4)
+        self.assertEqual((order.inventory[0].price, order.inventory[0].amount, order.document_amount), (12, 24, 24))
+
+    def test_1c_order_form(self):
+        from beeone_app.onec_forms import build
+
+        order = self._order()
+        _OPTIONS.update(markup=10)
+        with patch("beeone_app.core.print_options._hooks", return_value=[HOOK_PATH]):
+            _template, parts, _page = build(order, "customer_order")
+        rows = [p[1] for p in parts if isinstance(p, tuple) and p[0].startswith("Строка")]
+        self.assertEqual([(round(r["Цена"], 2), r["Сумма"]) for r in rows], [(13.2, 26.4)])
+        totals = [(p[1].get("НДС"), p[1].get("ВсегоНДС")) for p in parts if isinstance(p, tuple) and p[0] == "ИтогоНДС"]
+        self.assertIn(("Знижка:", "2,40"), totals)
+        self.assertIn(("До оплати:", "24,00"), totals)
+
+    def test_jinja_order_and_invoice(self):
+        order = self._order()
+        _OPTIONS.update(markup=10)
+        with patch("beeone_app.core.print_options._hooks", return_value=[HOOK_PATH]):
+            html = frappe.render_template(_jinja("customer_order"), {"doc": order})
+            invoice = frappe.render_template(_jinja("invoice_for_payment"), {"doc": order})
+        for text in ("13.20", "26.40", "Знижка", "2.40", "До оплати"):
+            self.assertIn(text, html)
+        for text in ("13,20", "26,40", "Знижка", "2,40", "До оплати", "24,00"):
+            self.assertIn(text, invoice)
 
 
 class TestFormModulesHook(BeeOneTestCase):

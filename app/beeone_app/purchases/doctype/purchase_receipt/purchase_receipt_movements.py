@@ -300,37 +300,54 @@ def _unit_name(row):
     return row.get("uom")
 
 
-def supplier_prices_movements(doc):
-    """«Ціни номенклатури контрагентів»: the price of the unit of a stock row (> 0) in the currency of the price type under
-    the option `register_supplier_prices`; the period is the moment of the document, `supplier_sku` is the column of the row."""
+def supplier_price_context(doc):
+    """(price type, includes VAT, currency factor of the document / factor of the price type) of a receipt that registers
+    supplier prices; None when it does not (not «від постачальника», option `register_supplier_prices` off, no type)."""
     price_type = doc.get("counterparty_price_type")
     if _kind(doc) != FROM_SUPPLIER or not doc.get("register_supplier_prices") or not price_type:
-        return []
-    from frappe.utils import get_datetime
-
+        return None
     from beeone_app.sales.doctype.customer_order import pricing as sales_pricing
 
     type_currency, type_includes_vat = frappe.db.get_value("Counterparty Price Type", price_type, ["currency", "amount_includes_vat"])
-    date = str(doc.get("posting_date"))[:10]
-    at = get_datetime(f"{date} {doc.get('posting_time') or '00:00:00'}")
-    factor = _factor(doc)
     type_factor = Decimal(1)
     if type_currency:
         rate, multiplicity = sales_pricing._currency_rate(type_currency, doc.get("posting_date"))
         type_factor = _dec(rate) / (_dec(multiplicity) or Decimal(1))
+    return price_type, bool(type_includes_vat), type_factor
+
+
+def supplier_price_row(doc, row, context, extra=Decimal(0)):
+    """The register row of the price of the unit of a receipt row (without the period), in the currency and the VAT flag
+    of the price type; `extra` — an amount per unit of the row already in them (additional costs); None for a price ≤ 0."""
+    price_type, type_includes_vat, type_factor = context
+    price = _dec(row.get("price"))
+    if price <= 0:
+        return None
+    price = price * _factor(doc) / type_factor
+    if doc.get("vat_taxation") == "taxable" and bool(doc.get("amount_includes_vat")) != type_includes_vat:
+        vat = 1 + _dec(frappe.db.get_value("VAT Rate", row.get("vat_rate"), "rate")) / 100
+        price = price / vat if doc.get("amount_includes_vat") else price * vat
+    return {"counterparty_price_type": price_type, "counterparty": doc.get("counterparty"),
+        "item": row.item, "item_variant": row.get("item_variant") or None, "price": _money(price + extra),
+        "uom": _unit_name(row), "conversion_factor": float(_dec(row.get("conversion_factor") or 1)),
+        "supplier_sku": row.get("supplier_sku") or None}
+
+
+def supplier_prices_movements(doc):
+    """«Ціни номенклатури контрагентів»: the price of the unit of a stock row (> 0) in the currency of the price type under
+    the option `register_supplier_prices`; the period is the moment of the document, `supplier_sku` is the column of the row."""
+    context = supplier_price_context(doc)
+    if not context:
+        return []
+    from frappe.utils import get_datetime
+
+    date = str(doc.get("posting_date"))[:10]
+    at = get_datetime(f"{date} {doc.get('posting_time') or '00:00:00'}")
     rows = []
-    for no, row, _qty in _stock_rows(doc):
-        price = _dec(row.get("price"))
-        if price <= 0:
-            continue
-        price = price * factor / type_factor
-        if doc.get("vat_taxation") == "taxable" and bool(doc.get("amount_includes_vat")) != bool(type_includes_vat):
-            vat = 1 + _dec(frappe.db.get_value("VAT Rate", row.get("vat_rate"), "rate")) / 100
-            price = price / vat if doc.get("amount_includes_vat") else price * vat
-        rows.append({"period": at, "counterparty_price_type": price_type, "counterparty": doc.get("counterparty"),
-            "item": row.item, "item_variant": row.get("item_variant") or None, "price": _money(price),
-            "uom": _unit_name(row), "conversion_factor": float(_dec(row.get("conversion_factor") or 1)),
-            "supplier_sku": row.get("supplier_sku") or None})
+    for _no, row, _qty in _stock_rows(doc):
+        found = supplier_price_row(doc, row, context)
+        if found:
+            rows.append({"period": at, **found})
     return rows
 
 

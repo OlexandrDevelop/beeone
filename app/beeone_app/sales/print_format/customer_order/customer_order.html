@@ -33,6 +33,8 @@
 {%- set ba = frappe.db.get_value("Bank Account", doc.bank_account, ["iban", "bank", "title"], as_dict=True) if (doc.bank_account and opts.bank and opts.organization == doc.organization) else None -%}
 {%- set has_disc = doc.inventory | selectattr("discount_amount") | list | length > 0 -%}
 {%- set total = doc.document_amount or 0 -%}
+{#- the goods printed with the markup of the print options (the document does not change) -#}
+{%- set pl = print_lines(doc, opts.markup) -%}
 {%- set vat = (doc.vat_amount or 0) if taxable else 0 -%}
 <div class="customer-order">
   <h2 style="text-align:center">Замовлення покупця № {{ doc.number or doc.name }} від {{ dt }}{% if draft %} ПРОЕКТ{% endif %}</h2>
@@ -61,25 +63,30 @@
       </tr>
     </thead>
     <tbody>
-      {%- for r in doc.inventory %}
+      {%- for l in pl.lines %}{% set r = l.r %}
       <tr>
         <td>{{ loop.index }}</td>
         <td>{{ row_name(r) }}</td>
         <td style="text-align:right">{{ "%.3f"|format(r.qty or 0) }}</td>
         <td>{{ uom_name(r) }}</td>
-        <td style="text-align:right">{{ "%.2f"|format(r.price or 0) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(l.price or 0) }}</td>
         {%- if has_disc %}<td style="text-align:right">{{ "%.2f"|format(r.discount_amount or 0) }}</td>{% endif %}
-        <td style="text-align:right">{{ "%.2f"|format(r.amount or 0) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(l.amount or 0) }}</td>
       </tr>
       {%- endfor %}
     </tbody>
     <tfoot>
       {%- set cs = 5 if has_disc else 4 %}
+      {%- if opts.markup %}
+      <tr><td colspan="{{ cs + 1 }}" style="text-align:right">Всього</td><td style="text-align:right">{{ "%.2f"|format(pl.total) }}</td></tr>
+      <tr><td colspan="{{ cs + 1 }}" style="text-align:right">Знижка</td><td style="text-align:right">{{ "%.2f"|format(pl.total - total) }}</td></tr>
+      {%- else %}
       <tr><td colspan="{{ cs + 1 }}" style="text-align:right">Сума</td><td style="text-align:right">{{ "%.2f"|format(total - vat) }}</td></tr>
+      {%- endif %}
       {%- if taxable %}
       <tr><td colspan="{{ cs + 1 }}" style="text-align:right">У т. ч. ПДВ</td><td style="text-align:right">{{ "%.2f"|format(vat) }}</td></tr>
       {%- endif %}
-      <tr><td colspan="{{ cs + 1 }}" style="text-align:right"><b>Всього до сплати</b></td><td style="text-align:right"><b>{{ "%.2f"|format(total) }}</b></td></tr>
+      <tr><td colspan="{{ cs + 1 }}" style="text-align:right"><b>{{ "До оплати" if opts.markup else "Всього до сплати" }}</b></td><td style="text-align:right"><b>{{ "%.2f"|format(total) }}</b></td></tr>
     </tfoot>
   </table>
   {%- if opts.weight %}

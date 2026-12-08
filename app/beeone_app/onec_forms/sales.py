@@ -406,6 +406,13 @@ def _invoice_order_parts(doc, kind, goods, services):
             parts.append(("ДопИнформация", row))
 
     rows = _goods_grouped(goods) + _services(services)
+    markup = flt(options.get("markup"))
+    if markup:
+        # друкована націнка товарів (не послуг): сума × (1 + % / 100), ціна = сума / кількість; документ не змінюється
+        for r in rows:
+            if frappe.db.get_value("Item", r.item, "item_type") not in SERVICE_TYPES:
+                r.amount = flt(r.amount * (1 + markup / 100), 2)
+                r.price = r.amount / r.qty if r.qty else r.price
     discounts = _has_discounts(rows)
     head_area, line = ("ШапкаСКодом", "СтрокаСКодом") if EXTRA_COLUMN else ("ШапкаТаблицы", "Строка")
     if discounts:
@@ -434,6 +441,11 @@ def _invoice_order_parts(doc, kind, goods, services):
     if discounts:
         totals.update({"ВсегоБезСкидок": c.money(total + total_discount), "ВсегоСкидок": c.money(total_discount)})
     parts.append(("ИтогоСкидка" if discounts else "Итого", totals))
+    if markup:
+        # ТТВ «фіктивна націнка»: «Знижка:» — друкована сума мінус сума документа, «До оплати:» — сума документа
+        document_amount = flt(doc.get("document_amount"))
+        parts.append(("ИтогоНДС", {"НДС": "Знижка:", "ВсегоНДС": c.money(total - document_amount)}))
+        parts.append(("ИтогоНДС", {"НДС": "До оплати:", "ВсегоНДС": c.money(document_amount)}))
     _vat_totals(parts, vat, includes, total, total_vat)
     in_words = total + (0 if includes else total_vat)
     summary = f"Всього найменувань {len(rows)}, на суму {c.money(in_words, currency)}."
