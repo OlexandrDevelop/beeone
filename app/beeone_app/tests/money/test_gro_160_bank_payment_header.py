@@ -47,7 +47,7 @@ CONFIRM_CLEAR = "Очистити несумісні поля й рядки?"
 # kind -> predefined id of the Cash Flow Item
 CASH_FLOW_ITEMS = {
     "supplier_payment": "supplier_payments",
-    "customer_refund": "customer_receipts",
+    "customer_refund": "customer_refunds",
     "tax_payment": "taxes",
     "payroll": "payroll",
     "cash_withdrawal": "transfer",

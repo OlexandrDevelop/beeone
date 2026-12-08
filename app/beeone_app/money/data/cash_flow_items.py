@@ -27,10 +27,15 @@ PREDEFINED = [
     ("loan_flows", "Отримання / повернення позик", "", "financing"),
     ("lease_payments", "Лізингові платежі", "payment", "financing"),
     ("interest_paid", "Сплата відсотків", "payment", "financing"),
+    # refunds to customers: «Оплата від покупців» is for receipts only, a Cash / Bank Payment does not accept it (T-2752)
+    ("customer_refunds", "Повернення коштів покупцям", "payment", "operating"),
 ]
 
 # the items added by T-2284 (GRO-358); the patch adopts user-made items with the same title
 PREDEFINED_T2284 = ["owner_contributions", "dividends_paid", "loan_flows", "lease_payments", "interest_paid"]
+
+# the item added by T-2752; the patch adopts a user-made payment item with the same title
+PREDEFINED_T2752 = ["customer_refunds"]
 
 # BeeOne Settings field -> predefined_id
 CONSTANTS = {

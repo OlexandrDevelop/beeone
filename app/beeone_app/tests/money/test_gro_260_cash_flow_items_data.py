@@ -38,6 +38,8 @@ EXPECTED = {
     "loan_flows": ("Отримання / повернення позик", "", "financing"),
     "lease_payments": ("Лізингові платежі", "payment", "financing"),
     "interest_paid": ("Сплата відсотків", "payment", "financing"),
+    # the default of the refunds to customers (T-2752)
+    "customer_refunds": ("Повернення коштів покупцям", "payment", "operating"),
 }
 
 
@@ -66,8 +68,8 @@ class TestGro260CashFlowItemsData(BeeOneTestCase):
         super().setUp()
         _run_install_patch()
 
-    def test_creates_19_predefined(self):
-        self.assertEqual(len(_rows()), 19)
+    def test_creates_20_predefined(self):
+        self.assertEqual(len(_rows()), 20)
         self.assertEqual(set(_by_id()), set(EXPECTED))
 
     def test_titles_and_directions(self):
@@ -76,7 +78,7 @@ class TestGro260CashFlowItemsData(BeeOneTestCase):
             "customer_receipts", "supplier_payments", "payroll", "taxes",
             "advance_holder_issue", "advance_holder_return",
             "other_receipts", "other_payments", "acquiring",
-            "owner_contributions", "dividends_paid", "lease_payments", "interest_paid",
+            "owner_contributions", "dividends_paid", "lease_payments", "interest_paid", "customer_refunds",
         ):
             title, direction, _activity = EXPECTED[pid]
             self.assertEqual(rows[pid].title, title, pid)
@@ -103,7 +105,7 @@ class TestGro260CashFlowItemsData(BeeOneTestCase):
         frappe.db.set_value(DOCTYPE, name, "title", "Виручка")
         _run_install_patch()
         _run_install_patch()
-        self.assertEqual(len(_rows()), 19)
+        self.assertEqual(len(_rows()), 20)
         self.assertEqual(frappe.db.get_value(DOCTYPE, name, "title"), "Виручка")
         self.assertEqual(frappe.db.count(DOCTYPE, {"predefined_id": "customer_receipts"}), 1)
 
@@ -121,7 +123,7 @@ class TestGro260CashFlowItemsData(BeeOneTestCase):
 
     def test_predefined_are_items_not_groups(self):
         rows = _rows()
-        self.assertEqual(len(rows), 19)
+        self.assertEqual(len(rows), 20)
         for r in rows:
             self.assertEqual(r.is_group, 0, r.predefined_id)
             self.assertFalse(r.parent_item, r.predefined_id)

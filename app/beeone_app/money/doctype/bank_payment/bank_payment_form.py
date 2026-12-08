@@ -21,7 +21,7 @@ TABLES = {"payment_details": ("supplier_payment", "customer_refund"), "taxes": (
 # operation kind -> predefined id of the Cash Flow Item
 CASH_FLOW_ITEMS = {
     "supplier_payment": "supplier_payments",
-    "customer_refund": "customer_receipts",
+    "customer_refund": "customer_refunds",
     "tax_payment": "taxes",
     "payroll": "payroll",
     "cash_withdrawal": "transfer",

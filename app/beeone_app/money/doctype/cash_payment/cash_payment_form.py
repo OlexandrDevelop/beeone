@@ -21,7 +21,7 @@ TABLE_KINDS = ("supplier_payment", "customer_refund")
 # А4: operation kind -> (constant of BeeOne Settings or None, predefined id of the Cash Flow Item)
 CASH_FLOW_ITEMS = {
     "supplier_payment": ("cash_flow_item_supplier_payments", "supplier_payments"),
-    "customer_refund": ("cash_flow_item_customer_receipts", "customer_receipts"),
+    "customer_refund": (None, "customer_refunds"),
     "payroll": (None, "payroll"),
     "advance_issue": (None, "advance_holder_issue"),
     "to_bank": (None, "transfer"),

@@ -48,7 +48,7 @@ CONFIRM_DATE = "Перерахувати курси?"
 # kind -> predefined id of the Cash Flow Item (А4)
 CASH_FLOW_ITEMS = {
     "supplier_payment": "supplier_payments",
-    "customer_refund": "customer_receipts",
+    "customer_refund": "customer_refunds",
     "payroll": "payroll",
     "advance_issue": "advance_holder_issue",
     "to_bank": "transfer",
