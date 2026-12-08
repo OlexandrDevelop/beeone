@@ -195,7 +195,9 @@ class TestT2755CustomerOrderServices(BeeOneTestCase):
 
         order = self._posted([_line(self.good, qty=2)], [_line(self.service, qty=3, price=40, content="Монтаж")])
         invoice = basis.make_sales_invoice(order.name)
-        self.assertEqual([r.item for r in invoice.inventory], [self.good.name, self.service.name])
+        # the invoice has «Товари» and «Послуги» as well (T-2760)
+        self.assertEqual([r.item for r in invoice.inventory], [self.good.name])
+        self.assertEqual([r.item for r in invoice.services], [self.service.name])
         self.assertAlmostEqual(invoice.document_amount, order.document_amount, places=2)
         act = basis.make_service_act(order.name)
         self.assertEqual([(r.item, float(r.qty), r.content) for r in act.services], [(self.service.name, 3.0, "Монтаж")])
@@ -207,7 +209,7 @@ class TestT2755CustomerOrderServices(BeeOneTestCase):
         from beeone_app.sales.doctype.customer_order.customer_order_from_basis import make_customer_order_from_invoice
         from beeone_app.tests.factories.sales import make_invoice_for_payment
 
-        invoice = make_invoice_for_payment(inventory=[_line(self.good, qty=2), _line(self.service, qty=3)])
+        invoice = make_invoice_for_payment(inventory=[_line(self.good, qty=2)], services=[_line(self.service, qty=3)])
         copy = make_customer_order_from_invoice(invoice.name)
         self.assertEqual([r.item for r in copy.inventory], [self.good.name])
         self.assertEqual([r.item for r in copy.services], [self.service.name])

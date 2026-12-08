@@ -181,7 +181,8 @@ def hidden_fields(doc):
     if not _setting("use_discount_cards"):
         hidden.add("discount_card")
     if pricing._get(doc, "vat_taxation") == "not_taxable":
-        hidden.update(("vat_amount", "inventory.vat_rate", "inventory.vat_amount", "inventory.total"))
+        hidden.add("vat_amount")
+        hidden.update(f"{t}.{c}" for t in ("inventory", "services") for c in ("vat_rate", "vat_amount", "total"))
     return hidden
 
 
@@ -195,5 +196,6 @@ def read_only_fields(doc):
 
 @totals(DOCTYPE)
 def calc_invoice_totals(doc):
-    pricing.renumber(doc)
+    for table in pricing.SALE_TABLES:
+        pricing.renumber(doc, table)
     pricing.recalc_totals(doc)

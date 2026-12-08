@@ -99,7 +99,7 @@ def make_customer_order_from_invoice(source_name):
         if value is not None and frappe.get_meta(ORDER).has_field(field):
             doc.set(field, value)
     doc.shipment_date = _shipment_date(doc, invoice.get("shipment_date"))
-    for source in invoice.get("inventory") or []:
+    for source in pricing.sale_rows(invoice):  # «Товари», then «Послуги» of the invoice (T-2760)
         row = {field: source.get(field) for field in ROW_FIELDS if source.get(field) is not None}
         row["reserve"] = 0
         # the goods go to «Товари», the services to «Послуги» (T-2755)

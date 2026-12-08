@@ -32,6 +32,7 @@
   "vat_taxation",
   "goods_tab",
   "inventory",
+  "services",
   "totals_section",
   "document_amount",
   "vat_amount",
@@ -146,7 +147,13 @@
   {
    "fieldname": "inventory",
    "fieldtype": "Table",
-   "label": "Inventory",
+   "label": "Goods",
+   "options": "Sales Invoice for Payment Item"
+  },
+  {
+   "fieldname": "services",
+   "fieldtype": "Table",
+   "label": "Services",
    "options": "Sales Invoice for Payment Item"
   },
   {

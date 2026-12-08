@@ -238,8 +238,8 @@ class TestMedocPrimary(BeeOneTestCase):
 
     def test_invoice_payload(self):
         doc = self._post(make_invoice_for_payment(
-            bank_account=self.account.name, inventory=[_row(self.goods, 4, 25, rate=self.rate),
-                                                       _row(self.service, 1, 60, rate=self.rate)],
+            bank_account=self.account.name, inventory=[_row(self.goods, 4, 25, rate=self.rate)],
+            services=[_row(self.service, 1, 60, rate=self.rate)],  # «Послуги» of the invoice (T-2760)
             **self._common()))
         p = medoc_primary.payload_of(INVOICE, doc.name)
         self.assertEqual(p["blank"], "1С82РАХ")

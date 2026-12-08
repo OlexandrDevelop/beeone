@@ -45,7 +45,7 @@ def check_mandatory_fields(doc):
 @save_check
 def check_totals_match_rows(doc):
     """The totals equal the sums of the rows; a mismatch is repaired, not rejected."""
-    rows = list(pricing._get(doc, pricing.TABLE, []) or [])
+    rows = pricing.sale_rows(doc)  # «Товари» and «Послуги» (T-2760)
     for fieldname, column in TOTALS:
         expected = sum((pricing._dec(pricing._get(row, column)) for row in rows), Decimal(0))
         if abs(pricing._dec(pricing._get(doc, fieldname)) - expected) > TOLERANCE:

@@ -5,8 +5,9 @@
 
 Source of truth: docs/продажі/рахунок-на-оплату.md (A5, «Введення на підставі»).
 A5 takes the header and every row of the order as they are: prices, discounts, VAT and sums are not read again.
-From a posted invoice the money documents (the amount is the balance of the register «Invoices for Payment») and the
-Sales Shipment (stock rows only; services and works go to the act) are created. The records `BASIS` are in
+From a posted invoice the money documents (the amount is the balance of the register «Invoices for Payment»), the
+Sales Shipment (the rows of «Товари») and the Service Act (the rows of «Послуги», T-2760) are created. A row of the
+order goes to the table of its item type: «Товари» of the order → «Товари», «Послуги» and works → «Послуги». The records `BASIS` are in
 `beeone_app/sales/platform.py`; `Customer Order → Invoice` (PRD-034) calls `fill_from_order`.
 """
 
@@ -21,6 +22,7 @@ from beeone_app.sales.invoices_balance import balance
 INVOICE = "Sales Invoice for Payment"
 ORDER = "Customer Order"
 SHIPMENT = "Sales Shipment"
+ACT = "Service Act"
 NOT_POSTED = "Рахунок на оплату не проведено"
 CUSTOMER_PAYMENT = "customer_payment"
 
@@ -98,17 +100,31 @@ def fill_from_order(invoice, order):
     pricing._set(invoice, "due_date", _due_date(invoice, order))
 
     work_order = order.get("operation_kind") == "work_order"
-    # an order of sale: «Товари», then «Послуги» (T-2755)
     sources = (order.get("works") or []) if work_order else pricing.sale_rows(order)
     rows = [{f: source.get(f) for f in ROW_FIELDS if source.get(f) is not None} for source in sources]
-    pricing._set(invoice, pricing.TABLE, [])
-    for values in rows:
-        if isinstance(invoice, dict):
-            invoice[pricing.TABLE].append(values)
-        else:
-            invoice.append(pricing.TABLE, values)
-    pricing.recalc_totals(invoice, (pricing.TABLE,))
+    fill_rows(invoice, rows)
     return invoice
+
+
+def fill_rows(invoice, rows):
+    """Replace the rows of the invoice by `rows` (dicts): each goes to «Товари» or «Послуги» by its item type (T-2760),
+    in the order given; the totals follow. `invoice` is a document or a dict of a form."""
+    from beeone_app.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_items_form import (
+        TABLES,
+        table_for_item,
+    )
+
+    for table in TABLES:
+        pricing._set(invoice, table, [])
+    for values in rows:
+        table = table_for_item(values.get("item"))
+        if isinstance(invoice, dict):
+            invoice[table].append(values)
+        else:
+            invoice.append(table, values)
+    for table in TABLES:
+        pricing.renumber(invoice, table)
+    pricing.recalc_totals(invoice, TABLES)
 
 
 def _posted(source_name):
@@ -160,26 +176,54 @@ def make_card_payment(source_name):
     return _new_payment("Card Payment", source_name, "payment_details")
 
 
-@frappe.whitelist()
-def make_sales_shipment(source_name):
-    """Header and the stock rows of a posted invoice with prices as they are; the warehouse is the user's main one."""
-    invoice = _posted(source_name)
-    doc = frappe.new_doc(SHIPMENT)
-    doc.operation_kind = "sale"
+def _new_from_invoice(target, invoice):
+    doc = frappe.new_doc(target)
+    meta = frappe.get_meta(target)
     for field in HEADER + ("customer_order",):
         value = invoice.get(field)
-        if value is not None and frappe.get_meta(SHIPMENT).has_field(field):
+        if value is not None and meta.has_field(field):
             doc.set(field, value)
     doc.posting_date = frappe.utils.nowdate()
     doc.posting_time = frappe.utils.nowtime()
     doc.owner = frappe.session.user
     doc.responsible = invoice.get("responsible")
+    return doc
+
+
+@frappe.whitelist()
+def make_sales_shipment(source_name):
+    """Header and the rows of «Товари» of a posted invoice with prices as they are; the warehouse is the user's main one."""
+    invoice = _posted(source_name)
+    doc = _new_from_invoice(SHIPMENT, invoice)
+    doc.operation_kind = "sale"
     doc.warehouse = frappe.db.get_value("User Default", {"user": frappe.session.user}, "warehouse")
-    for source in invoice.get("inventory") or []:
+    for source in invoice.get(pricing.TABLE) or []:
         if frappe.db.get_value("Item", source.item, "item_type") in SERVICE_TYPES:
             continue
         doc.append("inventory", {f: source.get(f) for f in ROW_FIELDS if source.get(f) is not None})
     pricing.recalc_totals(doc, (pricing.TABLE,))
+    return doc
+
+
+@frappe.whitelist()
+def make_service_act(source_name):
+    """Header and the rows of «Послуги» of a posted invoice with prices as they are (T-2760); the business line is the
+    constant «Основний напрям діяльності»."""
+    from beeone_app.company.settings import get_setting
+
+    invoice = _posted(source_name)
+    rows = [row for row in invoice.get(pricing.SERVICES) or [] if row.get("item")]
+    if not rows:
+        frappe.throw(f"У рахунку „{invoice.name}“ немає послуг")
+    doc = _new_from_invoice(ACT, invoice)
+    if not doc.get("business_line"):
+        doc.business_line = get_setting("default_business_line")
+    for source in rows:
+        values = {f: source.get(f) for f in ROW_FIELDS if source.get(f) is not None}
+        if invoice.get("customer_order"):
+            values["row_order"] = invoice.customer_order
+        doc.append("services", values)
+    pricing.recalc_totals(doc, ("services",))
     return doc
 
 

@@ -31,7 +31,8 @@ def _setting(fieldname):
 
 
 def _rows(doc):
-    return list(pricing._get(doc, pricing.TABLE, []))
+    """The rows of «Товари» and «Послуги» (the order of sale T-2755, the invoice T-2760)."""
+    return pricing.sale_rows(doc)
 
 
 def _document_date(doc):

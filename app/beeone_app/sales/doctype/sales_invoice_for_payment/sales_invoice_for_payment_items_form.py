@@ -1,10 +1,12 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Sales Invoice for Payment: «При зміні», choices and visibility of the columns of «Запаси» (PRD-042).
+"""Sales Invoice for Payment: «При зміні», choices and visibility of the columns of «Товари» and «Послуги» (PRD-042, T-2760).
 
-Source of truth: docs/продажі/рахунок-на-оплату.md (section «Поведінка полів › ТЧ «Запаси»»). The rows behave
-as in the Customer Order (PRD-023/024) without `batch` and `reserve`; the arithmetic is `customer_order.pricing`.
+Source of truth: docs/продажі/рахунок-на-оплату.md (section «Поведінка полів › ТЧ «Товари»», «ТЧ «Послуги»»). The rows
+behave as in the Customer Order (PRD-023/024) without `batch` and `reserve`; the arithmetic is `customer_order.pricing`.
+«Послуги» (`services`) are rows of the same DocType as «Товари» (`inventory`) and run the same handlers; «Товари» take
+the goods (Запас, Набір), «Послуги» the services and works, as in 1С (СчетНаОплатуПокупателю «Товары» / «Услуги»).
 """
 
 import frappe
@@ -18,6 +20,23 @@ from beeone_app.sales.platform import SALES_PRICE_EDITOR_ROLE
 DOCTYPE = "Sales Invoice for Payment"
 NO_PRICE_RIGHT = "Немає права змінювати ціни в документах продажу"
 INVOICE_ITEM_TYPES = ("stock", "service", "work", "bundle")
+# T-2760: the item types of each table of the invoice
+GOODS, SERVICES = pricing.TABLE, pricing.SERVICES
+TABLES = (GOODS, SERVICES)
+GOODS_ITEM_TYPES = ("stock", "bundle")
+SERVICE_ITEM_TYPES = ("service", "work")
+TABLE_ITEM_TYPES = {GOODS: GOODS_ITEM_TYPES, SERVICES: SERVICE_ITEM_TYPES}
+
+
+def table_for_item(item) -> str:
+    """The table of the invoice for the item: «Послуги» for a service or a work, «Товари» for the rest."""
+    item_type = frappe.db.get_value("Item", item, "item_type") if item else None
+    return SERVICES if item_type in SERVICE_ITEM_TYPES else GOODS
+
+
+def invoice_rows(doc) -> list:
+    """The rows of «Товари», then «Послуги»."""
+    return [row for table in TABLES for row in pricing._get(doc, table, []) or []]
 
 
 def _setting(fieldname):
@@ -188,12 +207,20 @@ def vat_rate_choice(doc, row=None):
     return {}
 
 
+choice(DOCTYPE, "services.vat_rate", message="Для документа без ПДВ доступна лише ставка „Без ПДВ“")(vat_rate_choice)
+
+
 # ---------------------------------------------------------------- choices of item and variant
 
 
-@choice(DOCTYPE, "inventory.item", message="Номенклатура „{значення}“ не може бути в рахунку")
+@choice(DOCTYPE, "inventory.item", message="Номенклатура „{значення}“ не є товаром: послуги вносяться на вкладці „Послуги“")
 def item_choice(doc, row=None):
-    return {"is_group": 0, "disabled": 0, "item_type": ["in", list(INVOICE_ITEM_TYPES)]}
+    return {"is_group": 0, "disabled": 0, "item_type": ["in", list(GOODS_ITEM_TYPES)]}
+
+
+@choice(DOCTYPE, "services.item", message="Номенклатура „{значення}“ не є послугою: товари вносяться на вкладці „Товари“")
+def service_item_choice(doc, row=None):
+    return {"is_group": 0, "disabled": 0, "item_type": ["in", list(SERVICE_ITEM_TYPES)]}
 
 
 @choice(DOCTYPE, "inventory.item_variant")
@@ -215,29 +242,52 @@ def item_variant_choice(doc, row=None):
 
 @on_copy(DOCTYPE)
 def on_copy_items(doc, source):
-    pricing.renumber(doc)
+    for table in TABLES:
+        pricing.renumber(doc, table)
 
 
 @totals(DOCTYPE)
 def calc_invoice_totals(doc):
-    """Rows are renumbered after add/delete/move; the totals follow the rows."""
-    pricing.renumber(doc)
-    pricing.recalc_totals(doc)
+    """Rows are renumbered after add/delete/move; the totals follow the rows of both tables."""
+    for table in TABLES:
+        pricing.renumber(doc, table)
+    pricing.recalc_totals(doc, TABLES)
 
 
 def hidden_fields(doc):
     """Columns hidden by the functional options: `uom` without several units (the main one is used),
     `item_variant` without variants, the VAT columns for a document not taxed with VAT."""
     hidden = set()
+    columns = []
     if not _setting("use_multiple_uom"):
-        hidden.add("inventory.uom")
+        columns.append("uom")
     if not _setting("use_item_variants"):
-        hidden.add("inventory.item_variant")
+        columns.append("item_variant")
     if pricing._get(doc, "vat_taxation") == "not_taxable":
-        hidden.update(("inventory.vat_rate", "inventory.vat_amount", "inventory.total"))
+        columns.extend(("vat_rate", "vat_amount", "total"))
+    hidden.update(f"{table}.{column}" for table in TABLES for column in columns)
     return hidden
 
 
 def read_only_fields(doc):
     """`idx` and `total` are read-only."""
-    return {"inventory.idx", "inventory.total"}
+    return {f"{table}.{column}" for table in TABLES for column in ("idx", "total")}
+
+
+# ---------------------------------------------------------------- T-2760: «Послуги» run the same handlers as «Товари»
+
+for _field, _handler in (
+    ("item", on_change_item),
+    ("item_variant", on_change_item_variant),
+    ("qty", on_change_qty),
+    ("uom", on_change_uom),
+    ("price", on_change_price),
+    ("discount_percent", on_change_discount_percent),
+    ("discount_amount", on_change_discount_amount),
+    ("amount", on_change_amount),
+    ("vat_rate", on_change_vat_rate),
+    ("vat_amount", on_change_vat_amount),
+):
+    on_change(DOCTYPE, f"{SERVICES}.{_field}")(_handler)
+choice(DOCTYPE, f"{SERVICES}.uom")(uom_choice)
+choice(DOCTYPE, f"{SERVICES}.item_variant")(item_variant_choice)

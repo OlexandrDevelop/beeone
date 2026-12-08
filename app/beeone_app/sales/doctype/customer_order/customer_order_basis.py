@@ -118,14 +118,18 @@ def _own_materials(order):
 @frappe.whitelist()
 def make_sales_invoice(source_name):
     order = _order(source_name)
+    from beeone_app.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_basis import fill_rows
+
     doc = _new(INVOICE, order, ("bank_account", "discount_card"))
-    # the invoice has one table: the goods, then the services of the order (T-2755)
+    # the goods go to «Товари» of the invoice, the services and works to «Послуги» (T-2760)
     rows = pricing.sale_rows(order)
     if order.operation_kind == "work_order":
         rows = list(order.get("works") or []) + _own_materials(order)
-    for row in rows:
-        doc.append("inventory", _copy_row(row))
-    return _finish(doc, "inventory", order)
+    fill_rows(doc, [_copy_row(row) for row in rows])
+    for row in pricing.sale_rows(doc):
+        pricing.recalc_row(doc, row)
+    pricing.recalc_totals(doc)
+    return doc
 
 
 @frappe.whitelist()

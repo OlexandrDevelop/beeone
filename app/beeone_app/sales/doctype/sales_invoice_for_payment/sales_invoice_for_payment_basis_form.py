@@ -16,7 +16,7 @@ DOCTYPE = "Sales Invoice for Payment"
 @on_change(DOCTYPE, "customer_order")
 def on_change_customer_order(doc, row=None):
     order = pricing._get(doc, "customer_order")
-    if not order or pricing._get(doc, pricing.TABLE, []):
+    if not order or pricing.sale_rows(doc):
         return
     confirm("Заповнити документ за замовленням?")
     fill_from_order(doc, order)

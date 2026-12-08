@@ -33,7 +33,7 @@ def _setting(fieldname):
 
 
 def _rows(doc):
-    return list(pricing._get(doc, pricing.TABLE, []))
+    return pricing.sale_rows(doc)  # «Товари» and «Послуги» (T-2760)
 
 
 def _date(doc):

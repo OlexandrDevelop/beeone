@@ -466,20 +466,11 @@ def _invoice_order_parts(doc, kind, goods, services):
     return parts
 
 
-def _split_goods_services(rows):
-    goods, services = [], []
-    for r in rows or []:
-        if not r.get("item"):
-            continue  # 1С: «рядок під час друку буде пропущений»
-        kind = frappe.db.get_value("Item", r.item, "item_type")
-        (services if kind in SERVICE_TYPES else goods).append(r)
-    return goods, services
-
-
 def sales_invoice_parts(doc):
-    """«Рахунок на оплату» (СчетНаОплатуПокупателю, `ПечатьСчетаЗаказа("Счет")`): у BeeOne товари й послуги — одна
-    таблиця; послуги (тип номенклатури «послуга/робота») ідуть після товарів без групування, як табличка «Услуги»."""
-    goods, services = _split_goods_services(doc.get("inventory"))
+    """«Рахунок на оплату» (СчетНаОплатуПокупателю, `ПечатьСчетаЗаказа("Счет")`): товари — «inventory», послуги —
+    «services» (T-2760), як ТЧ «Товары» і «Услуги» 1С; послуги ідуть після товарів без групування."""
+    goods = [r for r in doc.get("inventory") or [] if r.get("item")]
+    services = [r for r in doc.get("services") or [] if r.get("item")]
     return _invoice_order_parts(doc, "Счет", goods, services)
 
 

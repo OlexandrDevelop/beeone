@@ -458,7 +458,8 @@ def act_steps(doc, blank):
 def invoice_steps(doc, blank):
     org = organization_of(doc.organization, doc.get("bank_account"))
     party = counterparty_of(doc.counterparty)
-    lines = _sale_lines(doc, "inventory", services_unit=None)
+    # «Товари», then «Послуги» of the invoice (T-2760), as Товары ∪ Услуги of 1С
+    lines = _sale_lines(doc, "inventory", services_unit=None) + _sale_lines(doc, "services", services_unit=None)
     contract = contract_of(doc)
     issued, _position = _employee(doc.get("responsible"))
     header = {

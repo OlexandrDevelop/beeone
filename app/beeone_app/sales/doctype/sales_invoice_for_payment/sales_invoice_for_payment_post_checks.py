@@ -49,27 +49,32 @@ def _check_period(doc, errors, with_date=True):
     )
 
 
+LIST_NAMES = {pricing.TABLE: "Товари", pricing.SERVICES: "Послуги"}
+
+
 def _check_rows(doc, errors):
-    rows = list(doc.get(pricing.TABLE) or [])
-    if not rows:
-        errors.append("Не заповнено список „Запаси“")
+    """«Товари» and «Послуги» (T-2760): at least one row in either; the columns of every row, by its own list."""
+    if not pricing.sale_rows(doc):
+        errors.append("Не заповнено списки „Товари“ і „Послуги“")
         return
-    for no, row in enumerate(rows, start=1):
-        if not row.get("item"):
-            errors.append(f"Не заповнено колонку „Номенклатура“ у рядку {no} списку „Запаси“")
-            continue
-        if pricing._dec(row.get("qty")) <= 0:
-            errors.append(f"Не заповнено колонку „Кількість“ у рядку {no} списку „Запаси“")
-        if not row.get("vat_rate"):
-            errors.append(f"Не заповнено колонку „Ставка ПДВ“ у рядку {no} списку „Запаси“")
-        if not row.get("item_variant") and frappe.db.get_value("Item", row.item, "use_variants"):
-            errors.append(f"Не заповнено колонку „Характеристика“ у рядку {no} списку „Запаси“")
+    for table, list_name in LIST_NAMES.items():
+        for no, row in enumerate(doc.get(table) or [], start=1):
+            if not row.get("item"):
+                errors.append(f"Не заповнено колонку „Номенклатура“ у рядку {no} списку „{list_name}“")
+                continue
+            if pricing._dec(row.get("qty")) <= 0:
+                errors.append(f"Не заповнено колонку „Кількість“ у рядку {no} списку „{list_name}“")
+            if not row.get("vat_rate"):
+                errors.append(f"Не заповнено колонку „Ставка ПДВ“ у рядку {no} списку „{list_name}“")
+            if not row.get("item_variant") and frappe.db.get_value("Item", row.item, "use_variants"):
+                errors.append(f"Не заповнено колонку „Характеристика“ у рядку {no} списку „{list_name}“")
 
 
 def _warn_prices(doc):
-    for no, row in enumerate(doc.get(pricing.TABLE) or [], start=1):
-        if row.get("item") and not pricing._dec(row.get("price")):
-            frappe.msgprint(f"У рядку {no} не вказано ціну", indicator="orange")
+    for table, list_name in LIST_NAMES.items():
+        for no, row in enumerate(doc.get(table) or [], start=1):
+            if row.get("item") and not pricing._dec(row.get("price")):
+                frappe.msgprint(f"У рядку {no} списку „{list_name}“ не вказано ціну", indicator="orange")
 
 
 def _contract(doc):

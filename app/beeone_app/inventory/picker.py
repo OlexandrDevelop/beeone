@@ -702,9 +702,14 @@ def _run(doctype, fieldname, doc, line, table=TABLE):
 
 
 def target_table(doc, item):
-    """The table part that takes the item: a service of an order of sale goes to «Послуги» (T-2755), the rest to `inventory`."""
+    """The table part that takes the item: a service of an order of sale (T-2755) or of an invoice for payment (T-2760)
+    goes to «Послуги», the rest to `inventory`."""
     if doc.doctype == "Customer Order" and doc.get("operation_kind") != "work_order":
         from beeone_app.sales.doctype.customer_order.customer_order_lines_form import table_for_item
+
+        return table_for_item(item)
+    if doc.doctype == "Sales Invoice for Payment":
+        from beeone_app.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_items_form import table_for_item
 
         return table_for_item(item)
     return TABLE

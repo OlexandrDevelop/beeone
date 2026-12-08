@@ -40,7 +40,7 @@
       </tr>
     </thead>
     <tbody>
-      {%- for r in doc.inventory %}
+      {%- for r in (doc.inventory or []) + (doc.services or []) %}
       {%- set nm = r.content if r.get("content") else (frappe.db.get_value("Item", r.item, "item_name") or r.item) -%}
       {%- set vn = frappe.db.get_value("Item Variant", r.item_variant, "variant_name") if (r.item_variant and not r.get("content")) else None %}
       <tr>

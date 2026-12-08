@@ -185,9 +185,11 @@ class TestPrd034CustomerOrderBasisSales(BeeOneTestCase):
             ]
         )
         invoice = _make(order.name, INVOICE)
-        self.assertEqual(len(invoice.inventory), 3)
-        # the invoice takes «Товари», then «Послуги» (T-2755)
-        for source, row in zip(list(order.inventory) + list(order.services), invoice.inventory):
+        # «Товари» of the order go to «Товари» of the invoice, «Послуги» to «Послуги» (T-2760)
+        self.assertEqual((len(invoice.inventory), len(invoice.services)), (2, 1))
+        pairs = list(zip(order.inventory, invoice.inventory)) + list(zip(order.services, invoice.services))
+        self.assertEqual(len(pairs), 3)
+        for source, row in pairs:
             with self.subTest(item=source.item):
                 self.assertEqual(row.item, source.item)
                 self.assertEqual(float(row.qty), float(source.qty))
@@ -205,7 +207,9 @@ class TestPrd034CustomerOrderBasisSales(BeeOneTestCase):
             ],
         )
         invoice = _make(order.name, INVOICE)
-        self.assertEqual(sorted(r.item for r in invoice.inventory), sorted([service.name, own.name]))
+        # the works go to «Послуги» of the invoice, the own materials to «Товари» (T-2760)
+        self.assertEqual([r.item for r in invoice.inventory], [own.name])
+        self.assertEqual([r.item for r in invoice.services], [service.name])
 
     # ---------------------------------------------------------------- shipment
 

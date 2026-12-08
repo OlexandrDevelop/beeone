@@ -1,10 +1,11 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Sales Invoice for Payment: server checks of the rows of «Запаси» on save (PRD-042).
+"""Sales Invoice for Payment: server checks of the rows of «Товари» and «Послуги» on save (PRD-042, T-2760).
 
-Source of truth: docs/продажі/рахунок-на-оплату.md (section «Поведінка полів › ТЧ «Запаси»»).
-The arithmetic reuses `customer_order.pricing`; the rows have no batch and no reserve.
+Source of truth: docs/продажі/рахунок-на-оплату.md (section «Поведінка полів › ТЧ «Товари»», «ТЧ «Послуги»»).
+The arithmetic reuses `customer_order.pricing`; the rows have no batch and no reserve. Each table is checked with its
+own row numbers; a service in «Товари» or a good in «Послуги» is refused.
 """
 
 from decimal import Decimal
@@ -18,10 +19,15 @@ from beeone_app.sales.doctype.sales_invoice_for_payment.sales_invoice_for_paymen
 TOLERANCE = Decimal("0.01")
 PERCENT_LIMIT = Decimal(100)
 INVOICE_ITEM_TYPES = ("stock", "service", "work", "bundle")
+TABLES = (pricing.TABLE, pricing.SERVICES)
+WRONG_TABLE = {
+    pricing.TABLE: "Номенклатура „{0}“ (рядок {1}) є послугою: послуги вносять у табличну частину „Послуги“",
+    pricing.SERVICES: "Номенклатура „{0}“ (рядок {1} списку „Послуги“) не є послугою: товари вносять у табличну частину „Товари“",
+}
 
 
-def _rows(doc):
-    return list(doc.get(pricing.TABLE) or [])
+def _rows(doc, table=pricing.TABLE):
+    return list(doc.get(table) or [])
 
 
 def _variant_fits_item(variant, item):
@@ -32,12 +38,16 @@ def _variant_fits_item(variant, item):
     return fits(variant, item)
 
 
-def _check_item(row, no):
+def _check_item(row, no, table=pricing.TABLE):
+    from beeone_app.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_items_form import TABLE_ITEM_TYPES
+
     item = frappe.db.get_value("Item", row.item, ["name", "item_name", "is_group", "item_type", "disabled"], as_dict=True)
     if not item:
         return None
     if item.is_group or item.disabled or item.item_type not in INVOICE_ITEM_TYPES:
         frappe.throw(_("Номенклатура „{0}“ (рядок {1}) не може бути в рахунку").format(item.item_name, no))
+    if item.item_type not in TABLE_ITEM_TYPES[table]:
+        frappe.throw(_(WRONG_TABLE[table]).format(item.item_name, no))
     return item
 
 
@@ -60,11 +70,11 @@ def _check_uom(row, item, no):
     row.conversion_factor = values.conversion_factor or 1
 
 
-def _check_item_rows(doc):
-    for no, row in enumerate(_rows(doc), start=1):
+def _check_item_rows(doc, table=pricing.TABLE):
+    for no, row in enumerate(_rows(doc, table), start=1):
         if not row.get("item"):
             continue
-        item = _check_item(row, no)
+        item = _check_item(row, no, table)
         if not item:
             continue
         if row.get("item_variant"):
@@ -139,12 +149,14 @@ def _recompute_totals(doc, rows):
 
 @save_check
 def check_inventory_rows(doc):
-    rows = _rows(doc)
-    _check_item_rows(doc)
-    _check_price(rows)
-    _check_percent(rows)
-    _check_discount_amount(rows)
-    _check_amount(rows)
-    _check_vat_amount(doc, rows)
-    _check_vat_rate(doc, rows)
-    _recompute_totals(doc, rows)
+    # «Товари» and «Послуги» are checked the same way, each with its own row numbers (T-2760)
+    for table in TABLES:
+        rows = _rows(doc, table)
+        _check_item_rows(doc, table)
+        _check_price(rows)
+        _check_percent(rows)
+        _check_discount_amount(rows)
+        _check_amount(rows)
+        _check_vat_amount(doc, rows)
+        _check_vat_rate(doc, rows)
+    _recompute_totals(doc, [row for table in TABLES for row in _rows(doc, table)])

@@ -66,3 +66,4 @@ beeone_app.patches.t2738_hr_withholdings
 beeone_app.patches.t2739_document_numbers
 beeone_app.patches.t2752_customer_refunds_item
 beeone_app.patches.t2755_customer_order_services
+beeone_app.patches.t2760_invoice_for_payment_services

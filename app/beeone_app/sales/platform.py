@@ -232,6 +232,7 @@ BASIS += [
         ("Sales Invoice for Payment", "Bank Receipt", "Надходження на рахунок", "make_bank_receipt", True, {}),
         ("Sales Invoice for Payment", "Card Payment", "Операція з платіжною карткою", "make_card_payment", True, {}),
         ("Sales Invoice for Payment", "Sales Shipment", "Видаткова накладна", "make_sales_shipment", True, {}),
+        ("Sales Invoice for Payment", "Service Act", "Акт виконаних робіт", "make_service_act", True, {}),  # T-2760
         ("CRM Event", "Sales Invoice for Payment", "Рахунок на оплату", "make_invoice_from_event", False, {}),
         ("Lead", "Sales Invoice for Payment", "Рахунок на оплату", "make_invoice_from_lead", False, {"when": "counterparty"}),
     )
