@@ -52,8 +52,9 @@ def _check_destination(new):
             actual, wanted = actual or "", wanted or ""
         if actual != wanted:
             frappe.throw(
-                f"T-2776: Print Format {new} has site-specific values ({field.fieldname}); "
-                "resolve the name conflict before retrying migration. No forms were changed."
+                frappe._(
+                    "T-2776: Print Format {0} has site-specific values ({1}); resolve the name conflict before retrying migration. No forms were changed."
+                ).format(new, field.fieldname)
             )
 
 

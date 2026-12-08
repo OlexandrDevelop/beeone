@@ -231,10 +231,11 @@ class TestT2776InvoicePrintFormats(BeeOneTestCase):
 
         for attempt in range(2):
             with self.subTest(attempt=attempt):
-                with self.assertRaisesRegex(frappe.ValidationError, "site-specific values"):
-                    patch.preflight()
-                with self.assertRaisesRegex(frappe.ValidationError, "site-specific values"):
-                    patch.execute()
+                for run in (patch.preflight, patch.execute):
+                    with self.assertRaises(frappe.ValidationError) as error:
+                        run()
+                    self.assertIn("sales_invoice_commercial_offer", str(error.exception))
+                    self.assertIn("css", str(error.exception))
                 self.assertEqual(frappe.get_all("Print Format", fields=["*"], order_by="name"), before_forms)
                 setting.reload()
                 self.assertEqual(setting.as_dict(), before_setting)

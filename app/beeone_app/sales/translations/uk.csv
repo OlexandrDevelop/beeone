@@ -375,3 +375,4 @@ Unloading Address,Адреса розвантаження
 sales_invoice_for_payment_form,Рахунок на оплату
 sales_invoice_commercial_offer,Комерційна пропозиція
 sales_invoice_proforma,Рахунок-фактура
+"T-2776: Print Format {0} has site-specific values ({1}); resolve the name conflict before retrying migration. No forms were changed.","T-2776: друкована форма {0} містить власні налаштування сайту ({1}); усуньте конфлікт імен перед повторним запуском міграції. Жодну форму не змінено."
