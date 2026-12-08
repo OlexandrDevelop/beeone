@@ -1052,6 +1052,9 @@ frappe.provide("beeone.form");
 			const group = spec.groups.find((g) => g.key === frm.bf_group);
 			const available = (group?.tables || []).filter((n) => {
 				const f = frm.fields_dict[n];
+				// "form-refresh" comes before refresh_dependency sets hide-control, and a posted document
+				// is not drawn again after it (T-2759): the table's depends_on is evaluated here
+				if (f && f.df.depends_on && !frm.layout.evaluate_depends_on_value(f.df.depends_on)) return false;
 				return f && !f.df.hidden && !f.$wrapper.hasClass('hide-control');
 			});
 			$tp.prop('hidden', !available.length);
