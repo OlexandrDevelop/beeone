@@ -16,6 +16,8 @@
 //   beeone.form.DETAILS["*" | "DocType"] = {label, icon, fields}  // T-2309: fields kept out of the head, edited in a dialog
 //                                                                // opened by a button of the command bar (e.g. "Prices and currency")
 //   beeone.form.PAIRS = [[date_field, time_field, label]]          // two fields shown as one compact "Date and time" control
+//   beeone.form.FLAGS = [[check_field, hint]]                      // T-2754: Check fields shown as small on/off chips in the
+//                                                                // title row (label of the field, hint in the tooltip), not in the groups
 // A DocType that no app enabled is never touched, so an app that has its own form template is not affected.
 frappe.provide("beeone.form");
 
@@ -31,6 +33,13 @@ frappe.provide("beeone.form");
 	};
 	// T-2309: a date and a time field of one group are one compact control (both stay real fields of the form)
 	F.PAIRS = F.PAIRS || [["posting_date", "posting_time", "Date and time"]];
+	// T-2754: Check fields a configuration shows as compact chips in the title row of the form, in this order; the hint
+	// (translated) is the tooltip. A field the DocType has not (or that is not a Check) is ignored; a custom field counts.
+	F.FLAGS = F.FLAGS || [];
+	F.flag_hint = (doctype, fieldname) => {
+		const flag = F.FLAGS.find((f) => f[0] === fieldname);
+		return flag && flag[1] && frappe.meta.has_field(doctype, fieldname) ? __(flag[1]) : "";
+	};
 	// T-2309: the fields a configuration moves from the head into the details dialog; "*" is for every DocType,
 	// a DocType key replaces it. Absent fields are ignored, a DocType with none of them has no button.
 	F.DETAILS = F.DETAILS || {};
@@ -155,6 +164,8 @@ frappe.provide("beeone.form");
 		const src = F.LAYOUTS[frm.doctype] || F.auto_spec(frm.doctype);
 		const known = new Set(meta.fields.filter((df) => !SKIP.includes(df.fieldtype)).map((df) => df.fieldname));
 		const used = new Set();
+		const checks = new Set(meta.fields.filter((df) => df.fieldtype === "Check").map((df) => df.fieldname));
+		const flags = F.FLAGS.map((f) => f[0]).filter((n) => checks.has(n) && !used.has(n) && used.add(n));
 		const header_fields = (src.header_fields || []).filter((n) => known.has(n) && !used.has(n) && used.add(n));
 		const cfg = F.details_cfg(frm.doctype);
 		const details = cfg ? (cfg.fields || []).filter((n) => known.has(n) && !used.has(n) && used.add(n)) : [];
@@ -183,6 +194,7 @@ frappe.provide("beeone.form");
 		});
 		frm.bf_spec = Object.assign({}, src, {
 			header_fields,
+			flags,
 			details: details.length ? { label: cfg.label || "Prices and currency", icon: cfg.icon || "sheet", fields: details } : null,
 			head: (src.head || []).filter((n) => !details.includes(n)),
 			groups: groups.filter((g) => g.fields.length || (g.tables && g.tables.length)),
@@ -286,6 +298,17 @@ frappe.provide("beeone.form");
 			$foot.on("change", "[data-bf-comment]", function () {
 				if (F.editable(frm)) frm.set_value(spec.comment, this.value);
 			});
+		}
+
+		if (spec.flags.length) {
+			// T-2754: the flag fields stay in the form (values, events, depends_on, permissions), only out of sight; the chips
+			// of the title row show and change them
+			frm.bf_flags = $('<div class="bf-flags-holder bf-gone" aria-hidden="true"></div>');
+			spec.flags.forEach((n) => {
+				const f = frm.fields_dict[n];
+				if (f && f.$wrapper) frm.bf_flags.append(f.$wrapper);
+			});
+			$body.append(frm.bf_flags);
 		}
 
 		if (spec.details) {
@@ -535,6 +558,10 @@ frappe.provide("beeone.form");
 				F.spec(frm).groups.forEach((g) => g.fields.includes(fieldname) && F.show_group(frm, g.key, false));
 				if (((F.spec(frm).details || {}).fields || []).includes(fieldname)) F.open_details(frm);
 				F.spec(frm).tables.forEach((t) => t.field === fieldname && ((frm.bf_tab = fieldname), F.render_tp(frm)));
+				if (F.spec(frm).flags.includes(fieldname)) {
+					const chip = $(frm.page.wrapper).find(`.bf-flag[data-bf-flag="${fieldname}"]`)[0];
+					if (chip) return chip.focus();
+				}
 				return scroll.apply(null, arguments);
 			};
 		}
@@ -578,12 +605,16 @@ frappe.provide("beeone.form");
 				`<div class="bf-head"><div class="bf-title-row">` +
 					`<button type="button" class="bf-btn bf-btn--ghost bf-btn--icon" data-bf-cmd="back" aria-label="${esc(__("To the list"))}" title="${esc(__("To the list"))} · Esc">${icon("chev-l")}</button>` +
 					`<h1 class="bf-title"></h1><span class="bf-badge bf-badge--status bf-doc-state" hidden></span><span class="bf-badge bf-badge--main" role="status"></span>` +
+					`<span class="bf-flags" role="group" aria-label="${esc(__("Document flags"))}" hidden></span>` +
 					`<span class="bf-dirty">${esc(__("Unsaved changes"))}</span></div>` +
 					`<div class="bf-bar" role="toolbar" aria-label="${esc(__("Form commands"))}"></div></div>`
 			);
 			$title.prepend($h);
 			$h.on("click", "[data-bf-cmd]", function (e) {
 				F.command(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-cmd"), this, e);
+			});
+			$h.on("click", "[data-bf-flag]", function () {
+				F.toggle_flag(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-flag"));
 			});
 		}
 		const type = __(frm.doctype);
@@ -596,8 +627,44 @@ frappe.provide("beeone.form");
 		const doc_state = frm.doc.status && frappe.meta.has_field(frm.doctype, "status") ? frm.doc.status : "";
 		$h.find(".bf-doc-state").text(doc_state ? __(doc_state) : "").prop("hidden", !doc_state);
 		$(frm.page.wrapper).addClass("bf-bar-on");
+		F.render_flags(frm);
 		F.render_dirty(frm);
 		F.render_bar(frm);
+	};
+
+	// T-2754: the chips of the flags follow the fields: hidden when the field is hidden (permissions, depends_on), not
+	// clickable when it is read only (read_only, a posted document, no write permission), pressed when the value is on
+	F.flag_state = function (frm, n) {
+		const f = frm.fields_dict[n];
+		if (!f) return null;
+		const status = f.get_status ? f.get_status() : "Write";
+		return { on: !!cint(frm.doc[n]), shown: status !== "None", write: status === "Write" };
+	};
+
+	F.render_flags = function (frm) {
+		const $box = $(frm.page.wrapper).find(".bf-head .bf-flags");
+		const flags = F.spec(frm).flags || [];
+		const html = flags
+			.map((n) => {
+				const st = F.flag_state(frm, n);
+				if (!st || !st.shown) return "";
+				const df = frm.fields_dict[n].df;
+				const label = __(df.label, null, frm.doctype);
+				const tip = [F.flag_hint(frm.doctype, n) || label, df.description ? __(df.description) : ""].filter(Boolean).join(". ");
+				return (
+					`<button type="button" class="bf-flag${st.on ? " is-on" : ""}" data-bf-flag="${esc(n)}" aria-pressed="${st.on}"` +
+					`${st.write ? "" : ' aria-disabled="true"'} title="${esc(tip)}">${esc(label)}</button>`
+				);
+			})
+			.join("");
+		if ($box.html() !== html) $box.html(html);
+		$box.prop("hidden", !html);
+	};
+
+	F.toggle_flag = function (frm, n) {
+		const st = F.flag_state(frm, n);
+		if (!st || !st.write) return;
+		frm.set_value(n, st.on ? 0 : 1);
 	};
 
 	F.render_dirty = function (frm) {
@@ -1221,6 +1288,7 @@ frappe.provide("beeone.form");
 		const frm = window.cur_frm;
 		if (!frm || !frm.bf_done || $(frm.page.wrapper)[0] !== this) return;
 		F.render_dirty(frm);
+		F.render_flags(frm);
 		F.render_totals(frm);
 		F.render_tp(frm);
 		F.render_groups(frm);

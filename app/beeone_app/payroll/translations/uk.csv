@@ -478,7 +478,7 @@ Delta,Коригування,Vacation Reserve Inventory
 Unused Days,Невикористані дні,Vacation Reserve Inventory Row
 Average Daily Pay,Середньоденна оплата,Vacation Reserve Inventory Row
 Required Amount,Потрібний резерв,Vacation Reserve Inventory Row
-Reflect In Ledger,Відображати в бухобліку,Vacation Reserve Inventory
+Reflect In Ledger,Бух,Vacation Reserve Inventory
 payroll_summary_print,Зведення по видах
 payroll_bank_list,Список для банку
 payroll_sheet_print,Розрахункова відомість

@@ -517,7 +517,7 @@ quarter,Щокварталу,Ledger Policy
 year,Щороку,Ledger Policy
 warning,Виконано з попередженнями,Ledger Period Closing Step
 warning,Виконано з попередженнями,Ledger Period Closing
-Reflect In Ledger,Відображати в бухобліку
+Reflect In Ledger,Бух
 Provision Settings,Налаштування резервів і забезпечень
 Provision Settings Class,Клас боргів за строком непогашення
 Provision Settings Debt,Сумнівна заборгованість
@@ -742,7 +742,7 @@ closing_statement,Довідка-розрахунок закриття пері�
 dividend_statement,Довідка про нарахування дивідендів
 income_statement_f2,Звіт про фінансові результати (форма № 2)
 Drill down,Розшифровка
-Reflect In Management,Відображати в управлінському обліку
+Reflect In Management,Упр
 Document Amount,Сума операції,ledger
 Period,Місяць,ledger
 Closing State,Стан,ledger

@@ -5,7 +5,8 @@
  * Document head layout (T-2309, docs/05-платформа.md «Шапка документа»).
  *
  * The mechanism (one compact «Дата і час» cell, the details dialog opened from the command bar) is the beeone form
- * platform (beeone.form.PAIRS / beeone.form.DETAILS). BeeOne only declares which fields go into the dialog.
+ * platform (beeone.form.PAIRS / beeone.form.DETAILS / beeone.form.FLAGS). BeeOne only declares which fields go into the
+ * dialog and which flags are chips of the title row.
  */
 frappe.provide('beeone.form');
 
@@ -27,4 +28,11 @@ frappe.provide('beeone.form');
             'document_amount', 'vat_amount', 'discount_amount'
         ]
     };
+
+    // «Бух» / «Упр» (T-2754): the accounting flags of a document are two small chips in the title row of the form; the
+    // full name is the tooltip. A client's custom field with the same name (Baumax Customer Order) gets them too.
+    F.FLAGS = [
+        ['reflect_in_ledger', 'Reflect in accounting'],
+        ['reflect_in_management', 'Reflect in management accounting']
+    ];
 })();

@@ -1298,7 +1298,9 @@ frappe.views.ListView = class ListView extends frappe.views.BaseList {
 				} else {
 					const fieldname = col.df?.fieldname;
 					const label = __(col.df?.label || col.type, null, col.df?.parent);
-					const title = __("Click to sort by {0}", [label]);
+					// beeone (T-2754): a flag column with a short name (beeone.form.FLAGS) has its full name in the tooltip
+					const hint = (window.beeone && beeone.form && beeone.form.flag_hint && fieldname && beeone.form.flag_hint(this.doctype, fieldname)) || "";
+					const title = frappe.utils.escape_html((hint ? hint + " · " : "") + __("Click to sort by {0}", [label]));
 					const attrs = fieldname ? `data-sort-by="${fieldname}" title="${title}"` : "";
 					html = `<span ${attrs}>${label}</span>`;
 				}

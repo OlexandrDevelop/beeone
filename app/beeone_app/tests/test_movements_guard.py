@@ -332,9 +332,8 @@ class TestMovementsGuard(BeeOneTestCase):
         self.assertEqual(frappe.get_meta(with_management[0]).get_field(MANAGEMENT_FLAG).label, "Reflect In Management")
         from frappe.translate import get_translations_from_apps
 
-        self.assertEqual(
-            get_translations_from_apps("uk", ["beeone_app"]).get("Reflect In Management"), "Відображати в управлінському обліку"
-        )
+        # T-2754: the short name «Упр» in lists and forms (the full one is the tooltip, test_t2754_flag_chips)
+        self.assertEqual(get_translations_from_apps("uk", ["beeone_app"]).get("Reflect In Management"), "Упр")
 
     def test_only_flag_off_is_refused(self):
         """T-2535 AC4 (А1б п. 6): a document with only «Відображати в бухобліку» is not posted with it off."""

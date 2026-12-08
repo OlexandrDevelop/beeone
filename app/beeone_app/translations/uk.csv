@@ -2004,8 +2004,8 @@ Record is effective from {0} until the next assignment of this kind,Запис �
 Reference,Об’єкт
 Reference DocType,Тип значення
 Reference DocType is required when Subconto Kind is not dynamic,Для нединамічного виду субконто потрібно вказати тип документа
-Reflect In Ledger,Відображати в бухобліку
-Reflect in Ledger,Відображати в бухобліку
+Reflect In Ledger,Бух
+Reflect in Ledger,Бух
 Refund Payments,Повернення коштів
 Refused RNOKPP,Відмовився від РНОКПП
 Region,Область
@@ -4883,8 +4883,8 @@ zero_other,Нульова ставка: інші операції
 "строк, міс.: до — {0}, після — {1}","строк, міс.: до — {0}, після — {1}"
 табельний номер,табельний номер
 "„{0}“ — група контрагентів, вибрати можна лише елемент","„{0}“ — група контрагентів, вибрати можна лише елемент"
-Reflect In Management,Відображати в управлінському обліку
-Reflect in Management,Відображати в управлінському обліку
+Reflect In Management,Упр
+Reflect in Management,Упр
 Settings...,Налаштування...
 Structure,Структура
 Resource Layout,Розміщення ресурсів
@@ -5345,3 +5345,6 @@ Checked At,Звірено
 1C Document,Документ 1С
 Withholdings,Утримання і внески
 Hire Transfer Dismissal Withholding,Утримання і внески кадрового переміщення
+Reflect in accounting,Відображати в бухгалтерському обліку
+Reflect in management accounting,Відображати в управлінському обліку
+Document flags,Відображення документа

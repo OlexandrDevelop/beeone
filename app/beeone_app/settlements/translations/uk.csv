@@ -164,7 +164,7 @@ Packaging Return,Повернення тари
 Packaging Return Item,Тара (повернення)
 Deposit Price,Ціна застави
 Total Amount,Сума,Packaging Return
-Reflect In Ledger,Відображати в бухобліку,Packaging Return
+Reflect In Ledger,Бух,Packaging Return
 Warehouse,Склад,Packaging Return
 Quantity,Кількість,Packaging Return Item
 Packaging,Тара,Packaging Return

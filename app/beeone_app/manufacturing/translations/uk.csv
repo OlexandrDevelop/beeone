@@ -142,7 +142,7 @@ Service Item,Номенклатура послуги
 Processing Fee,Вартість переробки без ПДВ,Toller Report
 VAT Rate,Ставка ПДВ,Toller Report
 VAT Amount,ПДВ,Toller Report
-Reflect In Ledger,Відображати в бухобліку,Toller Report
+Reflect In Ledger,Бух,Toller Report
 Business Line,Напрям діяльності,Toller Report
 Deletion Mark,Позначка на видалення,Toller Report
 Comment,Коментар,Toller Report
@@ -167,7 +167,7 @@ Receiving Warehouse,Склад отримання
 Processing Fee,Вартість переробки без ПДВ
 VAT Rate,Ставка ПДВ,Processor Report
 VAT Amount,ПДВ,Processor Report
-Reflect In Ledger,Відображати в бухобліку,Processor Report
+Reflect In Ledger,Бух,Processor Report
 Deletion Mark,Позначка на видалення,Processor Report
 Comment,Коментар,Processor Report
 Products,Продукція,Processor Report
