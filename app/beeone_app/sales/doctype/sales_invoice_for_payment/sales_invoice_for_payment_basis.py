@@ -98,10 +98,9 @@ def fill_from_order(invoice, order):
     pricing._set(invoice, "due_date", _due_date(invoice, order))
 
     work_order = order.get("operation_kind") == "work_order"
-    rows = [
-        {f: source.get(f) for f in ROW_FIELDS if source.get(f) is not None}
-        for source in order.get("works" if work_order else "inventory") or []
-    ]
+    # an order of sale: «Товари», then «Послуги» (T-2755)
+    sources = (order.get("works") or []) if work_order else pricing.sale_rows(order)
+    rows = [{f: source.get(f) for f in ROW_FIELDS if source.get(f) is not None} for source in sources]
     pricing._set(invoice, pricing.TABLE, [])
     for values in rows:
         if isinstance(invoice, dict):

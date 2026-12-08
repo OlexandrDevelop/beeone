@@ -54,9 +54,11 @@ def order_weight(doc, table="inventory"):
 
 def print_lines(doc, markup=0, table="inventory"):
     """Rows of the table as printed (Jinja method): [{"r": row, "price", "amount"}], the goods (not services) with the
-    printed markup %; and the printed total — {"lines": [...], "total": Σ amount}."""
+    printed markup %; and the printed total — {"lines": [...], "total": Σ amount}. `table` may be a list of tables
+    (the customer order: «Товари» and «Послуги», T-2755)."""
     lines, total = [], 0.0
-    for row in doc.get(table) or []:
+    tables = [table] if isinstance(table, str) else list(table)
+    for row in [row for name in tables for row in doc.get(name) or []]:
         price, amount = flt(row.get("price")), flt(row.get("amount"))
         if flt(markup) and frappe.db.get_value("Item", row.get("item"), "item_type") in GOODS:
             amount = flt(amount * (1 + flt(markup) / 100), 2)

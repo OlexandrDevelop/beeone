@@ -14,6 +14,7 @@ import frappe
 from beeone_app.sales.doctype.customer_order import customer_order_parties_form as parties
 from beeone_app.sales.doctype.customer_order import customer_order_service_form as service
 from beeone_app.sales.doctype.customer_order import pricing
+from beeone_app.sales.doctype.customer_order.customer_order_lines_form import table_for_item
 
 ORDER = "Customer Order"
 HEADER = (
@@ -66,9 +67,9 @@ def _shipment_date(doc, source_date):
 def _finish(doc):
     """Totals are recounted from the rows; the detail of automatic discounts is cleared (recounted on save)."""
     doc.set("auto_discount_detail", [])
-    for row in doc.get(pricing.TABLE):
+    for row in pricing.sale_rows(doc):
         pricing.recalc_row(doc, row)
-    pricing.recalc_totals(doc, (pricing.TABLE,))
+    pricing.recalc_totals(doc)
     return doc
 
 
@@ -101,7 +102,8 @@ def make_customer_order_from_invoice(source_name):
     for source in invoice.get("inventory") or []:
         row = {field: source.get(field) for field in ROW_FIELDS if source.get(field) is not None}
         row["reserve"] = 0
-        doc.append(pricing.TABLE, row)
+        # the goods go to «Товари», the services to «Послуги» (T-2755)
+        doc.append(table_for_item(row.get("item")), row)
     return _finish(doc)
 
 

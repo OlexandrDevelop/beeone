@@ -18,19 +18,20 @@ TOLERANCE = Decimal("0.01")
 PERCENT_LIMIT = Decimal(100)
 OPERATION_NAMES = {"sale": "Замовлення на продаж", "work_order": "Замовлення-наряд"}
 TABLE_NAMES = {
-    "inventory": "Запаси",
+    "inventory": "Товари",
+    "services": "Послуги",
     "works": "Роботи і послуги",
     "materials": "Матеріали",
     "performers": "Виконавці",
 }
 FORBIDDEN_TABLES = {
     "sale": ("works", "materials", "performers"),
-    "work_order": ("inventory",),
+    "work_order": ("inventory", "services"),
 }
 
 
-def _rows(doc):
-    return list(doc.get(pricing.TABLE) or [])
+def _rows(doc, table=pricing.TABLE):
+    return list(doc.get(table) or [])
 
 
 def _check_price(rows):
@@ -109,12 +110,14 @@ def _recompute_totals(doc, rows):
 
 @save_check
 def check_inventory_lines(doc):
-    rows = _rows(doc)
-    _check_price(rows)
-    _check_percent(rows)
-    _check_discount_amount(rows)
-    _check_amount(rows)
-    _check_vat_amount(doc, rows)
-    _check_vat_rate(doc, rows)
+    # «Товари» and «Послуги» are checked the same way, each with its own row numbers (T-2755)
+    for table in pricing.SALE_TABLES:
+        rows = _rows(doc, table)
+        _check_price(rows)
+        _check_percent(rows)
+        _check_discount_amount(rows)
+        _check_amount(rows)
+        _check_vat_amount(doc, rows)
+        _check_vat_rate(doc, rows)
     _check_operation_kind(doc)
-    _recompute_totals(doc, rows)
+    _recompute_totals(doc, [row for table in pricing.SALE_TABLES for row in _rows(doc, table)])

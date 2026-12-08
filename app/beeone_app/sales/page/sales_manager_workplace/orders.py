@@ -61,7 +61,8 @@ def _reserves(names) -> tuple[dict, set]:
         return total, without
     rows = frappe.get_all(
         "Customer Order Inventory",
-        filters={"parenttype": ORDER, "parent": ["in", names]},
+        # «Товари» only: the services (`services`, T-2755) are never reserved
+        filters={"parenttype": ORDER, "parentfield": "inventory", "parent": ["in", names]},
         fields=["parent", "reserve"],
         limit_page_length=0,
     )

@@ -20,7 +20,7 @@ CONTRACT_KIND = "with_customer"
 SALE = "sale"
 WORK_ORDER = "work_order"
 # tables that disappear when the operation kind is switched
-TABLES = {SALE: ("inventory", "auto_discount_detail"), WORK_ORDER: ("works", "materials", "performers")}
+TABLES = {SALE: ("inventory", "services", "auto_discount_detail"), WORK_ORDER: ("works", "materials", "performers")}
 SWITCH_MESSAGE = "Табличні частини „Роботи“, „Матеріали“ буде очищено. Продовжити?"
 
 

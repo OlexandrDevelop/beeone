@@ -73,20 +73,22 @@ def check_applied_discounts(doc):
     details = list(pricing._get(doc, DETAIL, []) or [])
     if not details:
         return
-    inventory = list(pricing._get(doc, pricing.TABLE, []) or [])
+    # `service_row`: the number is a row of «Послуги», else of «Товари» (T-2755)
+    tables = {table: list(pricing._get(doc, table, []) or []) for table in pricing.SALE_TABLES}
     method = _setting("discount_apply_method") or "max"
-    winners: dict[int, list[Decimal]] = {}
+    winners: dict[tuple, list[Decimal]] = {}
     for row in details:
+        table = pricing.SERVICES if row.get("service_row") else pricing.TABLE
         number = int(row.inventory_row or 0)
-        if number < 1 or number > len(inventory):
+        if number < 1 or number > len(tables[table]):
             frappe.throw(f"Розшифровка знижок посилається на неіснуючий рядок {number}")
         percent = pricing._dec(row.percent)
         if not 0 < percent <= HUNDRED:
             frappe.throw("Відсоток знижки в розшифровці має бути в межах від 0 до 100")
         if row.is_winner:
-            winners.setdefault(number, []).append(percent)
-    for number, percents in winners.items():
-        expected = pricing._dec(inventory[number - 1].discount_percent)
+            winners.setdefault((table, number), []).append(percent)
+    for (table, number), percents in winners.items():
+        expected = pricing._dec(tables[table][number - 1].discount_percent)
         combined = _combined_percent(method, percents)
         if combined is None or abs(combined - expected) > TOLERANCE:
             frappe.throw(f"Розшифровка знижок рядка {number} не відповідає відсотку знижки рядка")

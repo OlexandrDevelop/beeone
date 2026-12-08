@@ -1,9 +1,9 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Customer Order: server checks of the choice in the «Запаси» table (PRD-024).
+"""Customer Order: server checks of the choice in the «Товари» and «Послуги» tables (PRD-024, T-2755).
 
-Source of truth: docs/продажі/замовлення-покупця.md (section «Поведінка полів › ТЧ «Запаси»»).
+Source of truth: docs/продажі/замовлення-покупця.md (section «Поведінка полів › ТЧ «Товари»», «ТЧ «Послуги»»).
 """
 
 import frappe
@@ -12,9 +12,14 @@ from beeone_app.sales.doctype.customer_order import pricing
 from beeone_app.sales.doctype.customer_order.customer_order_registry import save_check
 
 SALES_ITEM_TYPES = ("stock", "service")
+TABLE_TYPES = {pricing.TABLE: ("stock",), pricing.SERVICES: ("service",)}
+WRONG_TABLE = {
+    pricing.TABLE: "Номенклатура „{name}“ (рядок {no}) є послугою: послуги вносять у табличну частину „Послуги“",
+    pricing.SERVICES: "Номенклатура „{name}“ (рядок {no} списку „Послуги“) не є послугою: товари вносять у табличну частину „Товари“",
+}
 
 
-def _check_item(row, no):
+def _check_item(row, no, table=pricing.TABLE):
     item = frappe.db.get_value("Item", row.item, ["name", "item_name", "is_group", "item_type", "disabled"], as_dict=True)
     if not item:
         return None
@@ -24,6 +29,8 @@ def _check_item(row, no):
         frappe.throw(f"Номенклатуру „{item.item_name}“ (рядок {no}) позначено на видалення")
     if item.item_type not in SALES_ITEM_TYPES:
         frappe.throw(f"Номенклатура „{item.item_name}“ (рядок {no}) не підходить для замовлення на продаж")
+    if item.item_type not in TABLE_TYPES[table]:
+        frappe.throw(WRONG_TABLE[table].format(name=item.item_name, no=no))
     return item
 
 
@@ -59,10 +66,10 @@ def _check_uom(row, item, no):
     return row.uom
 
 
-def _check_row(row, no):
+def _check_row(row, no, table=pricing.TABLE):
     if not row.item:
         return
-    item = _check_item(row, no)
+    item = _check_item(row, no, table)
     if not item:
         return
     if row.item_variant:
@@ -78,5 +85,10 @@ def _check_row(row, no):
 
 @save_check
 def check_inventory_rows(doc):
-    for no, row in enumerate(doc.get("inventory") or [], start=1):
-        _check_row(row, no)
+    for table in pricing.SALE_TABLES:
+        for no, row in enumerate(doc.get(table) or [], start=1):
+            _check_row(row, no, table)
+    # a service has no reserve and no batch (the columns are not shown in «Послуги»)
+    for row in doc.get(pricing.SERVICES) or []:
+        row.reserve = 0
+        row.batch = None

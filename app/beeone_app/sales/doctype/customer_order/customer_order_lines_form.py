@@ -1,10 +1,16 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Customer Order: «При зміні» of the calculating columns of the «Запаси» table and the totals (PRD-023)."""
+"""Customer Order: «При зміні» of the calculating columns of the «Товари» and «Послуги» tables and the totals (PRD-023).
+
+The rows of «Послуги» (`services`, T-2755) are counted by the same handlers as «Товари» (`inventory`); they have no
+reserve and no batch. «Товари» take only stock items, «Послуги» only services (the choice below, the server check in
+`customer_order_item_row_checks.py`).
+"""
 
 import frappe
 
+from beeone_app.core.choice import choice
 from beeone_app.core.forms import on_change, on_copy, totals
 from beeone_app.sales.doctype.customer_order import pricing
 from beeone_app.sales.platform import SALES_PRICE_EDITOR_ROLE
@@ -98,7 +104,8 @@ def on_change_vat_amount(doc, row=None):
 
 @totals(DOCTYPE)
 def calc_customer_order_totals(doc):
-    pricing.renumber(doc)
+    for table in pricing.SALE_TABLES:
+        pricing.renumber(doc, table)
     pricing.recalc_totals(doc)
 
 
@@ -184,3 +191,42 @@ def on_change_reserve(doc, row=None):
 def on_copy_customer_order(doc, source):
     for row in pricing._get(doc, "inventory", []):
         pricing._set(row, "reserve", 0)
+
+
+# ---------------------------------------------------------------- T-2755: «Послуги»
+
+# the item type of each table of the order of sale
+GOODS_ITEM_TYPES = ("stock",)
+SERVICE_ITEM_TYPES = ("service",)
+TABLE_ITEM_TYPES = {pricing.TABLE: GOODS_ITEM_TYPES, pricing.SERVICES: SERVICE_ITEM_TYPES}
+
+# «Послуги» run the same «При зміні» as «Товари» (no reserve: the column is not in the table)
+for _field, _handler in (
+    ("item", on_change_item),
+    ("item_variant", on_change_item_variant),
+    ("qty", on_change_qty),
+    ("uom", on_change_uom),
+    ("price", on_change_price),
+    ("discount_percent", on_change_discount_percent),
+    ("vat_rate", on_change_vat_rate),
+    ("amount", on_change_amount),
+    ("discount_amount", on_change_discount_amount),
+    ("vat_amount", on_change_vat_amount),
+):
+    on_change(DOCTYPE, f"{pricing.SERVICES}.{_field}")(_handler)
+
+
+def table_for_item(item) -> str:
+    """The table of the order of sale for the item: «Послуги» for a service, «Товари» for the rest."""
+    item_type = frappe.db.get_value("Item", item, "item_type") if item else None
+    return pricing.SERVICES if item_type in SERVICE_ITEM_TYPES else pricing.TABLE
+
+
+@choice(DOCTYPE, "inventory.item", message="Номенклатура „{значення}“ не є товаром: послуги вносяться на вкладці „Послуги“")
+def goods_item_choice(doc, row=None):
+    return {"item_type": ["in", list(GOODS_ITEM_TYPES)]}
+
+
+@choice(DOCTYPE, "services.item", message="Номенклатура „{значення}“ не є послугою: товари вносяться на вкладці „Товари“")
+def service_item_choice(doc, row=None):
+    return {"item_type": ["in", list(SERVICE_ITEM_TYPES)]}

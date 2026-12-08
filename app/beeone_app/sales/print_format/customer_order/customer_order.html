@@ -31,10 +31,10 @@
 {%- set taxable = doc.vat_taxation != "not_taxable" and opts.vat -%}
 {%- set dt = frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") -%}
 {%- set ba = frappe.db.get_value("Bank Account", doc.bank_account, ["iban", "bank", "title"], as_dict=True) if (doc.bank_account and opts.bank and opts.organization == doc.organization) else None -%}
-{%- set has_disc = doc.inventory | selectattr("discount_amount") | list | length > 0 -%}
+{%- set has_disc = ((doc.inventory or []) + (doc.services or [])) | selectattr("discount_amount") | list | length > 0 -%}
 {%- set total = doc.document_amount or 0 -%}
 {#- the goods printed with the markup of the print options (the document does not change) -#}
-{%- set pl = print_lines(doc, opts.markup) -%}
+{%- set pl = print_lines(doc, opts.markup, ["inventory", "services"]) -%}
 {%- set vat = (doc.vat_amount or 0) if taxable else 0 -%}
 <div class="customer-order">
   <h2 style="text-align:center">Замовлення покупця № {{ doc.number or doc.name }} від {{ dt }}{% if draft %} ПРОЕКТ{% endif %}</h2>

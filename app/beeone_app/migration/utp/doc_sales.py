@@ -44,9 +44,18 @@ def customer_order(ctx, r):
 		"shipment_date": date(r.get("ДатаОтгрузки")),
 		"contact_person": own_contact(ctx, r, vals.get("counterparty")),
 		"approved_by_manager": int(bool(r.get("ЗамовленняПогодженоКерівником"))),
-		"inventory": [item_row(ctx, row, includes_vat=bool(r.get("СуммаВключаетНДС")), with_discount=True) for row in (r.get("Товары") or []) + (r.get("Услуги") or [])],
+		"inventory": [], "services": [],
 	})
-	if not vals["inventory"]:
+	# ТЧ «Товары» → «Товари», ТЧ «Услуги» → «Послуги» (T-2755); таблицю рядка визначає вид номенклатури BeeOne, як у
+	# формі й у патчі наявних замовлень: послуга лише в «Послугах», товар — у «Товарах»
+	includes = bool(r.get("СуммаВключаетНДС"))
+	for row in (r.get("Товары") or []) + (r.get("Услуги") or []):
+		x = item_row(ctx, row, includes_vat=includes, with_discount=True)
+		table = "services" if frappe.db.get_value("Item", x["item"], "item_type") == "service" else "inventory"
+		if table == "services" and text(row.get("Содержание")):
+			x["content"] = text(row.get("Содержание"))
+		vals[table].append(x)
+	if not (vals["inventory"] or vals["services"]):
 		return []
 	return [("Customer Order", vals)]
 

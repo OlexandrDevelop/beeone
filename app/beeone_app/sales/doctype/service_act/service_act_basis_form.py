@@ -34,7 +34,8 @@ def fill_from_order(act, order):
     elif order_basis.movements.state_group(order) == "canceled":
         frappe.throw("Замовлення у стані „Скасоване“: введення на підставі недоступне")
     work_order = order.get("operation_kind") == "work_order"
-    rows = list(order.get("works" if work_order else "inventory") or [])
+    # an order of sale keeps its services in «Послуги» (T-2755); the rows of «Товари» are read as well, as before
+    rows = list(order.get("works") or []) if work_order else pricing.sale_rows(order)
     found = order_basis._remainder_rows(order, rows, SERVICE_TYPES)
     if not found:
         frappe.throw(f"За замовленням „{order.name}“ немає невиконаних послуг")

@@ -8,11 +8,16 @@ beeone.form.LAYOUTS["Customer Order"] = {
 	head: ["counterparty"],
 	header_fields: ["posting_date", "posting_time", "operation_kind", "counterparty", "contract", "order_state"],
 	groups: [
-		{ key: "goods", label: "Goods and Services", fields: [], tables: ["inventory", "auto_discount_detail", "works", "materials", "performers"] },
+		{ key: "goods", label: "Goods and Services", fields: [], tables: ["inventory", "services", "auto_discount_detail", "works", "materials", "performers"] },
 		{ key: "payment", label: "Payment", fields: ["use_payment_calendar"], tables: ["payment_calendar"] },
 		{ key: "more", label: "Additional", fields: ["organization", "reserve_warehouse", "department", "bank_account", "contact_person", "responsible", "shipment_date", "shipment_time", "payment_kind", "warehouse_comment", "approved_by_manager", "discount_type", "discount_card", "work_start", "work_end", "work_object", "default_performer"] },
 	],
-	tables: [],
+	// T-2755: the order of sale keeps the goods and the services in two tables, as 1С («Товари (N)», «Послуги (N)»;
+	// the number of rows is the counter of the tab)
+	tables: [
+		{ field: "inventory", label: "Goods" },
+		{ field: "services", label: "Services" },
+	],
 	totals: [["document_amount", "Document Amount", true], ["vat_amount", "Vat Amount"], ["discount_amount", "Discount Amount"]],
 };
 
@@ -28,6 +33,25 @@ frappe.ui.form.on("Customer Order", {
 	refresh(frm) {
 		if (window.beeone_app?.options?.apply) {
 			beeone_app.options.apply(frm);
+		}
+		const services = frm.fields_dict.services && frm.fields_dict.services.grid;
+		if (services && !services.bo_service_columns) {
+			// «Послуги» (T-2755) are rows of the same DocType as «Товари»: the columns of this grid only (grid-local
+			// docfield copies, «Товари» keep theirs) — no reserve and no batch, the content of the service is shown
+			services.bo_service_columns = true;
+			const apply = services._apply_column_disp_overrides;
+			services._apply_column_disp_overrides = function () {
+				apply.call(this);
+				this.docfields = this.docfields.map((df) => (df.fieldname === "content" ? Object.assign({}, df, { in_list_view: 1 }) : df));
+			};
+			services.set_column_disp_in_list_view(["reserve", "batch"], false);
+		}
+		// «Підбір» over «Послуги» as over «Товари»: the picker puts each item into its own table (inventory/picker.py)
+		if (services && beeone_app.picker) {
+			const pick = __("Підбір");
+			if (frm.doc.docstatus !== 0) services.custom_buttons[pick] && services.custom_buttons[pick].addClass("hidden");
+			else if (!services.custom_buttons[pick]) services.add_custom_button(pick, () => beeone_app.picker.open(frm));
+			else services.custom_buttons[pick].removeClass("hidden");
 		}
 		// «Заповнити резерв» over «Запаси» (замовлення-покупця.md «Форми»), T-2549
 		const grid = frm.fields_dict.inventory && frm.fields_dict.inventory.grid;

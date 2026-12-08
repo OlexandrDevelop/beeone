@@ -45,7 +45,7 @@
   {%- endfor -%}
 {%- else -%}
   {#- the goods printed with the markup of the print options (the document does not change) -#}
-  {%- for l in print_lines(doc, opts.markup).lines -%}
+  {%- for l in print_lines(doc, opts.markup, ["inventory", "services"]).lines -%}
     {%- set ns.lines = ns.lines + [{"r": l.r, "qty": l.r.qty, "price": l.price, "amount": l.amount}] -%}
   {%- endfor -%}
   {%- set ns.total = doc.document_amount or 0 -%}{%- set ns.vat = doc.vat_amount or 0 -%}

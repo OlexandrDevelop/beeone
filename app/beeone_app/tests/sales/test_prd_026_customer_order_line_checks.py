@@ -243,7 +243,7 @@ class TestPrd026CustomerOrderLineChecks(BeeOneTestCase):
 
     def test_work_order_rejects_inventory(self):
         item = _item()
-        message = f"Для виду операції „{OPERATION_WORK_ORDER}“ табличну частину „Запаси“ не заповнюють"
+        message = f"Для виду операції „{OPERATION_WORK_ORDER}“ табличну частину „Товари“ не заповнюють"
         self.assertRejected([_row(item)], message, operation_kind="work_order")
 
     def test_work_order_without_inventory_is_saved(self):

@@ -37,7 +37,7 @@
   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
     <thead><tr><th>№</th><th>Найменування</th><th style="text-align:right">Кількість</th><th style="text-align:right">Ціна</th><th style="text-align:right">Сума</th></tr></thead>
     <tbody>
-      {%- for r in doc.inventory %}
+      {%- for r in (doc.inventory or []) + (doc.services or []) %}
       <tr><td>{{ loop.index }}</td><td>{{ row_name(r) }}</td><td style="text-align:right">{{ "%.3f"|format(r.qty or 0) }}</td><td style="text-align:right">{{ "%.2f"|format(r.price or 0) }}</td><td style="text-align:right">{{ "%.2f"|format(r.amount or 0) }}</td></tr>
       {%- endfor %}
     </tbody>

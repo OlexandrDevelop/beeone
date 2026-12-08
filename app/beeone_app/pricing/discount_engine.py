@@ -18,6 +18,8 @@ import frappe
 from frappe.utils import get_time, getdate
 
 TABLE = "inventory"
+# the services of a customer order are in their own table (T-2755); a detail row of a service has `service_row` = 1
+SERVICES = "services"
 DETAIL = "auto_discount_detail"
 HUNDRED = Decimal(100)
 CENT = Decimal("0.01")
@@ -89,9 +91,11 @@ def _rate(doc) -> Decimal:
 class _Line:
     """A row of «Запаси» with what the engine needs: the amount before discounts and the quantity in base units."""
 
-    def __init__(self, number, row):
+    def __init__(self, number, row, service=False):
         self.number = number
         self.row = row
+        self.service = service
+        self.key = (service, number)
         self.item = _get(row, "item")
         self.variant = _get(row, "item_variant")
         self.category = frappe.db.get_value("Item", self.item, "category") if self.item else None
@@ -101,7 +105,11 @@ class _Line:
 
 
 def _lines(doc) -> list[_Line]:
-    return [_Line(number, row) for number, row in enumerate(_get(doc, TABLE, []) or [], start=1)]
+    return [
+        _Line(number, row, table == SERVICES)
+        for table in (TABLE, SERVICES)
+        for number, row in enumerate(_get(doc, table, []) or [], start=1)
+    ]
 
 
 # ---------------------------------------------------------------- step 1: validity and schedule
@@ -199,8 +207,8 @@ def _conditions_ok(discount, doc, lines, scope_lines, day, document_amount, line
 # ---------------------------------------------------------------- step 4: the percent of every row from one discount
 
 
-def _percents_of(discount, doc, lines, day, moment, document_amount, rate) -> dict[int, Decimal]:
-    """{row number: percent} that the automatic discount gives, or {} when it does not apply."""
+def _percents_of(discount, doc, lines, day, moment, document_amount, rate) -> dict[tuple, Decimal]:
+    """{row key (is service, number): percent} that the automatic discount gives, or {} when it does not apply."""
     if discount.disabled or not _in_period(discount, day) or not _in_schedule(discount, day, moment):
         return {}
     scope_lines = [line for line in lines if _in_scope(discount, line)]
@@ -221,27 +229,27 @@ def _percents_of(discount, doc, lines, day, moment, document_amount, rate) -> di
         return {}
     if discount.assignment == "percent":
         percent = _dec(discount.percent)
-        return {line.number: percent for line in scope_lines} if percent > 0 else {}
+        return {line.key: percent for line in scope_lines} if percent > 0 else {}
     return _allocate_amount(_dec(discount.amount) / rate, scope_lines)
 
 
-def _allocate_amount(total: Decimal, scope_lines: list[_Line]) -> dict[int, Decimal]:
+def _allocate_amount(total: Decimal, scope_lines: list[_Line]) -> dict[tuple, Decimal]:
     """The fixed amount shared by the row amounts; the rounding remainder goes to the last row."""
     base = sum((line.amount for line in scope_lines), Decimal(0))
     total = min(_round2(total), base)
     if total <= 0 or base <= 0:
         return {}
-    shares: dict[int, Decimal] = {}
+    shares: dict[tuple, Decimal] = {}
     given = Decimal(0)
     for line in scope_lines[:-1]:
         share = _round2(total * line.amount / base)
-        shares[line.number] = share
+        shares[line.key] = share
         given += share
-    shares[scope_lines[-1].number] = total - given
+    shares[scope_lines[-1].key] = total - given
     return {
-        line.number: min(shares[line.number] / line.amount * HUNDRED, HUNDRED)
+        line.key: min(shares[line.key] / line.amount * HUNDRED, HUNDRED)
         for line in scope_lines
-        if line.amount > 0 and shares[line.number] > 0
+        if line.amount > 0 and shares[line.key] > 0
     }
 
 
@@ -309,18 +317,20 @@ def apply_automatic_discounts(doc) -> None:
     document_amount = sum((line.amount for line in lines), Decimal(0)) * rate
 
     # per row: [(discount, percent)] by code ascending, which is the order of sequential
-    found: dict[int, list] = {line.number: [] for line in lines}
+    found: dict[tuple, list] = {line.key: [] for line in lines}
     for discount in _active_discounts():
-        for number, percent in _percents_of(discount, doc, lines, day, moment, document_amount, rate).items():
-            found[number].append((discount, percent))
+        for key, percent in _percents_of(discount, doc, lines, day, moment, document_amount, rate).items():
+            found[key].append((discount, percent))
 
     manual = _manual_percent(doc)
     card = _card_percent(doc, day)
-    had_detail = {int(_get(entry, "inventory_row", 0) or 0) for entry in _get(doc, DETAIL, []) or []}
+    had_detail = {
+        (bool(_get(entry, "service_row", 0)), int(_get(entry, "inventory_row", 0) or 0)) for entry in _get(doc, DETAIL, []) or []
+    }
     detail = []
     for line in lines:
-        autos = found[line.number]
-        if not (autos or manual or card or line.number in had_detail):
+        autos = found[line.key]
+        if not (autos or manual or card or line.key in had_detail):
             continue
         percents = [manual, card, *[percent for _, percent in autos]]
         result = combine(method, percents)
@@ -333,15 +343,16 @@ def apply_automatic_discounts(doc) -> None:
                 winner_taken = winner_taken or is_winner
             else:
                 is_winner = True
-            detail.append(
-                {
-                    "inventory_row": line.number,
-                    "discount": discount.name,
-                    "percent": float(percent.quantize(PERCENT_PLACES)),
-                    "amount": float(_round2(line.amount * percent / HUNDRED)),
-                    "is_winner": 1 if is_winner else 0,
-                }
-            )
+            entry = {
+                "inventory_row": line.number,
+                "discount": discount.name,
+                "percent": float(percent.quantize(PERCENT_PLACES)),
+                "amount": float(_round2(line.amount * percent / HUNDRED)),
+                "is_winner": 1 if is_winner else 0,
+            }
+            if line.service:
+                entry["service_row"] = 1
+            detail.append(entry)
         _set(line.row, "discount_percent", float(result.quantize(PERCENT_PLACES)))
         _recalc_row(doc, line.row)
     _set(doc, DETAIL, [])

@@ -359,7 +359,7 @@ def _invoice_order_parts(doc, kind, goods, services):
     is_invoice = kind == "Счет"
     options = print_options(doc, "sales_invoice_1c" if is_invoice else "customer_order_1c")
     organization = options.organization
-    vat = _vat_counted(doc, ("inventory", "works")) and bool(options.vat)
+    vat = _vat_counted(doc, ("inventory", "services", "works")) and bool(options.vat)
     includes = bool(doc.get("amount_includes_vat"))
     currency = doc.get("currency") or "UAH"
     # рахунок документа — лише своєї організації; інша організація друку — з її основним рахунком
@@ -484,9 +484,10 @@ def sales_invoice_parts(doc):
 
 
 def customer_order_parts(doc):
-    """«Замовлення покупця» (ЗаказПокупателя, `ПечатьСчетаЗаказа("Заказ")`): товари — «inventory», послуги — «works»."""
+    """«Замовлення покупця» (ЗаказПокупателя, `ПечатьСчетаЗаказа("Заказ")`): товари — «inventory», послуги — «services»
+    (замовлення на продаж, T-2755) або «works» (замовлення-наряд)."""
     goods = [r for r in doc.get("inventory") or [] if r.get("item")]
-    services = [r for r in doc.get("works") or [] if r.get("item")]
+    services = [r for r in (doc.get("services") or []) + (doc.get("works") or []) if r.get("item")]
     return _invoice_order_parts(doc, "Заказ", goods, services)
 
 

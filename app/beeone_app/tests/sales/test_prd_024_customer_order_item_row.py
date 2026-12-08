@@ -199,9 +199,10 @@ class TestPrd024CustomerOrderItemRow(BeeOneTestCase):
         self.assertIn(f"Номенклатура „{work.item_name}“ (рядок 1) не підходить для замовлення на продаж", text)
 
     def test_item_choice_accepts_stock_and_service(self):
+        # T-2755: the goods in «Товари», the services in «Послуги»
         service = _item(item_name=f"Доставка {make_tag(6)}", item_type="service")
-        doc = _order([_line(_item()), _line(service)])
-        self.assertEqual(len(doc.inventory), 2)
+        doc = _order([_line(_item())], services=[_line(service)])
+        self.assertEqual((len(doc.inventory), len(doc.services)), (1, 1))
 
     # ---------------------------------------------------------------- variant
 

@@ -37,47 +37,65 @@ def _is_work_order(doc):
 
 
 def _rows(doc):
-    """Rows of the order: the table «Запаси», for a work order the works and the materials."""
+    """Rows of the order: the tables «Товари» and «Послуги», for a work order the works and the materials."""
     if _is_work_order(doc):
         return list(doc.get("works") or []) + list(doc.get("materials") or [])
-    return list(doc.get(pricing.TABLE) or [])
+    return pricing.sale_rows(doc)
 
 
-def _missing(column, no):
-    frappe.throw(f"Не заповнено колонку „{column}“ у рядку {no} списку „Запаси“")
+LIST_NAMES = {pricing.TABLE: "Товари", pricing.SERVICES: "Послуги"}
+
+
+def numbered_rows(doc):
+    """[(list name, row number in its list, row)] of the order of sale: «Товари», then «Послуги» (T-2755)."""
+    if _is_work_order(doc):
+        return [(LIST_NAMES[pricing.TABLE], no, row) for no, row in enumerate(_rows(doc), start=1)]
+    return [
+        (LIST_NAMES[table], no, row)
+        for table in pricing.SALE_TABLES
+        for no, row in enumerate(doc.get(table) or [], start=1)
+    ]
+
+
+def _missing(column, no, list_name=LIST_NAMES[pricing.TABLE]):
+    frappe.throw(f"Не заповнено колонку „{column}“ у рядку {no} списку „{list_name}“")
 
 
 def check_required_columns(doc):
     """`item` of every row: the text of the docs instead of the platform one (`vat_rate`: customer_order_line_columns_checks.py) (not for the canceled state)."""
     if _canceled(doc):
         return
-    for no, row in enumerate(_rows(doc), start=1):
+    for list_name, no, row in numbered_rows(doc):
         if not row.get("item"):
-            _missing("Номенклатура", no)
+            _missing("Номенклатура", no, list_name)
 
 
 def _check_rows(doc):
-    rows = _rows(doc)
+    rows = numbered_rows(doc)
     if not rows:
         frappe.throw(
-            "Не заповнено списки „Роботи і послуги“ і „Матеріали“" if _is_work_order(doc) else "Не заповнено список „Запаси“"
+            "Не заповнено списки „Роботи і послуги“ і „Матеріали“"
+            if _is_work_order(doc)
+            else "Не заповнено списки „Товари“ і „Послуги“"
         )
-    for no, row in enumerate(rows, start=1):
+    for list_name, no, row in rows:
         if not row.item:
-            _missing("Номенклатура", no)
+            _missing("Номенклатура", no, list_name)
         if pricing._dec(row.qty) <= 0:
-            _missing("Кількість", no)
+            _missing("Кількість", no, list_name)
         if not row.item_variant and frappe.db.get_value("Item", row.item, "use_variants"):
-            _missing("Характеристика", no)
+            _missing("Характеристика", no, list_name)
         if not row.vat_rate:
-            _missing("Ставка ПДВ", no)
+            _missing("Ставка ПДВ", no, list_name)
         if not pricing._dec(row.price):
-            frappe.msgprint(f"У рядку {no} не вказано ціну", indicator="orange")
+            frappe.msgprint(f"У рядку {no} списку „{list_name}“ не вказано ціну", indicator="orange")
 
 
 def _check_reserve(doc):
     needed = {}
-    for no, row in enumerate(_rows(doc), start=1):
+    # a service has no reserve: the reserve is in «Товари» (in a work order: the works and the materials)
+    rows = _rows(doc) if _is_work_order(doc) else list(doc.get(pricing.TABLE) or [])
+    for no, row in enumerate(rows, start=1):
         reserve = pricing._dec(row.get("reserve"))
         if reserve <= 0:
             continue

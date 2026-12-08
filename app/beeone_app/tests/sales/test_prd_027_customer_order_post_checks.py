@@ -158,22 +158,22 @@ class TestPrd027CustomerOrderPostChecks(BeeOneTestCase):
     # ---------------------------------------------------------------- rows
 
     def test_post_requires_rows(self):
-        self.assertPostRejected([], "Не заповнено список „Запаси“")
+        self.assertPostRejected([], "Не заповнено списки „Товари“ і „Послуги“")
 
     def test_post_row_item_required(self):
         item = _item()
         self.assertPostRejected(
-            [_row(item), _row(None)], "Не заповнено колонку „Номенклатура“ у рядку 2 списку „Запаси“"
+            [_row(item), _row(None)], "Не заповнено колонку „Номенклатура“ у рядку 2 списку „Товари“"
         )
 
     def test_post_qty_positive(self):
         item = _item()
         row = _row(item, qty=0, amount=0, vat_amount=0, total=0)
-        self.assertPostRejected([row], "Не заповнено колонку „Кількість“ у рядку 1 списку „Запаси“")
+        self.assertPostRejected([row], "Не заповнено колонку „Кількість“ у рядку 1 списку „Товари“")
 
     def test_post_variant_required_when_tracked(self):
         item = _item(use_variants=1)
-        self.assertPostRejected([_row(item)], "Не заповнено колонку „Характеристика“ у рядку 1 списку „Запаси“")
+        self.assertPostRejected([_row(item)], "Не заповнено колонку „Характеристика“ у рядку 1 списку „Товари“")
 
     def test_post_variant_not_required_without_tracking(self):
         item = _item()
@@ -184,7 +184,7 @@ class TestPrd027CustomerOrderPostChecks(BeeOneTestCase):
         item = _item()
         self.assertPostRejected(
             [_row(item, vat_rate=None, vat_amount=0, total=250)],
-            "Не заповнено колонку „Ставка ПДВ“ у рядку 1 списку „Запаси“",
+            "Не заповнено колонку „Ставка ПДВ“ у рядку 1 списку „Товари“",
         )
 
     def test_zero_price_warning_not_blocking(self):
@@ -194,7 +194,7 @@ class TestPrd027CustomerOrderPostChecks(BeeOneTestCase):
         frappe.local.message_log = []
         order.submit()
         self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "docstatus"), 1)
-        self.assertIn("У рядку 1 не вказано ціну", _messages())
+        self.assertIn("У рядку 1 списку „Товари“ не вказано ціну", _messages())
 
     # ---------------------------------------------------------------- reserve
 
@@ -239,11 +239,15 @@ class TestPrd027CustomerOrderPostChecks(BeeOneTestCase):
         self.assertEqual(order.docstatus, 1)
 
     def test_reserve_ignores_services(self):
+        # T-2755: a service is a row of «Послуги»; it has no reserve (the server clears it), nothing is checked
         service = _item(item_type="service")
         warehouse = self._warehouse()
         with patch(FREE_BALANCE, return_value=(0, 0)):
-            order = self._posted([_row(service, qty=1, price=100, reserve=0)], reserve_warehouse=warehouse.name)
+            order = self._posted(
+                [], services=[_row(service, qty=1, price=100, reserve=1)], reserve_warehouse=warehouse.name
+            )
         self.assertEqual(order.docstatus, 1)
+        self.assertEqual(float(order.services[0].reserve), 0.0)
 
     def test_repost_counts_own_reserve(self):
         item = _item()
@@ -360,7 +364,7 @@ class TestPrd027CustomerOrderPostChecks(BeeOneTestCase):
         item = _item(item_name=f"Стіл {frappe.generate_hash(length=5)}")
         empty = _row(item, qty=0, amount=0, vat_amount=0, total=0)
         # the same row blocks an open order, but not a canceled one
-        self.assertPostRejected([empty], "Не заповнено колонку „Кількість“ у рядку 1 списку „Запаси“")
+        self.assertPostRejected([empty], "Не заповнено колонку „Кількість“ у рядку 1 списку „Товари“")
         order = self._posted([empty], order_state=self.states["canceled"])
         self.assertEqual(order.docstatus, 1)
 

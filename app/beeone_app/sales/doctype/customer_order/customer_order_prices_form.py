@@ -251,6 +251,9 @@ def vat_rate_choice(doc, row=None):
     return {}
 
 
+choice(DOCTYPE, "services.vat_rate", message="Для документа без ПДВ доступна лише ставка „Без ПДВ“")(vat_rate_choice)
+
+
 # `currency`: records marked for deletion are excluded by the universal Link rule.
 
 
@@ -269,7 +272,9 @@ def hidden_fields(doc):
     if not _setting("use_discount_cards"):
         hidden.add("discount_card")
     if pricing._get(doc, "vat_taxation") == "not_taxable":
-        hidden.update(("inventory.vat_rate", "inventory.vat_amount", "inventory.total"))
+        hidden.update(
+            f"{table}.{column}" for table in pricing.SALE_TABLES for column in ("vat_rate", "vat_amount", "total")
+        )
     return hidden
 
 

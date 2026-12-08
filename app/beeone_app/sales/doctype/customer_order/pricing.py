@@ -13,6 +13,10 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 import frappe
 
 TABLE = "inventory"
+# the order of sale keeps the goods in «Товари» (`inventory`) and the services in «Послуги» (`services`), both of
+# the row DocType Customer Order Inventory; the totals, prices and discounts count both (T-2755)
+SERVICES = "services"
+SALE_TABLES = (TABLE, SERVICES)
 CENT = Decimal("0.01")
 ROUNDING_STEPS = {
     "step_0_01": Decimal("0.01"),
@@ -227,7 +231,7 @@ def recalc_from_vat_amount(row, doc=None):
 def refill_prices(doc):
     """A3: A1 then A2 for every row (a manual price too), then the totals."""
     warnings = []
-    for row in _get(doc, TABLE, []):
+    for row in sale_rows(doc):
         price, warning = price_for_row(doc, row)
         _set(row, "price", price)
         recalc_row(doc, row)
@@ -242,9 +246,14 @@ def renumber(doc, table=TABLE):
         _set(row, "idx", idx)
 
 
-def recalc_totals(doc, tables=(TABLE,)):
+def sale_rows(doc) -> list:
+    """The rows of «Товари» then «Послуги» (a document without `services` gives its `inventory`)."""
+    return [row for table in SALE_TABLES for row in _get(doc, table, []) or []]
+
+
+def recalc_totals(doc, tables=SALE_TABLES):
     """`document_amount`, `vat_amount`, `discount_amount` of the document from the rows of the tables."""
-    if _get(doc, "operation_kind") == "work_order" and tables == (TABLE,):
+    if _get(doc, "operation_kind") == "work_order" and tables in ((TABLE,), SALE_TABLES):
         return
     rows = [row for table in tables for row in _get(doc, table, [])]
     _set(doc, "document_amount", float(sum((_dec(_get(row, "total")) for row in rows), Decimal(0))))

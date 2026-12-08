@@ -694,22 +694,31 @@ def _same_row(meta, line, row):
     ) and (not bin_name or (line.get(bin_name) or "") == (row.get("bin") or ""))
 
 
-def _run(doctype, fieldname, doc, line):
+def _run(doctype, fieldname, doc, line, table=TABLE):
     from beeone_app.core.forms import registry
 
-    for handler in registry.get_on_change(doctype, f"{TABLE}.{fieldname}"):
+    for handler in registry.get_on_change(doctype, f"{table}.{fieldname}"):
         handler(doc, line)
 
 
-def _fill_line(doc, line, row, meta):
+def target_table(doc, item):
+    """The table part that takes the item: a service of an order of sale goes to «Послуги» (T-2755), the rest to `inventory`."""
+    if doc.doctype == "Customer Order" and doc.get("operation_kind") != "work_order":
+        from beeone_app.sales.doctype.customer_order.customer_order_lines_form import table_for_item
+
+        return table_for_item(item)
+    return TABLE
+
+
+def _fill_line(doc, line, row, meta, table=TABLE):
     """The «При зміні» sequence of `item`, then the values of the dialog (qty, unit, variant, batch, bin, price)."""
     caller = doc.doctype
-    _run(caller, "item", doc, line)
+    _run(caller, "item", doc, line, table)
     for field in ("item_variant", "batch"):
-        if meta.has_field(field):
+        if meta.has_field(field) and not (field == "batch" and table != TABLE):
             line.set(field, row.get(field))
     if row.get("item_variant"):
-        _run(caller, "item_variant", doc, line)
+        _run(caller, "item_variant", doc, line, table)
     name = bin_field(meta)
     if name:
         line.set(name, row.get("bin"))
@@ -718,12 +727,12 @@ def _fill_line(doc, line, row, meta):
         line.set("uom", row["uom"])
         line.set("conversion_factor", row["conversion_factor"])
         if not has_price:
-            _run(caller, "uom", doc, line)
+            _run(caller, "uom", doc, line, table)
     line.set(qty_field(meta), row["qty"])
-    _run(caller, "qty", doc, line)
+    _run(caller, "qty", doc, line, table)
     if has_price:
         line.set(PRICE_COLUMN, row[PRICE_COLUMN])
-        _run(caller, "price", doc, line)
+        _run(caller, "price", doc, line, table)
 
 
 def transfer(doc, selected, params=None):
@@ -735,15 +744,19 @@ def transfer(doc, selected, params=None):
     checked = validate_selected(params, selected)
     meta = frappe.get_meta(frappe.get_meta(caller).get_field(TABLE).options)
     qty_name = qty_field(meta)
+    tables = {TABLE}
     for row in checked["rows"]:
-        line = next((x for x in doc.get(TABLE) or [] if _same_row(meta, x, row)), None)
+        table = target_table(doc, row["item"])
+        tables.add(table)
+        line = next((x for x in doc.get(table) or [] if _same_row(meta, x, row)), None)
         if line:
             line.set(qty_name, flt(line.get(qty_name)) + row["qty"])
-            _run(caller, "qty", doc, line)
+            _run(caller, "qty", doc, line, table)
         else:
-            _fill_line(doc, doc.append(TABLE, {"item": row["item"]}), row, meta)
-    for idx, line in enumerate(doc.get(TABLE) or [], start=1):
-        line.idx = idx
+            _fill_line(doc, doc.append(table, {"item": row["item"]}), row, meta, table)
+    for table in tables:
+        for idx, line in enumerate(doc.get(table) or [], start=1):
+            line.idx = idx
     recalculate_totals(doc)
     return {"doc": doc, "errors": checked["errors"], "warnings": checked["warnings"]}
 

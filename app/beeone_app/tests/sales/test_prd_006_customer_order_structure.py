@@ -31,7 +31,7 @@ REGISTRY = "beeone_app.sales.doctype.customer_order.customer_order_registry"
 # fieldname -> (DocType, folder, documented column count incl. the implicit № `idx`)
 CHILDREN = {
     "inventory": ("Customer Order Inventory", "customer_order_inventory", 16),
-    "auto_discount_detail": ("Customer Order Auto Discount", "customer_order_auto_discount", 6),
+    "auto_discount_detail": ("Customer Order Auto Discount", "customer_order_auto_discount", 7),
     "payment_calendar": ("Customer Order Payment Row", "customer_order_payment_row", 4),
     "works": ("Customer Order Work", "customer_order_work", 14),
     "materials": ("Customer Order Material", "customer_order_material", 13),
@@ -46,7 +46,7 @@ _LINE = {
 # the composite «Одиниця виміру» is stored as the pair uom_doctype + uom, plus conversion_factor
 STORED = {
     "inventory": _LINE | {"batch", "reserve"},
-    "auto_discount_detail": {"inventory_row", "discount", "percent", "amount", "is_winner"},
+    "auto_discount_detail": {"inventory_row", "service_row", "discount", "percent", "amount", "is_winner"},
     "payment_calendar": {"payment_date", "payment_percent", "payment_amount", "payment_vat_amount"},
     "works": _LINE | {"duration_hours"},
     "materials": {
@@ -302,7 +302,7 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
                 depends_on = fields[fieldname].get("depends_on") or ""
                 self.assertIn("operation_kind", depends_on)
                 self.assertIn("work_order", depends_on)
-        for fieldname in ("inventory", "auto_discount_detail"):
+        for fieldname in ("inventory", "services", "auto_discount_detail"):
             with self.subTest(fieldname=fieldname):
                 depends_on = fields[fieldname].get("depends_on") or ""
                 self.assertIn("operation_kind", depends_on)

@@ -29,6 +29,7 @@
   "discount_card",
   "goods_tab",
   "inventory",
+  "services",
   "auto_discount_detail",
   "works",
   "materials",
@@ -305,7 +306,14 @@
   {
    "fieldname": "inventory",
    "fieldtype": "Table",
-   "label": "Inventory",
+   "label": "Goods",
+   "options": "Customer Order Inventory",
+   "depends_on": "eval:doc.operation_kind=='sale'"
+  },
+  {
+   "fieldname": "services",
+   "fieldtype": "Table",
+   "label": "Services",
    "options": "Customer Order Inventory",
    "depends_on": "eval:doc.operation_kind=='sale'"
   },

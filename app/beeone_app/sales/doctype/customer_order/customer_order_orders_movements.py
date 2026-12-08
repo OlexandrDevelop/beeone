@@ -43,9 +43,11 @@ def order_lines(doc):
             if row.get("source_kind") == "own"
         ]
         return works + materials
+    # «Товари» and «Послуги» (T-2755); the register is collapsed by the item, so the table of a row does not matter
     return [
         (no, row)
-        for no, row in enumerate(doc.get(pricing.TABLE) or [], start=1)
+        for table in pricing.SALE_TABLES
+        for no, row in enumerate(doc.get(table) or [], start=1)
         if row.get("item") and _item_type(row.item) in ORDER_TYPES
     ]
 

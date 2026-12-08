@@ -119,7 +119,8 @@ def _own_materials(order):
 def make_sales_invoice(source_name):
     order = _order(source_name)
     doc = _new(INVOICE, order, ("bank_account", "discount_card"))
-    rows = list(order.get("inventory") or [])
+    # the invoice has one table: the goods, then the services of the order (T-2755)
+    rows = pricing.sale_rows(order)
     if order.operation_kind == "work_order":
         rows = list(order.get("works") or []) + _own_materials(order)
     for row in rows:
@@ -147,7 +148,7 @@ def make_sales_shipment(source_name):
 @frappe.whitelist()
 def make_service_act(source_name):
     order = _order(source_name)
-    rows = list(order.get("works") or []) if order.operation_kind == "work_order" else list(order.get("inventory") or [])
+    rows = list(order.get("works") or []) if order.operation_kind == "work_order" else pricing.sale_rows(order)
     found = _remainder_rows(order, rows, ("service",))
     if not found:
         frappe.throw(f"За замовленням „{order.name}“ немає невиконаних рядків")

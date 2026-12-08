@@ -58,9 +58,10 @@ def _metrics(order) -> dict:
 def _has_services(order) -> bool:
     if order.operation_kind == "work_order":
         return True
+    # the services of an order of sale are in «Послуги» (T-2755); «Товари» are read too, as before
     return any(
         row.get("item") and frappe.db.get_value("Item", row.item, "item_type") == "service"
-        for row in order.get("inventory") or []
+        for row in (order.get("inventory") or []) + (order.get("services") or [])
     )
 
 
