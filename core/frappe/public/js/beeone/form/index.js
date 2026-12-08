@@ -232,12 +232,6 @@ frappe.provide("beeone.form");
 			$body.append($header);
 		}
 		$main.append($tabs);
-		if (spec.flags.length) {
-			$tabs.append(`<span class="bf-flags" role="group" aria-label="${esc(__("Document flags"))}" hidden></span>`);
-			$tabs.on("click", "[data-bf-flag]", function () {
-				F.toggle_flag(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-flag"));
-			});
-		}
 		spec.groups.forEach((g) => {
 			$tabs.append(`<button type="button" class="bf-tab" role="tab" data-grp="${esc(g.key)}">${esc(__(g.label))}</button>`);
 			const $grp = $(`<div class="bf-grp" role="tabpanel" data-grp="${esc(g.key)}"><div class="bf-grid"></div></div>`);
@@ -253,6 +247,13 @@ frappe.provide("beeone.form");
 			});
 			$main.append($grp);
 		});
+		// T-2754: the chips of the flags after the group tabs, at the right end of the strip
+		if (spec.flags.length) {
+			$tabs.append(`<span class="bf-flags" role="group" aria-label="${esc(__("Document flags"))}" hidden></span>`);
+			$tabs.on("click", "[data-bf-flag]", function () {
+				F.toggle_flag(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-flag"));
+			});
+		}
 		$body.append($main);
 
 		if (spec.tables.length) {
