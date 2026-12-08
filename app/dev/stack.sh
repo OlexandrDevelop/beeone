@@ -61,6 +61,10 @@ case "$CMD" in
 esac
 
 CONFIG_DIR="$HOME/.config/hivefirm"
+# BeeBox exports BEEONE_SRC/BEEONE_REPO (the task's BeeOne worktree) into agent shells. For a stack they are the core
+# checkout of its env file, and a value from the shell would win over the env file in docker compose: they are ignored
+# (HF_BEEONE_SRC/HF_BEEONE_REPO set them for a new env file).
+unset BEEONE_SRC BEEONE_REPO
 POOL_SIZE="${HF_POOL_SIZE:-4}"
 POOL_PREFIX="${HF_POOL_PREFIX:-pool}"
 POOL_DIR="${HF_POOL_DIR:-$CONFIG_DIR/pool}"
@@ -95,8 +99,35 @@ DOCKER_COMPOSE="$SCRIPT_DIR/docker-compose.yml"
 log() { echo ">> $*"; }
 die() { echo "Error: $*" >&2; exit 1; }
 
+# Copy of dev/entrypoint.sh and dev/bench-app.sh mounted at /dev-scripts: a long-lived stack must not mount them from
+# the worktree that created it (pool1 mounted a deleted solo worktree and parked on restart, F-369).
+DEV_SCRIPTS="$CONFIG_DIR/dev-scripts/$NAME"
+
+stage_dev_scripts() {
+  local f
+  mkdir -p "$DEV_SCRIPTS"
+  for f in entrypoint.sh bench-app.sh; do
+    cmp -s "$SCRIPT_DIR/$f" "$DEV_SCRIPTS/$f" && continue
+    cp "$SCRIPT_DIR/$f" "$DEV_SCRIPTS/.$f.new" && mv -f "$DEV_SCRIPTS/.$f.new" "$DEV_SCRIPTS/$f"
+  done
+}
+
+# .git of the BeeOne repository of this checkout (task worktrees refer to it).
+beeone_git_dir() {
+  git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo /home/dev/projects/BeeOne/.git
+}
+
+# The variables of the env file are taken from the env file only: a variable of the same name in the shell (BeeBox
+# exports BEEONE_SRC) would override it in docker compose.
 dc() {
-  docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$DOCKER_COMPOSE" "$@"
+  local k unset=()
+  if [ -f "$ENV_FILE" ]; then
+    grep -q '^BEEONE_GIT_DIR=' "$ENV_FILE" || echo "BEEONE_GIT_DIR=$(beeone_git_dir)" >> "$ENV_FILE"
+    for k in $(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$ENV_FILE"); do unset+=(-u "$k"); done
+  fi
+  stage_dev_scripts
+  env "${unset[@]}" HF_DEV_SCRIPTS="$DEV_SCRIPTS" \
+    docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$DOCKER_COMPOSE" "$@"
 }
 
 # Make sure sites/common_site_config.json has "default_site": an interrupted
@@ -219,15 +250,37 @@ frappe_running() {
   [ -n "$id" ] && [ "$(docker inspect --format '{{.State.Running}}' "$id" 2>/dev/null)" = "true" ]
 }
 
+# A running frappe container made by an older docker-compose.yml: its /dev-scripts is not the staged copy or the
+# BeeOne .git is not mounted. Prints the reason and returns 0 if so.
+frappe_outdated() {
+  local id mounts gd
+  id=$(dc ps -q frappe 2>/dev/null || true)
+  [ -n "$id" ] || return 1
+  mounts="$(docker inspect -f '{{range .Mounts}}{{.Source}}>{{.Destination}} {{end}}' "$id" 2>/dev/null)" || return 1
+  gd="$(env_get BEEONE_GIT_DIR)"
+  case " $mounts" in *" $DEV_SCRIPTS>/dev-scripts "*) ;; *) echo "/dev-scripts is not $DEV_SCRIPTS"; return 0 ;; esac
+  case " $mounts" in *" $gd>$gd "*) ;; *) echo "$gd is not mounted"; return 0 ;; esac
+  return 1
+}
+
 # Bring the stack up only when it is not running (never recreate a running
 # container) and make sure the active code link is usable BEFORE waiting for
 # the web server: a link to a deleted worktree parks the entrypoint forever.
 # $1 (optional): worktree to link when the current target is gone.
 ensure_running() {
-  local wt="${1:-}"
+  local wt="${1:-}" why
   if ! frappe_running; then
     log "stack $PROJECT is not running, starting it"
     dc up -d
+  elif why="$(frappe_outdated)"; then
+    case "$NAME" in
+      "$POOL_PREFIX"[0-9]*)
+        log "recreating frappe of $PROJECT: $why"
+        dc up -d frappe
+        ;;
+      # hf_dev belongs to the merge stage: only a warning, it is recreated on purpose ("dc up -d frappe")
+      *) log "warning: frappe of $PROJECT is made by an older docker-compose.yml ($why); recreate it to use the current one" ;;
+    esac
   fi
   [ -n "$wt" ] && heal_link "$wt"
   ensure_default_site
@@ -297,15 +350,22 @@ sync_beeone() {
   # one BeeOne repository (T-2725): the app is <repo>/app, the core is <repo>/core of the same commit — the bench core
   # (apps/frappe) takes the tree core/ of the worktree HEAD (git read-tree: tracked files only, node_modules and the
   # built assets stay). Prints "changed" when the tree of the bench core changed.
+  # The fetch goes through the .git of the worktree, i.e. the repository .git (BEEONE_GIT_DIR, mounted read-only);
+  # any failure stops use/reset: a silent one left pool1 testing an old core (F-369).
   if [ -n "$wt" ] && [ -f "$wt/../core/frappe/__init__.py" ]; then
+    local gd want
+    gd="$(env_get BEEONE_GIT_DIR)"
+    want="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    [ "$want" = "$gd" ] || { echo "the git directory of $wt is $want, the stack mounts BEEONE_GIT_DIR=$gd ($ENV_FILE)" >&2; return 1; }
+    fexec test -d "$gd" || { echo "$gd is not mounted in $PROJECT (frappe made by an older docker-compose.yml): recreate it with 'docker compose -p $PROJECT ... up -d frappe'" >&2; return 1; }
     fexec bash -c '
-      cd "$FRAPPE_BENCH_ROOT/apps/frappe" || exit 0
-      git fetch -q "$1" HEAD 2>/dev/null || exit 0
-      tree=$(git rev-parse -q --verify "FETCH_HEAD:core") || exit 0
-      [ "$(git write-tree 2>/dev/null)" = "$tree" ] && exit 0
+      cd "$FRAPPE_BENCH_ROOT/apps/frappe" || exit 1
+      git fetch -q "$1" HEAD || { echo "git fetch $1 HEAD failed in the container" >&2; exit 1; }
+      tree=$(git rev-parse -q --verify "FETCH_HEAD:core") || { echo "HEAD of $1 has no core/" >&2; exit 1; }
+      [ "$(git write-tree 2>/dev/null || true)" = "$tree" ] && exit 0
       git read-tree -u --reset "$tree" && echo changed
     ' _ "$(cd "$wt/.." && pwd -P)"
-    return 0
+    return
   fi
   repo="$(env_get BEEONE_REPO 2>/dev/null || true)"
   repo="${repo:-/home/dev/projects/beeone}"
@@ -321,24 +381,29 @@ sync_beeone() {
   ' _ "$repo" "$branch"
 }
 
-# A bench made for the app under its old name «hivefirm» (T-2726): the first use of the renamed app converts it — the link
-# apps/beeone_app, the editable install, and every site (beeone_app.rename_site: apps.txt, site_config, the database) —
-# then the cache is flushed. Idempotent; a bench already on beeone_app is not touched.
-convert_bench() {
-  local wt="$1"
-  fexec bash -c '
-    cd "$FRAPPE_BENCH_ROOT" || exit 0
-    grep -qx hivefirm sites/apps.txt 2>/dev/null || exit 0
-    ln -sfn "$1" "$2" && ln -sfn "$2" apps/beeone_app && rm -f apps/hivefirm
-    ./env/bin/pip uninstall -q -y hivefirm >/dev/null 2>&1
-    ./env/bin/pip install -q -e apps/beeone_app >/dev/null
-    cd sites
-    for conf in */site_config.json; do
-      ../env/bin/python -m beeone_app.rename_site "${conf%/site_config.json}" >/dev/null 2>&1 || echo "site ${conf%/site_config.json}: not converted" >&2
-    done
-    ../env/bin/python -c "import json, redis; redis.from_url(json.load(open(\"common_site_config.json\"))[\"redis_cache\"]).flushall()" 2>/dev/null
-    echo converted
-  ' _ "$wt" "$LINK"
+# Checked on every use/lease/reset (dev/bench-app.sh, also run by the entrypoint): apps/beeone_app and beeone_app.pth
+# point at $LINK, python imports beeone_app from $LINK, and a bench of the app under its old name «hivefirm» (T-2726) is
+# converted. Prints "pth" and/or "converted" when it changed something; fails when the import still goes elsewhere.
+ensure_app() {
+  dc exec -T frappe bash -s -- "$LINK" < "$SCRIPT_DIR/bench-app.sh"
+}
+
+# ensure_app + sync_beeone before migrate; prints "force" when the bench changed and migrate must run.
+prepare_bench() {
+  local wt="$1" out force=""
+  out="$(ensure_app)" || die "the app link of $PROJECT is broken (see above)"
+  case "$out" in *converted*) log "bench converted from hivefirm to beeone_app" >&2; force=1 ;; esac
+  case "$out" in *pth*) log "beeone_app.pth did not point at $LINK, repointed" >&2; force=1 ;; esac
+  out="$(sync_beeone "$wt")" || die "could not bring the bench core of $PROJECT to $wt (see above)"
+  if [ "$out" = "changed" ]; then
+    if [ -f "$wt/../core/frappe/__init__.py" ]; then
+      log "BeeOne core set to core/ of $(git -C "$wt" log --oneline -1 | cut -c1-60)" >&2
+    else
+      log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)" >&2
+    fi
+    force=1
+  fi
+  [ -z "$force" ] || echo force
 }
 
 link_worktree() {
@@ -398,14 +463,9 @@ cmd_use() {
   acquire_lock
   local fp t0=$SECONDS
   fp="$(fingerprint "$wt")"
-  if [ "$(convert_bench "$wt")" = "converted" ]; then
-    log "bench converted from hivefirm to beeone_app"
-    force=1
-  fi
-  if [ "$(sync_beeone "$wt")" = "changed" ]; then
-    log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)"
-    force=1
-  fi
+  local prep
+  prep="$(prepare_bench "$wt")" || exit 1
+  [ -z "$prep" ] || force=1
   if [ -z "$force" ] && [ -z "$restart" ] && [ "$(fexec cat "$STAMP" 2>/dev/null || true)" = "$fp" ]; then
     log "$wt is already active and migrated (${SECONDS}s)"
     return 0
@@ -446,10 +506,7 @@ cmd_reset() {
   else
     wt="$(fexec readlink "$LINK")"
   fi
-  [ "$(convert_bench "$wt")" = "converted" ] && log "bench converted from hivefirm to beeone_app"
-  if [ "$(sync_beeone "$wt")" = "changed" ]; then
-    log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)"
-  fi
+  prepare_bench "$wt" >/dev/null || exit 1
   log "wiping the database of the site (bench reinstall)"
   bench_sh 'bench --site "$SITE_NAME" reinstall --yes --admin-password "$ADMIN_PASSWORD" --db-root-username postgres --db-root-password "$DB_ROOT_PASSWORD"'
   bench_sh 'bench --site "$SITE_NAME" set-config allow_tests 1 && bench --site "$SITE_NAME" set-config developer_mode 1'
@@ -661,6 +718,8 @@ create_env_file() {
 
   sed -i "s|^HIVEFIRM_SRC=.*|HIVEFIRM_SRC=${HIVEFIRM_SRC:-$REPO_ROOT}|" "$ENV_FILE"
 
+  BEEONE_SRC="${HF_BEEONE_SRC:-}"
+  BEEONE_REPO="${HF_BEEONE_REPO:-}"
   if [ -z "${BEEONE_SRC:-}" ]; then
     if [ -d "$HOME/projects/beeone" ]; then
       BEEONE_SRC="$HOME/projects/beeone"
@@ -682,6 +741,7 @@ create_env_file() {
     fi
   fi
   sed -i "s|^BEEONE_REPO=.*|BEEONE_REPO=${BEEONE_REPO}|" "$ENV_FILE"
+  sed -i "s|^BEEONE_GIT_DIR=.*|BEEONE_GIT_DIR=$(beeone_git_dir)|" "$ENV_FILE"
 }
 
 cmd_up() {

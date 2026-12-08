@@ -32,6 +32,10 @@ dev/test.sh beeone_app/tests/<...>/test_x.py          # тести йдуть н
 - Ім'я стенду можна змінити змінною `HF_STACK` (за замовчуванням `dev`; проєкт `hf_<HF_STACK>`).
 - Знести постійний стенд: `dev/stack.sh down dev`.
 - `beeone` (ядро) береться з `BEEONE_SRC` під час створення стенду; `use` і `reset` підтягують ядро стенду вперед до гілки `beeone-16` (`HF_BEEONE_BRANCH`) з `BEEONE_REPO`, щоб пул-стенд не тестував BeeOne на старому ядрі.
+- Ядро стенду (`apps/frappe`) береться з того самого коміту, що й застосунок: `use` і `reset` роблять `git fetch <worktree> HEAD` у контейнері й беруть дерево `core/` (`git read-tree`). `.git` worktree задачі вказує на `.git` репозиторію BeeOne, тому стенд монтує його лише для читання (`BEEONE_GIT_DIR` в env-файлі, додається сам). Будь-яка помилка тут зупиняє `use`/`reset`, а не лишає стенд на старому ядрі.
+- `use`, `lease` і `reset` щоразу перевіряють застосунок (`dev/bench-app.sh`, його ж виконує entrypoint перед migrate): `apps/beeone_app` і `env/.../beeone_app.pth` вказують на посилання `/home/frappe/data/beeone-current`, а не на worktree (`pip install -e` розкриває посилання), і python імпортує `beeone_app` саме звідти; інакше `.pth` переписується й виконується migrate. Bench зі старою назвою застосунку `hivefirm` конвертується.
+- `dev/entrypoint.sh` і `dev/bench-app.sh` монтуються в контейнер з копії `~/.config/hivefirm/dev-scripts/<ім'я>` (оновлюється кожним викликом `stack.sh`), а не з worktree, що створив стенд: після видалення того worktree стенд не перезапускався. Запущений контейнер старого зразка (інший `/dev-scripts` або без `BEEONE_GIT_DIR`) перестворюється під час `start`/`use`/`lease`.
+- `BEEONE_SRC` і `BEEONE_REPO` з оболонки ігноруються (BeeBox експортує туди worktree задачі): стенд бере їх лише з env-файлу; для нового env-файлу їх задають `HF_BEEONE_SRC`/`HF_BEEONE_REPO`.
 - Тести (`BeeOneTestCase`, хук `before_tests`) заповнюють порожні обовʼязкові константи BeeOne Settings (`beeone_app/tests/bootstrap.py`): після `reset` вони порожні.
 
 ### Порядок для задачі

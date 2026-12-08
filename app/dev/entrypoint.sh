@@ -4,7 +4,7 @@ set -euo pipefail
 DATA_DIR=/home/frappe/data
 BENCH_DIR=$DATA_DIR/frappe-bench
 BEEONE_MOUNT=/home/frappe/beeone_src
-APP_SRC=/home/frappe/beeone_src
+APP_SRC=/home/frappe/app_src
 
 [ -d "/home/frappe/.nvm/current/bin" ] && export PATH="/home/frappe/.nvm/current/bin:$PATH"
 
@@ -60,14 +60,9 @@ if [ -n "${HF_PERSISTENT:-}" ]; then
     sleep 5
   done
   rm -f "$DATA_DIR/.parked"
-  ln -sfn "$APP_SRC" apps/beeone_app
-  PTH=$(ls ./env/lib/python*/site-packages/beeone_app.pth 2>/dev/null || true)
-  if [ -z "$PTH" ]; then
-    ./env/bin/pip install -q -e apps/beeone_app
-    PTH=$(ls ./env/lib/python*/site-packages/beeone_app.pth)
-  fi
-  # Point the editable install at the stable symlink instead of the worktree.
-  echo "$APP_SRC" > "$PTH"
+  # apps/beeone_app and the editable install (beeone_app.pth) point at the stable symlink, not at the worktree;
+  # a bench of the app under its old name «hivefirm» is converted
+  bash /dev-scripts/bench-app.sh "$APP_SRC"
 else
   [ -e apps/beeone_app ] || ln -s "$APP_SRC" apps/beeone_app
   ./env/bin/pip install -q -e apps/beeone_app

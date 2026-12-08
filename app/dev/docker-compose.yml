@@ -55,11 +55,17 @@ services:
       - ${BEEONE_SRC:?set BEEONE_SRC to the local beeone checkout}:/home/frappe/beeone_src:ro
       - ${BEEONE_SRC}:${BEEONE_SRC}:ro
       - ${BEEONE_REPO:-/home/dev/projects/beeone}:${BEEONE_REPO:-/home/dev/projects/beeone}:ro
-      - ${HIVEFIRM_SRC:?set HIVEFIRM_SRC to BeeOne repo}:/home/frappe/beeone_src
+      # git directory of the BeeOne repository: the .git of a task worktree refers to it, and
+      # "dev/stack.sh use" fetches the core (core/) of the worktree HEAD into the bench through it.
+      - ${BEEONE_GIT_DIR:-/home/dev/projects/BeeOne/.git}:${BEEONE_GIT_DIR:-/home/dev/projects/BeeOne/.git}:ro
+      - ${HIVEFIRM_SRC:?set HIVEFIRM_SRC to the BeeOne app directory}:/home/frappe/app_src
       # Persistent stack: all worktrees under one root, at the same absolute path
       # as on the host. For "up <name>" stacks this is the same dir (harmless).
       - ${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}:${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}
-      - ./entrypoint.sh:/dev-scripts/entrypoint.sh:ro
+      # dev/stack.sh passes a copy of dev/entrypoint.sh and dev/bench-app.sh kept in
+      # ~/.config/hivefirm/dev-scripts/<name>: a long-lived pool stack must not depend
+      # on the task worktree that happened to create it.
+      - ${HF_DEV_SCRIPTS:-.}:/dev-scripts:ro
     ports:
       # Only on localhost. Not open to the network.
       - "127.0.0.1:${WEB_PORT:-8011}:8000"
