@@ -680,3 +680,14 @@ ignore_links_on_delete = [*(globals().get("ignore_links_on_delete") or []), "MED
 # T-2731: перший запуск порожньої бази — кроки майстра і демодані для екрана ядра (docs/адміністрування/перший-запуск.md)
 beeone_setup_steps = ["beeone_app.company.first_run.setup_steps"]
 beeone_demo = ["beeone_app.company.first_run.demo_provider"]
+
+# T-2748: options of the print forms (organization, VAT, bank details, weight line) that an app may change for a document
+# (hook `print_options`, beeone_app/core/print_options.py) and the order weight line
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "beeone_app.core.print_options.print_options",
+        "beeone_app.core.print_options.order_weight",
+    ],
+}

@@ -87,36 +87,57 @@ class FormHandlerRegistry:
         self._on_change = {}  # {doctype: {fieldname_or_col: [fn, ...]}}
         self._totals = {}     # {doctype: [fn, ...]}
         self._initialized = False
+        self._app_of = {}     # {fn: app} handlers of other apps (hook `beeone_form_modules`)
+        self._importing = None  # the app whose module is being imported
+
+    def _tag(self, fn):
+        if self._importing:
+            self._app_of[fn] = self._importing
 
     def register_on_create(self, doctype: str, fn):
+        self._tag(fn)
         self._on_create.setdefault(doctype, []).append(fn)
 
     def register_on_copy(self, doctype: str, fn):
+        self._tag(fn)
         self._on_copy.setdefault(doctype, []).append(fn)
 
     def register_on_change(self, doctype: str, fieldname: str, fn):
+        self._tag(fn)
         doc_changes = self._on_change.setdefault(doctype, {})
         doc_changes.setdefault(fieldname, []).append(fn)
 
     def register_totals(self, doctype: str, fn):
+        self._tag(fn)
         self._totals.setdefault(doctype, []).append(fn)
+
+    def _for_site(self, handlers) -> list:
+        """The handlers of the site: those of another app only when the app is installed on the site (the registry is
+        shared by all the sites of the process)."""
+        if not self._app_of:
+            return list(handlers)
+        try:
+            installed = set(frappe.get_installed_apps())
+        except Exception:
+            return [fn for fn in handlers if fn not in self._app_of]
+        return [fn for fn in handlers if self._app_of.get(fn, None) in (None, *installed)]
 
     def get_on_create(self, doctype: str) -> list:
         self.ensure_initialized()
-        return self._on_create.get(doctype, [])
+        return self._for_site(self._on_create.get(doctype, []))
 
     def get_on_copy(self, doctype: str) -> list:
         self.ensure_initialized()
-        return self._on_copy.get(doctype, [])
+        return self._for_site(self._on_copy.get(doctype, []))
 
     def get_on_change(self, doctype: str, fieldname: str) -> list:
         self.ensure_initialized()
-        handlers = list(self._on_change.get(doctype, {}).get(fieldname, []))
+        handlers = self._for_site(self._on_change.get(doctype, {}).get(fieldname, []))
         return handlers
 
     def get_totals(self, doctype: str) -> list:
         self.ensure_initialized()
-        return self._totals.get(doctype, [])
+        return self._for_site(self._totals.get(doctype, []))
 
     def get_on_change_fields(self, doctype: str) -> list:
         """Keys of the «При зміні» handlers of a DocType ('qty' or 'items.qty')."""
@@ -128,8 +149,30 @@ class FormHandlerRegistry:
         dts = set(self._on_create.keys()) | set(self._on_copy.keys()) | set(self._on_change.keys()) | set(self._totals.keys())
         return dts
 
+    def import_app_modules(self):
+        """Modules of other apps (e.g. a client app) listed in the hook `beeone_form_modules` of the site; each is imported
+        once per process, its handlers are tagged with its app and run only on the sites with that app."""
+        try:
+            modules = frappe.get_hooks(FORM_MODULES_HOOK) or [] if getattr(frappe.local, "site", None) else []
+        except Exception:
+            modules = []
+        for name in modules:
+            if name in sys.modules:
+                continue
+            self._importing = name.split(".")[0]
+            try:
+                importlib.import_module(name)
+            except Exception:
+                frappe.log_error(title=f"{FORM_MODULES_HOOK}: {name}")
+            finally:
+                self._importing = None
+
     def ensure_initialized(self):
-        """Лінива ініціалізація та пошук *_form.py по всіх модулях застосунку."""
+        """Лінива ініціалізація та пошук *_form.py по всіх модулях застосунку; потім модулі інших застосунків сайту."""
+        self._init_own()
+        self.import_app_modules()
+
+    def _init_own(self):
         if self._initialized:
             return
         self._initialized = True
@@ -158,6 +201,9 @@ class FormHandlerRegistry:
         except Exception:
             pass
 
+
+# hook of hooks.py: modules of other apps with @on_change / @totals … handlers, run after those of BeeOne
+FORM_MODULES_HOOK = "beeone_form_modules"
 
 registry = FormHandlerRegistry()
 

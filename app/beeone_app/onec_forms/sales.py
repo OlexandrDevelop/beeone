@@ -352,18 +352,28 @@ def service_act_parts(doc):
 def _invoice_order_parts(doc, kind, goods, services):
     """1С `ПечатьСчетаЗаказа(Тип)` (СчетНаОплатуПокупателю / ЗаказПокупателя, макет «СчетЗаказ»): [ЗаголовокСчета2020],
     Заголовок, Поставщик, Покупатель, [ДопИнформация], таблиця товарів і послуг, Итого, ИтогоНДС, СуммаПрописью,
-    ПодвалСчета / ПодвалЗаказа. `kind`: "Счет" або "Заказ". Місць і зворотної тари в документах BeeOne немає."""
+    ПодвалСчета / ПодвалЗаказа. `kind`: "Счет" або "Заказ". Місць і зворотної тари в документах BeeOne немає.
+    Організацію постачальника, ПДВ і банківські реквізити може змінити застосунок (хук print_options)."""
+    from beeone_app.core.print_options import print_options
+
     is_invoice = kind == "Счет"
-    vat = _vat_counted(doc, ("inventory", "works"))
+    options = print_options(doc, "sales_invoice_1c" if is_invoice else "customer_order_1c")
+    organization = options.organization
+    vat = _vat_counted(doc, ("inventory", "works")) and bool(options.vat)
     includes = bool(doc.get("amount_includes_vat"))
     currency = doc.get("currency") or "UAH"
-    account = doc.get("bank_account")
-    supplier = c.organization_info(doc.organization, account)
+    # рахунок документа — лише своєї організації; інша організація друку — з її основним рахунком
+    account = doc.get("bank_account") if organization == doc.organization else None
+    if not options.bank:
+        account = None
+    supplier = c.organization_info(organization, account)
+    if not options.bank:
+        supplier["ПредставлениеБанковскогоСчета"] = ""
     buyer = c.counterparty_info(doc.counterparty)
     commission = _contract_kind(doc.get("contract")) == "with_commission_agent"
     parts = []
     if is_invoice:
-        org_account = account or frappe.db.get_value("Organization", doc.organization, "main_bank_account")
+        org_account = (account or frappe.db.get_value("Organization", organization, "main_bank_account")) if options.bank else None
         if org_account and not commission and currency.upper() == "UAH":
             iban, bank = _bank(org_account)
             params = {

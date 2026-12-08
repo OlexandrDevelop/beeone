@@ -26,7 +26,8 @@ class TestStorekeeperPrints(BeeOneTestCase):
         doc = make_sales_shipment()
         skladska = sp.render(doc, "skladska")
         self.assertIn("Складська видаткова №", skladska)
-        self.assertIn("ФОП Чорнобай", skladska)
+        # постачальник — організація документа (іншу може задати застосунок клієнта хуком print_options)
+        self.assertIn(frappe.db.get_value("Organization", doc.organization, "title"), skladska)
         self.assertEqual(skladska.count("Відвантажив комірник"), 2)  # two copies a page
         ttn = sp.render(doc, "ttn")
         self.assertIn("ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА", ttn)

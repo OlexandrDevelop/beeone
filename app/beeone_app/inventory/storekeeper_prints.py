@@ -20,10 +20,6 @@ TEMPLATES = os.path.join(os.path.dirname(__file__), "print_templates")
 SKLADSKA = "skladska_vydatkova.mxl"
 TTN = "ttn_2026.mxl"
 DOCTYPE = "Sales Shipment"
-# 1С: ПредставлениеПоставщика складської накладної — завжди «ФОП Чорнобай» (зашито в модулі друку)
-SKLADSKA_SUPPLIER = "ФОП Чорнобай"
-# 1С: вантажовідправник ТТН документа без бухобліку (зашито в модулі друку)
-TTN_SHIPPER_WITHOUT_LEDGER = "Фоп Чорнобай: Києво-Святошинський район, Михайлівка Рубежівка , Шкільна 15"
 MONTHS = ("січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня",
           "листопада", "грудня")
 KG_CODES = ("166",)
@@ -109,10 +105,12 @@ def _counterparty_description(name, with_address=True, with_codes=True):
 def _organization_description(name):
     if not name:
         return ""
-    row = frappe.db.get_value("Organization", name, ["full_name", "title", "edrpou", "legal_address"], as_dict=True) or frappe._dict()
+    row = frappe.db.get_value("Organization", name, ["full_name", "title", "edrpou", "rnokpp", "legal_address"], as_dict=True) or frappe._dict()
     parts = [row.get("full_name") or row.get("title") or name]
     if row.get("edrpou"):
         parts.append(f"код за ЄДРПОУ {row.edrpou}")
+    elif row.get("rnokpp"):
+        parts.append(f"код за ДРФО {row.rnokpp}")
     if row.get("legal_address"):
         parts.append(row.legal_address)
     return ", ".join(p for p in parts if p)
@@ -153,13 +151,17 @@ def _uom_title(row):
 
 
 def _base_uom_and_weight(row):
-    """(загальна одиниця, вага одиниці в кг) рядка; одиниця номенклатури посилається на загальну одиницю."""
+    """(загальна одиниця, вага одиниці в кг) рядка; одиниця номенклатури посилається на загальну одиницю. Одиниця без
+    своєї ваги — вага нетто номенклатури (`Item.weight`, на базову одиницю) × коефіцієнт одиниці."""
     uom = row.get("uom")
     if row.get("uom_doctype") == "Item UOM":
-        r = frappe.db.get_value("Item UOM", uom, ["uom", "weight"], as_dict=True) or frappe._dict()
-        return r.get("uom"), flt(r.get("weight"))
-    weight = frappe.db.get_value("Item UOM", {"item": row.get("item"), "uom": uom}, "weight")
-    return uom, flt(weight)
+        r = frappe.db.get_value("Item UOM", uom, ["uom", "weight", "conversion_factor"], as_dict=True) or frappe._dict()
+        weight = flt(r.get("weight")) or flt(frappe.db.get_value("Item", row.get("item"), "weight")) * (flt(r.get("conversion_factor")) or 1)
+        return r.get("uom"), weight
+    weight = flt(frappe.db.get_value("Item UOM", {"item": row.get("item"), "uom": uom}, "weight"))
+    if not weight and uom == frappe.db.get_value("Item", row.get("item"), "stock_uom"):
+        weight = flt(frappe.db.get_value("Item", row.get("item"), "weight"))
+    return uom, weight
 
 
 # ------------------------------------------------------------------ «Складська видаткова»
@@ -167,9 +169,13 @@ def skladska_parts(doc):
     """1С `ПечатьДокументаВН` (дві копії на аркуш, область «ПодписиДоп» з лінією відрізу в кожній копії):
     Заголовок, Поставщик, Покупатель, ДопИнформация (Угода), ШапкаТаблицы, Строка × N, ПодписиДоп. Знижки, коди й
     місця 1С вимикає в модулі (`ЕстьСкидки = Ложь; ВыводитьКоды = Ложь`; місць у BeeOne немає)."""
+    from beeone_app.core.print_options import print_options
+
+    # 1С: постачальник — коротка назва; організацію друку може змінити застосунок (хук print_options)
+    supplier = print_options(doc, "skladska").organization
     head = {
         "ТекстЗаголовка": document_title(doc, "Складська видаткова"),
-        "ПредставлениеПоставщика": SKLADSKA_SUPPLIER,
+        "ПредставлениеПоставщика": _title("Organization", supplier),
         "ПредставлениеПокупателя": _counterparty_description(doc.counterparty, with_address=False, with_codes=False),
     }
     deal = _order_description(doc.get("customer_order"))
@@ -227,8 +233,12 @@ def _document_description(doc):
 
 def ttn_parts(doc):
     """1С `ПечатьТТНВН`: Шапка, розрив сторінки, ЗаголовокТаблицы, Строка × N, Всего, Подписи,
-    ПогрузочныеОперации. Сума й ПДВ не друкуються для документа без бухобліку."""
+    ПогрузочныеОперации. Ціни, суми, сума прописом і ПДВ не друкуються для документа без бухобліку; вантажовідправник —
+    організація документа або організація друку застосунку (хук print_options)."""
+    from beeone_app.core.print_options import print_options
+
     with_ledger = bool(doc.get("reflect_in_ledger"))
+    shipper = print_options(doc, "ttn").organization
     vehicle = _vehicle(doc)
     rows = []
     for r in doc.get("inventory") or []:
@@ -245,7 +255,7 @@ def ttn_parts(doc):
     head = {
         "НомерДокумента": number_for_print(doc),
         "ДатаДокумента": f'"{d.day:02d}" {MONTHS[d.month - 1]} {d.year} року',
-        "ГрузоотправительПредставление": _organization_description(doc.organization) if with_ledger else TTN_SHIPPER_WITHOUT_LEDGER,
+        "ГрузоотправительПредставление": _organization_description(shipper),
         "ГрузополучательПредставление": _counterparty_description(doc.counterparty),
         "МаркаИГосНомерАвтомобиля": f"{vehicle.get('vehicle_model') or ''} {vehicle.get('vehicle_number') or ''}",
         "ФИОВодителя": f"{vehicle.get('driver_title') or ''} {vehicle.get('license_number') or ''}",

@@ -1,10 +1,12 @@
 {%- set en = (print_language or "uk") == "en" -%}
-{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp", "vat_number", "legal_address"], as_dict=True) or {} -%}
+{#- the organization, VAT, bank details and weight line may be changed by an app (hook print_options) -#}
+{%- set opts = print_options(doc, "invoice_for_payment") -%}
+{%- set org = frappe.db.get_value("Organization", opts.organization, ["full_name", "title", "edrpou", "rnokpp", "vat_number", "legal_address"], as_dict=True) or {} -%}
 {%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name", "edrpou"], as_dict=True) or {} -%}
-{%- set ba = frappe.get_doc("Bank Account", doc.bank_account) if doc.bank_account else None -%}
+{%- set ba = frappe.get_doc("Bank Account", doc.bank_account) if (doc.bank_account and opts.bank and opts.organization == doc.organization) else None -%}
 {%- set draft = doc.docstatus == 0 -%}
 {%- set work_order = doc.operation_kind == "work_order" -%}
-{%- set taxable = doc.vat_taxation != "not_taxable" -%}
+{%- set taxable = doc.vat_taxation != "not_taxable" and opts.vat -%}
 {%- set dt = frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") -%}
 {%- macro money(v) -%}{{ ("{:,.2f}".format(v or 0)).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 {%- macro row_name(r) -%}
@@ -51,14 +53,14 @@
 {%- set vat = ns.vat if taxable else 0 -%}
 {%- set dates = doc.payment_calendar | map(attribute="payment_date") | select | list -%}
 {%- set due = (dates | min) if dates else doc.shipment_date -%}
-{%- set qr_text = order_payment_qr(doc) -%}
+{%- set qr_text = order_payment_qr(doc) if ba else "" -%}
 <div class="invoice-for-payment">
   <h2 style="text-align:center">{{ "Invoice for payment" if en else "Рахунок на оплату" }} № {{ doc.number or doc.name }} {{ "dated" if en else "від" }} {{ dt }}{% if draft %} {{ "DRAFT" if en else "ПРОЕКТ" }}{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr>
       <td style="width:50%;vertical-align:top">
         <b>{{ "Beneficiary" if en else "Одержувач" }}</b><br>
-        {{ org.full_name or org.title or doc.organization }}<br>
+        {{ org.full_name or org.title or opts.organization }}<br>
         {%- if org.edrpou or org.rnokpp %}{{ "EDRPOU" if en else "Код ЄДРПОУ" }}: {{ org.edrpou or org.rnokpp }}<br>{% endif %}
         {%- if org.vat_number %}{{ "Tax ID" if en else "ІПН" }}: {{ org.vat_number }}<br>{% endif %}
         {%- if org.legal_address %}{{ "Address" if en else "Адреса" }}: {{ org.legal_address }}<br>{% endif %}
@@ -101,6 +103,9 @@
       <tr><td colspan="5" style="text-align:right"><b>{{ "Total to pay" if en else "Всього до сплати" }}</b></td><td style="text-align:right"><b>{{ money(total) }}</b></td></tr>
     </tfoot>
   </table>
+  {%- if opts.weight and not work_order %}
+  <p>{{ "Order weight" if en else "Вага замовлення" }}: {{ order_weight(doc) }} {{ "kg" if en else "кг" }}</p>
+  {%- endif %}
   <p>{{ "Amount in words" if en else "Сума прописом" }}: <b>{{ amount_in_words(total, doc.currency, "en" if en else "uk") }}</b></p>
   {%- if due %}
   <p>{{ "Pay by" if en else "Сплатити до" }} {{ frappe.utils.formatdate(due, "dd.mm.yyyy") }}</p>
@@ -110,7 +115,7 @@
   {%- endif %}
   <table style="width:100%;margin-top:30px">
     <tr>
-      <td style="width:50%;vertical-align:top">{{ "Beneficiary" if en else "Одержувач" }}<br>{{ signer("Organization", doc.organization) }}<br>________________</td>
+      <td style="width:50%;vertical-align:top">{{ "Beneficiary" if en else "Одержувач" }}<br>{{ signer("Organization", opts.organization) }}<br>________________</td>
       <td style="vertical-align:top">{{ "Payer" if en else "Платник" }}<br>{{ signer("Counterparty", doc.counterparty) }}<br>________________</td>
     </tr>
   </table>
