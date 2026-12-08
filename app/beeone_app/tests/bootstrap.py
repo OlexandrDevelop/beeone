@@ -20,7 +20,6 @@ def before_tests():
     from beeone_app.tests.factories.inventory import _ensure_register_fixture
 
     _ensure_register_fixture()
-    settings = frappe.get_doc("BeeOne Settings")
     values = {
         "accounting_currency": lambda: "UAH",
         "accounting_start_date": lambda: "2026-01-01",
@@ -30,12 +29,15 @@ def before_tests():
         "new_supplier_order_state": lambda: _open_state("Supplier Order State"),
         "default_business_line": lambda: frappe.db.get_value("Business Line", {"predefined_id": "main_activity"}, "name"),
     }
-    changed = False
-    for fieldname, value in values.items():
-        if not settings.get(fieldname):
-            settings.set(fieldname, value())
-            changed = True
-    if changed:
+    # the values first: making the first organization of a clean site saves BeeOne Settings too (a settings document
+    # read before it is then stale: «has been modified after you have opened it»)
+    current = frappe.get_doc("BeeOne Settings")
+    found = {f: value() for f, value in values.items() if not current.get(f)}
+    if found:
+        settings = frappe.get_doc("BeeOne Settings")
+        for fieldname, value in found.items():
+            if not settings.get(fieldname):
+                settings.set(fieldname, value)
         settings.save(ignore_permissions=True)
         frappe.db.commit()
         clear_settings_cache()
