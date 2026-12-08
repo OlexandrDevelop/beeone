@@ -149,6 +149,7 @@ SERVICE_GROUP = "Сервіс"
 COLUMN_ORDER = {"docs": 0, "refs": 1, "reps": 2, "svc": 3}
 HOME_SECTION = "home"
 DESKTOP_PAGE = "beeone-desktop"
+HOME_GROUP = "Робочий простір"
 
 # Список 7 стандартних ролей з docs/01-підсистеми.md
 ROLES: list[str] = [
@@ -167,12 +168,8 @@ USER_ROLES = ROLES
 # (id, назва, іконка beeone, [(група, [(назва пункту, ціль)])]). Ціль — DocType, Page або Report;
 # тип визначається за метаданими. Ціль, якої немає на сайті, beeone пропускає.
 HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
-    ("dashboard", "Головне", "dashboard", [
-        ("Робочий простір", [
-            ("Монітор керівника", "manager_dashboard"),
-            ("Календар подій і завдань", "event_calendar"),
-        ]),
-    ]),
+    # T-2761: «Головне» — кнопка робочого столу, без панелі підпунктів (лише команда робочого столу, _home_command)
+    ("dashboard", "Головне", "dashboard", []),
     ("sales", "Продажі та CRM", "sales", [
         ("Робочі місця", [
             ("Робоче місце менеджера", "sales-manager-workplace"),
@@ -182,6 +179,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Ліди та воронка", "Lead"),
             ("Клієнти (Контрагенти)", "counterparty-catalog"),
             ("Події та комунікації", "CRM Event"),
+            ("Календар подій і завдань", "event_calendar"),
         ]),
         ("Документи продажу", [
             ("Замовлення покупців", "Customer Order"),
@@ -319,6 +317,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
     ]),
     ("analytics", "Аналітика та Фінанси", "analytics", [
         ("Управлінська звітність", [
+            ("Монітор керівника", "manager-dashboard"),
             ("Прибутки та збитки (P&L)", "Profit And Loss"),
             ("Управлінський баланс", "Management Balance Sheet"),
             ("Рух коштів", "Income Expense Cash Report"),
@@ -387,7 +386,8 @@ SUBSYSTEM_HUB: dict[str, str] = {
 ROLE_DESKS: dict[str, dict[str, Any]] = {
     "Керівник": {
         "sections": [hub[0] for hub in HUBS],
-        "tiles": [{"section": "dashboard"}],
+        # «Головне» не має панелі (T-2761): плитка керівника відкриває розділ з «Монітором керівника»
+        "tiles": [{"section": "analytics"}],
     },
     "Менеджер з продажу": {
         "sections": ["dashboard", "sales", "supply_chain", "finance_treasury"],
@@ -692,9 +692,10 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
                 # каталог (сторінка замість списку довідника) — завжди серед довідників, навіть коли решту групи
                 # сховано функціональною можливістю
                 cmd["column"] = "refs" if cmd["target"] in set(REPLACED_BY_PAGE.values()) else column
-    # «Головне» починається з робочого столу оболонки
+    # «Головне» — лише робочий стіл оболонки: оболонка показує такий розділ кнопкою робочого столу, без панелі
     if hub_id == "dashboard":
-        commands.insert(0, {**_home_command(), "group": group_order[0]})
+        group_order.insert(0, HOME_GROUP)
+        commands.insert(0, {**_home_command(), "group": HOME_GROUP})
     for sec_id, items in desk.items():
         if SUBSYSTEM_HUB.get(sec_id) != hub_id:
             continue

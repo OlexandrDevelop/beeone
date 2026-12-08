@@ -728,8 +728,10 @@ export function toggle_min(key) {
 	else focus(key);
 }
 
-export function show_desktop() {
-	if (wins.desktop_hidden) {
+// Win+D and the desktop button of the task bar toggle: a second call brings the hidden windows back. `only` (the
+// desktop section of the rail, «Головне») always leaves the desktop: it never restores the windows.
+export function show_desktop({ only = false } = {}) {
+	if (wins.desktop_hidden && !only) {
 		const keys = wins.desktop_hidden;
 		wins.desktop_hidden = null;
 		keys.forEach((k) => {
@@ -748,9 +750,10 @@ export function show_desktop() {
 		return;
 	}
 	const open = [...wins.map.values()].filter((w) => w.state !== "minimized");
-	if (!open.length) return;
+	if (!open.length && !only) return;
 	open.forEach((w) => minimize(w.key));
-	wins.desktop_hidden = open.map((w) => w.key);
+	// the windows hidden earlier by Win+D stay in the list: Win+D brings them back with the new ones
+	if (open.length) wins.desktop_hidden = [...(wins.desktop_hidden || []), ...open.map((w) => w.key)];
 	blur();
 	if (is_window_route(frappe.get_route())) {
 		wins.syncing = true;

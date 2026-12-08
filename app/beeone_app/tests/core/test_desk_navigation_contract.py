@@ -245,19 +245,37 @@ class TestDeskNavigationContract(IntegrationTestCase):
     # ------------------------------------------------------------------ AC2: «Головне»
 
     def test_home_is_first_and_opens_the_desktop(self):
+        """T-2761: «Головне» is the desktop button of the rail: its only command is the desktop of the shell, so the
+        shell (panel.js is_desktop_section) shows the desktop on a click instead of a panel of commands."""
         sections = self.sections()
         self.assertEqual(sections[0]["id"], "dashboard", f"first section: {sections[0]['id']}")
         self.assertEqual(sections[0]["label"], "Головне")
+        self.assertEqual(sections[0]["icon"], "dashboard")
         commands = sections[0]["commands"]
         self.assertTrue(commands, "«Головне» is empty: the shell hides a section without commands")
-        main = [c for c in commands if c["main"]]
-        self.assertEqual([(c["type"], c["target"]) for c in main], [("page", DESKTOP_PAGE)])
+        self.assertEqual([(c["type"], c["target"], c["main"]) for c in commands], [("page", DESKTOP_PAGE, True)])
 
-    def test_dashboard_has_only_the_workspace_pages(self):
-        """«Головне»: the desktop of the shell and the two pages of the task, nothing else."""
-        home = _by_id(self.sections())["dashboard"]
-        extra = {c["target"] for c in home["commands"]} - {DESKTOP_PAGE, "manager_dashboard", "event_calendar"}
-        self.assertEqual(extra, set())
+    def test_dashboard_has_only_the_desktop(self):
+        """«Головне» has no sub-items (T-2761): nothing but the desktop, also for a role that sees the section."""
+        self.assertEqual(hf_desk.HUBS[0][3], [], "«Головне» must not list commands of its own")
+        for user in ("Administrator", _ensure_user(MANAGER), _ensure_user(SALES_MANAGER)):
+            home = _by_id(self.sections(user))["dashboard"]
+            self.assertEqual({(c["type"], c["target"]) for c in home["commands"]}, {("page", DESKTOP_PAGE)}, user)
+
+    def test_former_home_pages_are_in_other_sections(self):
+        """T-2761: «Монітор керівника» → «Аналітика та Фінанси», «Календар подій» → «Продажі та CRM»; the search of
+        the shell (panel.js all_commands) is made of the commands of the sections, so they are found there too."""
+        expected = {
+            "manager-dashboard": ("analytics", "Управлінська звітність", "Монітор керівника"),
+            "event_calendar": ("sales", "Клієнти та CRM", "Календар подій і завдань"),
+        }
+        sections = self.sections()
+        for target, (hub_id, group, label) in expected.items():
+            self.assertTrue(self._exists(target), f"{target} is not on the site")
+            found = [(s["id"], c["group"], c["label"]) for s in sections for c in s["commands"] if c["target"] == target]
+            self.assertEqual(found, [(hub_id, group, label)], target)
+        role_desk = hf_desk.ROLE_DESKS[MANAGER]
+        self.assertNotIn({"section": "dashboard"}, role_desk["tiles"], "a tile of «Головне» would open no panel")
 
     def test_get_home_for_administrator_starts_with_home(self):
         from frappe.beeone.shell import get_home

@@ -63,9 +63,14 @@ class Desk {
 		await this.page.waitForFunction(() => window.frappe && !document.querySelector(".bo-win.is-active .bo-win-loader"), null, { timeout: 60000 });
 	}
 
-	// sections of the shell: [{id, label, commands: [{label, type, target, column, group}]}]
+	// sections of the shell that open a panel: [{id, label, commands: [{label, type, target, column, group}]}]
+	// («Головне» is the desktop button of the rail, T-2761: it has no panel)
 	sections() {
-		return this.page.evaluate(() => beeone.shell.sections.map((s) => ({ id: s.id, label: s.label, commands: s.commands })));
+		return this.page.evaluate(() =>
+			beeone.shell.sections
+				.filter((s) => !document.querySelector(`#bo-rail [data-section="${CSS.escape(s.id)}"][data-desktop]`))
+				.map((s) => ({ id: s.id, label: s.label, commands: s.commands }))
+		);
 	}
 
 	// ---------------------------------------------------------------- menu of sections

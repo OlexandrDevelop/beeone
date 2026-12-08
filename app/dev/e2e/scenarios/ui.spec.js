@@ -212,6 +212,66 @@ test("UI-006 Згортання, перетягування, зміна розм
 
 // UI-007: «Так» — зберегти й закрити, «Ні» — закрити без збереження, «Скасувати» — лишитися у формі (doc:19);
 // кнопки шукаються за дією (data-s), підписи перевіряються на українську мову.
+test("T-2761 «Головне»: кнопка згортає всі вікна й показує робочий стіл, без панелі; Win+D і кнопка панелі задач — перемикачі", async ({ page, desk, api }) => {
+	const r = await refs(api);
+	const keys = [`Form/Organization/${r.organization}`, `Form/Business Unit/${r.warehouse}`, `Form/Cash Box/${r.cash_box}`];
+	const home = desk.rail_button("dashboard");
+	const shown = () => page.locator(".bo-win:not(.is-min)");
+	const on_desktop = async () => {
+		await expect(shown()).toHaveCount(0);
+		for (const key of keys) await expect(desk.window(key)).toHaveClass(/is-min/);
+		await expect.poll(() => page.evaluate(() => frappe.get_route()[0])).toBe("beeone-desktop");
+		await expect(page.locator("#bo-panel")).toBeHidden();
+	};
+	await desk.open();
+	await desk.open_form("Organization", r.organization);
+	await desk.open_form("Business Unit", r.warehouse);
+	await desk.open_form("Cash Box", r.cash_box);
+	await expect(shown()).toHaveCount(3);
+
+	await test.step("«Головне» — перша кнопка лівої панелі, без панелі підпунктів", async () => {
+		await expect(page.locator("#bo-rail-list .bo-rail-btn").first()).toHaveAttribute("data-section", "dashboard");
+		await expect(home).toHaveAttribute("aria-label", "Головне");
+		await expect(home).not.toHaveAttribute("aria-controls", /./);
+	});
+	await test.step("клік по «Головне» закриває відкриту панель розділу й згортає всі вікна", async () => {
+		await desk.open_section("sales");
+		await home.click();
+		await on_desktop();
+		await page.screenshot({ path: test.info().outputPath("t2761-home-desktop.png") });
+	});
+	await test.step("повторний клік вікна не відновлює", async () => {
+		await home.click();
+		await page.waitForTimeout(500);
+		await on_desktop();
+	});
+	await test.step("Win+D (Alt D) після «Головне» повертає вікна, ще раз — згортає", async () => {
+		await page.keyboard.press("Alt+KeyD");
+		await expect(shown()).toHaveCount(3);
+		await page.keyboard.press("Alt+KeyD");
+		await expect(shown()).toHaveCount(0);
+	});
+	await test.step("кнопка робочого столу на панелі задач — перемикач, як раніше", async () => {
+		await page.locator('#bo-task [data-act="desktop"]').click();
+		await expect(shown()).toHaveCount(3);
+		await page.screenshot({ path: test.info().outputPath("t2761-taskbar-restore.png") });
+		await page.locator('#bo-task [data-act="desktop"]').click();
+		await expect(shown()).toHaveCount(0);
+	});
+	await test.step("«Монітор керівника» і «Календар подій» — у розділах і в пошуку", async () => {
+		const found = await page.evaluate(() =>
+			beeone.shell.sections.flatMap((s) => s.commands.filter((c) => ["manager-dashboard", "event_calendar"].includes(c.target)).map((c) => `${s.id}:${c.target}`))
+		);
+		expect(found.sort()).toEqual(["analytics:manager-dashboard", "sales:event_calendar"]);
+		await page.keyboard.press("Control+KeyK");
+		await page.locator(".bo-ks input").fill("Монітор керівника");
+		await expect(page.locator(".bo-ks-list")).toContainText("Монітор керівника");
+		await page.locator(".bo-ks input").fill("Календар подій");
+		await expect(page.locator(".bo-ks-list")).toContainText("Календар подій і завдань");
+		await page.keyboard.press("Escape");
+	});
+});
+
 test("UI-007 Діалог «Зберегти зміни?» при закритті зміненої форми: текст українською, Так/Ні/Скасувати працюють", async ({ page, desk, api, tag }) => {
 	const unit = await api.insert({ doctype: "Business Unit", title: `Підрозділ ${tag}`, unit_type: "department" });
 	const key = `Form/Business Unit/${unit.name}`;

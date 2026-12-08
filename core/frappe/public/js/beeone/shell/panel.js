@@ -1,5 +1,5 @@
 // Rail, function panel, search, task bar, top bar and hotkeys (docs/platform/SHELL.md §2, §3.4, §3.5).
-import { wins, focus, minimize, toggle_max, toggle_min, close, show_desktop, list, kind_of } from "./windows.js";
+import { wins, focus, minimize, toggle_max, toggle_min, close, show_desktop, list, kind_of, desktop_routes } from "./windows.js";
 
 const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const icon = (n, c) => beeone.ui.icon(n, c);
@@ -45,6 +45,12 @@ export function open_command(cmd) {
 export function open_route(route) {
 	if (route[0] === "Form" && route[2] === "new") return frappe.new_doc(route[1]);
 	frappe.set_route(...route);
+}
+
+// a section whose commands all lead to the desktop («Головне») is a button: it shows the desktop, it has no panel
+export function is_desktop_section(section) {
+	const cmds = (section && section.commands) || [];
+	return cmds.length > 0 && cmds.every((c) => c.type === "page" && desktop_routes.includes(c.target));
 }
 
 function all_commands() {
@@ -118,7 +124,9 @@ function render_rail() {
 	list_el.innerHTML = (beeone.shell.sections || [])
 		.map(
 			(s) =>
-				`<button type="button" class="bo-rail-btn" data-section="${esc(s.id)}" title="${esc(s.label)}" aria-label="${esc(s.label)}" aria-expanded="false" aria-controls="bo-panel">${icon(s.icon)}<span class="bo-rail-label">${esc(s.label)}</span></button>`
+				`<button type="button" class="bo-rail-btn" data-section="${esc(s.id)}" title="${esc(s.label)}" aria-label="${esc(s.label)}"` +
+				(is_desktop_section(s) ? ` data-desktop="1"` : ` aria-expanded="false" aria-controls="bo-panel"`) +
+				`>${icon(s.icon)}<span class="bo-rail-label">${esc(s.label)}</span></button>`
 		)
 		.join("");
 }
@@ -148,7 +156,7 @@ const route_key = (route) => route.map(String).join("/");
 const norm = (v) => String(v).toLowerCase().replace(/[’ʼ`]/g, "'");
 
 function sync_expanded(open) {
-	document.querySelectorAll("#bo-rail [data-section], .bo-task-menu").forEach((b) => {
+	document.querySelectorAll("#bo-rail [data-section][aria-expanded], .bo-task-menu").forEach((b) => {
 		const on = open && (b.classList.contains("bo-task-menu") ? panel_section === "*" : b.dataset.section === panel_section);
 		b.setAttribute("aria-expanded", on ? "true" : "false");
 	});
@@ -277,6 +285,10 @@ function toggle_panel(id) {
 	if (was_open && panel_section === id) return close_panel();
 	const section = (beeone.shell.sections || []).find((s) => s.id === id);
 	if (!section) return;
+	if (is_desktop_section(section)) {
+		close_panel();
+		return show_desktop({ only: true });
+	}
 	if (!was_open || panel_section === "*") panel_opener = document.activeElement;
 	panel_section = id;
 	document.querySelectorAll("#bo-rail [data-section]").forEach((b) => b.classList.toggle("is-active", b.dataset.section === id));
