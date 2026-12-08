@@ -16,8 +16,8 @@
 //   beeone.form.DETAILS["*" | "DocType"] = {label, icon, fields}  // T-2309: fields kept out of the head, edited in a dialog
 //                                                                // opened by a button of the command bar (e.g. "Prices and currency")
 //   beeone.form.PAIRS = [[date_field, time_field, label]]          // two fields shown as one compact "Date and time" control
-//   beeone.form.FLAGS = [[check_field, hint]]                      // T-2754: Check fields shown as small on/off chips in the
-//                                                                // title row (label of the field, hint in the tooltip), not in the groups
+//   beeone.form.FLAGS = [[check_field, hint]]                      // T-2754: Check fields shown as small on/off chips at the
+//                                                                // right end of the group tabs (label of the field, hint in the tooltip), not in the groups
 // A DocType that no app enabled is never touched, so an app that has its own form template is not affected.
 frappe.provide("beeone.form");
 
@@ -33,7 +33,8 @@ frappe.provide("beeone.form");
 	};
 	// T-2309: a date and a time field of one group are one compact control (both stay real fields of the form)
 	F.PAIRS = F.PAIRS || [["posting_date", "posting_time", "Date and time"]];
-	// T-2754: Check fields a configuration shows as compact chips in the title row of the form, in this order; the hint
+	// T-2754: Check fields a configuration shows as compact chips at the right end of the strip of the group tabs (the top
+	// row of the head card: the title row is squeezed by the command bar in a window), in this order; the hint
 	// (translated) is the tooltip. A field the DocType has not (or that is not a Check) is ignored; a custom field counts.
 	F.FLAGS = F.FLAGS || [];
 	F.flag_hint = (doctype, fieldname) => {
@@ -231,6 +232,12 @@ frappe.provide("beeone.form");
 			$body.append($header);
 		}
 		$main.append($tabs);
+		if (spec.flags.length) {
+			$tabs.append(`<span class="bf-flags" role="group" aria-label="${esc(__("Document flags"))}" hidden></span>`);
+			$tabs.on("click", "[data-bf-flag]", function () {
+				F.toggle_flag(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-flag"));
+			});
+		}
 		spec.groups.forEach((g) => {
 			$tabs.append(`<button type="button" class="bf-tab" role="tab" data-grp="${esc(g.key)}">${esc(__(g.label))}</button>`);
 			const $grp = $(`<div class="bf-grp" role="tabpanel" data-grp="${esc(g.key)}"><div class="bf-grid"></div></div>`);
@@ -302,7 +309,7 @@ frappe.provide("beeone.form");
 
 		if (spec.flags.length) {
 			// T-2754: the flag fields stay in the form (values, events, depends_on, permissions), only out of sight; the chips
-			// of the title row show and change them
+			// at the end of the group tabs show and change them
 			frm.bf_flags = $('<div class="bf-flags-holder bf-gone" aria-hidden="true"></div>');
 			spec.flags.forEach((n) => {
 				const f = frm.fields_dict[n];
@@ -464,7 +471,11 @@ frappe.provide("beeone.form");
 			if (bad) $t.append(`<span class="bf-sr-only"> ${esc(__("Mandatory fields are empty"))}</span>`);
 			if (shown) visible.push(g.key);
 		});
-		$w.find(".bf-main > .bf-tabs").prop("hidden", visible.length < 2);
+		// T-2754: the strip stays for the flag chips; with a single group it shows them only
+		const flags = $w.find(".bf-main > .bf-tabs > .bf-flags .bf-flag").length > 0;
+		$w.find(".bf-main > .bf-tabs")
+			.prop("hidden", visible.length < 2 && !flags)
+			.toggleClass("bf-tabs--flags-only", visible.length < 2);
 		if (!visible.length) return;
 		let cur = frm.bf_group;
 		if (!cur) {
@@ -605,16 +616,12 @@ frappe.provide("beeone.form");
 				`<div class="bf-head"><div class="bf-title-row">` +
 					`<button type="button" class="bf-btn bf-btn--ghost bf-btn--icon" data-bf-cmd="back" aria-label="${esc(__("To the list"))}" title="${esc(__("To the list"))} · Esc">${icon("chev-l")}</button>` +
 					`<h1 class="bf-title"></h1><span class="bf-badge bf-badge--status bf-doc-state" hidden></span><span class="bf-badge bf-badge--main" role="status"></span>` +
-					`<span class="bf-flags" role="group" aria-label="${esc(__("Document flags"))}" hidden></span>` +
 					`<span class="bf-dirty">${esc(__("Unsaved changes"))}</span></div>` +
 					`<div class="bf-bar" role="toolbar" aria-label="${esc(__("Form commands"))}"></div></div>`
 			);
 			$title.prepend($h);
 			$h.on("click", "[data-bf-cmd]", function (e) {
 				F.command(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-cmd"), this, e);
-			});
-			$h.on("click", "[data-bf-flag]", function () {
-				F.toggle_flag(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-flag"));
 			});
 		}
 		const type = __(frm.doctype);
@@ -627,7 +634,6 @@ frappe.provide("beeone.form");
 		const doc_state = frm.doc.status && frappe.meta.has_field(frm.doctype, "status") ? frm.doc.status : "";
 		$h.find(".bf-doc-state").text(doc_state ? __(doc_state) : "").prop("hidden", !doc_state);
 		$(frm.page.wrapper).addClass("bf-bar-on");
-		F.render_flags(frm);
 		F.render_dirty(frm);
 		F.render_bar(frm);
 	};
@@ -642,7 +648,8 @@ frappe.provide("beeone.form");
 	};
 
 	F.render_flags = function (frm) {
-		const $box = $(frm.page.wrapper).find(".bf-head .bf-flags");
+		const $box = $(frm.layout.wrapper).find(".bf-main > .bf-tabs > .bf-flags");
+		if (!$box.length) return;
 		const flags = F.spec(frm).flags || [];
 		const html = flags
 			.map((n) => {
@@ -1267,6 +1274,7 @@ frappe.provide("beeone.form");
 		if (!F.active(frm)) return;
 		if (!F.setup(frm)) return;
 		F.render_head(frm);
+		F.render_flags(frm);
 		F.render_groups(frm);
 		F.render_tp(frm);
 		F.render_totals(frm);

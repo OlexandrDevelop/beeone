@@ -2,7 +2,7 @@
 # License: MIT. See LICENSE
 
 """T-2754: «Бух» / «Упр» instead of «Відображати в бухобліку / управлінському обліку» in the lists and the forms, and the
-two flags as compact chips in the title row of a document form.
+two flags as compact chips at the right end of the group tabs of a document form.
 
 The chips are the platform mechanism beeone.form.FLAGS (core form template, country-neutral); BeeOne declares the
 fields and their full names (the tooltip) in beeone_form_layout.js. The messages of the posting check stay full.
@@ -87,7 +87,7 @@ class TestT2754FlagChips(BeeOneTestCase):
             check_reflect_flags(doc)
 
     def test_core_mechanism_is_generic(self):
-        """AC2, AC3: the form template takes the flag fields out of the groups into the chips of the title row, the chips
+        """AC2, AC3: the form template takes the flag fields out of the groups into the chips of the tab strip, the chips
         follow the field status (hidden / read only / permissions / posted) and the core has no field names nor
         Ukrainian strings of the mechanism; the list puts the hint into the column tooltip."""
         src = core_source("js", "beeone", "form", "index.js")
@@ -99,6 +99,7 @@ class TestT2754FlagChips(BeeOneTestCase):
             'class="bf-flags"',
             "frm.bf_flags",
             "f.get_status()",
+            ".bf-main > .bf-tabs > .bf-flags",
         ):
             self.assertIn(needle, src)
         # the flags are taken before the head, the dialog and the groups: a flag is never shown twice

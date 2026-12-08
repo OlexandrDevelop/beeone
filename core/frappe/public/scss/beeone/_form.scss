@@ -135,11 +135,25 @@ html[data-theme="dark"] .bf-form {
 	background: var(--bf-accent-weak);
 	color: var(--bf-accent);
 }
-/* T-2754: the flags of the document (beeone.form.FLAGS) - small on/off chips after the status, the name in the tooltip */
+/* T-2754: the flags of the document (beeone.form.FLAGS) - small on/off chips at the right end of the strip of the group
+ * tabs, the full name in the tooltip; with many tabs they stay in sight (sticky) while the tabs scroll under them */
 .bf-flags {
 	display: inline-flex;
+	align-items: center;
 	gap: 4px;
 	flex: 0 0 auto;
+	margin-left: auto;
+	padding-left: 8px;
+	position: sticky;
+	right: 0;
+	background: var(--bf-surface-2);
+}
+/* a form with a single group: the strip carries the chips only */
+.bf-tabs--flags-only > .bf-tab {
+	display: none;
+}
+.bf-tabs--flags-only {
+	min-height: 30px;
 }
 .bf-flags[hidden] {
 	display: none;
