@@ -44,6 +44,12 @@ def _line(item, qty=1, price=100, **extra):
     return {**_order_line(item, qty=qty, price=price), **extra}
 
 
+def _split(rows):
+    """T-2755: the goods of an order of sale go to «Товари» (`inventory`), the services to «Послуги» (`services`)."""
+    services = [r for r in rows if r.get("item") and frappe.db.get_value("Item", r["item"], "item_type") == "service"]
+    return {"inventory": [r for r in rows if r not in services], "services": services}
+
+
 def _states():
     from beeone_app.sales.setup.customer_order_states import ensure_predefined_states
 
@@ -89,7 +95,7 @@ class TestPrd034CustomerOrderBasisSales(BeeOneTestCase):
 
         values.setdefault("organization", self.organization)
         values.setdefault("reserve_warehouse", self.warehouse.name)
-        order = make_customer_order(inventory=rows, order_state=self.states[state], **values)
+        order = make_customer_order(**_split(rows), order_state=self.states[state], **values)
         if submit:
             order.submit()
             order.reload()
@@ -180,7 +186,8 @@ class TestPrd034CustomerOrderBasisSales(BeeOneTestCase):
         )
         invoice = _make(order.name, INVOICE)
         self.assertEqual(len(invoice.inventory), 3)
-        for source, row in zip(order.inventory, invoice.inventory):
+        # the invoice takes «Товари», then «Послуги» (T-2755)
+        for source, row in zip(list(order.inventory) + list(order.services), invoice.inventory):
             with self.subTest(item=source.item):
                 self.assertEqual(row.item, source.item)
                 self.assertEqual(float(row.qty), float(source.qty))

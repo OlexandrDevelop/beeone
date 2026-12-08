@@ -95,6 +95,12 @@ def _messages():
     return "\n".join(str(entry) for entry in (frappe.local.message_log or []))
 
 
+def _split(rows):
+    """T-2755: the goods of an order of sale go to «Товари» (`inventory`), the services to «Послуги» (`services`)."""
+    services = [r for r in rows if r.get("item") and frappe.db.get_value("Item", r["item"], "item_type") == "service"]
+    return {"inventory": [r for r in rows if r not in services], "services": services}
+
+
 class TestPrd031CustomerOrderMovementsOrdersReserve(BeeOneTestCase):
     def setUp(self):
         super().setUp()
@@ -115,7 +121,7 @@ class TestPrd031CustomerOrderMovementsOrdersReserve(BeeOneTestCase):
     def _order(self, rows, state="open", **values):
         values.setdefault("organization", self.organization)
         values.setdefault("reserve_warehouse", self.warehouse.name)
-        return _make_order(inventory=rows, order_state=self.states[state], **values)
+        return _make_order(**_split(rows), order_state=self.states[state], **values)
 
     def _posted(self, rows, state="open", **values):
         order = self._order(rows, state=state, **values)
@@ -293,7 +299,7 @@ class TestPrd031CustomerOrderMovementsOrdersReserve(BeeOneTestCase):
 
         doc = _make_order(organization=self.organization, order_state=self.states["open"])
         doc.set("inventory", [])
-        doc.append("inventory", _row(service, qty=2, reserve=2))
+        doc.append("services", _row(service, qty=2, reserve=2))
         self.assertEqual(doc.make_movements().get(STOCK) or [], [])
 
     def test_reserve_not_written_in_open_completed(self):

@@ -331,6 +331,9 @@ class TestPrd008SalesShipmentStructure(BeeOneTestCase):
         order = _fields(
             _load(SALES / "doctype" / "customer_order_auto_discount" / "customer_order_auto_discount.json")
         )
+        # `service_row` points to a row of «Послуги» of the order (T-2755); the shipment has one table of rows
+        self.assertNotIn("service_row", discounts)
+        order.pop("service_row")
         self.assertEqual(set(discounts), set(order))
         for fieldname, source in order.items():
             with self.subTest(discount=fieldname):
