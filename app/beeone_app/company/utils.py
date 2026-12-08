@@ -3,7 +3,7 @@
 import re
 
 import frappe
-from frappe.utils import getdate
+from frappe.utils import cint, getdate
 
 
 def next_code(doctype, digits=8):
@@ -29,15 +29,45 @@ def link_fields(doctype):
     cached = frappe.cache.hget(LINK_FIELDS_CACHE, doctype)
     if cached and cached.get("version") == version:
         return [tuple(link) for link in cached["links"]]
-    links = []
-    for source in frappe.get_all("DocType", filters={"issingle": 0, "is_virtual": 0}, pluck="name", order_by="name"):
-        if source in USAGE_EXCLUDED:
-            continue
-        for field in frappe.get_meta(source).fields:
-            # a virtual field has no column (e.g. Counterparty.own_organization is computed)
-            if field.fieldtype == "Link" and field.options == doctype and not field.get("is_virtual"):
-                links.append((source, field.fieldname))
+    links = _read_link_fields(doctype)
     frappe.cache.hset(LINK_FIELDS_CACHE, doctype, {"version": version, "links": links})
+    return links
+
+
+def _read_link_fields(doctype):
+    """The map read from the stored meta in three queries (not the meta of every DocType): the fields of DocField and
+    Custom Field of stored non-single DocTypes with their Property Setters of fieldtype / options / is_virtual."""
+    fields = frappe.db.sql(
+        """select f.parent, f.fieldname, f.fieldtype, f.options, f.is_virtual from (
+            select parent, fieldname, fieldtype, options, is_virtual, idx from "tabDocField"
+            union all select dt, fieldname, fieldtype, options, is_virtual, idx + 1000 from "tabCustom Field"
+        ) f join "tabDocType" d on d.name = f.parent and d.issingle = 0 and d.is_virtual = 0
+        where f.options = %(dt)s or (f.parent, f.fieldname) in (
+            select doc_type, field_name from "tabProperty Setter" where property = 'options' and value = %(dt)s
+        )
+        order by f.parent, f.idx""",
+        {"dt": doctype},
+        as_dict=True,
+    )
+    overrides = {}
+    if fields:
+        for row in frappe.db.sql(
+            """select doc_type, field_name, property, value from "tabProperty Setter"
+            where property in ('fieldtype', 'options', 'is_virtual') and doc_type in %(parents)s
+            order by creation""",
+            {"parents": tuple({field.parent for field in fields})},
+            as_dict=True,
+        ):
+            overrides.setdefault((row.doc_type, row.field_name), {})[row.property] = row.value
+    links = []
+    for field in fields:
+        if field.parent in USAGE_EXCLUDED:
+            continue
+        field.update(overrides.get((field.parent, field.fieldname), {}))
+        # a virtual field has no column (e.g. Counterparty.own_organization is computed)
+        link = (field.parent, field.fieldname)
+        if field.fieldtype == "Link" and field.options == doctype and not cint(field.is_virtual) and link not in links:
+            links.append(link)
     return links
 
 
@@ -53,6 +83,15 @@ def drop_link_fields(doc=None, method=None):
             callbacks.add(_drop_link_fields)
 
 
+def _refers(source, fieldname, name, doctype):
+    """Whether a record of the source has the value in the Link field; plain SQL, so the meta of the source is
+    not loaded (the map comes from the stored meta, the column exists)."""
+    query = f'select 1 from "tab{source}" where "{fieldname}" = %(name)s'
+    if source == doctype:
+        query += " and name != %(name)s"
+    return bool(frappe.db.sql(query + " limit 1", {"name": name}))
+
+
 def _referring(doctype, name, ignore=(), first=False):
     """DocTypes whose records refer to the entry (each one once); stops at the first one when `first`."""
     ignore = set(ignore)
@@ -60,10 +99,7 @@ def _referring(doctype, name, ignore=(), first=False):
     for source, fieldname in link_fields(doctype):
         if source in ignore or source in result:
             continue
-        filters = {fieldname: name}
-        if source == doctype:
-            filters["name"] = ["!=", name]
-        if frappe.db.exists(source, filters):
+        if _refers(source, fieldname, name, doctype):
             result.append(source)
             if first:
                 break
