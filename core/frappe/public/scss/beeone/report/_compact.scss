@@ -13,18 +13,45 @@
 		font-size: var(--bo-report-font);
 	}
 
+	// The header of the columns: one opaque tone mixed from the accent of the theme (any accent of a client), under it
+	// a clear line. The cell is as tall as the longest label: the label is centred in it and the cell has no second
+	// background below the label (it read as an empty band under the header, user 2026-12-08).
+	--bo-report-head: color-mix(in srgb, var(--bo-accent, #2f54eb) 10%, var(--bo-th-band, #f8fafc));
+	--bo-report-head-line: var(--bo-rt-bar, #9fb0f5);
+
+	.datatable {
+		--dt-header-cell-bg: var(--bo-report-head);
+	}
+
 	// a long column label wraps onto more lines: the header grows in height, the column keeps its width
 	.dt-row-header {
 		height: auto;
 		align-items: stretch;
 	}
 
+	.datatable .dt-header .dt-row-header {
+		background-color: var(--bo-report-head);
+	}
+
 	.dt-cell--header {
 		height: auto !important;
 		min-height: 22px;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+	}
+
+	.datatable .dt-header .dt-cell--header {
+		background-color: var(--bo-report-head);
+		border-bottom: 1px solid var(--bo-report-head-line);
+	}
+
+	.datatable .dt-header .dt-cell--header .dt-cell__content {
+		background-color: transparent;
 	}
 
 	.dt-cell--header .dt-cell__content {
+		width: 100%;
 		padding: 3px 6px !important;
 		font-weight: 600;
 		text-align: center;
