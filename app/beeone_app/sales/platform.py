@@ -308,3 +308,13 @@ BASIS += [
 def print_main_formats():
     """Main print form of a sales document: the print menu opens it first (docs/продажі/видаткова-накладна.md:636, рахунок-на-оплату.md:384)."""
     return {"Sales Shipment": "sales_shipment", "Sales Invoice for Payment": "Invoice for Payment"}
+
+
+_print_main_formats_before_t2776 = print_main_formats
+
+
+def print_main_formats():
+    """Use the invoice's own QR template (T-2776), retaining the other main forms."""
+    formats = _print_main_formats_before_t2776()
+    formats["Sales Invoice for Payment"] = "sales_invoice_for_payment_form"
+    return formats

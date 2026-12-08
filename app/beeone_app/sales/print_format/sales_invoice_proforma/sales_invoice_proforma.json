@@ -1,6 +1,6 @@
 {
  "doctype": "Print Format",
- "name": "Proforma Invoice",
+ "name": "sales_invoice_proforma",
  "module": "Sales",
  "doc_type": "Sales Invoice for Payment",
  "standard": "Yes",

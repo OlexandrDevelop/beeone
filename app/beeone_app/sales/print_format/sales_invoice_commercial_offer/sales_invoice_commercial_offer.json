@@ -1,6 +1,6 @@
 {
  "doctype": "Print Format",
- "name": "Commercial Offer",
+ "name": "sales_invoice_commercial_offer",
  "module": "Sales",
  "doc_type": "Sales Invoice for Payment",
  "standard": "Yes",

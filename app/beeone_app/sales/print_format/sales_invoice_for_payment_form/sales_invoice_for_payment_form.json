@@ -1,6 +1,6 @@
 {
  "doctype": "Print Format",
- "name": "Invoice for Payment",
+ "name": "sales_invoice_for_payment_form",
  "module": "Sales",
  "doc_type": "Sales Invoice for Payment",
  "standard": "Yes",

@@ -12,6 +12,7 @@ beeone_app.patches.t1015_lead_source_contract
 beeone_app.patches.t1014_mailing_opt_out_contract
 beeone_app.patches.t1013_exchange_rule_contract
 beeone_app.patches.t1019_change_log_view_contract
+execute:from beeone_app.patches.t2776_invoice_print_formats import preflight; preflight()
 
 [post_model_sync]
 beeone_app.finance.patches.create_predefined_business_lines
@@ -67,3 +68,4 @@ beeone_app.patches.t2739_document_numbers
 beeone_app.patches.t2752_customer_refunds_item
 beeone_app.patches.t2755_customer_order_services
 beeone_app.patches.t2760_invoice_for_payment_services
+beeone_app.patches.t2776_invoice_print_formats

@@ -246,7 +246,7 @@ class TestT2760InvoiceForPaymentServices(BeeOneTestCase):
         with mock.patch("beeone_app.onec_forms.sales._invoice_order_parts", side_effect=lambda d, k, g, s: (g, s)):
             goods, services = sales_invoice_parts(invoice)
         self.assertEqual(([r.item for r in goods], [r.item for r in services]), ([self.good.name], [self.service.name]))
-        for print_format in ("Invoice for Payment", "Commercial Offer"):
+        for print_format in ("sales_invoice_for_payment_form", "sales_invoice_commercial_offer"):
             with self.subTest(print_format=print_format):
                 html = frappe.get_print(INVOICE, invoice.name, print_format=print_format, doc=invoice)
                 self.assertIn(self.good.item_name, html)

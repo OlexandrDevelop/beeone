@@ -372,3 +372,6 @@ Storekeeper Comment,Коментар комірника
 Place Of Composition,Місце складання ТТН
 Loading Address,Адреса навантаження
 Unloading Address,Адреса розвантаження
+sales_invoice_for_payment_form,Рахунок на оплату
+sales_invoice_commercial_offer,Комерційна пропозиція
+sales_invoice_proforma,Рахунок-фактура
