@@ -85,6 +85,10 @@ body.bo-shell {
 		display: none !important;
 	}
 
+	.link-field:not(.bo-can-open) .link-btn .btn-open {
+		display: none !important;
+	}
+
 	// the field is wider than its text: the buttons stand over the padding, the text is cut with «…» under them
 	.link-field.bo-has-value:hover input.form-control,
 	.link-field.bo-has-value:focus-within input.form-control {

@@ -66,6 +66,13 @@ frappe.provide("beeone.form");
 		return text;
 	};
 
+	// T-2779: the text out of focus — no mask: empty when there is no date, the date alone when there is no time
+	F.dt_shown = function (layout, date, time) {
+		if (!date && !time) return "";
+		const text = F.dt_text(layout, date, time);
+		return time ? text : text.split(" ")[0];
+	};
+
 	// masked text -> {date, time} | {empty: true} | null (impossible)
 	F.dt_parse = function (layout, text) {
 		const raw = {};
@@ -120,6 +127,9 @@ frappe.provide("beeone.form");
 		input.placeholder = "";
 
 		const editable = () => !input.readOnly;
+		// the masked text in focus, the plain one out of it
+		const show = (date, time) =>
+			document.activeElement === input ? F.dt_text(layout, date, time) : F.dt_shown(layout, date, time);
 		const set_text = (text, caret) => {
 			input.value = text;
 			if (caret != null) input.setSelectionRange(caret, caret);
@@ -136,7 +146,7 @@ frappe.provide("beeone.form");
 
 		const render = () => {
 			if (document.activeElement === input) return; // never under the user's cursor
-			set_text(F.dt_text(layout, frm.doc[a.df.fieldname], frm.doc[b.df.fieldname]));
+			set_text(show(frm.doc[a.df.fieldname], frm.doc[b.df.fieldname]));
 			const state = a.$wrapper.attr("data-bo-state") || "edit";
 			const writable = a.get_status() === "Write" || b.get_status() === "Write";
 			input.readOnly = !writable;
@@ -154,7 +164,7 @@ frappe.provide("beeone.form");
 			const cur_time = frm.doc[b.df.fieldname] || "";
 			if (!parsed) {
 				frappe.show_alert({ message: __("Invalid date or time"), indicator: "red" }, 3);
-				set_text(F.dt_text(layout, cur_date, cur_time));
+				set_text(show(cur_date, cur_time));
 				return;
 			}
 			const date = parsed.empty ? "" : parsed.date;
@@ -162,7 +172,7 @@ frappe.provide("beeone.form");
 			const jobs = [];
 			if (date !== cur_date) jobs.push(frm.set_value(a.df.fieldname, date));
 			if (time !== String(cur_time).split(".")[0]) jobs.push(frm.set_value(b.df.fieldname, time));
-			Promise.all(jobs).then(() => set_text(F.dt_text(layout, frm.doc[a.df.fieldname], frm.doc[b.df.fieldname])));
+			Promise.all(jobs).then(() => set_text(show(frm.doc[a.df.fieldname], frm.doc[b.df.fieldname])));
 		};
 
 		const step = (dir) => {
@@ -189,7 +199,11 @@ frappe.provide("beeone.form");
 		};
 
 		input.addEventListener("focus", () => {
-			if (!input.value) set_text(layout.empty, 0);
+			// the mask comes back in focus (the plain text out of focus is shorter)
+			if (input.value.length !== layout.empty.length) {
+				const full = F.dt_text(layout, frm.doc[a.df.fieldname], frm.doc[b.df.fieldname]);
+				set_text(full, input.value ? null : 0);
+			}
 		});
 		input.addEventListener("keydown", (e) => {
 			if (!editable() || e.ctrlKey || e.metaKey || e.altKey) return;

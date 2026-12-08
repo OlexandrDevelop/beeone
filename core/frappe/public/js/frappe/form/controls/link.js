@@ -115,14 +115,17 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 
 	// beeone (T-2779): the state of the buttons is a class of the field; CSS shows them on hover / in focus.
 	// The full title is the tooltip of the input (a long one is cut with «…»).
+	// «Відкрити» only for the chosen element (not for a half-typed text), «Очистити» for any text
 	update_link_buttons() {
 		if (!this.$input) return;
 		const text = this.$input.val();
-		const has = Boolean(text && this.get_options() && this.get_input_value());
+		const has = Boolean(text && this.get_options());
+		const chosen = has && Boolean(this.value) && this.get_input_value() === this.value;
 		const $field = this.$input_area.find(".link-field");
 		$field.toggleClass("bo-has-value", has);
+		$field.toggleClass("bo-can-open", chosen);
 		$field.toggleClass("bo-can-clear", has && this.is_clear_button_enabled());
-		if (has) this.$link_open.attr("href", frappe.utils.get_form_link(this.get_options(), this.get_input_value()));
+		if (chosen) this.$link_open.attr("href", frappe.utils.get_form_link(this.get_options(), this.value));
 		this.$input.attr("title", text || null);
 	}
 
