@@ -227,7 +227,7 @@ def compose(filters, group_by=None, columns_by=None) -> dict:
     groups, total = _compose_rows(rows, levels)
     total_profit = flt(total["values"]["revenue"] - total["values"]["cost"], AMOUNT_PRECISION)
 
-    result = [{**node, "values": _derive(node["values"], total_profit)} for node in _sort(groups)]
+    result = _sort([{**node, "values": _derive(node["values"], total_profit)} for node in groups])
     out = {"rows": result, "total": _derive(total["values"], total_profit)}
     if columns_by:
         months = sorted({r["month"] for r in rows})
