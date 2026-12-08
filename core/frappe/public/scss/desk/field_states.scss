@@ -93,10 +93,6 @@ $bo-icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 		}
 	}
 
-	&[data-bo-reqd="1"][data-bo-empty="1"][data-bo-state="edit"] .form-control {
-		box-shadow: inset 3px 0 0 var(--bo-state-warn);
-	}
-
 	&.has-error .form-control {
 		border: 2px solid var(--bo-state-error);
 	}

@@ -302,12 +302,13 @@ frappe.ui.form.ControlInput = class ControlInput extends frappe.ui.form.Control 
 		)
 			return;
 
+		// beeone (T-2779): an empty required field of a form is an error only after an attempt to save this document
+		const missing =
+			Boolean(this.df.reqd && is_null(value)) &&
+			!(this.frm && !this.layout?.is_dialog && this.frm.bo_mandatory_shown !== this.frm.docname);
 		const is_invalid = this.$wrapper.hasClass("has-error-invalid");
-		this.$wrapper.toggleClass("has-error-mandatory", Boolean(this.df.reqd && is_null(value)));
-		this.$wrapper.toggleClass(
-			"has-error",
-			is_invalid || Boolean(this.df.reqd && is_null(value))
-		);
+		this.$wrapper.toggleClass("has-error-mandatory", missing);
+		this.$wrapper.toggleClass("has-error", is_invalid || missing);
 	}
 	set_invalid() {
 		let invalid = !!this.df.invalid;

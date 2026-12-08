@@ -8,8 +8,21 @@ import Awesomplete from "../../ui/awesomplete";
 
 frappe.ui.form.recent_link_validations = {};
 
+// beeone (T-2779): the time of the last Tab / Enter — a field focused right after it is reached from the keyboard
+let bo_nav_key_at = 0;
+document.addEventListener(
+	"keydown",
+	(e) => {
+		if (e.key === "Tab" || e.key === "Enter") bo_nav_key_at = Date.now();
+	},
+	true
+);
+
 frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlData {
 	static trigger_change_on_input_event = false;
+	static by_keyboard() {
+		return Date.now() - bo_nav_key_at < 400;
+	}
 	make_input() {
 		var me = this;
 		$(`<div class="link-field ui-front" style="position: relative;">
@@ -29,7 +42,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 					])
 				)}"
 				title="${frappe.utils.escape_html(__("Select from list (F4)"))}">
-				${frappe.utils.icon("list", "xs")}
+				${frappe.utils.icon("dot-horizontal", "xs")}
 			</button>
 		</div>`).prependTo(this.input_area);
 		this.$input_area = $(this.input_area);
@@ -40,6 +53,8 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 		this.$link_select = this.$input_area.find(".btn-link-select");
 		this.set_input_attributes();
 
+		// beeone (T-2779): «…» opens the selection window (like 1C); the short list opens on typing, a click into an
+		// empty field and Alt+↓
 		this.$link_select
 			.on("mousedown", (e) => e.preventDefault())
 			.on("click", () => this.open_link_picker());
@@ -50,41 +65,44 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 				e.preventDefault();
 				e.stopImmediatePropagation();
 				this.open_link_picker();
+			} else if (e.key === "ArrowDown" && e.altKey && !e.ctrlKey && !e.metaKey) {
+				e.preventDefault();
+				this.toggle_quick_list();
 			}
 		});
 
-		this.$link_clear.on("click", function () {
-			me.$link.toggle(false);
-			me.$input.val("").focus();
+		// beeone (T-2779): Ctrl/⌘ + click opens the chosen element, the middle button opens it in a new browser tab
+		this.$input.on("mousedown", (e) => {
+			if (e.button === 1 && this.value_route()) e.preventDefault();
+		});
+		this.$input.on("click", (e) => {
+			if ((e.ctrlKey || e.metaKey) && this.value_route()) {
+				e.preventDefault();
+				this.awesomplete?.close();
+				frappe.set_route(this.value_route());
+			}
+		});
+		this.$input.on("auxclick", (e) => {
+			if (e.button !== 1 || !this.value_route()) return;
+			e.preventDefault();
+			window.open(frappe.utils.get_form_link(this.get_options(), this.value), "_blank");
 		});
 
+		this.$link_clear
+			.on("mousedown", (e) => e.preventDefault())
+			.on("click", function (e) {
+				e.preventDefault();
+				me.$input.val("").trigger("focus");
+				me.update_link_buttons();
+			});
+
+		// beeone (T-2779): the list opens when an empty field is clicked (a cell of a table too), not when the form is
+		// passed with Tab / Enter; the buttons «Відкрити» / «Очистити» are shown by CSS on hover and in focus, no timers
 		this.$input.on("focus", function () {
-			if (!me.$input.val()) {
-				me.$input.val("");
-				// trigger dropdown immediately
-				me.on_input();
-			}
-
-			me.show_link_and_clear_buttons();
+			if (!me.$input.val() && !frappe.ui.form.ControlLink.by_keyboard()) me.on_input();
+			me.update_link_buttons();
 		});
-		this.$input.on("blur", function () {
-			// if this disappears immediately, the user's click
-			// does not register, hence timeout
-			setTimeout(function () {
-				me.$link.toggle(false);
-				me.hide_link_and_clear_buttons();
-			}, 250);
-		});
-
-		this.$input_area.on("mouseenter", () => {
-			this.show_link_and_clear_buttons();
-		});
-
-		this.$input_area.on("mouseleave", () => {
-			if (!this.$input.is(":focus")) {
-				this.hide_link_and_clear_buttons();
-			}
-		});
+		this.$input.on("input", () => this.update_link_buttons());
 
 		this.$input.attr("data-target", this.df.options);
 		this.input = this.$input.get(0);
@@ -95,23 +113,46 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 		this.bind_change_event();
 	}
 
+	// beeone (T-2779): the state of the buttons is a class of the field; CSS shows them on hover / in focus.
+	// The full title is the tooltip of the input (a long one is cut with «…»).
+	update_link_buttons() {
+		if (!this.$input) return;
+		const text = this.$input.val();
+		const has = Boolean(text && this.get_options() && this.get_input_value());
+		const $field = this.$input_area.find(".link-field");
+		$field.toggleClass("bo-has-value", has);
+		$field.toggleClass("bo-can-clear", has && this.is_clear_button_enabled());
+		if (has) this.$link_open.attr("href", frappe.utils.get_form_link(this.get_options(), this.get_input_value()));
+		this.$input.attr("title", text || null);
+	}
+
 	show_link_and_clear_buttons() {
-		if (this.$input.val() && this.get_options()) {
-			const doctype = this.get_options();
-			const name = this.get_input_value();
-			this.$link.toggle(true);
-			this.$link_open.attr("href", frappe.utils.get_form_link(doctype, name));
-			this.$link_clear.toggle(this.is_clear_button_enabled());
-		}
+		this.update_link_buttons();
 	}
 
 	is_clear_button_enabled() {
-		return frappe.defaults.is_enabled("allow_clearing_link_fields");
+		// an editable field can always be emptied (the text can be erased anyway)
+		return Boolean(this.can_write?.() ?? true);
 	}
 
-	hide_link_and_clear_buttons() {
-		this.$link.toggle(false);
-		this.$link_clear.toggle(false);
+	hide_link_and_clear_buttons() {}
+
+	// the route of the chosen element, or null (no value, no right to read)
+	value_route() {
+		const doctype = this.get_options();
+		if (!this.value || !doctype || !frappe.model.can_read(doctype)) return null;
+		return ["Form", doctype, this.value];
+	}
+
+	// Alt+↓: the short list under the field from its start, the second press closes it
+	toggle_quick_list() {
+		if (this.autocomplete_open) {
+			this.awesomplete?.close();
+			return;
+		}
+		this.$input.trigger("focus");
+		this._bo_quick = true;
+		this.on_input();
 	}
 
 	get_options() {
@@ -138,6 +179,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 			this.$link_select.toggleClass("hide", !show);
 			this.$input_area.find(".link-field").toggleClass("has-link-select", show);
 		}
+		this.update_link_buttons();
 	}
 	// the "Select from list" button / F4: desk only, editable Link and Dynamic Link only
 	can_pick_from_list() {
@@ -233,6 +275,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 		this.title_value_map[translated_link_text] = value;
 
 		this.set_input_value(translated_link_text);
+		this.update_link_buttons();
 	}
 	parse_validate_and_set_in_model(value, e, label) {
 		if (this.parse) value = this.parse(value);
@@ -342,16 +385,11 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 				// Sanitize label and description before using them to build HTML
 				let _label = frappe.utils.escape_html(me.get_translated(d.label));
 				let html = d.html || "<strong>" + _label + "</strong>";
-				if (
-					d.description &&
-					// for title links, we want to inlude the value in the description
-					// because it will not visible otherwise
-					(me.is_title_link() || d.value !== d.description)
-				) {
-					html +=
-						'<br><span class="small">' +
-						__(frappe.utils.html2text(frappe.utils.escape_html(d.description))) +
-						"</span>";
+				// beeone (T-2779): the second line without the title and the code repeated, one line, the full text on hover
+				const description = me.clean_description(d);
+				if (description) {
+					const text = frappe.utils.escape_html(__(frappe.utils.html2text(frappe.utils.escape_html(description))));
+					html += `<br><span class="small bo-link-desc" title="${text}">${text}</span>`;
 				}
 				return $(`<div role="option">`)
 					.on("click", (event) => {
@@ -370,7 +408,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 
 		this.custom_awesomplete_filter && this.custom_awesomplete_filter(this.awesomplete);
 
-		this._debounced_input_handler = frappe.utils.debounce(this.on_input.bind(this), 500);
+		this._debounced_input_handler = frappe.utils.debounce(this.on_input.bind(this), 250);
 		this.$input.on("input", this._debounced_input_handler);
 
 		this.$input.on("blur", function () {
@@ -393,7 +431,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 
 			if (!me.get_label_value()) {
 				// hide link arrow to doctype if none is set
-				me.$link.toggle(false);
+				me.update_link_buttons();
 			}
 
 			const dropdown = this.awesomplete.ul;
@@ -412,7 +450,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 
 			if (!me.get_label_value()) {
 				// hide link arrow to doctype if none is set
-				me.$link.toggle(false);
+				me.update_link_buttons();
 			}
 		});
 
@@ -482,12 +520,27 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 	 * @returns {boolean} - True if input matches the label, value, or description.
 	 */
 	input_matches_item(input, item) {
-		return (
-			input &&
-			[this.get_translated(item.label ?? item.value), item.value, item.description].some(
-				(value) => cstr(value).toLowerCase().includes(input)
-			)
+		if (!input) return false;
+		const text = [this.get_translated(item.label ?? item.value), item.value, item.description]
+			.map((value) => cstr(value).toLowerCase())
+			.join(" ");
+		// beeone (T-2779): several words match in any order, as the server search does
+		return input
+			.split(/\s+/)
+			.filter(Boolean)
+			.every((word) => text.includes(word));
+	}
+
+	// the parts of the description that are neither the title nor the code of the element
+	clean_description(d) {
+		if (!d.description) return "";
+		const same = new Set(
+			[d.label, d.value, this.get_translated(d.label || "")].map((v) => cstr(v).trim().toLowerCase())
 		);
+		return cstr(d.description)
+			.split(/,\s*/)
+			.filter((part) => part.trim() && !same.has(part.trim().toLowerCase()))
+			.join(", ");
 	}
 
 	/**
@@ -540,7 +593,9 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 	}
 
 	on_input(e) {
-		const term = e ? e.target.value : this.$input.val();
+		// Alt+↓ shows the list from the start, whatever is in the field
+		const term = this._bo_quick ? "" : e ? e.target.value : this.$input.val();
+		this._bo_quick = false;
 		const args = this.get_search_args(term);
 		if (!args) return;
 
@@ -576,19 +631,8 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 				}
 				r.message = this.merge_duplicates(r.message);
 
-				// show filter description in awesomplete
-				let filter_string = this.df.filter_description
-					? this.df.filter_description
-					: filters
-					? await this.get_filter_description(filters)
-					: null;
-				if (filter_string) {
-					r.message.push({
-						html: `<span class="text-muted" style="line-height: 1.5">${filter_string}</span>`,
-						value: "filter_description__link_option",
-						action: () => {},
-					});
-				}
+				// beeone (T-2779): no technical line «Відібрано за: …» (the filters are the form's business)
+				const full = r.message.length >= args.page_length;
 
 				if (!this.df.only_select) {
 					if (frappe.model.can_create(doctype)) {
@@ -598,9 +642,9 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 								"<span class='link-option'>" +
 								frappe.utils.icon("plus", "sm", "", "margin-right: 5px;") +
 								" " +
-								__("Create a new {0}", [__(this.get_options())]) +
+								frappe.utils.escape_html(__("Create: {0}", [__(this.get_options())])) +
 								"</span>",
-							label: __("Create a new {0}", [__(this.get_options())]),
+							label: __("Create: {0}", [__(this.get_options())]),
 							value: "create_new__link_option",
 							action: this.new_doc,
 						});
@@ -623,9 +667,13 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 								"<span class='link-option'>" +
 								frappe.utils.icon("search", "sm", "", "margin-right: 5px;") +
 								" " +
-								__("Advanced Search") +
+								frappe.utils.escape_html(
+									full
+										? __("First {0} shown — show all (F4)", [args.page_length])
+										: __("Show all (F4)")
+								) +
 								"</span>",
-							label: __("Advanced Search"),
+							label: __("Show all (F4)"),
 							value: "advanced_search__link_option",
 							action: this.open_advanced_search,
 						});

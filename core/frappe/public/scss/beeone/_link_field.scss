@@ -1,7 +1,8 @@
 // The actions of a Link field (user 2026-11-23): one group on the end of the field, the same 24 px buttons.
-// «Select from list» stays on the edge, muted; «Open» and «Clear» come in beside it on hover / focus: a fade, a few
-// pixels of travel and a little scale, the second one 30 ms later. A soft edge over the text instead of a cut.
-// No motion with prefers-reduced-motion (the tokens set the durations to 0).
+// T-2779 (user 2026-12-08): «…» (the selection window) is shown only on hover / in focus (always on touch screens), «Open» and
+// «Clear» come in beside it on hover / in focus of a filled field — by CSS, no timers, so the button does not vanish
+// under the mouse. Their appearance: a fade, a few pixels of travel and a little scale, the second one 30 ms later.
+// A long title is cut with «…» (the full one is the tooltip). No motion with prefers-reduced-motion.
 body.bo-shell {
 	.link-field {
 		--bo-act: 24px;
@@ -47,6 +48,56 @@ body.bo-shell {
 	// the text never runs under the «Select from list» button (the table cells reset the padding of the input)
 	.link-field.has-link-select input.form-control {
 		padding-inline-end: 32px !important;
+	}
+
+	.link-field input.form-control {
+		text-overflow: ellipsis;
+	}
+
+	// «…» only on hover / in focus; a touch screen has no hover, there it stays
+	.link-field .btn-link-select {
+		opacity: 0;
+		transition: opacity var(--bo-dur-fast) ease;
+	}
+
+	.link-field:hover .btn-link-select,
+	.link-field:focus-within .btn-link-select {
+		opacity: 1;
+	}
+
+	@media (hover: none) {
+		.link-field .btn-link-select {
+			opacity: 1;
+		}
+	}
+
+	// «Open» / «Clear»: a filled field on hover or in focus (the classes are set by ControlLink.update_link_buttons)
+	.link-field .link-btn {
+		display: none !important;
+	}
+
+	.link-field.bo-has-value:hover .link-btn:not(.hide),
+	.link-field.bo-has-value:focus-within .link-btn:not(.hide) {
+		display: inline-flex !important;
+	}
+
+	.link-field:not(.bo-can-clear) .link-btn .btn-clear {
+		display: none !important;
+	}
+
+	// the field is wider than its text: the buttons stand over the padding, the text is cut with «…» under them
+	.link-field.bo-has-value:hover input.form-control,
+	.link-field.bo-has-value:focus-within input.form-control {
+		padding-inline-end: 84px !important;
+	}
+
+	// the second line of an option: one line, the full text on hover
+	.awesomplete [role="option"] .bo-link-desc {
+		display: block;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		max-width: 100%;
 	}
 
 	// the edge of the field, centred on its height
@@ -126,10 +177,6 @@ body.bo-shell {
 		left: 30px;
 	}
 
-	// jQuery shows the group with an inline `display: inline`; the buttons stand in a row
-	.link-field .link-btn[style*="inline"] {
-		display: inline-flex !important;
-	}
 }
 
 @keyframes bo-link-act-in {

@@ -17,6 +17,8 @@ from frappe.utils.caching import http_cache
 from frappe.utils.data import make_filter_tuple
 
 PAGE_LENGTH_FOR_LINK_VALIDATION = 25_000
+# rows the database returns for a search of several words, filtered by the other words in Python (T-2779)
+MULTI_WORD_SCAN = 500
 
 
 def sanitize_searchfield(searchfield: str):
@@ -201,6 +203,12 @@ def search_widget(
 
 	or_filters = []
 
+	# beeone (T-2779): several words are found in any order and in any of the search fields ("тов буд",
+	# "гобен сен"): the database looks for the longest word, the rest are checked on the found rows
+	words = [w for w in re.split(r"\s+", txt or "") if w]
+	multi_word = len(words) > 1 and not for_link_validation and not meta.translated_doctype
+	like_txt = max(words, key=len) if multi_word else txt
+
 	# build from doctype
 	if txt:
 		field_types = {
@@ -224,7 +232,7 @@ def search_widget(
 		for f in search_fields:
 			fmeta = meta.get_field(f.strip())
 			if not meta.translated_doctype and (f == "name" or (fmeta and fmeta.fieldtype in field_types)):
-				or_filters.append([doctype, f.strip(), "like", f"%{txt}%"])
+				or_filters.append([doctype, f.strip(), "like", f"%{like_txt}%"])
 
 	if not include_disabled:
 		if meta.get("fields", {"fieldname": "enabled", "fieldtype": "Check"}):
@@ -260,8 +268,12 @@ def search_widget(
 		fields=formatted_fields,
 		or_filters=or_filters,
 		# translated doctypes are matched and paged in Python below, so the whole set is fetched
-		limit_start=0 if meta.translated_doctype else start,
-		limit_page_length=None if meta.translated_doctype else page_length,
+		limit_start=0 if meta.translated_doctype or multi_word else start,
+		limit_page_length=None
+		if meta.translated_doctype
+		else max((start + page_length) * 20, MULTI_WORD_SCAN)
+		if multi_word
+		else page_length,
 		order_by=order_by,
 		ignore_permissions=doctype == "DocType",
 		ignore_user_permissions=ignore_user_permissions,
@@ -269,6 +281,9 @@ def search_widget(
 		as_list=not as_dict,
 		strict=False,
 	)
+
+	if multi_word:
+		values = [row for row in values if _has_all_words(row, words)][start : start + page_length]
 
 	if as_dict and not for_link_validation:
 		# beeone: the picker shows titles of Link columns, not codes
@@ -295,6 +310,13 @@ def search_widget(
 				values = [r[:-1] for r in values]
 
 	return values
+
+
+def _has_all_words(row, words) -> bool:
+	"""Every word is in some value of the row (case-insensitive)."""
+	values = row.values() if isinstance(row, dict) else row
+	text = " ".join(cstr(v) for v in values).casefold()
+	return all(word.casefold() in text for word in words)
 
 
 def validate_ignore_user_permissions(form_doctype, link_fieldname, link_doctype):
@@ -534,13 +556,19 @@ def relevance_sorter(key, query, as_dict):
 
 
 def filter_translated(values, txt: str, as_dict: bool) -> list:
-	"""Return only those results where txt matches any translated field value."""
+	"""Return only those results where txt matches any translated field value.
+
+	beeone (T-2779): every word of txt must match some value (in any order)."""
+	words = txt.split() or [txt]
 	return [
 		result
 		for result in values
-		if any(
-			re.search(f"{re.escape(txt)}.*", _(cstr(value)) or "", re.IGNORECASE)
-			for value in (result.values() if as_dict else result)
+		if all(
+			any(
+				re.search(re.escape(word), _(cstr(value)) or "", re.IGNORECASE)
+				for value in (result.values() if as_dict else result)
+			)
+			for word in words
 		)
 	]
 

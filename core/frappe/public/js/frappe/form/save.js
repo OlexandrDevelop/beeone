@@ -207,6 +207,14 @@ frappe.ui.form.check_mandatory = function (frm) {
 		}
 	});
 
+	// beeone (T-2779): from now on the empty required fields of this document are marked
+	if (has_errors && frm.docname) {
+		frm.bo_mandatory_shown = frm.docname;
+		Object.values(frm.fields_dict || {}).forEach((field) => {
+			if (field.df?.reqd && field.set_mandatory && !field.grid) field.set_mandatory(frm.doc[field.df.fieldname]);
+		});
+	}
+
 	const lines = [...parent_errors];
 	Object.values(table_errors).forEach(function (te) {
 		Object.entries(te.fields).forEach(function (entry) {

@@ -42263,3 +42263,15 @@ msgstr "Пароль адміністратора видалити не можн
 
 msgid "The password was removed by {0}"
 msgstr "Пароль видалив {0}"
+
+#: frappe/public/js/frappe/form/controls/link.js
+msgid "Create: {0}"
+msgstr "Створити: {0}"
+
+#: frappe/public/js/frappe/form/controls/link.js
+msgid "Show all (F4)"
+msgstr "Показати всі (F4)"
+
+#: frappe/public/js/frappe/form/controls/link.js
+msgid "First {0} shown — show all (F4)"
+msgstr "Показано перші {0} — показати всі (F4)"

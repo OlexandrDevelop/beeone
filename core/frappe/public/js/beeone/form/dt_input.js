@@ -116,7 +116,8 @@ frappe.provide("beeone.form");
 		const input = $box.find(".bf-dt-input")[0];
 		const native = $box.find(".bf-dt-native")[0];
 		input.setAttribute("aria-label", __("Date and time"));
-		input.placeholder = layout.empty;
+		// T-2779: no mask in an empty field (it appears in focus)
+		input.placeholder = "";
 
 		const editable = () => !input.readOnly;
 		const set_text = (text, caret) => {

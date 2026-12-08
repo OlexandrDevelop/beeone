@@ -589,15 +589,11 @@ html[data-theme="dark"] .bf-btn--primary[data-bf-cmd="repost_close"]:hover {
 .bf-form .bf-grid [data-bo-state="locked"] .control-value::after {
 	background: var(--bf-text-2);
 }
-/* required: asterisk on the label; required and empty: 3px bar on the start edge and a tint */
+/* required: asterisk on the label; an empty one is not tinted (T-2779): it is marked as an error after a save attempt */
 .bf-form .bf-grid .control-label.reqd::after {
 	content: " *";
 	color: var(--bf-err);
 	font-weight: 700;
-}
-.bf-form .bf-grid [data-bo-reqd="1"][data-bo-empty="1"][data-bo-state="edit"] .form-control {
-	box-shadow: inset 3px 0 0 var(--bf-warn);
-	background: var(--bf-warn-weak);
 }
 /* error: 2px border and an alert icon before the label (not colour only) */
 .bf-form .bf-grid .has-error .form-control {
@@ -1004,10 +1000,6 @@ body.bo-shell #desk-dock {
 	border-style: dashed;
 	background: var(--bf-locked-bg);
 	cursor: not-allowed;
-}
-.bf-form .bf-grid .bf-dt[data-bo-reqd="1"][data-bo-empty="1"][data-bo-state="edit"] .bf-dt-input {
-	box-shadow: inset 3px 0 0 var(--bf-warn);
-	background: var(--bf-warn-weak);
 }
 .bf-form .bf-grid .bf-dt.has-error .bf-dt-input {
 	border: 2px solid var(--bf-err);

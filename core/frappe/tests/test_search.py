@@ -310,6 +310,29 @@ class TestSearch(IntegrationTestCase):
 		# page_length=1 leaves the python relevance_sorter no second row to reorder
 		self.assertEqual("es", search_link("Language", "", page_length=1)[0]["value"])
 
+	def test_search_of_several_words_in_any_order(self):
+		"""beeone T-2779: "гобен сен" and "будівельна сен" find "Сен-Гобен Будівельна"; every word must be there."""
+		name = "T2779 Сен-Гобен Будівельна"
+		if not frappe.db.exists("Role", name):
+			frappe.get_doc({"doctype": "Role", "role_name": name}).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "Role", name, force=True)
+
+		def found(txt):
+			return [r["value"] for r in search_link("Role", txt, page_length=10)]
+
+		for txt in ("гобен сен", "будівельна t2779", "сен гобен", "СЕН-ГОБЕН"):
+			with self.subTest(txt=txt):
+				self.assertIn(name, found(txt))
+		self.assertNotIn(name, found("сен відсутнє"))
+
+		# a doctype that is not translated: the database looks for the longest word, the rest are checked in Python
+		todo = frappe.get_doc({"doctype": "ToDo", "description": "T2779 Штукатурка гіпсова Кнауф"}).insert()
+		self.addCleanup(frappe.delete_doc, "ToDo", todo.name, force=True)
+		todos = lambda txt: [r["value"] for r in search_link("ToDo", txt, page_length=10)]  # noqa: E731
+		self.assertIn(todo.name, todos("кнауф штукатурка"))
+		self.assertIn(todo.name, todos("t2779 гіпсова"))
+		self.assertNotIn(todo.name, todos("кнауф цемент"))
+
 	def test_search_with_paren(self):
 		search = partial(search_link, doctype="Language", filters=None, page_length=10)
 		result = search(txt="(txt)")
