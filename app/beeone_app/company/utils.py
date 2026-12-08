@@ -13,29 +13,71 @@ def next_code(doctype, digits=8):
     return str(maximum + 1).zfill(digits)
 
 
-def used_in(doctype, name):
-    """Return sorted DocTypes with Link references, excluding system history."""
-    excluded = {"Version", "Comment", "DocShare", "Deleted Document", "ToDo"}
-    result = set()
-    for source in frappe.get_all("DocType", filters={"issingle": 0, "is_virtual": 0}, pluck="name"):
-        if source in excluded:
+USAGE_EXCLUDED = {"Version", "Comment", "DocShare", "Deleted Document", "ToDo"}
+LINK_FIELDS_CACHE = "beeone_link_fields"
+
+
+def link_fields(doctype):
+    """[(source, fieldname)] of the stored Link fields to the DocType, excluding system history.
+
+    Kept in the site cache per target DocType together with `metadata_version`: every change of meta
+    (DocType, Custom Field, Property Setter, migrate) resets the version, and the map is rebuilt once.
+    """
+    from frappe.cache_manager import reset_metadata_version
+
+    version = frappe.client_cache.get_value("metadata_version") or reset_metadata_version()
+    cached = frappe.cache.hget(LINK_FIELDS_CACHE, doctype)
+    if cached and cached.get("version") == version:
+        return [tuple(link) for link in cached["links"]]
+    links = []
+    for source in frappe.get_all("DocType", filters={"issingle": 0, "is_virtual": 0}, pluck="name", order_by="name"):
+        if source in USAGE_EXCLUDED:
             continue
         for field in frappe.get_meta(source).fields:
             # a virtual field has no column (e.g. Counterparty.own_organization is computed)
-            if field.fieldtype != "Link" or field.options != doctype or field.get("is_virtual"):
-                continue
-            filters = {field.fieldname: name}
-            if source == doctype:
-                filters["name"] = ["!=", name]
-            if frappe.db.exists(source, filters):
-                result.add(source)
+            if field.fieldtype == "Link" and field.options == doctype and not field.get("is_virtual"):
+                links.append((source, field.fieldname))
+    frappe.cache.hset(LINK_FIELDS_CACHE, doctype, {"version": version, "links": links})
+    return links
+
+
+def _drop_link_fields():
+    frappe.cache.delete_value(LINK_FIELDS_CACHE)
+
+
+def drop_link_fields(doc=None, method=None):
+    """doc_events of DocType / Custom Field / Property Setter: the map is rebuilt from the committed meta."""
+    _drop_link_fields()
+    for callbacks in (frappe.db.after_commit, frappe.db.after_rollback):
+        if _drop_link_fields not in callbacks._functions:
+            callbacks.add(_drop_link_fields)
+
+
+def _referring(doctype, name, ignore=(), first=False):
+    """DocTypes whose records refer to the entry (each one once); stops at the first one when `first`."""
+    ignore = set(ignore)
+    result = []
+    for source, fieldname in link_fields(doctype):
+        if source in ignore or source in result:
+            continue
+        filters = {fieldname: name}
+        if source == doctype:
+            filters["name"] = ["!=", name]
+        if frappe.db.exists(source, filters):
+            result.append(source)
+            if first:
                 break
-    return sorted(result)
+    return result
+
+
+def used_in(doctype, name):
+    """Return sorted DocTypes with Link references, excluding system history."""
+    return sorted(_referring(doctype, name))
 
 
 def is_used(doctype, name, ignore=()):
-    """Whether another record refers to this catalog entry."""
-    return bool(set(used_in(doctype, name)) - set(ignore))
+    """Whether another record refers to this catalog entry: stops at the first reference outside `ignore`."""
+    return bool(_referring(doctype, name, ignore, first=True))
 
 
 def first_document_date(organization):

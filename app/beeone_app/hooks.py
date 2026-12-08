@@ -230,6 +230,13 @@ for _event in ("on_submit", "on_cancel", "on_repost", "on_update", "on_trash", "
     if isinstance(_handlers, str):
         _handlers = doc_events["*"][_event] = [_handlers]
     _handlers.append("beeone_app.core.catalog_cache.on_change")
+# T-2751: the cached map of Link fields (company.utils.link_fields) follows a change of meta after its commit
+for _doctype in ("DocType", "Custom Field", "Property Setter"):
+    for _event in ("on_update", "on_trash"):
+        _handlers = doc_events.setdefault(_doctype, {}).setdefault(_event, [])
+        if isinstance(_handlers, str):
+            _handlers = doc_events[_doctype][_event] = [_handlers]
+        _handlers.append("beeone_app.company.utils.drop_link_fields")
 beeone_operational_posting = ["beeone_app.core.posting_control.operational_doctypes"]
 extend_doctype_class = _hf_platform.get_extend_classes()
 
