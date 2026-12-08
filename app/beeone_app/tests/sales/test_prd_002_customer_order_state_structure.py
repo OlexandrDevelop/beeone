@@ -117,9 +117,10 @@ class TestPrd002CustomerOrderStateStructure(BeeOneTestCase):
             with self.assertRaises((frappe.PermissionError, PermissionError)):
                 doc.save()
 
-    def test_desk_entry(self):
+    def test_no_desk_entry(self):
+        # T-2778: the states of the order are not shown to the users
         platform = importlib.import_module("beeone_app.sales.platform")
-        self.assertIn("Customer Order State", desk_names(platform.DESK["sales"]))
+        self.assertNotIn("Customer Order State", desk_names(platform.DESK["sales"]))
 
     def test_factory_creates_record(self):
         state = make_customer_order_state()

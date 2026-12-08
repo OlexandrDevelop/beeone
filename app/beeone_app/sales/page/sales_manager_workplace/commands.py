@@ -106,7 +106,8 @@ def _condition(command, order) -> bool:
     if command == "order_from_supplier":
         return _has_shortage(order)
     if command == "change_state":
-        return bool(_next_states(order))
+        # the state of the order is not shown (T-2778): no command to change it
+        return False
     return False
 
 

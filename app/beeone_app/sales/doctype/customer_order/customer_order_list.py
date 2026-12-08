@@ -21,7 +21,6 @@ COLUMNS = (
     ("name", "Номер"),
     ("posting_date", "Дата"),
     ("counterparty", "Контрагент"),
-    ("order_state", "Стан"),
     ("document_amount", "Сума"),
     ("currency", "Валюта"),
     ("paid_percent", "% оплати"),
@@ -142,7 +141,7 @@ def get_list_data(filters=None, counterparty=None, order_state=None, responsible
 def get_list_settings():
     """Metadata for the client: quick filters, buttons of the list and the access of the current user."""
     return {
-        "quick_filters": ["counterparty", "order_state", "responsible", "only_mine"],
+        "quick_filters": ["counterparty", "responsible", "only_mine"],
         "columns": columns(),
         "sort": ORDER_BY,
         "only_own": not can_see_all(),

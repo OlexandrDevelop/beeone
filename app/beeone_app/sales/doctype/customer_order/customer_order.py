@@ -39,7 +39,7 @@ from beeone_app.sales.doctype.customer_order.customer_order_post_checks import (
     check_required_columns,
 )
 from beeone_app.sales.doctype.customer_order.customer_order_orders_movements import warn_if_shipped  # noqa: E402
-from beeone_app.sales.doctype.customer_order.customer_order_status import check_state  # noqa: E402
+from beeone_app.sales.doctype.customer_order.customer_order_status import check_state, fill_state  # noqa: E402
 
 
 @frappe.whitelist()
@@ -59,6 +59,7 @@ class CustomerOrder(BeeOneDocument):
         self.owner = frappe.session.user
 
     def before_validate(self):
+        fill_state(self)
         check_required_columns(self)
 
     def before_cancel(self):

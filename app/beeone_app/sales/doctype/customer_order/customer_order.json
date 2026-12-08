@@ -178,9 +178,7 @@
    "fieldtype": "Link",
    "label": "Order State",
    "options": "Customer Order State",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1
+   "hidden": 1
   },
   {
    "fieldname": "reserve_warehouse",

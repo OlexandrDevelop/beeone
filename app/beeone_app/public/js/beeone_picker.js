@@ -124,8 +124,12 @@ beeone_app.picker.fmt = (v) => (v == null ? "—" : Number(v).toLocaleString("uk
 beeone_app.picker.qn = (v) => (v ? Number(v).toLocaleString("uk-UA", { maximumFractionDigits: 3 }) : '<span class="z">—</span>');
 beeone_app.picker.pc = (v) => `${String(Math.round(v * 100) / 100).replace(".", ",")} %`;
 
+// a draft, or a posted document edited in place (core posted_edit: Customer Order and the other POSTED_EDITABLE), T-2778
+beeone_app.picker.editable = (frm) =>
+	frm.doc.docstatus === 0 || (frm.doc.docstatus === 1 && !!(frappe.model.beeone_posted_editable && frappe.model.beeone_posted_editable(frm.doc)));
+
 beeone_app.picker.open = function (frm) {
-	if (frm.doc.docstatus !== 0) return;
+	if (!beeone_app.picker.editable(frm)) return;
 	if (beeone_app.picker.current) beeone_app.picker.current.close();
 	return frappe
 		.call({ method: `${beeone_app.picker.API}.context`, args: { caller_doctype: frm.doctype, doc: frm.doc } })
@@ -621,7 +625,7 @@ beeone_app.picker.DOCTYPES.forEach((doctype) => {
 		refresh(frm) {
 			const grid = frm.fields_dict.inventory && frm.fields_dict.inventory.grid;
 			if (!grid) return;
-			if (frm.doc.docstatus !== 0) {
+			if (!beeone_app.picker.editable(frm)) {
 				grid.custom_buttons[__("Підбір")] && grid.custom_buttons[__("Підбір")].addClass("hidden");
 				return;
 			}

@@ -67,7 +67,6 @@ BASIS.append(
 
 DESK = {
     "sales": [
-        "Customer Order State",
         "Vehicle",
         "Driver",
         {"doctype": "Customer Order", "subsection": "Замовлення покупців"},

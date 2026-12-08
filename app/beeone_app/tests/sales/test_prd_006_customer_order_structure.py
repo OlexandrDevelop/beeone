@@ -186,12 +186,14 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
         fields = _fields(_header())
         required = (
             "organization", "counterparty", "contract", "currency", "exchange_rate",
-            "exchange_multiplicity", "vat_taxation", "order_state", "department", "operation_kind",
+            "exchange_multiplicity", "vat_taxation", "department", "operation_kind",
             "posting_date",
         )
         optional = (
             "price_type", "contact_person", "discount_type", "discount_card", "bank_account",
             "responsible", "comment", "reserve_warehouse", "shipment_date",
+            # T-2778: the state is hidden and filled by the server (customer_order_status.fill_state)
+            "order_state",
         )
         for fieldname in required:
             with self.subTest(required=fieldname):
@@ -203,12 +205,21 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
     def test_required_fields_enforced_on_save(self):
         """A document missing a mandatory header field is rejected by the server."""
         template = make_customer_order()
-        for omitted in ("organization", "counterparty", "contract", "currency", "order_state", "department"):
+        for omitted in ("organization", "counterparty", "contract", "currency", "department"):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.set(omitted, None)
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
+
+    def test_hidden_state_filled_on_save(self):
+        """T-2778: the state is not in the form; an order without it gets the state of a new order."""
+        doc = _clean_copy(make_customer_order())
+        doc.order_state = None
+        doc.insert(ignore_permissions=True)
+        self.assertTrue(doc.order_state)
+        self.assertEqual(frappe.db.get_value("Customer Order State", doc.order_state, "state_group"), "open")
+        self.assertTrue(_fields(_header())["order_state"].get("hidden"))
 
     def test_child_tables_columns(self):
         for fieldname, (doctype, folder, _count) in CHILDREN.items():
@@ -376,7 +387,8 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         self.assertIn(DOCTYPE, platform.CHANGE_LOG)
         self.assertIn(DOCTYPE, desk_names(platform.DESK["sales"]))
-        self.assertIn("Customer Order State", desk_names(platform.DESK["sales"]))
+        # T-2778: the states of the order are not shown
+        self.assertNotIn("Customer Order State", desk_names(platform.DESK["sales"]))
 
     def test_registry_collects_parts(self):
         """Code added in customer_order_*_checks.py / *_movements.py is picked up without edits elsewhere."""

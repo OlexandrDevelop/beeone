@@ -52,20 +52,16 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 	function render_list(orders) {
 		list_area.empty();
 		const table = $(`<table class="table table-bordered"><thead><tr>
-			<th>${__("Номер")}</th><th>${__("Дата")}</th><th>${__("Контрагент")}</th><th>${__("Стан")}</th>
+			<th>${__("Номер")}</th><th>${__("Дата")}</th><th>${__("Контрагент")}</th>
 			<th>${__("Сума")}</th><th>${__("% відвантаження")}</th><th>${__("% оплати")}</th>
 			<th>${__("Дата відвантаження")}</th><th>${__("Проблема")}</th><th>${__("Коментар")}</th>
 		</tr></thead><tbody></tbody></table>`).appendTo(list_area);
 		orders.forEach((o) => {
 			const reasons = (o.problem_reasons || []).map((r) => __(r)).join(", ");
-			const state_badge = o.order_state
-				? `<span class="indicator-pill" style="background:${frappe.utils.escape_html(o.state_color || "#999")};color:#fff">${frappe.utils.escape_html(o.order_state_title || o.order_state)}</span>`
-				: "";
 			const row = $(`<tr data-name="${frappe.utils.escape_html(o.name)}" style="cursor:pointer">
 				<td><a href="/app/customer-order/${encodeURIComponent(o.name)}">${frappe.utils.escape_html(o.name)}</a></td>
 				<td>${frappe.datetime.str_to_user(o.posting_date)}</td>
 				<td>${frappe.utils.escape_html(o.counterparty_title || o.counterparty || "")}</td>
-				<td>${state_badge}</td>
 				<td class="text-right">${format(o.document_amount, "Currency", o.currency)}</td>
 				<td class="text-right">${o.shipped_percent == null ? "" : format(o.shipped_percent, "Percent")}</td>
 				<td class="text-right">${o.paid_percent == null ? "" : format(o.paid_percent, "Percent")}</td>

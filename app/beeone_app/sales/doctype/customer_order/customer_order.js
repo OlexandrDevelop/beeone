@@ -6,7 +6,7 @@
 beeone.form.LAYOUTS["Customer Order"] = {
 	kind: "document",
 	head: ["counterparty"],
-	header_fields: ["posting_date", "posting_time", "operation_kind", "counterparty", "contract", "order_state"],
+	header_fields: ["posting_date", "posting_time", "operation_kind", "counterparty", "contract"],
 	groups: [
 		{ key: "goods", label: "Goods and Services", fields: [], tables: ["inventory", "services", "auto_discount_detail", "works", "materials", "performers"] },
 		{ key: "payment", label: "Payment", fields: ["use_payment_calendar"], tables: ["payment_calendar"] },
@@ -46,10 +46,11 @@ frappe.ui.form.on("Customer Order", {
 			};
 			services.set_column_disp_in_list_view(["reserve", "batch"], false);
 		}
-		// «Підбір» over «Послуги» as over «Товари»: the picker puts each item into its own table (inventory/picker.py)
+		// «Підбір» over «Послуги» as over «Товари»: the picker puts each item into its own table (inventory/picker.py);
+		// a posted order is edited in place, so the picker is there too (T-2778)
 		if (services && beeone_app.picker) {
 			const pick = __("Підбір");
-			if (frm.doc.docstatus !== 0) services.custom_buttons[pick] && services.custom_buttons[pick].addClass("hidden");
+			if (!beeone_app.picker.editable(frm)) services.custom_buttons[pick] && services.custom_buttons[pick].addClass("hidden");
 			else if (!services.custom_buttons[pick]) services.add_custom_button(pick, () => beeone_app.picker.open(frm));
 			else services.custom_buttons[pick].removeClass("hidden");
 		}

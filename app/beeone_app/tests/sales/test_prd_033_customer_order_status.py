@@ -230,32 +230,15 @@ class TestPrd033CustomerOrderStatus(BeeOneTestCase):
         work_order = _make_order(operation_kind="work_order", order_state=for_work)
         self.assertIn(for_work, self._choices(manager, work_order))
 
-    # ---------------------------------------------------------------- locks
+    # ---------------------------------------------------------------- no locks (T-2778)
 
-    def test_in_progress_locks_inventory_rows(self):
-        text = "У стані „В роботі“ рядки змінювати не можна"
+    def test_in_progress_leaves_inventory_rows_editable(self):
+        # T-2778: the state is not shown, it locks no row: goods are added to a posted order «В роботі» too
         order = _make_order(order_state=self.in_progress)
-
-        def change_qty():
-            doc = frappe.get_doc(DOCTYPE, order.name)
-            doc.inventory[0].qty = 5
-            doc.save()
-
-        def add_row():
-            doc = frappe.get_doc(DOCTYPE, order.name)
-            doc.append("inventory", {**doc.inventory[0].as_dict(), "name": None, "idx": None})
-            doc.save()
-
-        def remove_row():
-            doc = frappe.get_doc(DOCTYPE, order.name)
-            doc.remove(doc.inventory[0])
-            doc.save()
-
-        for action in (change_qty, add_row, remove_row):
-            with self.subTest(action=action.__name__):
-                self._rejected(text, action)
-        self._save(order.name, comment="Коментар у роботі")
-        self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "comment"), "Коментар у роботі")
+        doc = frappe.get_doc(DOCTYPE, order.name)
+        doc.append("inventory", {**doc.inventory[0].as_dict(), "name": None, "idx": None})
+        doc.save()
+        self.assertEqual(frappe.db.count("Customer Order Inventory", {"parent": order.name}), 2)
 
     def test_open_leaves_inventory_rows_editable(self):
         order = _make_order(order_state=self.open)
@@ -294,32 +277,13 @@ class TestPrd033CustomerOrderStatus(BeeOneTestCase):
         self.assertEqual(frappe.db.get_value("Customer Order Material", {"parent": order.name}, "qty"), 4)
         self.assertEqual(frappe.db.get_value("Customer Order Performer", {"parent": order.name}, "hours"), 1)
 
-    def test_completed_only_state_and_comment_editable(self):
-        order = _make_order(order_state=self.completed)
-        from beeone_app.tests.factories.counterparties import make_counterparty
-
-        other = make_counterparty().name
-        self._rejected(
-            "У стані „Завершене“ можна змінювати лише стан і коментар", self._save, order.name, counterparty=other
-        )
-        self._save(order.name, comment="Закрито")
-        self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "comment"), "Закрито")
-        self._save(order.name, order_state=self.in_progress)
-        self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "order_state"), self.in_progress)
-
-    def test_canceled_only_state_and_comment_editable(self):
-        from beeone_app.tests.factories.counterparties import make_counterparty
-
-        order = _make_order(order_state=self.canceled)
-        self._rejected(
-            "У стані „Скасоване“ можна змінювати лише стан і коментар",
-            self._save,
-            order.name,
-            counterparty=make_counterparty().name,
-        )
-        self._save(order.name, comment="Скасовано")
-        self._save(order.name, order_state=self.open)
-        self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "order_state"), self.open)
+    def test_completed_and_canceled_lock_no_field(self):
+        # T-2778: the state is not shown, so it locks no field of the header
+        for state in (self.completed, self.canceled):
+            with self.subTest(state=state):
+                order = _make_order(order_state=state)
+                self._save(order.name, warehouse_comment="Змінено")
+                self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "warehouse_comment"), "Змінено")
 
     # ---------------------------------------------------------------- commands
 
