@@ -260,6 +260,9 @@ export const desk = {
 			if (card && !editing) {
 				const w = this.widgets().find((x) => x.id === card.dataset.id);
 				if (w && w.type === "beeone.chart") return this.expand(w);
+				const part = e.target.closest("[data-open]");
+				const d = data[card.dataset.id];
+				if (part || (d && d.open)) return open_target(part ? JSON.parse(part.dataset.open) : d.open);
 				open_source(card.dataset.id, e.target.closest("[data-route]"));
 			}
 			return;
@@ -305,12 +308,14 @@ export const desk = {
 
 	dialog(widget) {
 		const cat = beeone.shell.catalog || { sources: [], types: [] };
-		const own = (cat.types || []).filter((t) => !t.denied).map((t) => ({ type: t.type, label: t.label, sizes: t.sizes, icon: "layout", own: true }));
+		const own = (cat.types || []).filter((t) => !t.denied).map((t) => ({ type: t.type, label: t.label, sizes: t.sizes, icon: t.icon || "layout", own: true, options: t.options || [] }));
 		const types = [...CORE_TYPES().filter((t) => cat.sources.some((s) => s.types.includes(t.type))), ...own];
 		const cur = { type: widget ? widget.type : (types[0] || {}).type, source: widget ? widget.source : "", size: widget ? widget.size : "s", title: widget ? widget.title : "", period: widget && widget.options ? widget.options.period : "month" };
 		// "Chart for the period": what splits the series, the period, the look
 		const opt = (widget && widget.options) || {};
 		const chart = { group: opt.group ?? "organization", cperiod: opt.period || "12m", style: opt.style || "area" };
+		// a type of an app: the values of the options it declares (SHELL.md §6.3.2), kept while the user looks at other types
+		const own_opts = widget && !CORE_TYPES().some((t) => t.type === widget.type) ? { ...opt } : {};
 		const dlg = beeone.ui.dialog({
 			title: widget ? __("Edit widget") : __("Add widget"),
 			width: 520,
@@ -341,10 +346,19 @@ export const desk = {
 					  `<div class="bo-field-row"><label class="bo-field"><span>${esc(__("Period"))}</span>${choice("cperiod", chart.cperiod, [["12m", __("Last 12 months")], ["ytd", __("This year")], ["90d", __("Last 90 days")], ["30d", __("Last 30 days")]])}</label>` +
 					  `<label class="bo-field"><span>${esc(__("Look"))}</span>${choice("style", chart.style, [["area", __("Areas")], ["line", __("Lines")], ["bar", __("Bars")]])}</label></div>`
 					: "";
+			const own_fields = t.own
+				? (t.options || [])
+						.map((o) => {
+							if (!o.choices.some((c) => c[0] === own_opts[o.name])) own_opts[o.name] = o.choices.some((c) => c[0] === o.default) ? o.default : (o.choices[0] || [""])[0];
+							return `<label class="bo-field"><span>${esc(o.label)}</span>${choice("own:" + o.name, own_opts[o.name], o.choices)}</label>`;
+						})
+						.join("")
+				: "";
 			body.innerHTML =
 				`<div class="bo-wd-types">${types.map((x) => `<button type="button" class="bo-wd-type${x.type === cur.type ? " is-on" : ""}" data-type="${esc(x.type)}">${icon(x.icon)}<span>${esc(x.label)}</span></button>`).join("")}</div>` +
 				(t.own ? "" : `<label class="bo-field"><span>${esc(__("Data"))}</span><select data-f="source">${sources.map((s) => `<option value="${esc(s.id)}"${s.denied ? " disabled" : ""}${s.id === cur.source ? " selected" : ""}>${esc(s.label)}${s.denied ? " — " + esc(__("no read permission")) : ""}</option>`).join("")}</select></label>`) +
 				chart_fields +
+				own_fields +
 				`<label class="bo-field"><span>${esc(__("Title"))}</span><input type="text" data-f="title" maxlength="60" value="${esc(cur.title)}"></label>` +
 				`<label class="bo-field"><span>${esc(__("Size"))}</span><select data-f="size">${sizes.map((s) => `<option value="${s}"${s === cur.size ? " selected" : ""}>${esc(size_label[s])}</option>`).join("")}</select></label>` +
 				(cur.type === "beeone.number" ? `<label class="bo-field"><span>${esc(__("Period"))}</span><select data-f="period">${["month", "quarter", "year"].map((p) => `<option value="${p}"${p === cur.period ? " selected" : ""}>${esc({ month: __("Month"), quarter: __("Quarter"), year: __("Year") }[p])}</option>`).join("")}</select></label>` : "");
@@ -358,7 +372,8 @@ export const desk = {
 		});
 		body.addEventListener("change", (e) => {
 			const f = e.target.dataset.f;
-			if (["group", "cperiod", "style"].includes(f)) chart[f] = e.target.value;
+			if (f && f.startsWith("own:")) own_opts[f.slice(4)] = e.target.value;
+			else if (["group", "cperiod", "style"].includes(f)) chart[f] = e.target.value;
 			else if (f) cur[f] = e.target.value;
 			if (f === "source") paint(); // the fields to split by belong to the source
 		});
@@ -369,7 +384,7 @@ export const desk = {
 			const list = this.widgets().slice();
 			const t = types.find((x) => x.type === cur.type) || {};
 			if (!t.own && !cur.source) return;
-			const item = { id: widget ? widget.id : "w" + Date.now().toString(36), type: cur.type, source: t.own ? "" : cur.source, size: cur.size, title: cur.title.trim(), options: cur.type === "beeone.number" ? { period: cur.period } : cur.type === "beeone.chart" ? { period: chart.cperiod, group: chart.group, style: chart.style } : {} };
+			const item = { id: widget ? widget.id : "w" + Date.now().toString(36), type: cur.type, source: t.own ? "" : cur.source, size: cur.size, title: cur.title.trim(), options: cur.type === "beeone.number" ? { period: cur.period } : cur.type === "beeone.chart" ? { period: chart.cperiod, group: chart.group, style: chart.style } : t.own ? Object.fromEntries((t.options || []).map((o) => [o.name, own_opts[o.name] || ""])) : {} };
 			if (widget) list[list.findIndex((x) => x.id === widget.id)] = item;
 			else if (list.length >= MAX_WIDGETS) return;
 			else list.push(item);
@@ -419,8 +434,16 @@ function first_name() {
 }
 
 function type_label(type) {
-	const t = CORE_TYPES().find((x) => x.type === type);
+	const t = CORE_TYPES().find((x) => x.type === type) || ((beeone.shell.catalog && beeone.shell.catalog.types) || []).find((x) => x.type === type);
 	return t ? t.label : type;
+}
+
+// what a widget of an app opens: {report, filters} — the report with these filters; {doctype, filters} — the list
+function open_target(target) {
+	if (!target) return;
+	if (target.filters && Object.keys(target.filters).length) frappe.route_options = { ...target.filters };
+	if (target.report) frappe.set_route("query-report", target.report);
+	else if (target.doctype) frappe.set_route("List", target.doctype);
 }
 
 function source_of(w) {
@@ -480,8 +503,9 @@ function view(w, d) {
 			.map((r) => `<tr>${r.map((v, i) => `<td${/Currency|Float|Int/.test(d.columns[i].fieldtype || "") ? ' class="num"' : ""}>${esc(typeof v === "number" ? format_number(v, null, 2) : v)}</td>`).join("")}</tr>`)
 			.join("")}</tbody></table>`;
 	}
-	// a type of an app: its own render function
+	// a type of an app: its own render function; without data the empty state (no made-up figures)
 	const own = (beeone.shell.catalog.types || []).find((t) => t.type === w.type);
+	if (own && d.empty) return `<div class="bo-w-empty">${icon("chart")}<span>${esc(d.empty_text || __("No data for the period"))}</span></div>`;
 	const fn = own && own.render ? get_path(own.render) : null;
 	if (fn) {
 		const el = document.createElement("div");

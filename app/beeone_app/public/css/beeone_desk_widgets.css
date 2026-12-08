@@ -1,0 +1,251 @@
+/* Desktop widgets of the manager (T-2762, docs/platform/SHELL.md §6.3.2). Colours only from the theme variables of the
+   shell: the accent and its mixes with the surface (so a client accent gives its own widgets), the semantic success /
+   warning / danger; the light and the dark theme come from the same variables. No colour literal in this file. */
+
+.bo-w[data-type^="beeone_app."] .bo-w-body {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	gap: 8px;
+	font-variant-numeric: tabular-nums;
+}
+
+.bo-w[data-type^="beeone_app."] .bo-w-title {
+	margin-bottom: 0;
+}
+
+.bo-w-empty {
+	color: var(--bo-text-3);
+}
+
+/* the shades of the accent: parts of a donut, the plan bars, the key dots */
+.bo-dw-c1 { --c: var(--bo-accent); }
+.bo-dw-c2 { --c: color-mix(in srgb, var(--bo-accent) 70%, var(--bo-surface)); }
+.bo-dw-c3 { --c: color-mix(in srgb, var(--bo-accent) 45%, var(--bo-surface)); }
+.bo-dw-c4 { --c: color-mix(in srgb, var(--bo-accent) 28%, var(--bo-surface)); }
+.bo-dw-c5 { --c: color-mix(in srgb, var(--bo-accent) 16%, var(--bo-surface)); }
+.bo-dw-co { --c: var(--bo-border-strong); }
+.bo-dw-warn { --c: var(--bo-warning); }
+.bo-dw-bad { --c: var(--bo-danger); }
+
+.bo-dw-muted { color: var(--bo-text-3); font-size: 12px; }
+.bo-dw-foot { margin-top: auto; font-size: 11px; color: var(--bo-text-3); }
+
+.bo-dw-keys {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 14px;
+	font-size: 11px;
+	color: var(--bo-text-2);
+}
+
+.bo-dw-keys span { display: inline-flex; align-items: center; gap: 6px; }
+.bo-dw-keys i, .bo-dw-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+.bo-dw-keys .bo-dw-muted { margin-left: auto; }
+.bo-dw-line-key { width: 16px !important; height: 2px !important; border-radius: 1px !important; background: var(--bo-success) !important; }
+
+/* chips: the fulfilment of a plan, statuses */
+.bo-dw-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	border-radius: 6px;
+	font-weight: 600;
+	white-space: nowrap;
+	background: var(--bo-surface-2);
+	color: var(--bo-text-2);
+}
+
+.bo-dw-chip.is-good { background: var(--bo-success-soft); color: var(--bo-success-text); }
+.bo-dw-chip.is-warn { background: var(--bo-warning-soft); color: var(--bo-warning-text); }
+.bo-dw-chip.is-bad { background: var(--bo-danger-soft); color: var(--bo-danger-text); }
+.bo-dw-chip.is-plan { background: var(--bo-accent-soft); color: var(--bo-accent-text); }
+.is-bad > b, td.is-bad, .bo-dw-stat.is-bad b { color: var(--bo-danger-text); }
+
+/* KPI */
+.bo-dw-kpis {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	flex: 1;
+}
+
+.bo-dw-kpi {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: 10px;
+	background: var(--bo-accent-soft);
+	min-width: 0;
+}
+
+.bo-dw-kpi .bo-i { color: var(--bo-accent-text); flex: none; }
+.bo-w--l .bo-dw-kpi { gap: 8px; padding: 8px; }
+.bo-dw-kpi div { display: flex; flex-direction: column; min-width: 0; }
+.bo-dw-kpi span { font-size: 11px; line-height: 1.2; color: var(--bo-text-2); }
+.bo-dw-kpi b { font-size: 17px; font-weight: 650; color: var(--bo-accent-text); white-space: nowrap; }
+.bo-w--l .bo-dw-kpi b { font-size: 16px; }
+
+/* charts */
+.bo-dw-plot { flex: 1; min-height: 0; display: flex; }
+.bo-dw-svg { width: 100%; height: 100%; overflow: visible; }
+.bo-dw-grid line { stroke: var(--bo-border); stroke-width: 1; }
+.bo-dw-grid line.is-zero { stroke: var(--bo-text-3); }
+.bo-dw-grid text { fill: var(--bo-text-3); font-size: 10px; }
+.bo-dw-grid text.is-profit { fill: var(--bo-success-text); }
+.bo-dw-bar { fill: var(--bo-accent); }
+.bo-dw-bar:hover { fill: var(--bo-accent-hover); }
+.bo-dw-line { fill: none; stroke: var(--bo-success); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.bo-dw-line.is-cash { stroke: var(--bo-accent); }
+.bo-dw-line.is-neg { stroke: var(--bo-danger); stroke-dasharray: 5 4; }
+.bo-dw-dot { fill: var(--bo-surface); stroke: var(--bo-success); stroke-width: 1.6; }
+.bo-dw-plot .bo-dw-dot { stroke: var(--bo-accent); }
+.bo-w[data-type="beeone_app.sales_dynamics"] .bo-dw-dot { stroke: var(--bo-success); }
+.bo-dw-dot.is-neg { stroke: var(--bo-danger) !important; }
+.bo-dw-area { fill: var(--bo-accent-soft-2); }
+.bo-dw-area.is-neg { fill: var(--bo-danger-soft); }
+
+/* donut and ring */
+.bo-dw-split { display: flex; align-items: center; gap: 14px; min-height: 0; }
+.bo-dw-donut { position: relative; flex: none; }
+.bo-dw-donut svg { display: block; }
+.bo-dw-track { fill: none; stroke: var(--bo-surface-2); stroke-width: 16; }
+.bo-dw-arc { fill: none; stroke: var(--c); stroke-width: 16; }
+.bo-dw-track.is-ring, .bo-dw-arc.is-ring { stroke-width: 14; }
+.bo-dw-arc.is-ring { stroke-linecap: round; }
+.bo-dw-donut-c {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	padding: 22px;
+	font-weight: 650;
+	font-size: 14px;
+	line-height: 1.1;
+	color: var(--bo-text);
+}
+
+.bo-dw-donut-c.is-big { font-size: 22px; color: var(--bo-accent-text); }
+.bo-dw-donut-c.is-bad { color: var(--bo-danger-text); }
+.bo-dw-donut-c.is-warn { color: var(--bo-warning-text); }
+
+.bo-dw-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 12px; }
+.bo-dw-legend li { display: grid; grid-template-columns: 10px 1fr; align-items: center; column-gap: 6px; }
+.bo-dw-legend-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bo-text); font-weight: 500; }
+.bo-dw-legend-v { grid-column: 2; font-size: 11px; color: var(--bo-text-2); white-space: nowrap; }
+.bo-dw-legend b { font-weight: 600; }
+
+/* gross margin */
+.bo-dw-margin { display: flex; flex-direction: column; gap: 2px; }
+.bo-dw-margin b { font-size: 30px; font-weight: 650; color: var(--bo-accent-text); letter-spacing: -0.02em; }
+.bo-dw-margin b.is-bad { color: var(--bo-danger-text); }
+.bo-dw-margin span { font-size: 11px; color: var(--bo-text-3); }
+.bo-dw-margin.is-row { flex-direction: row; align-items: center; gap: 10px; }
+.bo-dw-margin.is-row span { flex: 1; font-size: 12px; color: var(--bo-text-2); }
+.bo-dw-margin.is-row .bo-dw-chip { font-size: 24px; padding: 4px 12px; }
+.bo-dw-margin.is-row .bo-dw-chip.is-good { background: var(--bo-accent-soft); color: var(--bo-accent-text); }
+
+/* cards of the budget, the payments, the debts */
+.bo-dw-row { display: flex; gap: 10px; min-height: 0; }
+.bo-dw-row > * { min-width: 0; }
+.bo-dw-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bo-dw-cards.is-col { display: flex; flex-direction: column; gap: 6px; flex: none; width: 34%; }
+.bo-w--l .bo-dw-cards.is-col { width: auto; }
+.bo-dw-cards.is-3 { grid-template-columns: repeat(3, 1fr); }
+
+.bo-dw-card {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border: 1px solid var(--bo-border);
+	border-radius: 10px;
+	min-width: 0;
+	flex: 1;
+}
+
+.bo-dw-card > .bo-i { color: var(--bo-accent-text); flex: none; }
+.bo-dw-card-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bo-dw-card-h { font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--bo-text-2); }
+.bo-dw-card b { font-size: 14px; font-weight: 650; white-space: nowrap; }
+.bo-dw-card.is-bad { background: var(--bo-danger-soft); border-color: transparent; }
+.bo-dw-card.is-bad > .bo-i, .bo-dw-card.is-bad b { color: var(--bo-danger-text); }
+.bo-dw-cards.is-3 .bo-dw-card { padding: 6px 8px; }
+.bo-dw-cards.is-3 .bo-dw-card > .bo-i { display: none; }
+.bo-dw-cards.is-3 .bo-dw-card-h { font-size: 11px; }
+
+.bo-dw-pf { display: flex; align-items: center; gap: 6px; }
+.bo-dw-pf b { font-size: 13px; }
+.bo-dw-tag { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--bo-accent-soft); color: var(--bo-accent-text); }
+.bo-dw-cards.is-col .bo-dw-pf { display: inline-flex; margin-right: 8px; }
+.bo-dw-cards.is-col .bo-dw-card-b { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.bo-dw-cards.is-col .bo-dw-card-h { width: 100%; }
+
+.bo-dw-sec { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 8px 10px; border: 1px solid var(--bo-border); border-radius: 10px; }
+.bo-dw-sec.is-grow { flex: 1; }
+.bo-dw-sec h4 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; color: var(--bo-text); }
+.bo-dw-sec h4 .bo-dw-keys { margin-left: auto; font-weight: 400; }
+
+.bo-dw-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; border-top: 1px solid var(--bo-border); padding-top: 6px; }
+.bo-dw-stats.is-row { grid-template-columns: 1fr 1fr; }
+.bo-dw-stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bo-dw-stat-l { font-size: 11px; color: var(--bo-text-3); line-height: 1.2; }
+.bo-dw-stat b { font-size: 14px; font-weight: 650; color: var(--bo-accent-text); white-space: nowrap; }
+.bo-dw-stat small { font-size: 10px; color: var(--bo-text-3); }
+
+/* horizontal bars plan / actual */
+.bo-dw-hbars { display: grid; gap: 6px; font-size: 11px; }
+.bo-dw-hbar { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: center; }
+.bo-dw-hbar-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bo-text-2); }
+.bo-dw-hbar > div { display: grid; grid-template-columns: 1fr auto; column-gap: 6px; row-gap: 2px; align-items: center; }
+.bo-dw-hb { height: 7px; border-radius: 3px; min-width: 1px; }
+.bo-dw-hb.is-plan { background: color-mix(in srgb, var(--bo-accent) 45%, var(--bo-surface)); }
+.bo-dw-hb.is-fact { background: var(--bo-accent); }
+.bo-dw-hbar small { color: var(--bo-text-3); font-size: 10px; }
+
+/* tables */
+.bo-dw-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.bo-dw-table th { text-align: left; font-weight: 600; font-size: 11px; color: var(--bo-text-2); background: var(--bo-accent-soft); padding: 4px 6px; }
+.bo-dw-table td { padding: 3px 6px; border-bottom: 1px solid var(--bo-border); }
+.bo-dw-table .num { text-align: right; white-space: nowrap; }
+.bo-dw-table .bo-dw-chip { font-weight: 500; font-size: 11px; padding: 1px 6px; }
+.bo-dw-table tr.bo-dw-day td { background: var(--bo-surface-2); font-weight: 600; color: var(--bo-text); }
+.bo-dw-table tr.bo-dw-day td.num { color: var(--bo-accent-text); }
+.bo-dw-ell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-dw-scroll { overflow: auto; min-height: 0; flex: 1; }
+.bo-dw-link { margin-top: auto; align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--bo-accent-text); cursor: pointer; }
+.bo-dw-link:hover { text-decoration: underline; }
+
+.bo-dw-tax > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; }
+
+/* debts */
+.bo-dw-card.is-debt { padding: 10px 12px; }
+.bo-dw-big { font-size: 20px !important; letter-spacing: -0.01em; }
+.bo-dw-over { display: flex; flex-direction: column; padding: 4px 10px; border-radius: 8px; background: var(--bo-surface-2); font-size: 11px; color: var(--bo-text-2); }
+.bo-dw-over b { font-size: 14px; }
+.bo-dw-over.is-bad { background: var(--bo-danger-soft); color: var(--bo-danger-text); }
+
+.bo-dw-strip { display: flex; height: 22px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.bo-dw-strip > div {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 4px;
+	font-size: 11px;
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	background: var(--c);
+	color: var(--bo-surface);
+}
+
+/* the small screen: one column of widgets, the parts under each other */
+body.bo-compact .bo-dw-row { flex-direction: column; }
+body.bo-compact .bo-dw-cards, body.bo-compact .bo-dw-stats { grid-template-columns: 1fr 1fr; }
+body.bo-compact .bo-dw-cards.is-col { width: auto; }

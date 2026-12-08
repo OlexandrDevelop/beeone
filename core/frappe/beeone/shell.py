@@ -40,6 +40,7 @@ AUTO_GROUP_FIELDS = ("organization", "department", "business_line", "warehouse",
 CHART_PERIODS = {"12m": (12, "month"), "ytd": (None, "month"), "90d": (13, "week"), "30d": (30, "day")}
 CHART_STYLES = ("line", "area", "bar")
 CHART_MAX_SERIES = 5
+MAX_OWN_OPTIONS = 6
 
 
 # --------------------------------------------------------------------------- sections
@@ -356,6 +357,12 @@ def widget_catalog(user: str | None = None) -> dict:
 			"label": t.get("label") or t["type"],
 			"sizes": t.get("sizes") or ["m"],
 			"render": t.get("render"),
+			"icon": t.get("icon") or "layout",
+			"options": [
+				{"name": o["name"], "label": o.get("label") or o["name"], "default": o.get("default") or "",
+				 "choices": choices}
+				for o, choices in _own_options(t)
+			],
 			"denied": not _type_allowed(t, user),
 		}
 		for t in config["types"].values()
@@ -371,6 +378,42 @@ def widget_catalog(user: str | None = None) -> dict:
 				seen.add(ident)
 				default.append(widget)
 	return {"sources": sources, "types": types, "default": default[:MAX_WIDGETS]}
+
+
+def _own_options(wtype: dict) -> list[tuple[dict, list]]:
+	"""The options an app type declares, each with its choices [[value, label]]: a list, or the dotted path of a
+	function that returns it for the session user (organizations, business lines it may read). `empty` (a label)
+	adds the choice "" (all)."""
+	out = []
+	for option in wtype.get("options") or []:
+		if not isinstance(option, dict) or not option.get("name"):
+			continue
+		choices = option.get("choices") or []
+		if isinstance(choices, str):
+			try:
+				choices = frappe.get_attr(choices)() or []
+			except Exception:
+				frappe.log_error(title=f"beeone widget options {wtype.get('type')}")
+				choices = []
+		choices = [[str(c[0]), str(c[1])] for c in choices if isinstance(c, list | tuple) and len(c) == 2]
+		if option.get("empty") is not None:
+			choices.insert(0, ["", str(option["empty"])])
+		out.append((option, choices))
+	return out
+
+
+def own_widget_options(wtype: dict, options: dict) -> dict:
+	"""The options of a widget of an app type: every declared option, a value the user may choose or the default."""
+	clean = {}
+	for option, choices in _own_options(wtype):
+		allowed = {c[0] for c in choices}
+		value = str((options or {}).get(option["name"]) or "")
+		if value not in allowed:
+			value = option.get("default") or ""
+			if value not in allowed:
+				value = choices[0][0] if choices else ""
+		clean[option["name"]] = value
+	return clean
 
 
 def _type_allowed(wtype: dict, user: str) -> bool:
@@ -446,16 +489,20 @@ def clean_layout(layout) -> dict:
 			group = str(options.get("group") or "")[:60]
 			if group and group.replace("_", "").isalnum():
 				clean["group"] = group
-		else:
+		elif widget.get("type") in CORE_WIDGETS:
 			clean = {"period": period} if period in PERIODS else {}
+		else:
+			# a type of an app: short keys and values; checked against the options it declares on every data call
+			clean = _clean_own_options(options)
 		widgets.append(
 			{
 				"id": wid,
 				"type": str(widget.get("type") or "")[:80],
 				"source": str(widget.get("source") or "")[:140],
-				# "xl" (the full panel) is the size of a chart only
+				# "xl" (the full panel) is the size of a chart and of the types of apps only
 				"size": widget.get("size")
-				if widget.get("size") in SIZES and (widget.get("size") != "xl" or widget.get("type") == "beeone.chart")
+				if widget.get("size") in SIZES
+				and (widget.get("size") != "xl" or widget.get("type") == "beeone.chart" or widget.get("type") not in CORE_WIDGETS)
 				else "s",
 				"title": str(widget.get("title") or "")[:60],
 				"options": clean,
@@ -476,6 +523,15 @@ def clean_layout(layout) -> dict:
 		"recent": _clean_links(layout.get("recent"), 20),
 		"accent": layout.get("accent") if layout.get("accent") in ACCENTS else "cobalt",
 	}
+
+
+def _clean_own_options(options: dict) -> dict:
+	clean = {}
+	for key, value in list(options.items())[:MAX_OWN_OPTIONS]:
+		key = str(key)[:30]
+		if key.replace("_", "").isalnum() and isinstance(value, str | int) and not isinstance(value, bool):
+			clean[key] = str(value)[:140]
+	return clean
 
 
 def _clean_links(items, limit) -> list[dict]:
@@ -596,6 +652,9 @@ def _one_widget(widget: dict, config: dict, user: str):
 		own = config["types"][wtype]
 		if not _type_allowed(own, user) or not own.get("data"):
 			raise frappe.PermissionError
+		if own.get("options"):
+			# the client sends only values from the declared choices; anything else falls back to the default
+			return frappe.get_attr(own["data"])(own_widget_options(own, widget.get("options") or {}))
 		return frappe.get_attr(own["data"])()
 	if wtype not in CORE_WIDGETS:
 		raise frappe.PermissionError

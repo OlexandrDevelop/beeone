@@ -707,3 +707,9 @@ jinja = {
         "beeone_app.core.print_options.print_lines",
     ],
 }
+
+# T-2762: the widgets of the manager desktop (sales and gross profit, budget plan/actual, payment plan, receivables and
+# payables) — own widget types of the shell for every client (docs/platform/SHELL.md §6.3.2)
+beeone_widgets = [*(globals().get("beeone_widgets") or []), "beeone_app.desk_widgets.beeone_widgets"]
+app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_desk_widgets.js"]
+app_include_css = [*app_include_css, "/assets/beeone_app/css/beeone_desk_widgets.css"]
