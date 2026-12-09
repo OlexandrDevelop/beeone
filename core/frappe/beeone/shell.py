@@ -239,6 +239,8 @@ def get_sections(user: str | None = None) -> list[dict]:
 					"target": command["target"],
 					"main": bool(command.get("main")),
 					"group": str(command.get("group") or "")[:60],
+					# the icon of the command in the section panel (a name of beeone.ui icons); by its label when absent
+					"icon": command.get("icon") or None,
 				}
 			)
 		section["commands"] = commands

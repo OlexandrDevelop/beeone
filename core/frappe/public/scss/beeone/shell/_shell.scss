@@ -1502,6 +1502,63 @@ body.bo-shell .modal-backdrop.show {
 }
 
 /* focus ring >= 3:1 in the panel and on the rail (the shell-wide ring is a light tint); the search box draws its own */
+/* ---------- the section panel as a workspace (2026-12-09): «Робочий простір», quick access tiles, cards of the columns
+ * with the groups as plates, an icon and a chevron on every row, «Показати всі». Colours are the tokens of the shell,
+ * so a client theme (Baumax) restyles it by itself. */
+#bo-panel { background: var(--bo-surface-2); padding: 22px 28px 28px; }
+.bo-fp-head { align-items: flex-end; }
+.bo-fp-kicker { margin: 0 0 2px; font-size: 13px; color: var(--bo-text-2); }
+.bo-fp-head h2 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.bo-fp-qbox { height: 42px; border-radius: 10px; background: var(--bo-surface); padding: 0 12px; }
+.bo-fp-all-btn { align-self: flex-end; }
+
+.bo-fp-quick { margin-top: 20px; }
+.bo-fp-quick[hidden] { display: none; }
+.bo-fp-quick h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--bo-text); }
+.bo-fp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.bo-fp-tile {
+	display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 18px; text-align: left; cursor: pointer;
+	border: 1px solid var(--bo-border); border-radius: 12px; background: var(--bo-surface); color: var(--bo-text);
+	box-shadow: 0 1px 2px rgb(16 24 40 / .05); transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.bo-fp-tile:hover { border-color: var(--bo-accent); box-shadow: 0 6px 18px -8px rgb(16 24 40 / .25); transform: translateY(-1px); }
+.bo-fp-tile-i { display: grid; place-items: center; padding-right: 14px; border-right: 1px solid var(--bo-border); color: var(--bo-text); }
+.bo-fp-tile-i .bo-i { width: 26px; height: 26px; }
+.bo-fp-tile-l { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.bo-fp-tile .bo-fp-tile-a { width: 20px; height: 20px; flex: none; color: var(--bo-accent); }
+.bo-fp-tile.is-lead { background: var(--bo-accent); border-color: var(--bo-accent); color: #fff; }
+.bo-fp-tile.is-lead .bo-fp-tile-i { color: #fff; border-right-color: rgb(255 255 255 / .35); }
+.bo-fp-tile.is-lead .bo-fp-tile-a { color: #fff; }
+.bo-fp-tile.is-lead:hover { filter: brightness(1.06); }
+
+.bo-fp-links { margin-top: 14px; }
+.bo-fp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px; align-items: start; }
+.bo-fp-col, .bo-fp-col:last-child {
+	display: flex; flex-direction: column; margin: 0; padding: 16px 14px 10px; border: 1px solid var(--bo-border); border-radius: 12px;
+	background: var(--bo-surface); box-shadow: 0 1px 2px rgb(16 24 40 / .05);
+}
+.bo-fp-col h3 { display: flex; gap: 10px; margin: 0 4px 12px; font-size: 18px; font-weight: 700; }
+.bo-fp-col h3 .bo-i { width: 22px; height: 22px; }
+.bo-fp-n { display: none; }
+.bo-fp-grp, .bo-fp-grp:focus-within { margin: 0 0 6px; padding: 0; border-left: 0; }
+.bo-fp-group { margin: 6px 0 4px; padding: 6px 12px; border-radius: 8px; background: var(--bo-accent-soft, var(--bo-surface-2)); font-size: 13px; font-weight: 700; color: var(--bo-text); }
+.bo-fp-row { min-height: 36px; border-bottom: 1px solid var(--bo-border); }
+.bo-fp-grp .bo-fp-row:last-child { border-bottom: 0; }
+.bo-fp-cmd { gap: 12px; min-height: 36px; padding: 6px 8px; font-size: 14px; }
+.bo-fp-cmd .bo-fp-ci { width: 18px; height: 18px; flex: none; color: var(--bo-text-2); }
+.bo-fp-cmd .bo-fp-lab { flex: 1; }
+.bo-fp-cmd .bo-fp-chev { width: 16px; height: 16px; flex: none; color: var(--bo-text-2); opacity: .7; }
+.bo-fp-cmd:hover .bo-fp-ci, .bo-fp-cmd:hover .bo-fp-chev { color: var(--bo-accent-text, var(--bo-accent)); opacity: 1; }
+.bo-fp-more {
+	display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin: 10px 4px 2px; padding: 4px 6px; border: 0; border-radius: 6px;
+	background: transparent; color: var(--bo-accent-text, var(--bo-accent)); font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.bo-fp-more[hidden] { display: none; }
+.bo-fp-more .bo-i { width: 16px; height: 16px; }
+.bo-fp-col.is-open .bo-fp-more .bo-i { transform: rotate(-90deg); }
+.bo-fp-more:hover { background: var(--bo-surface-2); }
+@media (prefers-reduced-motion: reduce) { .bo-fp-tile, .bo-fp-tile:hover { transition: none; transform: none; } }
+
 #bo-panel :focus-visible {
 	box-shadow: 0 0 0 2px var(--bo-surface), 0 0 0 4px var(--bo-accent);
 }

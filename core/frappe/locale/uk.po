@@ -42363,3 +42363,19 @@ msgstr "Підписка BeeOne"
 #: frappe/public/js/beeone/form/index.js
 msgid "Document header"
 msgstr "Шапка документа"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Section workspace"
+msgstr "Робочий простір"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Quick access"
+msgstr "Швидкий доступ"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Show all ({0})"
+msgstr "Показати всі ({0})"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Show less"
+msgstr "Згорнути"

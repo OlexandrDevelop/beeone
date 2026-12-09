@@ -219,6 +219,73 @@ function column_blocks(items) {
 	return blocks;
 }
 
+// the icon of a command: its own (the hook of the app), else by the words of its label, else that of its column
+const CMD_ICONS = [
+	[/робоч\S* місц\S* касир|касир/, "receipt"], [/робоч\S* місц/, "user"], [/замовлен/, "cart"], [/рахун\S* на оплат|рахунк/, "receipt"],
+	[/видатков|відвантаж|переміщ|ттн|доставк/, "truck"], [/акт/, "clipboard"], [/поверн/, "undo"], [/знижк|націн/, "percent"],
+	[/контакт/, "idcard"], [/договір|договор/, "file"], [/прайс|вид\S* цін|цін/, "tag"], [/одиниц/, "package"],
+	[/номенклатур|товар|запас|залишк/, "package"], [/склад|комірк/, "building"], [/роздріб|магазин/, "store"],
+	[/прибут|валов|рентабел/, "coins"], [/досьє|клієнт|контрагент|співробіт|фізичн|персонал|лід/, "users"],
+	[/каса|касов|готівк/, "cash"], [/банк|платіж|виписк/, "landmark"], [/зарплат|нарахуван|аванс|відомість на/, "wallet"],
+	[/виробни|специфікац/, "factory"], [/бюджет|розрахун|калькул/, "calc"], [/календар|графік|табел/, "calendar"],
+	[/розсил|лист|пошт/, "inbox"], [/налаштуван|параметр|політик/, "gear"], [/журнал|реєстр|список/, "list"],
+	[/аналіз|звір|перевір/, "clipboard"], [/продаж|звіт|відомість|осв|баланс|оборот|динамік/, "chart"],
+];
+function cmd_icon(x) {
+	if (x.icon) return x.icon;
+	const low = String(x.label || "").toLowerCase();
+	const hit = CMD_ICONS.find(([re]) => re.test(low));
+	if (hit) return hit[1];
+	return { docs: "file", refs: "book", reps: "chart" }[x.column] || "file";
+}
+
+// «Швидкий доступ»: the favourites of the section, then its main commands, then the first command of each column
+const QUICK = 3;
+function quick_commands(section) {
+	const favs = new Set((beeone.shell.state.favorites || []).map((r) => route_key(r.route)));
+	const out = [];
+	const add = (x) => x && !out.includes(x) && out.length < QUICK && out.push(x);
+	section.commands.filter((x) => favs.has(route_key(command_route(x)))).forEach(add);
+	section.commands.filter((x) => x.main).forEach(add);
+	COLUMNS.forEach((c) => add(section.commands.find((x) => x.column === c.key)));
+	section.commands.forEach(add);
+	return out;
+}
+
+function quick_html(section) {
+	const list = quick_commands(section);
+	if (!list.length) return "";
+	return (
+		`<section class="bo-fp-quick" aria-labelledby="bo-fp-quick-t"><h3 id="bo-fp-quick-t">${esc(__("Quick access"))}</h3><div class="bo-fp-tiles">` +
+		list
+			.map((x, k) => {
+				const i = section.commands.indexOf(x);
+				return (
+					`<button type="button" class="bo-fp-tile${k === 0 ? " is-lead" : ""}" data-i="${i}">` +
+					`<span class="bo-fp-tile-i">${icon(cmd_icon(x))}</span><span class="bo-fp-tile-l">${esc(x.label)}</span>${icon("arrow", "bo-fp-tile-a")}</button>`
+				);
+			})
+			.join("") +
+		"</div></section>"
+	);
+}
+
+// a card shows its first rows; «Показати всі» opens the rest (a search always shows every match)
+const CARD_ROWS = 9;
+function fold_cards(panel) {
+	panel.querySelectorAll(".bo-fp-col").forEach((col) => {
+		const rows = [...col.querySelectorAll(".bo-fp-row")];
+		const open = col.classList.contains("is-open");
+		rows.forEach((r, k) => (r.hidden = !open && k >= CARD_ROWS));
+		col.querySelectorAll(".bo-fp-grp").forEach((g) => (g.hidden = !g.querySelector(".bo-fp-row:not([hidden])")));
+		const more = col.querySelector(".bo-fp-more");
+		if (more) {
+			more.hidden = rows.length <= CARD_ROWS;
+			more.querySelector(".bo-fp-more-l").textContent = open ? __("Show less") : __("Show all ({0})", [rows.length]);
+		}
+	});
+}
+
 function star_label(cmd, on) {
 	return `${on ? __("Remove from favorites") : __("Add to favorites")}: ${cmd.label}`;
 }
@@ -227,7 +294,8 @@ function row_html(section, x) {
 	const i = section.commands.indexOf(x);
 	const on = beeone.shell.is_fav(command_route(x));
 	return (
-		`<div class="bo-fp-row" data-i="${i}"><button type="button" class="bo-fp-cmd${x.main ? " is-main" : ""}" data-i="${i}" title="${esc(x.label)}" tabindex="-1"><span class="bo-fp-lab">${esc(x.label)}</span></button>` +
+		`<div class="bo-fp-row" data-i="${i}"><button type="button" class="bo-fp-cmd${x.main ? " is-main" : ""}" data-i="${i}" title="${esc(x.label)}" tabindex="-1">` +
+		`${icon(cmd_icon(x), "bo-fp-ci")}<span class="bo-fp-lab">${esc(x.label)}</span>${icon("chevron", "bo-fp-chev")}</button>` +
 		`<button type="button" class="bo-fp-star" data-star="${i}" tabindex="-1" aria-pressed="${on}" aria-label="${esc(star_label(x, on))}">${icon("star")}</button></div>`
 	);
 }
@@ -244,7 +312,7 @@ function links_html(section) {
 			"</div>"
 		);
 	};
-	return strip("f", __("Favorites"), "star", beeone.shell.state.favorites || []) + strip("r", __("Recent"), "clock", beeone.shell.state.recent || []);
+	return strip("r", __("Recent"), "clock", beeone.shell.state.recent || []);
 }
 
 function toggle_panel(id) {
@@ -308,7 +376,8 @@ function toggle_panel(id) {
 			.join("");
 		return (
 			`<div class="bo-fp-col" role="group" aria-label="${esc(c.title())}, ${items.length}"><h3>${icon(c.icon)}${esc(c.title())}</h3>` +
-			`<span class="bo-fp-n" aria-hidden="true">${items.length}</span>${body}</div>`
+			`<span class="bo-fp-n" aria-hidden="true">${items.length}</span><div class="bo-fp-body">${body}</div>` +
+			`<button type="button" class="bo-fp-more" data-more hidden><span class="bo-fp-more-l"></span>${icon("chevron")}</button></div>`
 		);
 	}).join("");
 	const create = (section.create || [])
@@ -316,16 +385,29 @@ function toggle_panel(id) {
 		.join("");
 	panel.hidden = false;
 	panel.innerHTML =
-		`<div class="bo-fp-head"><div><h2 id="bo-fp-title">${esc(section.label)}</h2><p>${esc(section.description)}</p></div>` +
+		`<div class="bo-fp-head"><div><p class="bo-fp-kicker">${esc(__("Section workspace"))}</p><h2 id="bo-fp-title" title="${esc(section.description || "")}">${esc(section.label)}</h2></div>` +
 		`<div class="bo-fp-find"><label class="bo-fp-qbox">${icon("search")}<input type="search" class="bo-fp-q" autocomplete="off" spellcheck="false" aria-controls="bo-fp-cols" ` +
 		`aria-label="${esc(__("Find in section"))}" placeholder="${esc(__("Find in section…"))}"><kbd>Esc</kbd></label>` +
 		`<button type="button" class="bo-fp-all-btn" data-all>${esc(__("Search all sections"))}<kbd>Ctrl K</kbd></button></div></div>` +
 		(create ? `<div class="bo-fp-create"><span>${esc(__("Create"))}:</span>${create}</div>` : "") +
+		quick_html(section) +
 		`<div class="bo-fp-links" id="bo-fp-links">${links_html(section)}</div>` +
 		`<div class="bo-fp-cols" id="bo-fp-cols">${cols}</div>` +
 		`<div class="bo-fp-none" hidden>${esc(__("Nothing found"))}</div>`;
+	fold_cards(panel);
 	set_stop(first_visible(panel));
 	panel.onclick = (e) => {
+		const more = e.target.closest("[data-more]");
+		if (more) {
+			more.closest(".bo-fp-col").classList.toggle("is-open");
+			return fold_cards(panel);
+		}
+		const tile = e.target.closest(".bo-fp-tile");
+		if (tile) {
+			open_command(section.commands[+tile.dataset.i]);
+			if (!(e.ctrlKey || e.metaKey)) close_panel();
+			return;
+		}
 		const star = e.target.closest("[data-star]");
 		if (star) return toggle_star(panel, section, +star.dataset.star);
 		if (e.target.closest("[data-all]")) {
@@ -392,6 +474,8 @@ function toggle_star(panel, section, i) {
 		star.setAttribute("aria-label", star_label(cmd, on));
 	}
 	panel.querySelector("#bo-fp-links").innerHTML = links_html(section);
+	const quick = panel.querySelector(".bo-fp-quick");
+	if (quick) quick.outerHTML = quick_html(section);
 	beeone.shell.announce(on ? __("Added to favorites") : __("Removed from favorites"));
 }
 
@@ -439,6 +523,10 @@ function filter_panel(panel, section, q) {
 	panel.querySelectorAll(".bo-fp-col").forEach((c) => (c.hidden = !c.querySelector(".bo-fp-row:not([hidden])")));
 	panel.querySelector(".bo-fp-none").hidden = shown > 0;
 	panel.querySelector("#bo-fp-links").hidden = words.length > 0;
+	const quick = panel.querySelector(".bo-fp-quick");
+	if (quick) quick.hidden = words.length > 0;
+	panel.querySelectorAll(".bo-fp-more").forEach((b) => (b.hidden = true));
+	if (!words.length) fold_cards(panel);
 	set_stop(first_visible(panel));
 	beeone.shell.announce(shown ? __("{0} commands", [shown]) : __("Nothing found"));
 }
