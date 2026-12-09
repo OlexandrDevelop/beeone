@@ -261,7 +261,11 @@ html[data-theme="dark"] .bf-form {
 /* the head with its own tabs (beeone.form LAYOUTS header_groups): tabs and the flags on top, one panel at a time */
 .bf-header.bf-header--tabs { padding: 0; }
 .bf-header--tabs > .bf-hgrp { padding: 10px 12px 12px; }
-.bf-header--tabs > .bf-hgrp[hidden] { display: none; }
+/* all panels in one grid cell: the head is as tall as its tallest tab and does not move the table parts below */
+.bf-header--tabs { display: grid; grid-template-columns: minmax(0, 1fr); }
+.bf-header--tabs > .bf-tabs { grid-row: 1; }
+.bf-header--tabs > .bf-hgrp { grid-row: 2; grid-column: 1; }
+.bf-header--tabs > .bf-hgrp[hidden] { display: block; visibility: hidden; pointer-events: none; }
 .bf-btn {
 	display: inline-flex;
 	align-items: center;
