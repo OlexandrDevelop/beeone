@@ -48,6 +48,13 @@ def ledger_entries(doc) -> list[dict]:
     # «Відображати в бухобліку» (як ОтражатьВБухгалтерскомУчете в 1С): вимкнена позначка — документ без проводок
     if doc.meta.has_field("reflect_in_ledger") and not doc.get("reflect_in_ledger"):
         return []
+    from beeone_app.ledger.postings import batches
+
+    flags = getattr(doc, "flags", None)
+    if flags is not None:
+        # the batch queues of the document are read again: the documents before it may have changed since
+        for key in ("ledger_batch_layers", "ledger_batch_rows", "ledger_batch_costs"):
+            flags.pop(key, None)
     entries = []
     for rule in rules_for(doc.doctype, _operation(doc)):
         for row in _source_rows(doc, rule.source):
@@ -55,7 +62,8 @@ def ledger_entries(doc) -> list[dict]:
             if rule.when and not rule.when(ctx):
                 continue
             entries.extend(_entry(rule, raw) for raw in (rule.func(ctx) or []))
-    return entries
+    # the subconto «Партії» of the stock accounts, for every document at once
+    return batches.assign(doc, entries)
 
 
 def _ensure_movements(doctype: str) -> None:

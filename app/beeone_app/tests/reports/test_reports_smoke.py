@@ -168,6 +168,7 @@ SCENARIO_FILL = {
     },
     ("Warehouse Stock Report", "variant='Очікуване'"): {"show_pending": lambda ds: 1},
     ("Ledger Account Trial Balance", "variant='Запаси за складами'"): {"account": lambda ds: "281"},
+    ("Ledger Account Trial Balance", "variant='Запаси за партіями'"): {"account": lambda ds: "281"},
     # the quarterly return is for the single tax payers of the third group
     ("VAT Return", "periodicity='quarter'"): {"organization": lambda ds: ds.fop, "period_number": lambda ds: 3},
 }

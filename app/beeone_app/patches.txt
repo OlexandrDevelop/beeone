@@ -69,3 +69,4 @@ beeone_app.patches.t2752_customer_refunds_item
 beeone_app.patches.t2755_customer_order_services
 beeone_app.patches.t2760_invoice_for_payment_services
 beeone_app.patches.t2776_invoice_print_formats
+beeone_app.patches.ledger_batch_subconto

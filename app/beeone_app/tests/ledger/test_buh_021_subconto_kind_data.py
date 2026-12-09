@@ -28,6 +28,7 @@ EXPECTED = {
     "earning_kind": ("Види нарахувань і утримань", "Earning Deduction Kind", 0),
     "fixed_asset": ("Необоротні активи", "Fixed Asset", 0),
     "tax_kind": ("Податки і збори", "Tax Kind", 0),
+    "batch": ("Партії", None, 1),
 }
 
 DOCTYPE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9 \-_/&().]*$")
@@ -48,7 +49,7 @@ def _split(text):
 
 
 class TestBuh021SubcontoKindData(BeeOneTestCase):
-    """Тести BUH-021: 15 предвизначених видів субконто."""
+    """Тести BUH-021: 16 предвизначених видів субконто."""
 
     def _predefined(self):
         return frappe.get_all(
@@ -76,7 +77,7 @@ class TestBuh021SubcontoKindData(BeeOneTestCase):
     def test_fifteen_predefined_exist(self):
         _install()
         rows = self._predefined()
-        self.assertEqual(len(rows), 15)
+        self.assertEqual(len(rows), 16)
         self.assertEqual({r.name for r in rows}, set(EXPECTED))
 
     def test_names_and_types(self):
@@ -97,15 +98,23 @@ class TestBuh021SubcontoKindData(BeeOneTestCase):
         self.assertEqual(self._row("department").reference_doctype, "Business Unit")
 
     def test_dynamic_kinds(self):
-        for code in ("settlement_document", "cash_box"):
+        for code in ("settlement_document", "cash_box", "batch"):
             row = self._row(code)
             self.assertEqual(int(row.is_dynamic), 1, code)
             self.assertFalse(row.reference_doctype, code)
-        for code in set(EXPECTED) - {"settlement_document", "cash_box"}:
+        for code in set(EXPECTED) - {"settlement_document", "cash_box", "batch"}:
             self.assertFalse(self._row(code).allowed_doctypes, f"{code}: allowed_doctypes only for dynamic kinds")
 
     def test_cash_box_allowed_doctypes(self):
         self.assertEqual(_split(self._row("cash_box").allowed_doctypes), ["Cash Box", "POS Register"])
+
+    def test_batch_allowed_doctypes(self):
+        from beeone_app.ledger.data.subconto_kinds import BATCH_DOCTYPES
+
+        allowed = _split(self._row("batch").allowed_doctypes)
+        self.assertEqual(allowed, BATCH_DOCTYPES)
+        self.assertIn("Purchase Receipt", allowed)
+        self.assertNotIn("Landed Cost", allowed, "landed costs add to the batch of their receipt")
 
     def _settlement_config(self):
         for modname in ("beeone_app.ledger.data.subconto_kinds", "beeone_app.ledger.data"):
@@ -132,7 +141,7 @@ class TestBuh021SubcontoKindData(BeeOneTestCase):
         before = frappe.db.count("Subconto Kind")
         _install()
         self.assertEqual(frappe.db.count("Subconto Kind"), before)
-        self.assertEqual(len(self._predefined()), 15)
+        self.assertEqual(len(self._predefined()), 16)
 
         frappe.db.set_value("Subconto Kind", "counterparty", "kind_name", "Клієнти")
         _install()
@@ -156,7 +165,7 @@ class TestBuh021SubcontoKindData(BeeOneTestCase):
         self.assertEqual(int(frappe.db.get_value("Subconto Kind", "projects", "is_predefined") or 0), 0)
         _install()
         self.assertEqual(int(frappe.db.get_value("Subconto Kind", "projects", "is_predefined") or 0), 0)
-        self.assertEqual(len(self._predefined()), 15)
+        self.assertEqual(len(self._predefined()), 16)
 
     def test_translations_in_ledger_uk_csv(self):
         path = Path(__file__).resolve().parent.parent.parent / "ledger" / "translations" / "uk.csv"

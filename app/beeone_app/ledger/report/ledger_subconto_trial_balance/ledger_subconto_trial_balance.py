@@ -34,11 +34,13 @@ HEADER = "ОСВ по субконто {0} за {1} – {2}"
 NO_VARIANT = "Невідомий варіант звіту «{0}»"
 VARIANT_COUNTERPARTIES = "Розрахунки з контрагентами"
 VARIANT_STOCK = "Запаси за складами"
+VARIANT_BATCHES = "Запаси за партіями"
 VARIANT_EXPENSES = "Витрати за статтями"
 # variant -> (levels, account code prefixes or None for any account, with quantity)
 VARIANTS = {
     VARIANT_COUNTERPARTIES: (["counterparty", "contract"], ("36", "37", "63", "68"), 0),
     VARIANT_STOCK: (["warehouse", "item"], None, 1),
+    VARIANT_BATCHES: (["item", "batch"], None, 1),
     VARIANT_EXPENSES: (["income_expense_item", "department"], None, 0),
 }
 MEASURES = (("", 2), ("_qty", 3), ("_cur", 2))  # column suffix, precision; in the order of the vectors

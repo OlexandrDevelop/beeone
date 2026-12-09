@@ -41,6 +41,30 @@ SETTLEMENT_DOCTYPES = [
 
 CASH_BOX_DOCTYPES = ["Cash Box", "POS Register"]
 
+# Документи, що відкривають партію запасів бухобліку (субконто «Партії», як «Партии» 1С УТП): Дт рахунку запасів із
+# кількістю (docs/бухоблік/партії-запасів-бухобліку.md). «Додаткові витрати» партії не відкривають — додають вартість
+# партії своєї прибуткової накладної; переміщення зберігає партію.
+BATCH_DOCTYPES = [
+    "Purchase Receipt",
+    "Stock Surplus",
+    "Opening Balance Entry",
+    "Production",
+    "Customer Return",
+    "POS Return",
+    "Retail Sales Report Doc",
+    "Expense Report",
+    "Customs Import Declaration",
+    "Processor Report",
+    "Toller Report",
+    "Packaging Return",
+    "Special Wear Return",
+    "Stock Transfer",
+    "Ledger Operation",
+]
+
+# Рахунки запасів із субконто «Партії» (як у плані рахунків 1С УТП); субконто додається після наявних
+BATCH_ACCOUNTS = ("024", "201", "203", "204", "206", "207", "209", "22", "221", "26", "281", "282", "283", "284")
+
 # код, найменування (uk), reference_doctype, is_dynamic, allowed_doctypes
 PREDEFINED_SUBCONTO_KINDS = [
     ("counterparty", "Контрагенти", "Counterparty", 0, []),
@@ -58,4 +82,5 @@ PREDEFINED_SUBCONTO_KINDS = [
     ("earning_kind", "Види нарахувань і утримань", "Earning Deduction Kind", 0, []),
     ("fixed_asset", "Необоротні активи", "Fixed Asset", 0, []),
     ("tax_kind", "Податки і збори", "Tax Kind", 0, []),
+    ("batch", "Партії", None, 1, BATCH_DOCTYPES),
 ]

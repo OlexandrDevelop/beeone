@@ -13,6 +13,10 @@
 Історія — проводки (Ledger Entry) організації за рахунком і товаром до моменту документа, без проводок самого документа;
 надходження в ту саму мить ідуть до документа (у 1С документи однієї миті впорядковані, прихід — раніше).
 Документи, перенесені з 1С, несуть проводки 1С, тож партії на момент нового документа — ті самі, що в 1С.
+
+Проводка із заповненим субконто «Партії» (`batch`, пара DocType + документ: проводки BeeOne пише
+`beeone_app.ledger.postings.batches`, історію 1С заповнює `beeone_app.patches.ledger_batch_history`) рухає саме свою партію:
+Дт — до неї, Кт — з неї; без субконто партія визначається, як описано вище.
 """
 
 from collections import OrderedDict
@@ -24,6 +28,10 @@ CENT = Decimal("0.01")
 EPS = Decimal("0.0000001")
 LANDED = "Landed Cost"
 SLOTS = (1, 2, 3)
+BATCH = "batch"
+_BATCH_COLUMNS = ", ".join(
+	f"subconto_{side}_kind_{i}, subconto_{side}_doctype_{i}, subconto_{side}_{i}" for side in ("dr", "cr") for i in SLOTS
+)
 
 
 def d(value) -> Decimal:
@@ -42,7 +50,7 @@ def _history(organization, account, item, date, time, exclude):
 	"""Проводки за рахунком і товаром до моменту, у порядку моменту."""
 	return frappe.db.sql(
 		f"""select registrar_type, registrar, posting_date, posting_time, account_dr, account_cr, amount, qty_dr, qty_cr,
-			({_item_condition("dr")}) as on_dr, ({_item_condition("cr")}) as on_cr
+			{_BATCH_COLUMNS}, ({_item_condition("dr")}) as on_dr, ({_item_condition("cr")}) as on_cr
 		from `tabLedger Entry`
 		where organization = %(organization)s and (account_dr = %(account)s or account_cr = %(account)s)
 		and not (registrar_type = %(ex_type)s and registrar = %(ex_name)s)
@@ -54,6 +62,14 @@ def _history(organization, account, item, date, time, exclude):
 			"ex_type": exclude[0], "ex_name": exclude[1]},
 		as_dict=True,
 	)
+
+
+def batch_of(entry, side):
+	"""Партія (DocType, документ) зі субконто «Партії» сторони проводки або None."""
+	for i in SLOTS:
+		if entry.get(f"subconto_{side}_kind_{i}") == BATCH and entry.get(f"subconto_{side}_{i}"):
+			return entry.get(f"subconto_{side}_doctype_{i}") or "", entry.get(f"subconto_{side}_{i}")
+	return None
 
 
 def _landed_batch(registrar, item, cache):
@@ -71,7 +87,7 @@ def _batch_moment(batch, cache):
 	return cache[batch]
 
 
-def layers(organization, account, item, date, time, exclude=(None, None)) -> list[list]:
+def layers(organization, account, item, date, time, exclude=("", "")) -> list[list]:
 	"""Залишки партій [партія, кількість, вартість] на момент, у порядку FIFO."""
 	queue: OrderedDict = OrderedDict()
 	landed, moments = {}, {}
@@ -82,11 +98,19 @@ def layers(organization, account, item, date, time, exclude=(None, None)) -> lis
 	for e in _history(organization, account, item, date, time, exclude):
 		debit = e.account_dr == account and e.on_dr
 		credit = e.account_cr == account and e.on_cr
+		known_dr, known_cr = batch_of(e, "dr"), batch_of(e, "cr")
 		if debit and credit:
-			continue  # переміщення: партії не змінюються
+			# переміщення: партії не змінюються, хіба що субконто називає різні партії
+			if known_dr and known_cr and known_dr != known_cr:
+				_move(queue, known_cr, -1, e)
+				_move(queue, known_dr, 1, e)
+			continue
 		amount = d(e.amount)
 		if debit:
 			qty = d(e.qty_dr)
+			if known_dr:
+				_move(queue, known_dr, 1, e)
+				continue
 			batch, own_batch = (e.registrar_type, e.registrar), False
 			if e.registrar_type == LANDED:
 				receipt = _landed_batch(e.registrar, item, landed)
@@ -99,6 +123,9 @@ def layers(organization, account, item, date, time, exclude=(None, None)) -> lis
 			layer[1] += amount
 		elif credit:
 			qty = d(e.qty_cr)
+			if known_cr:
+				_move(queue, known_cr, -1, e)
+				continue
 			if qty <= 0:
 				live = ordered()
 				if live:
@@ -108,9 +135,16 @@ def layers(organization, account, item, date, time, exclude=(None, None)) -> lis
 	return [[b, *queue[b]] for b in ordered()]
 
 
-def _take(queue, order, qty) -> tuple[Decimal, Decimal]:
-	"""Списати кількість з партій у порядку `order`; повертає (вартість, нестача)."""
-	cost, left = Decimal(0), qty
+def _move(queue, batch, sign, e):
+	"""Дт (sign 1) або Кт (sign -1) проводки з відомою партією: кількість і сума саме цієї партії."""
+	layer = queue.setdefault(batch, [Decimal(0), Decimal(0)])
+	layer[0] += sign * d(e.qty_dr if sign > 0 else e.qty_cr)
+	layer[1] += sign * d(e.amount)
+
+
+def take_parts(queue, order, qty) -> tuple[list, Decimal]:
+	"""Списати кількість з партій у порядку `order`; повертає ([(партія, кількість, вартість)], нестача)."""
+	parts, left = [], qty
 	for batch in order:
 		if left <= EPS:
 			break
@@ -118,25 +152,44 @@ def _take(queue, order, qty) -> tuple[Decimal, Decimal]:
 		if layer_qty <= EPS:
 			continue
 		if left >= layer_qty - EPS:
-			cost += layer_amount
+			parts.append((batch, layer_qty, layer_amount))
 			left -= layer_qty
 			queue[batch] = [Decimal(0), Decimal(0)]
 		else:
 			part = (layer_amount * left / layer_qty).quantize(CENT, rounding=ROUND_HALF_UP)
-			cost += part
+			parts.append((batch, left, part))
 			queue[batch] = [layer_qty - left, layer_amount - part]
 			left = Decimal(0)
-	return cost, max(left, Decimal(0))
+	return parts, max(left, Decimal(0))
+
+
+def _take(queue, order, qty) -> tuple[Decimal, Decimal]:
+	"""Списати кількість з партій у порядку `order`; повертає (вартість, нестача)."""
+	parts, short = take_parts(queue, order, qty)
+	return sum((cost for _batch, _qty, cost in parts), Decimal(0)), short
+
+
+def document_layers(doc, account, item) -> list[list]:
+	"""`layers` на момент документа без його проводок; кеш на документ (`doc.flags`), повертає копію."""
+	flags = getattr(doc, "flags", None)
+	cache = flags.get("ledger_batch_layers") if flags is not None else None
+	if cache is None:
+		cache = {}
+		if flags is not None:
+			flags.ledger_batch_layers = cache
+	if (account, item) not in cache:
+		date, time = _moment(doc)
+		cache[(account, item)] = layers(doc.organization, account, item, date, time, (doc.doctype, doc.name))
+	return [[batch, qty, amount] for batch, qty, amount in cache[(account, item)]]
 
 
 def costs(doc, account, rows) -> dict:
 	"""{ключ рядка: вартість} — рядки (ключ, товар, кількість в одиницях обліку) документа списуються по черзі з партій
 	на момент документа; нестача оцінюється за ціною останньої партії (без партій — 0)."""
-	date, time = _moment(doc)
 	queues, result = {}, {}
 	for key, item, qty in rows:
 		if item not in queues:
-			found = layers(doc.organization, account, item, date, time, (doc.doctype, doc.name))
+			found = document_layers(doc, account, item)
 			queues[item] = (OrderedDict((b, [q, a]) for b, q, a in found), [b for b, _, _ in found], {"price": None})
 			if found and found[-1][1] > EPS:
 				queues[item][2]["price"] = found[-1][2] / found[-1][1]

@@ -30,12 +30,15 @@ LEVEL_CURRENCY = "Валюта"
 VARIANT_SUBCONTO = "За субконто"
 VARIANT_COUNTERPARTIES = "Розрахунки за контрагентами"
 VARIANT_STOCK = "Запаси за складами"
+VARIANT_BATCHES = "Запаси за партіями"
 VARIANT_CORR = "З кореспонденцією"
-VARIANTS = (VARIANT_SUBCONTO, VARIANT_COUNTERPARTIES, VARIANT_STOCK, VARIANT_CORR)
+VARIANTS = (VARIANT_SUBCONTO, VARIANT_COUNTERPARTIES, VARIANT_STOCK, VARIANT_BATCHES, VARIANT_CORR)
 # variant -> (account code prefixes it is available for, levels); None: any account
 VARIANT_RULES = {
     VARIANT_COUNTERPARTIES: (("36", "37", "63", "68"), ["counterparty", "contract"]),
     VARIANT_STOCK: (("20", "22", "26", "28"), ["warehouse", "item"]),
+    # as 1C: ОСВ по рахунку 281 за субконто «Номенклатура», «Партії»
+    VARIANT_BATCHES: (("02", "20", "22", "26", "28"), ["item", "batch"]),
 }
 STOCK_REGISTER = "Stock"
 
@@ -211,7 +214,7 @@ def apply_variant(filters):
         filters.by_corr = 1
         return
     filters.levels = list(VARIANT_RULES[variant][1])
-    if variant == VARIANT_STOCK:
+    if variant in (VARIANT_STOCK, VARIANT_BATCHES):
         filters.with_quantity = 1
 
 

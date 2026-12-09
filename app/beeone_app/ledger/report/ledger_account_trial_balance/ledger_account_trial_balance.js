@@ -3,7 +3,7 @@
 // BUH-147: report variants, drill-down to the card / journal / object, red opposite balance.
 const OSVA_REPORT = "beeone_app.ledger.report.ledger_account_trial_balance.ledger_account_trial_balance";
 const OSVA_RED = "color: red";
-const OSVA_VARIANTS = ["За субконто", "Розрахунки за контрагентами", "Запаси за складами", "З кореспонденцією"];
+const OSVA_VARIANTS = ["За субконто", "Розрахунки за контрагентами", "Запаси за складами", "Запаси за партіями", "З кореспонденцією"];
 const OSVA_FORM = "beeone_app.ledger.report.ledger_account_trial_balance.ledger_account_trial_balance_form";
 
 frappe.query_reports["Ledger Account Trial Balance"] = {

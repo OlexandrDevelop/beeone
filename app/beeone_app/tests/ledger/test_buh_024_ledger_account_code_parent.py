@@ -20,6 +20,11 @@ def _account(code, **values):
     return make_ledger_account(code, **values)
 
 
+def _kinds(code):
+    """The subconto of the account in the chart of the site (281: «Номенклатура», «Склади», «Партії»)."""
+    return [r.subconto_kind for r in frappe.get_doc("Ledger Account", code).subconto]
+
+
 class TestBuh024LedgerAccountCodeParent(BeeOneTestCase):
     def _chart(self):
         _account("28", account_kind="active")
@@ -71,7 +76,7 @@ class TestBuh024LedgerAccountCodeParent(BeeOneTestCase):
         self.assertEqual(copied.parent_account, "28")
         self.assertEqual(copied.account_kind, "active")
         self.assertEqual(copied.quantity_accounting, 1)
-        self.assertEqual([r.subconto_kind for r in copied.subconto], ["item", "warehouse"])
+        self.assertEqual([r.subconto_kind for r in copied.subconto], _kinds("281"))
         self.assertEqual(int(copied.is_predefined or 0), 0)
 
     def test_code_suggests_longest_parent(self):
@@ -100,7 +105,7 @@ class TestBuh024LedgerAccountCodeParent(BeeOneTestCase):
         change(doc, "parent_account", "281")
         self.assertEqual(doc.quantity_accounting, 1)
         self.assertEqual(doc.account_kind, "active")
-        self.assertEqual([r.subconto_kind for r in doc.subconto], ["item", "warehouse"])
+        self.assertEqual([r.subconto_kind for r in doc.subconto], _kinds("281"))
 
     def test_parent_asks_confirmation_if_subconto_filled(self):
         self._chart()
@@ -112,7 +117,7 @@ class TestBuh024LedgerAccountCodeParent(BeeOneTestCase):
             api.field_changed(doc, "parent_account")
         self.assertEqual(ctx.exception.text, CONFIRM_TEXT)
         api.field_changed(doc, "parent_account", confirmed=[ctx.exception.key])
-        self.assertEqual([r.subconto_kind for r in doc.subconto], ["item", "warehouse"])
+        self.assertEqual([r.subconto_kind for r in doc.subconto], _kinds("281"))
 
     def test_parent_choice_excludes_self_and_children(self):
         self._chart()
