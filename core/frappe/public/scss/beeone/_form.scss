@@ -258,6 +258,10 @@ html[data-theme="dark"] .bf-form {
 	}
 }
 .bf-header { padding: 12px; }
+/* the head with its own tabs (beeone.form LAYOUTS header_groups): tabs and the flags on top, one panel at a time */
+.bf-header.bf-header--tabs { padding: 0; }
+.bf-header--tabs > .bf-hgrp { padding: 10px 12px 12px; }
+.bf-header--tabs > .bf-hgrp[hidden] { display: none; }
 .bf-btn {
 	display: inline-flex;
 	align-items: center;

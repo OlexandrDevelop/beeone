@@ -11,6 +11,8 @@
 // and, from the app's JS, with
 //   beeone.form.LAYOUTS["DocType"] = {kind, head, groups, tables, totals, go}   // replaces the automatic layout
 //   header_fields stays above tabs; optional groups[].tables places table parts inside that tab.
+//   header_groups: [{key, label, fields}] - the head card has its own tabs (Main | Additional), the flags are at their
+//   right end, as in the automatic layout; the groups below keep the table parts and their own tabs
 //   beeone.form.COMMANDS["DocType"] = [{name, label, icon, menu, run(frm, el)}] // extra buttons of the command bar
 //   beeone.form.enable("DocType") / beeone.form.disable("DocType")
 //   beeone.form.DETAILS["*" | "DocType"] = {label, icon, fields}  // T-2309: fields kept out of the head, edited in a dialog
@@ -167,6 +169,9 @@ frappe.provide("beeone.form");
 		const used = new Set();
 		const checks = new Set(meta.fields.filter((df) => df.fieldtype === "Check").map((df) => df.fieldname));
 		const flags = F.FLAGS.map((f) => f[0]).filter((n) => checks.has(n) && !used.has(n) && used.add(n));
+		const header_groups = (src.header_groups || [])
+			.map((g) => ({ key: g.key, label: g.label, fields: g.fields.filter((n) => known.has(n) && !used.has(n) && used.add(n)) }))
+			.filter((g) => g.fields.length);
 		const header_fields = (src.header_fields || []).filter((n) => known.has(n) && !used.has(n) && used.add(n));
 		const cfg = F.details_cfg(frm.doctype);
 		const details = cfg ? (cfg.fields || []).filter((n) => known.has(n) && !used.has(n) && used.add(n)) : [];
@@ -195,6 +200,7 @@ frappe.provide("beeone.form");
 		});
 		frm.bf_spec = Object.assign({}, src, {
 			header_fields,
+			header_groups,
 			flags,
 			details: details.length ? { label: cfg.label || "Prices and currency", icon: cfg.icon || "sheet", fields: details } : null,
 			head: (src.head || []).filter((n) => !details.includes(n)),
@@ -217,7 +223,31 @@ frappe.provide("beeone.form");
 		const $body = $('<div class="bf-body"></div>');
 		const $main = $('<section class="bf-card bf-main"></section>');
 		const $tabs = $(`<div class="bf-tabs" role="tablist" aria-label="${esc(__("Form sections"))}"></div>`);
-		if (spec.header_fields.length) {
+		let $htabs = null;
+		if (spec.header_groups.length) {
+			// the head with its own tabs: the panels are plain (only the active one is shown)
+			const $header = $('<section class="bf-card bf-header bf-header--tabs"></section>');
+			$htabs = $(`<div class="bf-tabs bf-htabs" role="tablist" aria-label="${esc(__("Document header"))}"></div>`).appendTo($header);
+			spec.header_groups.forEach((g) => {
+				$htabs.append(`<button type="button" class="bf-tab" role="tab" data-hgrp="${esc(g.key)}">${esc(__(g.label))}</button>`);
+				const $grp = $(`<div class="bf-hgrp" role="tabpanel" data-hgrp="${esc(g.key)}"><div class="bf-grid"></div></div>`);
+				const merged = new Set();
+				g.fields.forEach((n) => {
+					const f = frm.fields_dict[n];
+					if (!f || !f.$wrapper || merged.has(n)) return;
+					const pair = F.PAIRS.find((p) => p[0] === n && g.fields.includes(p[1]) && frm.fields_dict[p[1]]);
+					if (pair) {
+						merged.add(pair[1]);
+						$grp.find(".bf-grid").append(F.pair_cell(frm, pair));
+					} else $grp.find(".bf-grid").append(f.$wrapper);
+				});
+				$header.append($grp);
+			});
+			$htabs.on("click", ".bf-tab[data-hgrp]", function () {
+				F.show_hgroup(frm, $(this).attr("data-hgrp"), true);
+			});
+			$body.append($header);
+		} else if (spec.header_fields.length) {
 			const $header = $('<section class="bf-card bf-header"><div class="bf-grid"></div></section>');
 			const merged = new Set();
 			spec.header_fields.forEach((n) => {
@@ -249,8 +279,9 @@ frappe.provide("beeone.form");
 		});
 		// T-2754: the chips of the flags after the group tabs, at the right end of the strip
 		if (spec.flags.length) {
-			$tabs.append(`<span class="bf-flags" role="group" aria-label="${esc(__("Document flags"))}" hidden></span>`);
-			$tabs.on("click", "[data-bf-flag]", function () {
+			const $strip = $htabs || $tabs;
+			$strip.append(`<span class="bf-flags" role="group" aria-label="${esc(__("Document flags"))}" hidden></span>`);
+			$strip.on("click", "[data-bf-flag]", function () {
 				F.toggle_flag(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-flag"));
 			});
 		}
@@ -454,10 +485,59 @@ frappe.provide("beeone.form");
 		}
 	};
 
+	// the tabs of the head (header_groups): the active panel is shown, the others are hidden
+	F.show_hgroup = function (frm, key, remember) {
+		const $w = $(frm.layout.wrapper);
+		$w.find(".bf-htabs .bf-tab").each(function () {
+			const on = $(this).attr("data-hgrp") === key;
+			$(this).toggleClass("is-on", on).attr("aria-selected", on).attr("tabindex", on ? 0 : -1);
+		});
+		$w.find(".bf-header--tabs > .bf-hgrp").each(function () {
+			$(this).prop("hidden", $(this).attr("data-hgrp") !== key);
+		});
+		frm.bf_hgroup = key;
+		if (remember) {
+			try {
+				localStorage.setItem("bf_form_hgrp:" + frm.doctype, key);
+			} catch (e) {
+				// private mode: the choice is only not remembered
+			}
+		}
+	};
+
+	F.render_hgroups = function (frm) {
+		const spec = F.spec(frm);
+		if (!spec.header_groups.length) return;
+		const $w = $(frm.layout.wrapper);
+		const tried = frm.bf_tried === frm.doc.name;
+		const visible = [];
+		spec.header_groups.forEach((g) => {
+			const fs = g.fields.map((n) => frm.fields_dict[n]).filter(Boolean);
+			const shown = fs.some((f) => !f.$wrapper.hasClass("hide-control") && f.$wrapper.css("display") !== "none");
+			const bad = tried && fs.some((f) => f.df.reqd && !f.$wrapper.hasClass("hide-control") && (frm.doc[f.df.fieldname] == null || frm.doc[f.df.fieldname] === ""));
+			const $t = $w.find(`.bf-htabs .bf-tab[data-hgrp="${g.key}"]`);
+			$t.prop("hidden", !shown).toggleClass("has-error", !!bad);
+			if (bad) $t.attr("title", __("Mandatory fields are empty"));
+			else $t.removeAttr("title");
+			if (shown) visible.push(g.key);
+		});
+		let cur = frm.bf_hgroup;
+		if (!cur) {
+			try {
+				cur = localStorage.getItem("bf_form_hgrp:" + frm.doctype);
+			} catch (e) {
+				cur = null;
+			}
+		}
+		if (!visible.includes(cur)) cur = visible[0];
+		if (cur && (cur !== frm.bf_hgroup || !$w.find(".bf-htabs .bf-tab.is-on").length)) F.show_hgroup(frm, cur, false);
+	};
+
 	// a group whose fields are all hidden (depends_on) has no tab; the active group follows
 	F.render_groups = function (frm) {
 		const spec = F.spec(frm);
 		const $w = $(frm.layout.wrapper);
+		F.render_hgroups(frm);
 		const tried = frm.bf_tried === frm.doc.name;
 		const visible = [];
 		spec.groups.forEach((g) => {
@@ -568,6 +648,7 @@ frappe.provide("beeone.form");
 		if (scroll) {
 			frm.scroll_to_field = function (fieldname) {
 				F.spec(frm).groups.forEach((g) => g.fields.includes(fieldname) && F.show_group(frm, g.key, false));
+				F.spec(frm).header_groups.forEach((g) => g.fields.includes(fieldname) && F.show_hgroup(frm, g.key, false));
 				if (((F.spec(frm).details || {}).fields || []).includes(fieldname)) F.open_details(frm);
 				F.spec(frm).tables.forEach((t) => t.field === fieldname && ((frm.bf_tab = fieldname), F.render_tp(frm)));
 				if (F.spec(frm).flags.includes(fieldname)) {
@@ -649,7 +730,7 @@ frappe.provide("beeone.form");
 	};
 
 	F.render_flags = function (frm) {
-		const $box = $(frm.layout.wrapper).find(".bf-main > .bf-tabs > .bf-flags");
+		const $box = $(frm.layout.wrapper).find(".bf-body .bf-tabs > .bf-flags").first();
 		if (!$box.length) return;
 		const flags = F.spec(frm).flags || [];
 		const html = flags

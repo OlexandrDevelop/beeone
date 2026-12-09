@@ -42359,3 +42359,7 @@ msgstr "Оплата прострочена"
 #: frappe/beeone/subscription.py
 msgid "BeeOne Subscription"
 msgstr "Підписка BeeOne"
+
+#: frappe/public/js/beeone/form/index.js
+msgid "Document header"
+msgstr "Шапка документа"
