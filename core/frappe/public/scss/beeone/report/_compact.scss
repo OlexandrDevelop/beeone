@@ -140,6 +140,14 @@
 		border-right-color: var(--dt-border-color, var(--border-color));
 	}
 
+	/* the lower labels of a banded header: centred in their cells, as 1C */
+	.bo-banded .dt-row-header .dt-cell--header .dt-cell__content {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+	}
+
 	.bo-banded .dt-cell--header .dt-dropdown,
 	.bo-banded .dt-cell--header .dt-cell__resize-handle {
 		position: relative;
