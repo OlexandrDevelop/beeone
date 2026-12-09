@@ -218,8 +218,9 @@
 			padding: 0 2px !important;
 		}
 
-		.form-control,
-		.input-with-feedback {
+		/* a check box has the class too: it keeps its square (it was drawn as a tall bar) */
+		.form-control:not([type="checkbox"]),
+		.input-with-feedback:not([type="checkbox"]) {
 			height: 26px !important;
 			min-height: 26px;
 			padding: 2px 8px !important;
@@ -258,6 +259,11 @@
 
 // The report's filter checkboxes in the accent blue, not the black --primary of the desk (user 2026-11-23).
 .bo-report-page .page-form input[type="checkbox"] {
+	width: 16px !important;
+	height: 16px !important;
+	min-height: 16px !important;
+	padding: 0 !important;
+	flex: none;
 	border-color: var(--bo-border-strong, var(--gray-500));
 
 	&:hover {
