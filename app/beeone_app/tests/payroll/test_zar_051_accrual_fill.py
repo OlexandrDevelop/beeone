@@ -125,7 +125,11 @@ class TestZar051AccrualFill(BeeOneTestCase):
         _plan(employee, self.salary, 30000, period="2026-04-01")
         doc = self._doc()
         self._fill(doc)
-        self.assertEqual([float(r.rate) for r in self._rows(doc, employee)], [25000])
+        # the salary changed inside the month: one row per period, as 1C (test_salary_split_periods); April is not read
+        self.assertEqual(
+            [(float(r.rate), str(r.date_from), str(r.date_to)) for r in self._rows(doc, employee)],
+            [(20000, "2026-03-01", "2026-03-19"), (25000, "2026-03-20", "2026-03-31")],
+        )
 
     def test_fill_dismissed_in_month_uses_plan_on_dismissal_day(self):
         employee = _worker(self.organization, dismissal="2026-03-10")
@@ -133,7 +137,10 @@ class TestZar051AccrualFill(BeeOneTestCase):
         _plan(employee, self.salary, 25000, period="2026-03-05")
         doc = self._doc()
         self._fill(doc)
-        self.assertEqual([float(r.rate) for r in self._rows(doc, employee)], [25000])
+        self.assertEqual(
+            [(float(r.rate), str(r.date_from), str(r.date_to)) for r in self._rows(doc, employee)],
+            [(20000, "2026-03-01", "2026-03-04"), (25000, "2026-03-05", "2026-03-10")],
+        )
 
     def test_fill_includes_hired_in_month(self):
         employee = _worker(self.organization, hire="2026-03-20")

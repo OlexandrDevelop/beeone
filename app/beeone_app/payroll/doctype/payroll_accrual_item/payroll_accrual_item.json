@@ -3,11 +3,14 @@
  "name": "Payroll Accrual Item",
  "module": "Payroll",
  "istable": 1,
+ "modified": "2026-12-09 12:00:00.000000",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "employee",
   "earning_kind",
+  "date_from",
+  "date_to",
   "qty",
   "rate",
   "amount",
@@ -34,6 +37,20 @@
    "options": "Earning Deduction Kind",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "date_from",
+   "fieldtype": "Date",
+   "label": "Period",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Частина місяця, за яку нараховано рядок (оклад змінився всередині місяця); порожньо — весь місяць"
+  },
+  {
+   "fieldname": "date_to",
+   "fieldtype": "Date",
+   "label": "Period To",
+   "read_only": 1
   },
   {
    "fieldname": "qty",

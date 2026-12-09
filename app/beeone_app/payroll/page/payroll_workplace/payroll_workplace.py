@@ -125,7 +125,8 @@ def _by_employee(names):
     if not names:
         return out
     for r in frappe.get_all("Payroll Accrual Item", filters={"parent": ["in", names], "parenttype": ACCRUAL},
-                            fields=["parent", "employee", "earning_kind", "qty", "rate", "amount"], limit_page_length=0):
+                            fields=["parent", "employee", "earning_kind", "qty", "rate", "amount", "date_from", "date_to"],
+                            limit_page_length=0):
         e = get(r.employee)
         e["accrued"] += flt(r.amount)
         e["rows"].append(frappe._dict({"kind": "accrual", **r}))
@@ -272,11 +273,13 @@ def employee(organization, period, employee):
             if not flt(r.rate) and not flt(r.qty):
                 how = _("сума документа {0}").format(r.parent)
             elif kind.calc_method == "salary":
-                s = calc_salary(employee, r.rate, period, organization)
+                s = calc_salary(employee, r.rate, period, organization, r.get("date_from"), r.get("date_to"))
                 source = "за табелем" if frappe.db.exists("Timesheet", {"organization": organization, "period_month": period,
                                                                          "docstatus": 1}) else "за графіком роботи"
                 how = (f"оклад {_money(r.rate)} × {s['worked']:g} год / {s['norm']:g} год норми ({source})"
                        if s["norm"] else f"оклад {_money(r.rate)}")
+                if r.get("date_from"):
+                    how += f" за {frappe.utils.formatdate(r.date_from)}–{frappe.utils.formatdate(r.date_to)}"
             elif kind.calc_method == "hourly":
                 how = f"{flt(r.qty):g} год × {_money(r.rate)}"
             elif kind.calc_method == "fixed":

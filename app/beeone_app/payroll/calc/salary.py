@@ -6,6 +6,8 @@
 Source: docs/зарплата/нарахування-зарплати.md (Алгоритми › А2). ``amount = round(rate × worked / norm, 2)``, ``amount = rate``
 when worked ≥ norm. Worked = Σ (``hours − overtime_hours − holiday_overtime_hours``) of the «worked» marks of the posted timesheets of the month
 (organization and unit of the employee); without a timesheet it is the schedule norm of the days of employment in the month.
+A row of a part of the month (``date_from`` / ``date_to``, the salary changed inside the month as in 1C) counts the worked
+hours of its days only; the norm stays that of the whole month.
 T-2586: overtime and holiday hours above norm are excluded here and paid by special_hours.
 """
 
@@ -32,8 +34,19 @@ def _schedule(employee, last_day):
     return None
 
 
-def _timesheet_rows(employee, pay_period, organization):
-    """Rows of the employee from the posted timesheets of the month and unit; None when there are none."""
+def days_range(pay_period, date_from=None, date_to=None):
+    """(first, last) days of the month limited by the period of the row; the whole month without one."""
+    first, last = month_start(pay_period), month_end(pay_period)
+    if date_from:
+        first = max(first, getdate(date_from))
+    if date_to:
+        last = min(last, getdate(date_to))
+    return first, last
+
+
+def _timesheet_rows(employee, pay_period, organization, date_from=None, date_to=None):
+    """Rows of the employee from the posted timesheets of the month and unit (only the days of the period of the row when
+    it is given); None when there are no timesheets."""
     first, last = month_start(pay_period), month_end(pay_period)
     filters = {"docstatus": 1, "period_month": ["between", [first, last]]}
     if organization:
@@ -47,18 +60,24 @@ def _timesheet_rows(employee, pay_period, organization):
     rows = frappe.get_all(
         "Timesheet Day",
         filters={"parent": ["in", sheets], "parenttype": "Timesheet", "employee": employee},
-        fields=["mark", "hours", "overtime_hours", "night_hours", "holiday_hours", "holiday_overtime_hours"],
+        fields=["work_date", "mark", "hours", "overtime_hours", "night_hours", "holiday_hours", "holiday_overtime_hours"],
         limit_page_length=0,
     )
-    return rows or None
+    if not rows:
+        return None
+    if date_from or date_to:
+        # the employee is in the timesheet: the days outside the period are not its time, not a missing timesheet
+        start, end = days_range(pay_period, date_from, date_to)
+        rows = [r for r in rows if r.work_date and start <= getdate(r.work_date) <= end]
+    return rows
 
 
-def _days_hours(employee, schedule, pay_period):
-    """Schedule hours of the days of employment in the month, from hiring to dismissal inclusive; the days of the posted
-    vacations and sick leaves are not worked (T-2559)."""
+def _days_hours(employee, schedule, pay_period, date_from=None, date_to=None):
+    """Schedule hours of the days of employment in the month (or in the period of the row), from hiring to dismissal
+    inclusive; the days of the posted vacations and sick leaves are not worked (T-2559)."""
     from beeone_app.payroll.absences import absence_marks
 
-    first, last = month_start(pay_period), month_end(pay_period)
+    first, last = days_range(pay_period, date_from, date_to)
     absent = absence_marks(employee, first, last)
     records = [r for r in history(employee) if getdate(r["period"]) <= last]
     total = Decimal(0)
@@ -77,8 +96,10 @@ def _days_hours(employee, schedule, pay_period):
     return total
 
 
-def calc_salary(employee, rate, pay_period, organization=None):
-    """{"amount", "qty", "norm", "worked", "overtime"} of the employee for the month; ``rate`` is the monthly salary."""
+def calc_salary(employee, rate, pay_period, organization=None, date_from=None, date_to=None):
+    """{"amount", "qty", "norm", "worked", "overtime"} of the employee for the month; ``rate`` is the monthly salary.
+
+    ``date_from`` / ``date_to`` limit the worked hours to a part of the month; the norm is that of the whole month."""
     result = {"amount": 0, "qty": 0, "norm": 0, "worked": 0, "overtime": 0}
     if not (employee and pay_period):
         return result
@@ -87,9 +108,9 @@ def calc_salary(employee, rate, pay_period, organization=None):
     if not schedule:
         return result
     norm = flt(month_norm(schedule, first.year, first.month)["hours"], 2)
-    rows = _timesheet_rows(employee, pay_period, organization)
+    rows = _timesheet_rows(employee, pay_period, organization, date_from, date_to)
     if rows is None:
-        worked = flt(_days_hours(employee, schedule, pay_period), 2)
+        worked = flt(_days_hours(employee, schedule, pay_period, date_from, date_to), 2)
         overtime = 0
     else:
         worked = flt(sum(flt(r.hours) - flt(r.overtime_hours) - flt(r.get("holiday_overtime_hours")) for r in rows if r.mark == "worked"), 2)

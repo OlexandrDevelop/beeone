@@ -11,18 +11,18 @@ The register is only read: the accrual does not mark the time records.
 import frappe
 from frappe.utils import flt
 
-from beeone_app.payroll.doctype.payroll_accrual.payroll_accrual_form import month_end, month_start
 
 REGISTER = "Worked Time Register"
 
 
-def hourly_qty(employee, pay_period, organization=None):
-    """Hours of the employee in the month from the register, without the records excluded from the payroll."""
+def hourly_qty(employee, pay_period, organization=None, date_from=None, date_to=None):
+    """Hours of the employee in the month (or in the part of it from ``date_from`` to ``date_to``) from the register,
+    without the records excluded from the payroll."""
     if not (employee and pay_period):
         return 0
-    from beeone_app.payroll.calc.salary import _timesheet_rows
+    from beeone_app.payroll.calc.salary import _timesheet_rows, days_range
 
-    rows = _timesheet_rows(employee, pay_period, organization)
+    rows = _timesheet_rows(employee, pay_period, organization, date_from, date_to)
     if rows is not None:
         return flt(sum(flt(r.hours) - flt(r.overtime_hours) - flt(r.get("holiday_overtime_hours"))
                        for r in rows if r.mark == "worked"), 2)
@@ -30,7 +30,7 @@ def hourly_qty(employee, pay_period, organization=None):
         "employee": employee,
         "record_kind": "hourly",
         "exclude_from_payroll": 0,
-        "posting_date": ["between", [month_start(pay_period), month_end(pay_period)]],
+        "posting_date": ["between", list(days_range(pay_period, date_from, date_to))],
     }
     if organization:
         filters["organization"] = organization
@@ -38,7 +38,8 @@ def hourly_qty(employee, pay_period, organization=None):
     return flt(sum(flt(r.hours) for r in rows), 2)
 
 
-def calc_hourly(employee, rate, pay_period, organization=None):
-    """Hours and amount of the employee for the month: {"qty", "amount"}; ``rate`` is the rate per hour of the plan."""
-    qty = hourly_qty(employee, pay_period, organization)
+def calc_hourly(employee, rate, pay_period, organization=None, date_from=None, date_to=None):
+    """Hours and amount of the employee for the month or the part of it: {"qty", "amount"}; ``rate`` is the rate per hour
+    of the plan."""
+    qty = hourly_qty(employee, pay_period, organization, date_from, date_to)
     return {"qty": qty, "amount": flt(qty * flt(rate), 2)}

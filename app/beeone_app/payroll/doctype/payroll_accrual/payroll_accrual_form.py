@@ -414,7 +414,8 @@ def apply_salary(doc, row):
         return
     from beeone_app.payroll.calc.salary import calc_salary
 
-    values = calc_salary(employee, row.get("rate"), period, doc.get("organization"))
+    # a row of a part of the month (the salary changed inside it) counts the hours of its days only
+    values = calc_salary(employee, row.get("rate"), period, doc.get("organization"), row.get("date_from"), row.get("date_to"))
     row.qty, row.amount = values["qty"], values["amount"]
 
 
@@ -431,7 +432,7 @@ def apply_hourly(doc, row):
         return
     from beeone_app.payroll.calc.hourly import calc_hourly
 
-    values = calc_hourly(employee, row.get("rate"), period, doc.get("organization"))
+    values = calc_hourly(employee, row.get("rate"), period, doc.get("organization"), row.get("date_from"), row.get("date_to"))
     row.qty, row.amount = values["qty"], values["amount"]
 
 

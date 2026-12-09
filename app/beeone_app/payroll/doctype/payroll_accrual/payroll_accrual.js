@@ -4,6 +4,11 @@
 // Form commands (ZAR-075): Заповнити, Розрахувати утримання, Підібрати співробітників (draft);
 // Перерахувати наступні, Створити платіжну відомість (posted). Tabs are defined in the DocType.
 frappe.ui.form.on("Payroll Accrual", {
+	setup() {
+		// a row of a part of the month (the salary changed inside it) shows its period compactly in «Період»: 01.03–14.03
+		const df = frappe.meta.get_docfield("Payroll Accrual Item", "date_from");
+		if (df) df.formatter = (value, _df, _options, doc) => beeone_accrual_period(value, doc && doc.date_to);
+	},
 	refresh(frm) {
 		if (frm.doc.docstatus === 2) return;
 		if (frm.doc.docstatus === 0 && !frm.is_new()) {
@@ -23,6 +28,12 @@ frappe.ui.form.on("Payroll Accrual", {
 });
 
 const FILL_API_PAYROLL_ACCRUAL = "beeone_app.payroll.accrual_fill.";
+
+function beeone_accrual_period(date_from, date_to) {
+	if (!date_from) return "";
+	const short = (value) => moment(value).format("DD.MM");
+	return date_to ? `${short(date_from)}–${short(date_to)}` : short(date_from);
+}
 
 function beeone_accrual_command(frm, method, args) {
 	frappe.call({

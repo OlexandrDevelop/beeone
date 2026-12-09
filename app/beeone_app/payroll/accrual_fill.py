@@ -8,6 +8,7 @@ never save; they return the warning texts of the employees without planned earni
 """
 
 import json
+from datetime import timedelta
 
 import frappe
 from frappe.utils import flt, getdate
@@ -20,10 +21,13 @@ from beeone_app.payroll.doctype.payroll_accrual.payroll_accrual_form import (
     month_start,
     working_employees,
 )
-from beeone_app.payroll.planned import planned_on, warning_text
+from beeone_app.payroll.planned import DOCTYPE as PLANNED
+from beeone_app.payroll.planned import FIELDS as PLANNED_FIELDS
+from beeone_app.payroll.planned import warning_text
 
 KIND = "Earning Deduction Kind"
-ROW_FIELDS = ("employee", "earning_kind", "qty", "rate", "amount", "department", "business_line", "income_expense_item", "is_manual")
+ROW_FIELDS = ("employee", "earning_kind", "qty", "rate", "amount", "department", "business_line", "income_expense_item", "is_manual",
+              "date_from", "date_to")
 
 
 def _worked_in_department(employee, department, start, end):
@@ -74,38 +78,88 @@ def _plan_date(doc, employee):
     return plan_day(employee, doc.pay_period)
 
 
-def _employee_rows(doc, employee, business_line):
-    """Rows of the employee by its planned earnings; None when it has no planned earnings at all."""
-    on_date = _plan_date(doc, employee)
-    plans = planned_on(employee, on_date)
-    if not plans:
+# the methods whose rows are split by the periods of the planned rate inside the month (1C: «Оклад» per period)
+SPLIT_METHODS = ("salary", "hourly")
+
+
+def _plan_records(employee, on_date):
+    """{kind: [record]} of the planned earnings of the employee not after the date, oldest first."""
+    records = {}
+    for row in frappe.get_all(
+        PLANNED,
+        filters={"employee": employee, "period": ("<=", on_date)},
+        fields=PLANNED_FIELDS,
+        order_by="period asc, creation asc",
+        limit_page_length=0,
+    ):
+        records.setdefault(row["earning_kind"], []).append(row)
+    return records
+
+
+def _periods(records, start, on_date):
+    """[(record, date_from, date_to)] of the active records of a kind in force inside [start, on_date]: a record dated
+    inside the month ends the one before it the day before (an inactive record stops the kind); None when no record of
+    the kind is dated inside the month, so the record in force on the date covers the whole month as before."""
+    if not any(getdate(r["period"]) > start for r in records):
         return None
+    changes = []  # (first day, record), one per day: the latest record of a day wins
+    for record in records:
+        day = max(getdate(record["period"]), start)
+        if changes and changes[-1][0] == day:
+            changes[-1] = (day, record)
+        else:
+            changes.append((day, record))
+    periods = []
+    for index, (day, record) in enumerate(changes):
+        end = changes[index + 1][0] - timedelta(days=1) if index + 1 < len(changes) else on_date
+        if record["is_active"]:
+            periods.append((record, day, end))
+    return periods
+
+
+def _employee_rows(doc, employee, business_line):
+    """Rows of the employee by its planned earnings; None when it has no planned earnings at all.
+
+    A salary or hourly kind whose planned record changes inside the month (a transfer from the 15th with a new «Оклад»)
+    gives one row per period with the rate of that period and its ``date_from`` / ``date_to``, as 1C does."""
+    on_date = getdate(_plan_date(doc, employee))
+    start = month_start(doc.pay_period)
     from beeone_app.payroll.calc.special_hours import KINDS as SPECIAL_HOUR_KINDS
 
-    rows = []
-    for plan in plans:
-        if plan["earning_kind"] in SPECIAL_HOUR_KINDS:
+    planned, rows = False, []
+    for kind_name, records in _plan_records(employee, on_date).items():
+        kind = frappe.db.get_value(KIND, kind_name, ["earning_class", "calc_method", "income_expense_item"], as_dict=True)
+        periods = _periods(records, start, on_date) if kind and kind.calc_method in SPLIT_METHODS else None
+        if periods is None:
+            latest = records[-1]
+            periods = [(latest, None, None)] if latest["is_active"] else []
+        planned = planned or bool(periods)
+        if kind_name in SPECIAL_HOUR_KINDS:
             continue  # These quantities and amounts come from the timesheet, not a fixed recurring plan.
-        kind = frappe.db.get_value(KIND, plan["earning_kind"], ["earning_class", "calc_method", "income_expense_item"], as_dict=True)
-        if kind.earning_class != "accrual":
+        if not kind or kind.earning_class != "accrual":
             continue  # planned deductions are handled by ZAR-062
-        rate = flt(plan["amount"])
-        rows.append(
-            {
-                "employee": employee,
-                "earning_kind": plan["earning_kind"],
-                "qty": 0,
-                "rate": rate,
-                "amount": flt(rate, 2) if kind.calc_method == "fixed" else 0,
-                "department": plan["cost_department"]
-                or hr_department(employee, doc.pay_period)
-                or frappe.db.get_value("Employee", employee, "department"),
-                "business_line": plan["business_line"] or business_line,
-                "income_expense_item": plan["income_expense_item"] or kind.income_expense_item,
-                "is_manual": 1 if kind.calc_method == "manual" else 0,
-            }
-        )
-    return rows
+        for plan, date_from, date_to in periods:
+            rows.append(_plan_row(doc, employee, business_line, kind_name, kind, plan, date_from, date_to))
+    return rows if planned else None
+
+
+def _plan_row(doc, employee, business_line, kind_name, kind, plan, date_from=None, date_to=None):
+    rate = flt(plan["amount"])
+    return {
+        "employee": employee,
+        "earning_kind": kind_name,
+        "qty": 0,
+        "rate": rate,
+        "amount": flt(rate, 2) if kind.calc_method == "fixed" else 0,
+        "department": plan["cost_department"]
+        or hr_department(employee, doc.pay_period)
+        or frappe.db.get_value("Employee", employee, "department"),
+        "business_line": plan["business_line"] or business_line,
+        "income_expense_item": plan["income_expense_item"] or kind.income_expense_item,
+        "is_manual": 1 if kind.calc_method == "manual" else 0,
+        "date_from": date_from,
+        "date_to": date_to,
+    }
 
 
 def _sort_key(titles, orders):

@@ -31,10 +31,12 @@ def night_percent(organization, period):
     return validate_night_percent(policy.get("night_pay_percent") if policy else None)
 
 
-def calculate(employee, method, rate, period, organization):
+def calculate(employee, method, rate, period, organization, date_from=None, date_to=None):
+    """{kind: {"qty", "amount"}} of the special hours of the month, or of its part from ``date_from`` to ``date_to`` at
+    the rate of that part (the norm of a salary is that of the whole month)."""
     from beeone_app.payroll.calc.salary import _timesheet_rows, calc_salary
 
-    rows = _timesheet_rows(employee, period, organization)
+    rows = _timesheet_rows(employee, period, organization, date_from, date_to)
     if not rows:
         return {}
     worked = [r for r in rows if r.mark == "worked"]
@@ -80,15 +82,18 @@ def accrual_rows(doc, rows):
     added = []
     for employee, source in sources.items():
         first = source[0]
-        values = calculate(
-            employee, methods[first["earning_kind"]], first.get("rate"), doc.pay_period, doc.get("organization")
-        )
+        if _split_periods(source, methods):
+            values = _split_values(employee, source, methods, doc)
+        else:
+            values = calculate(
+                employee, methods[first["earning_kind"]], first.get("rate"), doc.pay_period, doc.get("organization")
+            )
+            if values and len(source) != 1:
+                frappe.throw(
+                    _("Multiple base pay rates for special-hour pay: {0}").format(employee), frappe.ValidationError
+                )
         if not values:
             continue
-        if len(source) != 1:
-            frappe.throw(
-                _("Multiple base pay rates for special-hour pay: {0}").format(employee), frappe.ValidationError
-            )
         for kind, result in values.items():
             if (employee, kind) in existing:
                 continue
@@ -110,3 +115,21 @@ def accrual_rows(doc, rows):
                 }
             )
     return added
+
+
+def _split_periods(source, methods):
+    """True when the base rows are the periods of one month split by a rate change: one method, each with its dates."""
+    return len(source) > 1 and all(r.get("date_from") for r in source) and len({methods[r["earning_kind"]] for r in source}) == 1
+
+
+def _split_values(employee, source, methods, doc):
+    """The special hours of every period at the rate of that period, summed by kind."""
+    values = {}
+    for row in source:
+        part = calculate(employee, methods[row["earning_kind"]], row.get("rate"), doc.pay_period, doc.get("organization"),
+                         row.get("date_from"), row.get("date_to"))
+        for kind, result in part.items():
+            total = values.setdefault(kind, {"qty": 0.0, "amount": 0.0})
+            total["qty"] = round(total["qty"] + result["qty"], 3)
+            total["amount"] = float(Decimal(str(total["amount"])) + Decimal(str(result["amount"])))
+    return {kind: result for kind, result in values.items() if result["amount"]}
