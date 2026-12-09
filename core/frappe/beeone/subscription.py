@@ -175,6 +175,61 @@ def sent_data():
 	return {"url": (frappe.db.get_single_value(DOCTYPE, "server_url") or DEFAULT_SERVER) + CHECK_PATH, "body": body}
 
 
+# ---------------------------------------------------------------- the plan of BeeOne Cloud (beeone_admin.api.cloud_account)
+CLOUD_PATH = "/api/method/beeone_admin.api.cloud_account."
+
+
+def _cloud_call(method: str, body: dict | None = None) -> dict:
+	doc = frappe.get_single(DOCTYPE)
+	key = doc.get_password("installation_key", raise_exception=False) if doc.installation_key else None
+	if not key or not cint(frappe.conf.get("beeone_cloud")):
+		frappe.throw(_("This site is not a site of BeeOne Cloud"))
+	url = (doc.server_url or DEFAULT_SERVER).rstrip("/") + CLOUD_PATH + method
+	try:
+		response = requests.post(url, json=body or {}, headers={KEY_HEADER: key}, timeout=TIMEOUT)
+	except requests.RequestException as e:
+		frappe.throw(_("No connection with the BeeOne server: {0}").format(e))
+	if response.status_code != 200:
+		try:
+			messages = json.loads(response.json().get("_server_messages") or "[]")
+			text = json.loads(messages[0]).get("message") if messages else None
+		except (ValueError, AttributeError, IndexError, TypeError):
+			text = None
+		frappe.throw(text or _("No connection with the BeeOne server: {0}").format(f"HTTP {response.status_code}"))
+	return response.json().get("message") or {}
+
+
+@frappe.whitelist()
+def cloud_plan() -> dict:
+	"""The plan of this BeeOne Cloud site, its limits and what the site uses, the plans to choose."""
+	frappe.only_for("System Manager")
+	from frappe.beeone.plan_limits import usage
+
+	info = _cloud_call("info")
+	info["usage"] = usage()
+	return info
+
+
+@frappe.whitelist(methods=["POST"])
+def change_cloud_plan(plan: str) -> dict:
+	"""Another plan: Creem charges (or refunds) the difference at once; the new limits come with the refreshed rights."""
+	frappe.only_for("System Manager")
+	from frappe.beeone.plan_limits import usage
+
+	used = usage()
+	info = _cloud_call("change_plan", {"plan": plan, "users": used["users"], "organizations": used["organizations"]})
+	check()
+	info["usage"] = used
+	return info
+
+
+@frappe.whitelist(methods=["POST"])
+def cloud_billing_portal() -> str:
+	"""The link of the Creem customer portal: the card, the invoices, the cancel of the subscription."""
+	frappe.only_for("System Manager")
+	return _cloud_call("portal").get("url")
+
+
 def summary() -> dict:
 	"""For the menu of the user: the state and the day the subscription ends."""
 	try:
@@ -185,6 +240,7 @@ def summary() -> dict:
 		"active": bool(payload and payload.get("features")),
 		"until": payload.get("subscription_until") if payload else None,
 		"features": payload.get("features") if payload else [],
+		"cloud": (payload.get("cloud") if payload else None) if cint(frappe.conf.get("beeone_cloud")) else None,
 	}
 
 
@@ -193,3 +249,4 @@ def extend_bootinfo(bootinfo):
 		return
 	bootinfo.beeone_subscription = summary()
 	bootinfo.beeone_subscription["manager"] = cint("System Manager" in frappe.get_roles())
+	bootinfo.beeone_subscription["is_cloud"] = cint(frappe.conf.get("beeone_cloud"))

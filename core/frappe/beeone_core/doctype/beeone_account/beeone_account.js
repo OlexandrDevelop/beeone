@@ -12,6 +12,7 @@ frappe.ui.form.on("BeeOne Account", {
 			if (frm.is_dirty()) frm.save().then(go);
 			else go();
 		});
+		render_cloud_plan(frm);
 		frappe.xcall("frappe.beeone.subscription.sent_data").then((r) => {
 			const esc = frappe.utils.escape_html;
 			frm.get_field("sent_html").$wrapper.html(
@@ -21,3 +22,57 @@ frappe.ui.form.on("BeeOne Account", {
 		});
 	},
 });
+
+// BeeOne Cloud: the plan, its limits and what the site uses; another plan; the card, the invoices, the cancel (Creem)
+function render_cloud_plan(frm) {
+	const field = frm.get_field("cloud_html");
+	const sub = frappe.boot.beeone_subscription || {};
+	if (!sub.is_cloud) {
+		frm.toggle_display("section_cloud", false);
+		return;
+	}
+	const esc = frappe.utils.escape_html;
+	const limit = (n) => (n ? String(n) : __("no limit"));
+	field.$wrapper.html(`<p class="text-muted">${esc(__("Loading…"))}</p>`);
+	frappe
+		.xcall("frappe.beeone.subscription.cloud_plan")
+		.then((info) => {
+			const used = info.usage || {};
+			let html = "";
+			if (info.suspend_on) {
+				html += `<div class="alert alert-warning">${esc(
+					__("The payment did not go through. Update the card in «Payment and invoices» before {0}, otherwise the site will be suspended.", [frappe.datetime.str_to_user(info.suspend_on)])
+				)}</div>`;
+			}
+			html += `<p>${esc(__("Every plan has every section of the program: the plans differ only by the number of organizations and users."))}</p>`;
+			html += `<p>${esc(__("Now used: organizations {0}, active users {1}.", [used.organizations ?? "—", used.users ?? "—"]))}</p>`;
+			html += `<table class="table table-bordered"><thead><tr><th>${esc(__("Plan"))}</th><th>${esc(__("Price, UAH / month"))}</th><th>${esc(__("Organizations"))}</th><th>${esc(__("Users"))}</th><th></th></tr></thead><tbody>`;
+			for (const p of info.plans || []) {
+				const action = p.current
+					? `<b>${esc(__("Current plan"))}</b>`
+					: info.can_change
+					? `<button class="btn btn-xs btn-default" data-plan="${esc(p.key || p.name)}" data-name="${esc(p.name)}">${esc(__("Switch"))}</button>`
+					: "";
+				html += `<tr><td>${esc(p.name)}</td><td>${esc(format_number(p.price, null, 0))}</td><td>${esc(limit(p.max_organizations))}</td><td>${esc(limit(p.max_users))}</td><td>${action}</td></tr>`;
+			}
+			html += `</tbody></table>`;
+			if (info.period_end) html += `<p class="text-muted">${esc(__("Paid until {0}", [frappe.datetime.str_to_user(info.period_end)]))}</p>`;
+			if (info.portal) html += `<button class="btn btn-sm btn-default bo-cloud-portal">${esc(__("Payment and invoices"))}</button>`;
+			field.$wrapper.html(html);
+			field.$wrapper.find("button[data-plan]").on("click", (e) => {
+				const btn = e.currentTarget;
+				frappe.confirm(
+					__("Switch to the plan «{0}»? The difference of the price is charged (or refunded) at once.", [btn.dataset.name]),
+					() =>
+						frappe.xcall("frappe.beeone.subscription.change_cloud_plan", { plan: btn.dataset.plan }).then(() => {
+							frappe.show_alert({ message: __("The plan is changed"), indicator: "green" });
+							frm.reload_doc();
+						})
+				);
+			});
+			field.$wrapper.find(".bo-cloud-portal").on("click", () =>
+				frappe.xcall("frappe.beeone.subscription.cloud_billing_portal").then((url) => url && window.open(url, "_blank", "noopener"))
+			);
+		})
+		.catch(() => field.$wrapper.html(`<p class="text-muted">${esc(__("The plan cannot be shown now: no connection with the BeeOne server."))}</p>`));
+}

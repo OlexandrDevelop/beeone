@@ -193,6 +193,7 @@ Object.assign(beeone.shell, {
 		P.init_taskbar();
 		P.init_keys();
 		P.paint_theme_icon();
+		P.payment_notice();
 		W.init_pointer();
 		const small = () => document.body.classList.toggle("bo-compact", window.innerWidth < 900 || window.innerHeight < 560);
 		small();

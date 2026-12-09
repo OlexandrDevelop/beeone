@@ -156,6 +156,18 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
 # documents of the organization and do not lock its kind
 OWN_RECORDS = ("Accounting Policy", "Cash Box", "Responsible Person")
 
+def count_plan_organizations(exclude=None) -> int:
+    """The organizations the plan of BeeOne Cloud counts (hook beeone_organizations_count): not marked for deletion,
+    not the demo one."""
+    from beeone_app.company.first_run import DEMO_TAG
+
+    filters = {"deletion_mark": 0}
+    if exclude:
+        filters["name"] = ("!=", exclude)
+    demo = frappe.db.count("Organization", {**filters, "_user_tags": ["like", f"%{DEMO_TAG}%"]})
+    return frappe.db.count("Organization", filters) - demo
+
+
 class Organization(BeeOneCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
@@ -485,22 +497,14 @@ class Organization(BeeOneCatalog):
             frappe.throw(_("Не можна позначити на видалення єдину організацію"))
 
     def _check_plan_limit(self):
-        """BeeOne Cloud: a new organization, or one unmarked for deletion, fits into the plan (frappe.beeone.plan_limits);
-        the demo organization and the ones marked for deletion are not counted."""
+        """BeeOne Cloud: a new organization, or one unmarked for deletion, fits into the plan (frappe.beeone.plan_limits)."""
         from frappe.beeone.plan_limits import ORGANIZATIONS, check, limits
-
-        from beeone_app.company.first_run import DEMO_TAG
 
         if self.get("deletion_mark") or not limits().get(ORGANIZATIONS):
             return
         if not self.is_new() and not self._changed("deletion_mark"):
             return
-        filters = {"deletion_mark": 0}
-        if self.name:
-            filters["name"] = ("!=", self.name)
-        demo = frappe.db.count(self.doctype, {**filters, "_user_tags": ["like", f"%{DEMO_TAG}%"]})
-        others = frappe.db.count(self.doctype, filters) - demo
-        check(ORGANIZATIONS, others)
+        check(ORGANIZATIONS, count_plan_organizations(exclude=self.name))
 
     @frappe.whitelist()
     def create_own_counterparty(self):

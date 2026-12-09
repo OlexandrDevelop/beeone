@@ -21,6 +21,8 @@
   "instance_id",
   "last_check",
   "last_error",
+  "section_cloud",
+  "cloud_html",
   "section_sent",
   "sent_html",
   "entitlements",
@@ -96,6 +98,16 @@
    "fieldtype": "Small Text",
    "label": "Last Error",
    "read_only": 1
+  },
+  {
+   "fieldname": "section_cloud",
+   "fieldtype": "Section Break",
+   "label": "BeeOne Cloud Plan"
+  },
+  {
+   "fieldname": "cloud_html",
+   "fieldtype": "HTML",
+   "label": "BeeOne Cloud Plan"
   },
   {
    "fieldname": "section_sent",

@@ -42277,13 +42277,85 @@ msgid "First {0} shown — show all (F4)"
 msgstr "Показано перші {0} — показати всі (F4)"
 
 #: frappe/beeone/plan_limits.py
-msgid "The plan «{0}» allows {1} active users. Disable a user who no longer works or move to a larger plan."
-msgstr "Тариф «{0}» дозволяє активних користувачів: {1}. Вимкніть користувача, який більше не працює, або перейдіть на більший тариф."
+msgid "The plan «{0}» allows {1} active users. Disable a user who no longer works or move to a larger plan (BeeOne Subscription)."
+msgstr "Тариф «{0}» дозволяє активних користувачів: {1}. Вимкніть користувача, який більше не працює, або перейдіть на більший тариф (меню користувача → «Підписка BeeOne»)."
 
 #: frappe/beeone/plan_limits.py
-msgid "The plan «{0}» allows {1} organizations. Mark an organization you do not need for deletion or move to a larger plan."
-msgstr "Тариф «{0}» дозволяє організацій: {1}. Позначте на видалення непотрібну організацію або перейдіть на більший тариф."
+msgid "The plan «{0}» allows {1} organizations. Mark an organization you do not need for deletion or move to a larger plan (BeeOne Subscription)."
+msgstr "Тариф «{0}» дозволяє організацій: {1}. Позначте на видалення непотрібну організацію або перейдіть на більший тариф (меню користувача → «Підписка BeeOne»)."
 
 #: frappe/beeone/plan_limits.py
 msgid "Plan limit"
 msgstr "Ліміт тарифу"
+
+#: frappe/beeone/subscription.py
+msgid "This site is not a site of BeeOne Cloud"
+msgstr "Цей сайт не з BeeOne Cloud"
+
+#: frappe/beeone/subscription.py
+msgid "BeeOne Cloud Plan"
+msgstr "Тариф BeeOne Cloud"
+
+#: frappe/beeone/subscription.py
+msgid "no limit"
+msgstr "без обмежень"
+
+#: frappe/beeone/subscription.py
+msgid "Loading…"
+msgstr "Завантаження…"
+
+#: frappe/beeone/subscription.py
+msgid "The payment did not go through. Update the card in «Payment and invoices» before {0}, otherwise the site will be suspended."
+msgstr "Оплата не пройшла. Оновіть картку в «Оплата і рахунки» до {0}, інакше сайт буде заблоковано."
+
+#: frappe/beeone/subscription.py
+msgid "Every plan has every section of the program: the plans differ only by the number of organizations and users."
+msgstr "У кожному тарифі — усі розділи програми: тарифи відрізняються лише кількістю організацій і користувачів."
+
+#: frappe/beeone/subscription.py
+msgid "Now used: organizations {0}, active users {1}."
+msgstr "Зараз використано: організацій — {0}, активних користувачів — {1}."
+
+#: frappe/beeone/subscription.py
+msgid "Price, UAH / month"
+msgstr "Ціна, грн / міс"
+
+#: frappe/beeone/subscription.py
+msgid "Organizations"
+msgstr "Організації"
+
+#: frappe/beeone/subscription.py
+msgid "Current plan"
+msgstr "Поточний тариф"
+
+#: frappe/beeone/subscription.py
+msgid "Switch"
+msgstr "Перейти"
+
+#: frappe/beeone/subscription.py
+msgid "Paid until {0}"
+msgstr "Оплачено до {0}"
+
+#: frappe/beeone/subscription.py
+msgid "Payment and invoices"
+msgstr "Оплата і рахунки"
+
+#: frappe/beeone/subscription.py
+msgid "Switch to the plan «{0}»? The difference of the price is charged (or refunded) at once."
+msgstr "Перейти на тариф «{0}»? Різницю в ціні буде списано (або повернено) одразу."
+
+#: frappe/beeone/subscription.py
+msgid "The plan is changed"
+msgstr "Тариф змінено"
+
+#: frappe/beeone/subscription.py
+msgid "The plan cannot be shown now: no connection with the BeeOne server."
+msgstr "Тариф зараз не показати: немає зв'язку із сервером BeeOne."
+
+#: frappe/beeone/subscription.py
+msgid "Payment overdue"
+msgstr "Оплата прострочена"
+
+#: frappe/beeone/subscription.py
+msgid "BeeOne Subscription"
+msgstr "Підписка BeeOne"

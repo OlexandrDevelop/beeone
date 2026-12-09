@@ -23,6 +23,8 @@ page_js = {"setup-wizard": "public/js/frappe/setup_wizard.js"}
 # Platform-owned navigation; applications add their own sections alongside it.
 beeone_sections = ["frappe.beeone.shell.core_sections"]
 beeone_setup_steps = ["frappe.beeone.setup.core_steps"]  # beeone: the regional step of the setup wizard
+# beeone: BeeOne Cloud plan limits (frappe.beeone.plan_limits). An app counts its organizations with
+#   beeone_organizations_count = ["app.module.fn"]  # fn() -> int
 # beeone: the AI assistant (frappe.beeone.ai). An app adds
 #   beeone_ai_help = ["app.module.pages"]            # help pages: [{"id", "title", "text", "kind", "doctypes"}]
 #   beeone_ai_tools = ["app.module.tools"]           # tools and checks the model may call (frappe.beeone.ai.tools)

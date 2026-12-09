@@ -48,10 +48,19 @@ def check(kind: str, others: int) -> None:
 	if not limit or others < limit:
 		return
 	if kind == USERS:
-		message = _("The plan «{0}» allows {1} active users. Disable a user who no longer works or move to a larger plan.")
+		message = _("The plan «{0}» allows {1} active users. Disable a user who no longer works or move to a larger plan (BeeOne Subscription).")
 	else:
-		message = _("The plan «{0}» allows {1} organizations. Mark an organization you do not need for deletion or move to a larger plan.")
+		message = _("The plan «{0}» allows {1} organizations. Mark an organization you do not need for deletion or move to a larger plan (BeeOne Subscription).")
 	frappe.throw(message.format(plan_name() or "BeeOne Cloud", limit), title=_("Plan limit"))
+
+
+def active_organizations() -> int:
+	"""The organizations counted by the plan: the apps tell them (hook `beeone_organizations_count`, fn() -> int)."""
+	return sum(cint(frappe.get_attr(fn)()) for fn in frappe.get_hooks("beeone_organizations_count"))
+
+
+def usage() -> dict:
+	return {USERS: active_users(), ORGANIZATIONS: active_organizations()}
 
 
 def active_users(exclude: str | None = None) -> int:

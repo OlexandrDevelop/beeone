@@ -725,6 +725,22 @@ function user_menu(trigger) {
 	);
 }
 
+// BeeOne Cloud: the payment did not go through — the manager is warned once a day until the site is paid
+export function payment_notice() {
+	const sub = frappe.boot.beeone_subscription;
+	const on = sub && sub.manager && sub.cloud && sub.cloud.suspend_on;
+	if (!on) return;
+	const key = "bo-payment-notice";
+	if (localStorage.getItem(key) === frappe.datetime.get_today()) return;
+	localStorage.setItem(key, frappe.datetime.get_today());
+	frappe.msgprint({
+		title: __("Payment overdue"),
+		indicator: "orange",
+		message: esc(__("The payment did not go through. Update the card in «Payment and invoices» before {0}, otherwise the site will be suspended.", [frappe.datetime.str_to_user(on)])),
+		primary_action: { label: __("BeeOne Subscription"), action: () => { frappe.hide_msgprint(); frappe.set_route("Form", "BeeOne Account"); } },
+	});
+}
+
 // the subscription of the installation (frappe.beeone.subscription): a line of the user menu, a link for the manager
 function subscription_item() {
 	const sub = frappe.boot.beeone_subscription;

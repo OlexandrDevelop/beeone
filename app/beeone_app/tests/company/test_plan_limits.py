@@ -48,3 +48,10 @@ class TestPlanLimits(BeeOneTestCase):
             marked.deletion_mark = 0
             with self.assertRaises(frappe.ValidationError):
                 marked.save(ignore_permissions=True)
+
+    def test_usage_counts_the_organizations_through_the_hook(self):
+        from beeone_app.company.doctype.organization.organization import count_plan_organizations
+
+        make_organization()
+        self.assertEqual(plan_limits.usage()["organizations"], count_plan_organizations())
+        self.assertEqual(count_plan_organizations(), active_organizations())
