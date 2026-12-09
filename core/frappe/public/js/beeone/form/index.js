@@ -39,6 +39,9 @@ frappe.provide("beeone.form");
 	// row of the head card: the title row is squeezed by the command bar in a window), in this order; the hint
 	// (translated) is the tooltip. A field the DocType has not (or that is not a Check) is ignored; a custom field counts.
 	F.FLAGS = F.FLAGS || [];
+	// service fields: kept in the form (values, events) but never shown as a field on any form; «Позначка на
+	// видалення» is changed by the command of the menu and shown by the status of the head
+	F.SERVICE = F.SERVICE || ["deletion_mark"];
 	F.flag_hint = (doctype, fieldname) => {
 		const flag = F.FLAGS.find((f) => f[0] === fieldname);
 		return flag && flag[1] && frappe.meta.has_field(doctype, fieldname) ? __(flag[1]) : "";
@@ -169,6 +172,7 @@ frappe.provide("beeone.form");
 		const used = new Set();
 		const checks = new Set(meta.fields.filter((df) => df.fieldtype === "Check").map((df) => df.fieldname));
 		const flags = F.FLAGS.map((f) => f[0]).filter((n) => checks.has(n) && !used.has(n) && used.add(n));
+		const service = F.SERVICE.filter((n) => known.has(n) && !used.has(n) && used.add(n));
 		const header_groups = (src.header_groups || [])
 			.map((g) => ({ key: g.key, label: g.label, fields: g.fields.filter((n) => known.has(n) && !used.has(n) && used.add(n)) }))
 			.filter((g) => g.fields.length);
@@ -201,6 +205,7 @@ frappe.provide("beeone.form");
 		frm.bf_spec = Object.assign({}, src, {
 			header_fields,
 			header_groups,
+			service,
 			flags,
 			details: details.length ? { label: cfg.label || "Prices and currency", icon: cfg.icon || "sheet", fields: details } : null,
 			head: (src.head || []).filter((n) => !details.includes(n)),
@@ -348,6 +353,15 @@ frappe.provide("beeone.form");
 				if (f && f.$wrapper) frm.bf_flags.append(f.$wrapper);
 			});
 			$body.append(frm.bf_flags);
+		}
+
+		if (spec.service.length) {
+			const $service = $('<div class="bf-service-holder bf-gone" aria-hidden="true"></div>');
+			spec.service.forEach((n) => {
+				const f = frm.fields_dict[n];
+				if (f && f.$wrapper) $service.append(f.$wrapper);
+			});
+			$body.append($service);
 		}
 
 		if (spec.details) {
