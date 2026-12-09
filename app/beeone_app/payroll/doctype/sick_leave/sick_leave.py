@@ -40,7 +40,10 @@ class SickLeave(BeeOneDocument):
 
     def _check_before_post(self):
         if self.sick_kind != "work_injury" and not self.get("recent_service_confirmed"):
-            frappe.throw(_("Verify insured months in the previous year against the insured persons registry"))
+            from beeone_app.payroll.sick_insurance import service_message
+
+            message, args = service_message(self)
+            frappe.throw(_(message).format(*args))
         absences.check_posting(self)
         if not self.average_daily:
             frappe.throw(_("Не вдалося розрахувати середній заробіток: заповніть заробіток вручну"))

@@ -6,13 +6,18 @@ from decimal import Decimal
 from dateutil.relativedelta import relativedelta
 import frappe
 from frappe import _
-from frappe.utils import getdate
+from frappe.utils import add_months, cint, flt, get_first_day, get_last_day, getdate
 
 CATEGORIES = (
     "chornobyl_1_3", "chornobyl_child_care", "war_veteran", "dignity_victim",
     "fallen_veteran_family", "fallen_defender_family", "nazi_victim", "rehabilitated", "donor",
 )
 DONOR_CUTOFF = date(2026, 1, 26)
+RECENT_MONTHS = 12
+SHORT_SERVICE_MONTHS = 6
+UNVERIFIED_MESSAGE = "Verify insured months in the previous year against the insured persons registry"
+SHORT_SERVICE_MESSAGE = ("BeeOne data show {0} insured months in the last 12 months. Verify against the insured persons "
+                         "registry (service at previous employers) and tick the confirmation")
 
 
 def validate_benefit(category, evidence, start, end):
@@ -44,11 +49,11 @@ def validate_individual(doc):
         seen.append((row.category, start, end))
 
 
-def insurance_years(employee, on_date, individual):
-    """Full insured years; merge continuous HR intervals, exclude the day of illness."""
+def working_intervals(employee, end):
+    """Merged working intervals of the HR history up to ``end``: no gaps between dismissal and rehire, the day of
+    dismissal included."""
     from beeone_app.payroll.employee_history import history
 
-    end = getdate(on_date) - timedelta(days=1)
     records = history(employee)
     intervals = []
     for index, row in enumerate(records):
@@ -65,6 +70,12 @@ def insurance_years(employee, on_date, individual):
             intervals[-1] = (intervals[-1][0], max(stop, intervals[-1][1]))
         else:
             intervals.append((start, stop))
+    return intervals
+
+
+def insurance_years(employee, on_date, individual):
+    """Full insured years; merge continuous HR intervals, exclude the day of illness."""
+    intervals = working_intervals(employee, getdate(on_date) - timedelta(days=1))
     months = int(individual.get("insurance_prior_years") or 0) * 12 + int(individual.get("insurance_prior_months") or 0)
     days = int(individual.get("insurance_prior_days") or 0)
     for start, stop in intervals:
@@ -74,9 +85,79 @@ def insurance_years(employee, on_date, individual):
     return (months + days // 30) // 12
 
 
+def recent_insured_months(employee, on_date):
+    """Insured months of the 12 calendar months before the month of ``on_date`` by BeeOne data (лікарняний.md).
+
+    All Employee records of the same individual are taken. A month the employee is in a posted Payroll Accrual of
+    (an accrual or a contribution row) is decided by the payroll: it counts with a positive contribution (ЄСВ) row.
+    A month without such payroll (before BeeOne, migrated without accruals, not accrued yet) is decided by the HR
+    history: it counts when the employee worked at least one day of it. Service at previous employers is not known.
+    """
+    first = get_first_day(add_months(getdate(on_date), -RECENT_MONTHS))
+    last = get_first_day(getdate(on_date)) - timedelta(days=1)
+    individual = frappe.db.get_value("Employee", employee, "individual")
+    employees = frappe.get_all("Employee", filters={"individual": individual}, pluck="name") if individual else []
+    employees = sorted(set(employees) | {employee})
+    in_payroll, insured = set(), set()
+    for table, contribution in (("Payroll Accrual Item", False), ("Payroll Accrual Contribution", True)):
+        rows = frappe.db.sql(
+            f"""select a.pay_period, r.amount from `tabPayroll Accrual` a
+            join `tab{table}` r on r.parent = a.name and r.parenttype = 'Payroll Accrual'
+            where a.docstatus = 1 and r.employee in %s and a.pay_period between %s and %s""",
+            (tuple(employees), first, last),
+        )
+        for period, amount in rows:
+            month = get_first_day(getdate(period))
+            in_payroll.add(month)
+            if contribution and Decimal(str(amount or 0)) > 0:
+                insured.add(month)
+    intervals = [i for name in employees for i in working_intervals(name, last)]
+    count = 0
+    for index in range(RECENT_MONTHS):
+        month = add_months(first, index)
+        if month in in_payroll:
+            count += month in insured
+        else:
+            month_end = get_last_day(month)
+            count += any(start <= month_end and stop >= month for start, stop in intervals)
+    return count
+
+
+def fill_recent_service(doc):
+    """The insured months of the last year from BeeOne data; 6 and more confirm the service without the registry.
+
+    The accountant's values win: a tick set by hand, or months typed differently from the last BeeOne number, are
+    kept until the employee or the illness date changes. A BeeOne tick is recalculated on every save.
+    """
+    computed = recent_insured_months(doc.employee, doc.date_from)
+    previous = doc.get("recent_service_computed")
+    doc.recent_service_computed = computed
+    doc.flags.recent_service_checked = True
+    if not doc.flags.get("recent_service_reset"):
+        if doc.get("recent_service_confirmed") and not doc.get("recent_service_auto"):
+            return
+        months = flt(doc.get("recent_insurance_months"))
+        if months and months != flt(previous):
+            doc.recent_service_auto = 0
+            return
+    doc.recent_insurance_months = computed
+    doc.recent_service_confirmed = doc.recent_service_auto = int(computed >= SHORT_SERVICE_MONTHS)
+
+
+def service_message(doc):
+    """The reason posting waits for the registry check: precise when BeeOne counted the months."""
+    if doc.flags.get("recent_service_checked"):
+        return SHORT_SERVICE_MESSAGE, (cint(doc.get("recent_service_computed")),)
+    if doc.get("employee") and doc.get("date_from") and frappe.db.exists("Employee", doc.employee):
+        # posting: the draft calculation did not run in this request
+        return SHORT_SERVICE_MESSAGE, (recent_insured_months(doc.employee, doc.date_from),)
+    return UNVERIFIED_MESSAGE, ()
+
+
 def fill_defaults(doc):
     if not doc.employee or not doc.date_from or doc.docstatus != 0:
         return
+    fill_recent_service(doc)
     individual_name = frappe.db.get_value("Employee", doc.employee, "individual")
     if not individual_name:
         return
@@ -123,13 +204,14 @@ def rate_on(on_date):
 def check_service(doc):
     old = doc.get_doc_before_save()
     if old and (old.employee != doc.employee or str(old.date_from) != str(doc.date_from)):
-        doc.recent_service_confirmed = 0
+        doc.recent_service_confirmed = doc.recent_service_auto = 0
+        doc.flags.recent_service_reset = True
     years = Decimal(str(doc.get("insurance_years") or 0))
     months = Decimal(str(doc.get("recent_insurance_months") or 0))
     if not years.is_finite() or years < 0 or not months.is_finite() or not 0 <= months <= 12:
         frappe.throw(_("Insurance years must be non-negative and recent insured months must be between 0 and 12"))
 
 
-def warn(doc, message):
-    doc.flags.setdefault("sick_limit_warnings", []).append(message)
-    frappe.msgprint(_(message), indicator="orange", alert=True)
+def warn(doc, message, args=()):
+    doc.flags.setdefault("sick_limit_warnings", []).append(message.format(*args))
+    frappe.msgprint(_(message).format(*args), indicator="orange", alert=True)

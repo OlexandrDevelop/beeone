@@ -318,8 +318,9 @@ def calculate_sick(doc):
     from beeone_app.payroll.insurance import employment_on
 
     _organization(doc)
-    insurance.fill_defaults(doc)
+    # the reset on a changed employee or date comes first, then the defaults (and BeeOne's recent service) fill again
     insurance.check_service(doc)
+    insurance.fill_defaults(doc)
     doc.flags.sick_limit_warnings = []
     privileged = insurance.eligible(doc)
     days = list(days_between(doc.date_from, doc.date_to))
@@ -347,7 +348,7 @@ def calculate_sick(doc):
     minimum_daily = _cents(minimum / Decimal("30.44"))
     if doc.sick_kind != "work_injury":
         if not doc.get("recent_service_confirmed"):
-            insurance.warn(doc, "Verify insured months in the previous year against the insured persons registry")
+            insurance.warn(doc, *insurance.service_message(doc))
         elif _dec(doc.get("recent_insurance_months")) < 6:
             short_cap = _cents(minimum * (2 if doc.sick_kind == "maternity" else 1) / Decimal("30.44"))
             if daily > short_cap:

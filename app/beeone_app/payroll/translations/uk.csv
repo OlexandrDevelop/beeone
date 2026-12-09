@@ -727,3 +727,8 @@ Withholdings,Утримання і внески
 Hire Transfer Dismissal Withholding,Утримання і внески кадрового переміщення
 Is Manual,Змінено вручну
 Period To,Період по
+Recent Insurance Service Confirmed by BeeOne Data,Стаж за останній рік підтверджено даними BeeOne
+Insured Months in Previous Year by BeeOne Data,"Страховий стаж за останні 12 місяців за даними BeeOne, місяців"
+Ticked by BeeOne: its payroll (SSC) and HR data show 6 or more insured months in the last 12 months,"Позначено BeeOne: за даними зарплати (ЄСВ) і кадрів страховий стаж за останні 12 місяців — 6 місяців і більше"
+Months with posted SSC of the employee; months without payroll in BeeOne count by the HR history,Місяці з проведеним ЄСВ співробітника; місяці без зарплати в BeeOne — за кадровою історією
+BeeOne data show {0} insured months in the last 12 months. Verify against the insured persons registry (service at previous employers) and tick the confirmation,За даними BeeOne страховий стаж за останні 12 місяців — {0} міс. Перевірте за реєстром застрахованих осіб (стаж на попередніх місцях роботи) і поставте позначку

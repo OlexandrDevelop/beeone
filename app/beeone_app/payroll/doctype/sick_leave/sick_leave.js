@@ -5,11 +5,11 @@
 // period becomes «entered by hand» and is kept by the next calculation.
 frappe.ui.form.on("Sick Leave", {
 	employee(frm) {
-		frm.set_value("recent_service_confirmed", 0);
+		frm.set_value({ recent_service_confirmed: 0, recent_service_auto: 0 });
 		refresh_sick_insurance(frm);
 	},
 	date_from(frm) {
-		frm.set_value("recent_service_confirmed", 0);
+		frm.set_value({ recent_service_confirmed: 0, recent_service_auto: 0 });
 		refresh_sick_insurance(frm);
 	},
 	insurance_manual: refresh_sick_insurance,

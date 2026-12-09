@@ -209,8 +209,9 @@ class TestSickInsurance(BeeOneTestCase):
         doc.date_from, doc.date_to = "2026-12-02", "2026-12-11"
         doc.save(ignore_permissions=True)
         doc.reload()
-        self.assertEqual((doc.insurance_years, doc.sick_benefit_category, doc.recent_service_confirmed),
-                         (7, "war_veteran", 0))
+        # the manual tick is reset by the new date; HR history shows 12 months worked, so BeeOne confirms (no registry)
+        self.assertEqual((doc.insurance_years, doc.sick_benefit_category, doc.recent_service_confirmed,
+                          doc.recent_service_auto, doc.recent_insurance_months), (7, "war_veteran", 1, 1, 12))
         other = make_employee(organization=employee.organization)
         doc.employee = other.name
         doc.save(ignore_permissions=True)

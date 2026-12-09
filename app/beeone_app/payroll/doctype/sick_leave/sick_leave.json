@@ -27,6 +27,8 @@
   "insurance_years",
   "recent_insurance_months",
   "recent_service_confirmed",
+  "recent_service_auto",
+  "recent_service_computed",
   "benefit_manual",
   "sick_benefit_category",
   "sick_benefit_evidence",
@@ -328,6 +330,21 @@
    "fieldtype": "Check",
    "label": "Recent Insurance Service Verified Against Registry",
    "default": "0"
+  },
+  {
+   "fieldname": "recent_service_auto",
+   "fieldtype": "Check",
+   "label": "Recent Insurance Service Confirmed by BeeOne Data",
+   "default": "0",
+   "read_only": 1,
+   "description": "Ticked by BeeOne: its payroll (SSC) and HR data show 6 or more insured months in the last 12 months"
+  },
+  {
+   "fieldname": "recent_service_computed",
+   "fieldtype": "Int",
+   "label": "Insured Months in Previous Year by BeeOne Data",
+   "read_only": 1,
+   "description": "Months with posted SSC of the employee; months without payroll in BeeOne count by the HR history"
   },
   {
    "fieldname": "benefit_manual",
