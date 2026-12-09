@@ -66,7 +66,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 0,
  "links": [],
- "modified": "2026-11-13 00:00:00.000000",
+ "modified": "2026-12-09 16:25:09.366734",
  "modified_by": "Administrator",
  "module": "Ledger",
  "name": "Subconto Kind",
@@ -111,5 +111,6 @@
  "sort_field": "kind_name",
  "sort_order": "ASC",
  "states": [],
- "title_field": "kind_name"
+ "title_field": "kind_name",
+ "show_title_field_in_link": 1
 }

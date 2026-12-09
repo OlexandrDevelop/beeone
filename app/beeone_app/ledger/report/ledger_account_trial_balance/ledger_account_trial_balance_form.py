@@ -82,7 +82,13 @@ def level_choices(account):
 
 @frappe.whitelist()
 def get_level_choices(account=None, txt=""):
-    return [{"value": name, "description": ""} for name in level_choices(account) if (txt or "").lower() in name.lower()]
+    """The levels by their names: «Номенклатура», «Склади», «Партії», not the codes of the subconto kinds."""
+    out = []
+    for name in level_choices(account):
+        label = frappe.db.get_value("Subconto Kind", name, "kind_name") or name
+        if (txt or "").lower() in f"{name} {label}".lower():
+            out.append({"value": name, "label": label, "description": ""})
+    return out
 
 
 @choice(REPORT, "levels", message="Рівень «{значення}» недоступний для вибраного рахунку")
