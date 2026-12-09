@@ -64,7 +64,51 @@ def search_link(
 	meta = frappe.get_meta(doctype)
 	custom_query = bool(query) or doctype in (frappe.get_hooks().standard_queries or {})
 	columns = get_search_columns(meta, searchfield or "name")
-	return build_for_autosuggest(results, doctype=doctype, columns=columns, custom_query=custom_query)
+	results = build_for_autosuggest(results, doctype=doctype, columns=columns, custom_query=custom_query)
+	return mark_inactive(doctype, results, "value")
+
+
+def get_inactive_spec(doctype: str) -> dict | None:
+	"""# beeone: the hook `link_search_inactive` of the doctype, or None.
+
+	Some records stay selectable but are not current (a dismissed employee): the link search shows them after the
+	others, greyed, with a short note. An app declares it in hooks.py:
+
+	    link_search_inactive = {
+	        "Employee": {
+	            # optional: the default search (no custom query) fetches the current records first
+	            "order_by": "state desc",
+	            # names -> {name: note} of the inactive ones among them (the others are left out)
+	            "notes": "beeone_app.payroll.employee_history.dismissed_notes",
+	        }
+	    }
+
+	Every search through `search_link` (the dropdown of a Link field, grids, list filters, dialogs) and
+	`search_widget` with as_dict (the selection window) marks the inactive rows `inactive: 1` + `inactive_note`
+	and moves them after the others; custom queries (`set_query`, standard_queries) are marked too, the order is
+	then kept within the page they return. The client greys such options (link.js, link_picker.js).
+	"""
+	spec = (frappe.get_hooks("link_search_inactive") or {}).get(doctype)
+	if not spec:
+		return None
+	# get_hooks keeps a list of values for each key; the last app wins
+	return {key: value[-1] if isinstance(value, list) else value for key, value in spec.items()}
+
+
+def mark_inactive(doctype: str, rows: list, key: str) -> list:
+	"""# beeone: dict rows of inactive records (hook `link_search_inactive`) get `inactive: 1` and
+	`inactive_note` and go after the others; the order is otherwise kept. `key` is the field with the name."""
+	spec = get_inactive_spec(doctype)
+	if not spec or not spec.get("notes") or not rows or not all(isinstance(row, dict) for row in rows):
+		return rows
+	notes = frappe.get_attr(spec["notes"])([row.get(key) for row in rows if row.get(key)]) or {}
+	if not notes:
+		return rows
+	for row in rows:
+		if row.get(key) in notes:
+			row["inactive"] = 1
+			row["inactive_note"] = cstr(notes[row[key]])
+	return sorted(rows, key=lambda row: bool(row.get("inactive")))
 
 
 def make_dict_from_filter_list(filters: list) -> dict:
@@ -184,6 +228,8 @@ def search_widget(
 				values = filter_translated(values, txt, as_dict)
 				values = sorted(values, key=lambda x: relevance_sorter(x, txt, as_dict))
 				values = values[start : start + page_length]
+			if as_dict:
+				values = mark_inactive(doctype, values, "name")
 
 		return values
 
@@ -262,6 +308,11 @@ def search_widget(
 		formatted_fields.append(_relevance)
 		order_by = f"_relevance desc, {order_by}"
 
+	# beeone: current records first, the inactive ones (hook `link_search_inactive`) after them
+	inactive_order = (get_inactive_spec(doctype) or {}).get("order_by") if not for_link_validation else None
+	if inactive_order:
+		order_by = f"{inactive_order}, {order_by}"
+
 	values = frappe.get_list(
 		doctype,
 		filters=filters,
@@ -308,6 +359,9 @@ def search_widget(
 					r.pop("_relevance", None)
 			else:
 				values = [r[:-1] for r in values]
+
+		if as_dict:
+			values = mark_inactive(doctype, values, "name")
 
 	return values
 

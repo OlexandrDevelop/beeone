@@ -124,6 +124,25 @@ def refresh_current_fields(employee):
     return values
 
 
+def dismissed_notes(names):
+    """Hook ``link_search_inactive`` of Employee: {name: "dismissed on DD.MM.YYYY"} of the dismissed ones among
+    ``names``. The card's current fields (``state``, ``dismissal_date``) follow the history, so an employee hired
+    again after a dismissal is working and gets no note."""
+    if not names:
+        return {}
+    rows = frappe.get_all(
+        "Employee",
+        filters={"name": ["in", list(names)], "state": "dismissed"},
+        fields=["name", "dismissal_date"],
+        ignore_permissions=True,
+    )
+    return {
+        r.name: _("dismissed on {0}").format(formatdate(r.dismissal_date, "dd.mm.yyyy")) if r.dismissal_date
+        else _("dismissed")
+        for r in rows
+    }
+
+
 def refresh_all_current_fields():
     """Daily job: a record dated in the future becomes current when its day comes."""
     for employee in frappe.get_all("Employee", pluck="name", ignore_permissions=True):

@@ -388,6 +388,10 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 				// Sanitize label and description before using them to build HTML
 				let _label = frappe.utils.escape_html(me.get_translated(d.label));
 				let html = d.html || "<strong>" + _label + "</strong>";
+				// beeone: an inactive record (hook link_search_inactive, e.g. a dismissed employee) is greyed, with its note
+				if (d.inactive && !d.html && d.inactive_note) {
+					html += ` <span class="bo-link-inactive-note">${frappe.utils.escape_html(d.inactive_note)}</span>`;
+				}
 				// beeone (T-2779): the second line without the title and the code repeated, one line, the full text on hover
 				const description = me.clean_description(d);
 				if (description) {
@@ -395,6 +399,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 					html += `<br><span class="small bo-link-desc" title="${text}">${text}</span>`;
 				}
 				return $(`<div role="option">`)
+					.toggleClass("bo-link-inactive", !!d.inactive)
 					.on("click", (event) => {
 						me.awesomplete.select(event.currentTarget, event.currentTarget);
 						me.show_link_and_clear_buttons();

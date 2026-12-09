@@ -74,6 +74,17 @@
 				color: var(--text-color);
 			}
 
+			// beeone: an inactive record (hook link_search_inactive): greyed, still selectable
+			&.bo-link-inactive,
+			&.bo-link-inactive:hover,
+			&.bo-link-inactive[aria-selected="true"] {
+				color: var(--bo-text-3, var(--text-light));
+
+				strong {
+					font-weight: var(--weight-regular, 400);
+				}
+			}
+
 			&:hover,
 			&[aria-selected="true"] {
 				background-color: var(--awesomplete-hover-bg);
@@ -85,4 +96,13 @@
 			text-decoration: none;
 		}
 	}
+}
+
+// beeone: the note of an inactive record («звільнено з …») in the link dropdown and the selection window
+.bo-link-inactive-note {
+	margin-inline-start: var(--margin-xs);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-regular, 400);
+	color: var(--bo-text-3, var(--text-light));
+	white-space: nowrap;
 }

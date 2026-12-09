@@ -166,7 +166,7 @@ frappe.ui.form.LinkPicker = class LinkPicker {
 	columns_of(results) {
 		const first = results.find((r) => r && !Array.isArray(r));
 		if (!first) return [];
-		const hidden = ["_relevance", "is_group", "label", "description"];
+		const hidden = ["_relevance", "is_group", "label", "description", "inactive", "inactive_note"];
 		const cols = Object.keys(first).filter((k) => !hidden.includes(k));
 		if (!cols.includes("name") && "value" in first) cols.unshift("value");
 		// beeone: records with opaque names (hash) have no ID column, the title is the first one
@@ -211,8 +211,12 @@ frappe.ui.form.LinkPicker = class LinkPicker {
 				: this.cols.map((c) => this.cell_html(r[c], translate && c === "name", c));
 			const group = r.is_group ? frappe.utils.icon("folder-normal", "sm") + " " : "";
 			if (cells.length) cells[0] = group + cells[0];
+			// beeone: an inactive record (hook link_search_inactive) is greyed, its note after the first cell
+			if (cells.length && r.inactive && r.inactive_note) {
+				cells[0] += ` <span class="bo-link-inactive-note">${frappe.utils.escape_html(r.inactive_note)}</span>`;
+			}
 			$(`<tr role="option" id="${this.id}-${n}" aria-selected="false" tabindex="-1"
-					class="${r.is_group ? "is-group" : ""}"
+					class="${r.is_group ? "is-group" : ""}${r.inactive ? " bo-link-inactive" : ""}"
 					title="${frappe.utils.escape_html(__("Double click or Enter to select"))}">
 					${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`)
 				.appendTo(this.$tbody);

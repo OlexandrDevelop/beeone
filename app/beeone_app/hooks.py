@@ -358,6 +358,13 @@ permission_query_conditions = {
 # User selection must use application privacy and system-account filters.
 standard_queries = {"User": "beeone_app.company.user_ext.user_query"}
 
+# Every Employee picker (Link fields, grids, list filters, selection windows): working employees first, dismissed
+# ones after them, greyed, with «звільнено з ДД.ММ.РРРР»; they stay selectable. The order "state desc" is
+# working > not_hired > dismissed (docs/зарплата/співробітники.md).
+link_search_inactive = {
+    "Employee": {"order_by": "state desc", "notes": "beeone_app.payroll.employee_history.dismissed_notes"},
+}
+
 # BeeOne form template (groups in a grid, command bar, table parts, totals) for every DocType of the app.
 beeone_form_apps = ["beeone_app"]
 

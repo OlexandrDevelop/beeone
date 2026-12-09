@@ -329,6 +329,11 @@ select.form-control {
 				font-weight: 600;
 			}
 
+			// beeone: an inactive record (hook link_search_inactive): greyed, still selectable
+			&.bo-link-inactive td {
+				color: var(--bo-text-3, var(--text-light));
+			}
+
 			&:hover {
 				background-color: var(--control-bg);
 			}
