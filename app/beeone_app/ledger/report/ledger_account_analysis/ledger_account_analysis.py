@@ -14,7 +14,7 @@ from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, get_last_day, getdate, today
 
 from beeone_app.ledger.queries import REGISTER
-from beeone_app.ledger.report import structure
+from beeone_app.ledger.report import bands, structure
 from beeone_app.ledger.report.ledger_account_trial_balance.ledger_account_trial_balance import (
     _groups,
     _keeps,
@@ -127,7 +127,7 @@ def get_report_structure(filters=None):
         [("period", "Period"), ("corr_account", "Correspondent Account"), structure.registrar_dimension()],
         ["period", "corr_account"] if by_period else ["corr_account"],
         resources=[
-            ("turnover", "Turnover", [("turnover_dr", "Dr"), ("turnover_cr", "Cr")]),
+            ("turnover", bands.STAGE_BANDS["turnover"], [("turnover_dr", "Dr"), ("turnover_cr", "Cr")]),
             ("currency_turnover", "Currency Amount", [("cur_dr", "Dr"), ("cur_cr", "Cr")]),
         ],
     )
@@ -185,18 +185,23 @@ def _with_currency(filters):
 
 def get_columns(filters=None):
     filters = filters or {}
+    # as in 1C: the balances take both rows of the header, the band «Обороти за період» stands over «Дебет» | «Кредит»
+    turnover = bands.stage_band("turnover")
     columns = [
         {"fieldname": "corr_account", "label": _("Correspondent Account"), "fieldtype": "Data", "width": 320},
-        {"fieldname": "opening", "label": _("Opening Balance"), "fieldtype": "Currency", "precision": 2, "width": 140},
-        {"fieldname": "turnover_dr", "label": _("Turnover Dr"), "fieldtype": "Currency", "precision": 2, "width": 140},
-        {"fieldname": "turnover_cr", "label": _("Turnover Cr"), "fieldtype": "Currency", "precision": 2, "width": 140},
-        {"fieldname": "closing", "label": _("Closing Balance"), "fieldtype": "Currency", "precision": 2, "width": 140},
+        {"fieldname": "opening", "label": bands.stage_band("opening"), "fieldtype": "Currency", "precision": 2, "width": 140},
+        {"fieldname": "turnover_dr", "label": bands.side_label("dr"), "bo_band": turnover, "fieldtype": "Currency",
+         "precision": 2, "width": 140},
+        {"fieldname": "turnover_cr", "label": bands.side_label("cr"), "bo_band": turnover, "fieldtype": "Currency",
+         "precision": 2, "width": 140},
+        {"fieldname": "closing", "label": bands.stage_band("closing"), "fieldtype": "Currency", "precision": 2, "width": 140},
         {"fieldname": "balance_side", "label": _("Balance Side"), "fieldtype": "Data", "width": 60},
     ]
     if _with_currency(filters):
         columns += [
-            {"fieldname": "cur_dr", "label": _("Currency Amount Dr"), "fieldtype": "Currency", "precision": 2, "width": 130},
-            {"fieldname": "cur_cr", "label": _("Currency Amount Cr"), "fieldtype": "Currency", "precision": 2, "width": 130},
+            {"fieldname": f"cur_{side}", "label": bands.side_label(side, "cur"), "bo_band": turnover,
+             "fieldtype": "Currency", "precision": 2, "width": 130}
+            for side in ("dr", "cr")
         ]
     return columns
 

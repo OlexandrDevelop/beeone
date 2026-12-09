@@ -15,7 +15,7 @@ from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, g
 
 from beeone_app.ledger import queries
 from beeone_app.ledger.policy import organizations_with_ledger
-from beeone_app.ledger.report import structure
+from beeone_app.ledger.report import bands, structure
 
 REPORT = "General Ledger"
 ROLES = ("Головний бухгалтер", "Бухгалтер", "Адміністратор")
@@ -29,6 +29,7 @@ ORGANIZATION_REQUIRED = "Вкажіть організацію"
 ORGANIZATION_NOT_ALLOWED = "Організація {0} не веде бухоблік або недоступна"
 OFF_BALANCE_ACCOUNT = "Забалансовий рахунок {0} не входить до головної книги"
 INVALID_LEVEL = "Невідомий рівень рахунків: {0}"
+CORR_BAND = "Дебет з кредиту рахунків"
 
 
 def _user_default(field):
@@ -137,9 +138,7 @@ def get_report_structure(filters=None):
     return structure.declare(
         [("account", "Account"), ("month", "Month")],
         resources=[
-            ("opening", "Opening Balance", [("opening_dr", "Dr"), ("opening_cr", "Cr")]),
-            ("turnover", "Turnover", [("turnover_dr", "Dr"), ("turnover_cr", "Cr")]),
-            ("closing", "Closing Balance", [("closing_dr", "Dr"), ("closing_cr", "Cr")]),
+            (stage, band, [(f"{stage}_dr", "Dr"), (f"{stage}_cr", "Cr")]) for stage, band in bands.STAGE_RESOURCES
         ],
     )
 
@@ -306,15 +305,17 @@ def columns(filters=None, corr_accounts=()):
         {"fieldname": "month", "label": _("Month"), "fieldtype": "Data", "width": 90},
     ]
 
-    def money(fieldname, label):
-        return {"fieldname": fieldname, "label": label, "fieldtype": "Currency", "precision": 2, "width": 120}
+    # as in 1C: the bands of the balances and the turnover over «Дебет» | «Кредит» (`bands`), the band «Дебет з
+    # кредиту рахунків» over the codes of the correspondent accounts
+    def side(stage):
+        return bands.side_columns(lambda key, side: f"{key}_{side}", width=120, stages=(stage,))
 
-    cols += [money("opening_dr", _("Opening Balance Dr")), money("opening_cr", _("Opening Balance Cr"))]
-    cols += [money(f"corr:{code}", _("Dr from Cr of {0}").format(code)) for code in corr_accounts]
+    corr_band = _(CORR_BAND)
+    cols += side("opening")
     cols += [
-        money("turnover_dr", _("Turnover Dr")),
-        money("turnover_cr", _("Turnover Cr")),
-        money("closing_dr", _("Closing Balance Dr")),
-        money("closing_cr", _("Closing Balance Cr")),
+        {"fieldname": f"corr:{code}", "label": code, "bo_band": corr_band, "fieldtype": "Currency", "precision": 2,
+         "width": 120}
+        for code in corr_accounts
     ]
+    cols += side("turnover") + side("closing")
     return cols

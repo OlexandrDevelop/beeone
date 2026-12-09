@@ -18,7 +18,7 @@ from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, g
 
 from beeone_app.ledger import queries
 from beeone_app.ledger.policy import organizations_with_ledger
-from beeone_app.ledger.report import structure
+from beeone_app.ledger.report import bands, structure
 
 REPORT = "Ledger Trial Balance"
 
@@ -153,7 +153,7 @@ def validate_filters(filters):
         frappe.throw(_(PERIOD_ORDER))
 
 
-STAGES = (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
+STAGES = bands.STAGE_RESOURCES
 
 
 def get_report_structure(filters=None):
@@ -313,14 +313,10 @@ def table_model(filters):
     return {
         "title": header_text(filters),
         "lines": header_lines(filters)[1:],
-        "columns": [
-            {
-                "key": col["fieldname"],
-                "label": col["label"],
-                "kind": "text" if col["fieldname"] == "account" else ("qty" if "_qty_" in col["fieldname"] else "money"),
-            }
-            for col in columns(filters)
-        ],
+        "columns": bands.table_columns(
+            columns(filters),
+            lambda col: "text" if col["fieldname"] == "account" else ("qty" if "_qty_" in col["fieldname"] else "money"),
+        ),
         "rows": rows,
         "message": None,
     }
@@ -329,45 +325,28 @@ def table_model(filters):
 @frappe.whitelist()
 def export_file(filters=None, file_type="xlsx"):
     """Excel/PDF file of the trial balance as the screen shows it."""
-    from frappe.beeone import report_export as export
-
     table = table_model(filters)
-    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    content = bands.to_file(table, file_type)
     frappe.response["filename"] = f"ledger_trial_balance.{'pdf' if file_type == 'pdf' else 'xlsx'}"
     frappe.response["filecontent"] = content
     frappe.response["type"] = "binary"
 
 
 def columns(filters=None):
+    """As in 1C: «Рахунок» takes both rows of the header; the bands «Сальдо на початок періоду», «Обороти за період»,
+    «Сальдо на кінець періоду» stand over «Дебет» | «Кредит» (`bands`), the quantity and the currency amount under
+    the same bands as «Кількість Дт» | «Кількість Кт»."""
     result = [{"fieldname": "account", "label": _("Account"), "fieldtype": "Data", "width": 320}]
-    for fieldname, label in (
-        ("opening_dr", "Opening Balance, Dr"),
-        ("opening_cr", "Opening Balance, Cr"),
-        ("turnover_dr", "Turnover, Dr"),
-        ("turnover_cr", "Turnover, Cr"),
-        ("closing_dr", "Closing Balance, Dr"),
-        ("closing_cr", "Closing Balance, Cr"),
-    ):
-        result.append({"fieldname": fieldname, "label": _(label), "fieldtype": "Currency", "precision": 2, "width": 140})
+    result += bands.side_columns(lambda stage, side: f"{stage}_{side}")
     if filters and filters.get("with_quantity"):
-        result += _six("qty", "Quantity", "Float", 3)
+        result += _six("qty", "Float", 3)
     if filters and filters.get("by_currency"):
-        result += _six("cur", "Currency Amount", "Currency", 2)
+        result += _six("cur", "Currency", 2)
     return result
 
 
-def _six(infix, label, fieldtype, precision):
-    return [
-        {
-            "fieldname": f"{stage}_{infix}_{side}",
-            "label": _("{0}: {1}, {2}").format(_(label), _(title), _(side_label)),
-            "fieldtype": fieldtype,
-            "precision": precision,
-            "width": 120,
-        }
-        for stage, title in (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
-        for side, side_label in (("dr", "Dr"), ("cr", "Cr"))
-    ]
+def _six(infix, fieldtype, precision):
+    return bands.side_columns(lambda stage, side: f"{stage}_{infix}_{side}", infix, fieldtype, precision, 120)
 
 
 def _accounts(off_balance=0):

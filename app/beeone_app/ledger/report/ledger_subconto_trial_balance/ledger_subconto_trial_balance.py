@@ -15,7 +15,7 @@ from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day,
 
 from beeone_app.ledger.policy import organizations_with_ledger
 from beeone_app.ledger.queries import MAX_LEVELS as MAX_SLOTS, REGISTER
-from beeone_app.ledger.report import structure
+from beeone_app.ledger.report import bands, structure
 from beeone_app.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
 from beeone_app.ledger.report.presentation import organization_titles
 
@@ -176,7 +176,7 @@ def get_report_structure(filters=None):
     the resources are the balances and the turnover, Dr over Cr (also of the quantity and the currency)."""
     filters = frappe._dict(filters or {})
     default = as_list(filters.get("levels")) or list(VARIANTS.get(filters.get("variant"), ([],))[0])
-    keys = ("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance")
+    keys = bands.STAGE_RESOURCES
     resources = structure.side_resources(keys)
     for suffix, label in (("qty", "Quantity"), ("cur", "Currency Amount")):
         resources += structure.side_resources((f"{key}_{suffix}", f"{_(label)} {_(key_label)}") for key, key_label in keys)
@@ -221,36 +221,18 @@ def _with_quantity(filters):
 
 
 def get_columns(filters=None):
+    """As in 1C: the bands of the balances and the turnover over «Дебет» | «Кредит» (`bands`); the quantity and the
+    currency amount under the same bands as «Кількість Дт» | «Кількість Кт»."""
     filters = frappe._dict(filters or {})
     columns = [{"fieldname": "group_value", "label": _("Subconto"), "fieldtype": "Data", "width": 320}]
-    for key, label in (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance")):
-        for side, side_label in (("dr", "Dr"), ("cr", "Cr")):
-            columns.append(
-                {
-                    "fieldname": f"{key}_{side}",
-                    "label": _("{0} {1}").format(_(label), _(side_label)),
-                    "fieldtype": "Currency",
-                    "precision": 2,
-                    "width": 140,
-                }
-            )
+    columns += bands.side_columns(lambda key, side: f"{key}_{side}")
     extra = []
     if _with_quantity(filters):
-        extra.append(("qty", "Quantity", "Float", 3))
+        extra.append(("qty", "Float", 3))
     if filters.get("currency"):
-        extra.append(("cur", "Currency Amount", "Currency", 2))
-    for suffix, label, fieldtype, precision in extra:
-        for key, key_label in (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance")):
-            for side, side_label in (("dr", "Dr"), ("cr", "Cr")):
-                columns.append(
-                    {
-                        "fieldname": f"{key}_{suffix}_{side}",
-                        "label": _("{0} {1} {2}").format(_(label), _(key_label), _(side_label)),
-                        "fieldtype": fieldtype,
-                        "precision": precision,
-                        "width": 130,
-                    }
-                )
+        extra.append(("cur", "Currency", 2))
+    for suffix, fieldtype, precision in extra:
+        columns += bands.side_columns(lambda key, side, suffix=suffix: f"{key}_{suffix}_{side}", suffix, fieldtype, precision, 130)
     return columns
 
 

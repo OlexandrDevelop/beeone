@@ -15,7 +15,7 @@ from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, flt, get_first_day, get_last_day, getdate, today
 
 from beeone_app.ledger.queries import REGISTER
-from beeone_app.ledger.report import structure
+from beeone_app.ledger.report import bands, structure
 from beeone_app.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
 from beeone_app.ledger.report.ledger_subconto_trial_balance import ledger_subconto_trial_balance as lstb
 
@@ -159,9 +159,7 @@ def get_report_structure(filters=None):
     return structure.declare(
         [("value", "Subconto"), ("account", "Account"), structure.registrar_dimension()],
         ["value"] if detail == DETAIL_NONE else ["value", "account"],
-        structure.side_resources(
-            (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
-        ),
+        structure.side_resources(bands.STAGE_RESOURCES),
     )
 
 
@@ -182,18 +180,12 @@ def execute(filters=None):
 
 
 def get_columns(filters=None):
-    def money(fieldname, label):
-        return {"fieldname": fieldname, "label": _(label), "fieldtype": "Currency", "precision": 2, "width": 130}
-
+    """As in 1C: «Субконто» and «Код» take both rows of the header; the bands of the balances and the turnover stand
+    over «Дебет» | «Кредит» (`bands`)."""
     return [
         {"fieldname": "label", "label": _("Subconto"), "fieldtype": "Data", "width": 320},
         {"fieldname": "code", "label": _("Code"), "fieldtype": "Data", "width": 140},
-        money("opening_dr", "Opening Debit"),
-        money("opening_cr", "Opening Credit"),
-        money("turnover_dr", "Turnover Debit"),
-        money("turnover_cr", "Turnover Credit"),
-        money("closing_dr", "Closing Debit"),
-        money("closing_cr", "Closing Credit"),
+        *bands.side_columns(lambda key, side: f"{key}_{side}", width=130),
     ]
 
 

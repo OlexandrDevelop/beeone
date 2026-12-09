@@ -13,7 +13,7 @@ from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, getdate, today
 
 from beeone_app.ledger.policy import organizations_with_ledger
-from beeone_app.ledger.report import presentation, structure
+from beeone_app.ledger.report import bands, presentation, structure
 
 REPORT = "Ledger Journal"
 ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
@@ -117,21 +117,26 @@ def validate_filters(filters):
 
 
 def get_columns(show_organization):
+    """As in 1C: the band «Дебет» stands over the account, the subconto, the quantity and the currency of the debit,
+    the band «Кредит» likewise; the other columns take both rows of the header."""
     columns = [
         {"fieldname": "posting_date", "label": _("Date"), "fieldtype": "Date", "width": 100},
         {"fieldname": "registrar", "label": _("Document"), "fieldtype": "Dynamic Link", "options": "registrar_type", "width": 240},
         {"fieldname": "line_no", "label": _("No."), "fieldtype": "Int", "width": 50},
-        {"fieldname": "account_dr", "label": _("Debit"), "fieldtype": "Data", "width": 80},
-        {"fieldname": "subconto_dr", "label": _("Debit Subconto"), "fieldtype": "Data", "width": 220},
-        {"fieldname": "account_cr", "label": _("Credit"), "fieldtype": "Data", "width": 80},
-        {"fieldname": "subconto_cr", "label": _("Credit Subconto"), "fieldtype": "Data", "width": 220},
+    ]
+    for side in ("dr", "cr"):
+        band = bands.side_label(side)
+        columns += [
+            {"fieldname": f"account_{side}", "label": _("Account"), "fieldtype": "Data", "width": 80},
+            {"fieldname": f"subconto_{side}", "label": _("Subconto"), "fieldtype": "Data", "width": 220},
+            {"fieldname": f"qty_{side}", "label": _("Quantity"), "fieldtype": "Float", "precision": 3, "width": 100},
+            {"fieldname": f"currency_{side}", "label": _("Currency"), "fieldtype": "Data", "width": 80},
+            {"fieldname": f"currency_amount_{side}", "label": _("Currency Amount"), "fieldtype": "Float", "precision": 2, "width": 120},
+        ]
+        for column in columns[-5:]:
+            column["bo_band"] = band
+    columns += [
         {"fieldname": "amount", "label": _("Amount"), "fieldtype": "Currency", "precision": 2, "width": 120},
-        {"fieldname": "qty_dr", "label": _("Debit Quantity"), "fieldtype": "Float", "precision": 3, "width": 100},
-        {"fieldname": "qty_cr", "label": _("Credit Quantity"), "fieldtype": "Float", "precision": 3, "width": 100},
-        {"fieldname": "currency_dr", "label": _("Debit Currency"), "fieldtype": "Data", "width": 80},
-        {"fieldname": "currency_amount_dr", "label": _("Debit Currency Amount"), "fieldtype": "Float", "precision": 2, "width": 120},
-        {"fieldname": "currency_cr", "label": _("Credit Currency"), "fieldtype": "Data", "width": 80},
-        {"fieldname": "currency_amount_cr", "label": _("Credit Currency Amount"), "fieldtype": "Float", "precision": 2, "width": 120},
         {"fieldname": "content", "label": _("Content"), "fieldtype": "Data", "width": 220},
         {"fieldname": "rule_code", "label": _("Rule"), "fieldtype": "Data", "width": 80},
     ]
@@ -384,10 +389,7 @@ def table_model(filters):
     apply_structure(filters)
     organizations = _organizations(filters)
     data, truncated = get_data(filters, organizations)
-    columns = [
-        {"key": c["fieldname"], "label": c["label"], "kind": KINDS.get(c["fieldname"], "text")}
-        for c in get_columns(len(organizations) > 1)
-    ]
+    columns = bands.table_columns(get_columns(len(organizations) > 1), lambda c: KINDS.get(c["fieldname"], "text"))
     rows = []
     for row in data:
         kind = "total" if row.get("registrar") == _(TOTAL) and not row.get("registrar_type") else (
@@ -409,12 +411,10 @@ def table_model(filters):
 @frappe.whitelist()
 def export_file(filters=None, file_type="xlsx"):
     """Excel/PDF file of the journal as the screen shows it (the first row is the header)."""
-    from frappe.beeone import report_export as export
-
     if isinstance(filters, str):
         filters = frappe.parse_json(filters)
     table = table_model(filters)
-    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    content = bands.to_file(table, file_type)
     frappe.response["filename"] = f"ledger_journal.{'pdf' if file_type == 'pdf' else 'xlsx'}"
     frappe.response["filecontent"] = content
     frappe.response["type"] = "binary"

@@ -6,6 +6,7 @@ const CARD_FORM = "beeone_app.ledger.report.ledger_account_card.ledger_account_c
 const CARD_FORM_REPORT = "beeone_app.ledger.report.ledger_account_card.ledger_account_card";
 const RED = "color: red";
 const AMOUNT_RED = { debit: "red_debit", credit: "red_credit" };
+const CORR_COLUMNS = ["corr_account", "account_dr", "account_cr"];
 
 frappe.query_reports["Ledger Account Card"] = {
     formatter(value, row, column, data, default_formatter) {
@@ -16,7 +17,8 @@ frappe.query_reports["Ledger Account Card"] = {
             text = `<a href="#" class="card-drill-registrar" data-doctype="${frappe.utils.escape_html(
                 data.registrar_type
             )}" data-name="${frappe.utils.escape_html(data.registrar_name)}">${text}</a>`;
-        } else if (name === "corr_account" && value) {
+        } else if (CORR_COLUMNS.includes(name) && value && (name === "corr_account" || value === data.corr_account)) {
+            // the correspondent account under «Дебет» / «Кредит» opens its card
             text = `<a href="#" class="card-drill-corr" data-account="${frappe.utils.escape_html(value)}">${text}</a>`;
         }
         const red = (name === "running_balance" && data.red_balance) || (AMOUNT_RED[name] && data[AMOUNT_RED[name]]);

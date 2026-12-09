@@ -25,7 +25,7 @@ from beeone_app.ledger.report.ledger_account_card.ledger_account_card import (
     _registrar_text,
     _subconto_filters,
 )
-from beeone_app.ledger.report import structure
+from beeone_app.ledger.report import bands, structure
 from beeone_app.ledger.report.ledger_subconto_trial_balance import ledger_subconto_trial_balance as lstb
 
 REPORT = "Ledger Subconto Card"
@@ -134,16 +134,19 @@ def execute(filters=None):
 
 
 def get_columns(filters=None):
+    """As in 1C: «Період», «Документ», «Операція» take both rows of the header; the band «Дебет» stands over
+    «Рахунок» and «Сума», the band «Кредит» likewise; the band «Поточне сальдо» over «Дебет» | «Кредит»."""
+    debit, credit, balance = bands.side_label("dr"), bands.side_label("cr"), _(bands.CURRENT_BALANCE)
     return [
-        {"fieldname": "posting_date", "label": _("Date"), "fieldtype": "Date", "width": 100},
+        {"fieldname": "posting_date", "label": _("Період"), "fieldtype": "Date", "width": 100},
         {"fieldname": "registrar", "label": _("Document"), "fieldtype": "Data", "width": 240},
         {"fieldname": "content", "label": _("Operation"), "fieldtype": "Data", "width": 200},
-        {"fieldname": "account_dr", "label": _("Debit Account"), "fieldtype": "Data", "width": 100},
-        {"fieldname": "account_cr", "label": _("Credit Account"), "fieldtype": "Data", "width": 100},
-        {"fieldname": "debit", "label": _("Debit"), "fieldtype": "Currency", "precision": 2, "width": 120},
-        {"fieldname": "credit", "label": _("Credit"), "fieldtype": "Currency", "precision": 2, "width": 120},
-        {"fieldname": "balance_dr", "label": _("Balance Debit"), "fieldtype": "Currency", "precision": 2, "width": 120},
-        {"fieldname": "balance_cr", "label": _("Balance Credit"), "fieldtype": "Currency", "precision": 2, "width": 120},
+        {"fieldname": "account_dr", "label": _("Account"), "bo_band": debit, "fieldtype": "Data", "width": 80},
+        {"fieldname": "debit", "label": _("Amount"), "bo_band": debit, "fieldtype": "Currency", "precision": 2, "width": 120},
+        {"fieldname": "account_cr", "label": _("Account"), "bo_band": credit, "fieldtype": "Data", "width": 80},
+        {"fieldname": "credit", "label": _("Amount"), "bo_band": credit, "fieldtype": "Currency", "precision": 2, "width": 120},
+        {"fieldname": "balance_dr", "label": debit, "bo_band": balance, "fieldtype": "Currency", "precision": 2, "width": 120},
+        {"fieldname": "balance_cr", "label": credit, "bo_band": balance, "fieldtype": "Currency", "precision": 2, "width": 120},
     ]
 
 

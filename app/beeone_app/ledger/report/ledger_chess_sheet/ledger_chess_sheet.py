@@ -12,7 +12,7 @@ from frappe import _
 from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day, getdate, today
 
-from beeone_app.ledger.report import structure
+from beeone_app.ledger.report import bands, structure
 from beeone_app.ledger.report.ledger_journal import ledger_journal as journal
 
 REPORT = "Ledger Chess Sheet"
@@ -169,15 +169,20 @@ def account_title(code, info):
 
 
 def get_columns(filters=None, matrix=None, off=None, info=None):
+    """As in 1C: «Дебет» and the total take both rows of the header, the band «Кредит» stands over the codes of the
+    credit accounts, the band «Позабалансові обороти» over «Дебет» | «Кредит»."""
     columns = [{"fieldname": "account_dr", "label": _("Debit"), "fieldtype": "Data", "width": 260}]
+    credit = bands.side_label("cr")
     for code in sorted({cr for cells in (matrix or {}).values() for cr in cells}):
         columns.append(
-            {"fieldname": f"cr:{code}", "label": _("Cr {0}").format(code), "fieldtype": "Currency", "precision": 2, "width": 120}
+            {"fieldname": f"cr:{code}", "label": code, "bo_band": credit, "fieldtype": "Currency", "precision": 2, "width": 120}
         )
     columns.append({"fieldname": "total", "label": _("Total (by Debit)"), "fieldtype": "Currency", "precision": 2, "width": 130})
     if int((filters or {}).get("off_balance") or 0):
-        columns.append({"fieldname": "off_dr", "label": _("Off-Balance Turnover Dr"), "fieldtype": "Currency", "precision": 2, "width": 130})
-        columns.append({"fieldname": "off_cr", "label": _("Off-Balance Turnover Cr"), "fieldtype": "Currency", "precision": 2, "width": 130})
+        off_band = _(bands.OFF_BALANCE)
+        for side in ("dr", "cr"):
+            columns.append({"fieldname": f"off_{side}", "label": bands.side_label(side), "bo_band": off_band,
+                            "fieldtype": "Currency", "precision": 2, "width": 130})
     return columns
 
 
@@ -243,7 +248,7 @@ def get_report_structure(filters=None):
     return structure.declare(
         [("account", "Account"), ("subaccount", "Subaccount")],
         ["subaccount"] if by_subaccount else ["account"],
-        structure.side_resources((("off", "Off-Balance Turnover"),)),
+        structure.side_resources((("off", bands.OFF_BALANCE),)),
     )
 
 
@@ -281,10 +286,9 @@ def table_model(filters):
     filters = prepare_filters(filters)
     validate_filters(filters)
     matrix, off, info = build_matrix(filters, journal._organizations(filters))
-    columns = [
-        {"key": c["fieldname"], "label": c["label"], "kind": "text" if c["fieldname"] == "account_dr" else "money"}
-        for c in get_columns(filters, matrix, off, info)
-    ]
+    columns = bands.table_columns(
+        get_columns(filters, matrix, off, info), lambda c: "text" if c["fieldname"] == "account_dr" else "money"
+    )
     rows = []
     for row in get_rows(filters, matrix, off, info):
         kind = "total" if row.get("is_total") else "group" if row.get("is_group") else "item"
@@ -294,12 +298,10 @@ def table_model(filters):
 
 @frappe.whitelist()
 def export_file(filters=None, file_type="xlsx"):
-    from frappe.beeone import report_export as export
-
     if isinstance(filters, str):
         filters = frappe.parse_json(filters)
     table = table_model(filters)
-    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    content = bands.to_file(table, file_type)
     frappe.response["filename"] = f"ledger_chess_sheet.{'pdf' if file_type == 'pdf' else 'xlsx'}"
     frappe.response["filecontent"] = content
     frappe.response["type"] = "binary"

@@ -10,7 +10,7 @@ from frappe import _
 from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day, getdate, nowdate
 
-from beeone_app.ledger.report import presentation, structure
+from beeone_app.ledger.report import bands, presentation, structure
 
 REPORT = "Ledger Account Card"
 SIDES = ("debit", "credit", "both")
@@ -137,30 +137,39 @@ def _keeps(account, flag):
 
 
 def get_columns(filters=None):
+    """As in 1C: «Період», «Документ», «Операція», «Аналітика Дт», «Аналітика Кт» take both rows of the header; the
+    band «Дебет» stands over «Рахунок» (the debit account of the entry) and «Сума» (the amount when the account is
+    in the debit), and the quantity and the currency amount of the debit; the band «Кредит» likewise; «Поточне
+    сальдо» (a band over «Сума», «Кількість», «Валютна сума» when the quantity or the currency is shown)."""
     filters = filters or {}
+    with_qty, with_cur = _on(filters.get("with_quantity")), bool(filters.get("currency"))
     columns = [
-        {"fieldname": "posting_date", "label": _("Date"), "fieldtype": "Date", "width": 100},
+        {"fieldname": "posting_date", "label": _("Період"), "fieldtype": "Date", "width": 100},
         {"fieldname": "registrar", "label": _("Document"), "fieldtype": "Data", "width": 240},
         {"fieldname": "content", "label": _("Operation"), "fieldtype": "Data", "width": 200},
-        {"fieldname": "own_subconto", "label": _("Account Subconto"), "fieldtype": "Data", "width": 200},
-        {"fieldname": "corr_account", "label": _("Correspondent Account"), "fieldtype": "Data", "width": 120},
-        {"fieldname": "corr_subconto", "label": _("Correspondent Subconto"), "fieldtype": "Data", "width": 200},
-        {"fieldname": "debit", "label": _("Debit"), "fieldtype": "Currency", "width": 120},
-        {"fieldname": "credit", "label": _("Credit"), "fieldtype": "Currency", "width": 120},
-        {"fieldname": "running_balance", "label": _("Balance"), "fieldtype": "Data", "width": 140},
+        {"fieldname": "analytics_dr", "label": _("Аналітика Дт"), "fieldtype": "Data", "width": 200},
+        {"fieldname": "analytics_cr", "label": _("Аналітика Кт"), "fieldtype": "Data", "width": 200},
     ]
-    if _on(filters.get("with_quantity")):
+    for side, amount in (("dr", "debit"), ("cr", "credit")):
+        band = bands.side_label(side)
         columns += [
-            {"fieldname": "qty_dr", "label": _("Quantity Debit"), "fieldtype": "Float", "precision": 3, "width": 110},
-            {"fieldname": "qty_cr", "label": _("Quantity Credit"), "fieldtype": "Float", "precision": 3, "width": 110},
-            {"fieldname": "running_qty", "label": _("Quantity Balance"), "fieldtype": "Data", "width": 130},
+            {"fieldname": f"account_{side}", "label": _("Account"), "bo_band": band, "fieldtype": "Data", "width": 80},
+            {"fieldname": amount, "label": _("Amount"), "bo_band": band, "fieldtype": "Currency", "width": 120},
         ]
-    if filters.get("currency"):
-        columns += [
-            {"fieldname": "cur_dr", "label": _("Currency Debit"), "fieldtype": "Currency", "precision": 2, "width": 120},
-            {"fieldname": "cur_cr", "label": _("Currency Credit"), "fieldtype": "Currency", "precision": 2, "width": 120},
-            {"fieldname": "running_cur", "label": _("Currency Balance"), "fieldtype": "Data", "width": 140},
-        ]
+        if with_qty:
+            columns.append({"fieldname": f"qty_{side}", "label": _("Quantity"), "bo_band": band, "fieldtype": "Float",
+                            "precision": 3, "width": 110})
+        if with_cur:
+            columns.append({"fieldname": f"cur_{side}", "label": _("Currency Amount"), "bo_band": band,
+                            "fieldtype": "Currency", "precision": 2, "width": 120})
+    balance = _(bands.CURRENT_BALANCE)
+    if not (with_qty or with_cur):
+        return columns + [{"fieldname": "running_balance", "label": balance, "fieldtype": "Data", "width": 140}]
+    columns.append({"fieldname": "running_balance", "label": _("Amount"), "bo_band": balance, "fieldtype": "Data", "width": 140})
+    if with_qty:
+        columns.append({"fieldname": "running_qty", "label": _("Quantity"), "bo_band": balance, "fieldtype": "Data", "width": 130})
+    if with_cur:
+        columns.append({"fieldname": "running_cur", "label": _("Currency Amount"), "bo_band": balance, "fieldtype": "Data", "width": 140})
     return columns
 
 
@@ -294,6 +303,11 @@ def _line(row, side, subconto_text):
         own_subconto=subconto_text(row, own),
         corr_account=row.get(f"account_{other}"),
         corr_subconto=subconto_text(row, other),
+        # the entry as 1C shows it in the card: the accounts and the analytics of its debit and credit
+        account_dr=row.account_dr,
+        account_cr=row.account_cr,
+        analytics_dr=subconto_text(row, "dr"),
+        analytics_cr=subconto_text(row, "cr"),
         debit=amount if side == "debit" else 0.0,
         credit=amount if side == "credit" else 0.0,
         qty_dr=flt(row.qty_dr) if side == "debit" else 0.0,

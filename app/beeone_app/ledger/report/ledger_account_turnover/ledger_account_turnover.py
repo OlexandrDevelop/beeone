@@ -15,7 +15,7 @@ from frappe.utils import add_days, add_months, date_diff, flt, formatdate, get_f
 
 from beeone_app.ledger.policy import organizations_with_ledger
 from beeone_app.ledger.queries import REGISTER
-from beeone_app.ledger.report import structure
+from beeone_app.ledger.report import bands, structure
 from beeone_app.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
 from beeone_app.ledger.report.presentation import organization_titles
 
@@ -42,6 +42,7 @@ VARIANT_CORR = "З кореспонденцією"
 VARIANTS = (VARIANT_MONTHS, VARIANT_DAYS, VARIANT_CORR)
 NO_VARIANT = "Невідомий варіант звіту: {0}"
 HEADER = "Обороти рахунку {0} за {1} – {2}"
+CORR_BAND = "Кор. рахунок {0}"
 MONTHS = (
     "січень", "лютий", "березень", "квітень", "травень", "червень",
     "липень", "серпень", "вересень", "жовтень", "листопад", "грудень",
@@ -206,25 +207,18 @@ def _split(net):
 
 
 def get_columns(filters=None):
+    """As in 1C: «Період» takes both rows of the header; the bands of the balances and the turnover stand over
+    «Дебет» | «Кредит» (`bands`), the band «Кор. рахунок 631» over the turnover with a correspondent account."""
     filters = frappe._dict(filters or {})
     columns = [{"fieldname": "period", "label": _("Period"), "fieldtype": "Data", "width": 180}]
-    for key, label in (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance")):
-        for side, side_label in (("dr", "Dr"), ("cr", "Cr")):
-            columns.append(
-                {
-                    "fieldname": f"{key}_{side}",
-                    "label": _("{0} {1}").format(_(label), _(side_label)),
-                    "fieldtype": "Currency",
-                    "precision": 2,
-                    "width": 140,
-                }
-            )
+    columns += bands.side_columns(lambda key, side: f"{key}_{side}")
     for corr in filters.get("corr_accounts") or []:
-        for side, side_label in (("dr", "Debit"), ("cr", "Credit")):
+        for side in ("dr", "cr"):
             columns.append(
                 {
                     "fieldname": f"corr:{corr}:{side}",
-                    "label": f"{_(side_label)} {corr}",
+                    "label": bands.side_label(side),
+                    "bo_band": _(CORR_BAND).format(corr),
                     "fieldtype": "Currency",
                     "precision": 2,
                     "width": 120,
@@ -332,11 +326,9 @@ def get_report_structure(filters=None):
     documents of the turnover under every period. The resources are the balances and the turnover, Dr over Cr, and the
     turnover with every correspondent account."""
     filters = frappe._dict(filters or {})
-    resources = structure.side_resources(
-        (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
-    )
+    resources = structure.side_resources(bands.STAGE_RESOURCES)
     resources += [
-        (f"corr:{corr}", corr, ((f"corr:{corr}:dr", "Debit"), (f"corr:{corr}:cr", "Credit")))
+        (f"corr:{corr}", _(CORR_BAND).format(corr), ((f"corr:{corr}:dr", "Debit"), (f"corr:{corr}:cr", "Credit")))
         for corr in filters.get("corr_accounts") or []
     ]
     return structure.declare(

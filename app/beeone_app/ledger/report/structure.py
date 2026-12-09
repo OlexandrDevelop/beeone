@@ -68,7 +68,10 @@ MEASURE_LABELS = {"amount": "Amount", "qty": "Quantity", "cur": "Currency Amount
 
 
 def _side_part(key):
-    """(base, measure, side) of a part key «<…>_dr / _cr / _debit / _credit»; None for any other part."""
+    """(base, measure, side) of a part key «<…>_dr / _cr / _debit / _credit» or a bare «debit» / «credit» (the
+    turnover of a card); None for any other part."""
+    if key in ("debit", "credit"):
+        return "", "amount", SIDE_SUFFIXES["_" + key]
     for suffix, side in SIDE_SUFFIXES.items():
         if key.endswith(suffix):
             tokens = key[: -len(suffix)].split("_")
@@ -78,10 +81,18 @@ def _side_part(key):
     return None
 
 
-def side_layout(structure):
+def side_layout(structure, present=None):
     """The resources for «one under another» of an accounting report (user 2026-11-27, T-2566): Dr and Cr are never
     one under another — a resource of Dr / Cr parts becomes a column per side, and only the measures (amount,
-    quantity, currency amount) of one balance or turnover stand one under another in it. Other resources stay."""
+    quantity, currency amount) of one balance or turnover stand one under another in it. Other resources stay.
+
+    The header as in 1C (two tiers, `bands`): the label of a side column is its band — the balance or the turnover
+    («Сальдо на початок періоду») over the columns «Дебет» | «Кредит», whose lines are «Дебет» (the amount) and the
+    measures under it («Кількість», «Валютна сума»). A card has no balance in its resources (the parts «debit» /
+    «credit»): there the band is the side («Дебет»), the lines are the measures («Сума», «Кількість»). `present`: the
+    fields of the columns shown (the lines are named by the parts that are there)."""
+    from beeone_app.ledger.report import bands
+
     resources = (structure or {}).get("resources") or []
     out, sides, labels, order = [], {}, {}, []
     for res in resources:
@@ -101,14 +112,23 @@ def side_layout(structure):
         if not isinstance(item, str):
             result.append(item)
             continue
-        for side, side_label in SIDES:
-            parts = sorted(sides.get((item, side)) or [])
-            if parts:
-                result.append({
-                    "key": f"{item}__{side}",
-                    "label": f"{labels[item]}, {frappe._(side_label)}",
-                    "parts": [{"key": key, "label": frappe._(MEASURE_LABELS[measure])} for _i, key, measure in parts],
-                })
+        for side, _side_label in SIDES:
+            parts = sorted(p for p in sides.get((item, side)) or [] if present is None or p[1] in present)
+            if not parts:
+                continue
+            if item:
+                band = bands.stage_band(item) or labels[item]
+                names = [bands.side_label(side, measure) for _i, _key, measure in parts]
+                if parts[0][2] == "amount":
+                    names[1:] = [frappe._(MEASURE_LABELS[measure]) for _i, _key, measure in parts[1:]]
+            else:
+                band = bands.side_label(side)
+                names = [frappe._(MEASURE_LABELS[measure]) for _i, _key, measure in parts]
+            result.append({
+                "key": f"{item}__{side}",
+                "label": band,
+                "parts": [{"key": key, "label": name} for (_i, key, _m), name in zip(parts, names, strict=True)],
+            })
     return {**structure, "resources": result}
 
 
@@ -119,7 +139,8 @@ def apply_layout(columns, data, structure, settings):
     if drop:
         columns = [c for c in columns if not (isinstance(c, dict) and c.get("fieldname") in drop)]
     if s["resource_layout"] == "stacked" and (structure or {}).get("resources"):
-        columns, data = report_variants.stack_columns(columns, data, side_layout(structure))
+        present = {c.get("fieldname") for c in columns if isinstance(c, dict)}
+        columns, data = report_variants.stack_columns(columns, data, side_layout(structure, present))
     return columns, data
 
 

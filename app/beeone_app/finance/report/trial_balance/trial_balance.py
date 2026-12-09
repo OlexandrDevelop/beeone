@@ -16,16 +16,6 @@ SHOW_TURNOVER = "Обороти"
 SHOW_BALANCE = "Тільки сальдо"
 SHOW_BOTH = "Обороти і сальдо"
 
-# (fieldname, label, precision, group of the "show" option it belongs to)
-_AMOUNTS = [
-    ("opening_debit", "Opening Debit", "opening"),
-    ("opening_credit", "Opening Credit", "opening"),
-    ("turnover_debit", "Turnover Debit", "turnover"),
-    ("turnover_credit", "Turnover Credit", "turnover"),
-    ("closing_debit", "Closing Debit", "closing"),
-    ("closing_credit", "Closing Credit", "closing"),
-]
-
 VARIANTS = {
     "За рахунками": {"subconto_levels": "0"},
     "З субконто": {"subconto_levels": "1"},
@@ -60,20 +50,24 @@ def get_columns(filters=None):
         SHOW_TURNOVER: {"turnover"},
         SHOW_BALANCE: {"opening", "closing"},
     }.get(show, {"opening", "turnover", "closing"})
+    from beeone_app.ledger.report import bands
+
     columns = [
         {"fieldname": "account", "label": "Account", "fieldtype": "Link", "options": "Management Account", "width": 200},
         {"fieldname": "subconto", "label": "Subconto", "fieldtype": "Data", "width": 220},
     ]
-    for fieldname, label, group in _AMOUNTS:
-        if group in groups:
-            columns.append({"fieldname": fieldname, "label": label, "fieldtype": "Currency", "precision": 2, "width": 130})
-    # quantity and currency amount (FIN-343) sit in the same debit/credit parts of the same groups
-    for prefix, title, precision in (("quantity_", "Quantity", 3), ("currency_amount_", "Currency Amount", 2)):
-        for fieldname, label, group in _AMOUNTS:
-            if group in groups:
-                columns.append(
-                    {"fieldname": prefix + fieldname, "label": f"{title}: {label}", "fieldtype": "Float", "precision": precision, "width": 120}
-                )
+    # as in 1C: the bands of the balances and the turnover over «Дебет» | «Кредит»; quantity and currency amount
+    # (FIN-343) sit in the same debit/credit parts of the same groups, under the same bands («Кількість Дт» …)
+    stages = tuple(stage for stage in bands.STAGES if stage in groups)
+    sides = {"dr": "debit", "cr": "credit"}
+    for prefix, measure, fieldtype, precision, width in (
+        ("", "amount", "Currency", 2, 130),
+        ("quantity_", "qty", "Float", 3, 120),
+        ("currency_amount_", "cur", "Float", 2, 120),
+    ):
+        columns += bands.side_columns(
+            lambda stage, side, prefix=prefix: f"{prefix}{stage}_{sides[side]}", measure, fieldtype, precision, width, stages
+        )
     return columns
 
 
