@@ -18,6 +18,7 @@ from datetime import date
 
 from beeone_app.payroll.calc.month_totals import posted_month_totals
 from beeone_app.payroll.calc.tax_params import psp_params
+from beeone_app.payroll.hr_rates import manual_rate
 from beeone_app.payroll.rates import rate_for_month
 
 KIND = "pit"
@@ -71,7 +72,9 @@ def calc_pit(doc, employee):
     if base is None:
         return None
     period = frappe.utils.getdate(doc.pay_period)
-    rate = rate_for_month(KIND, period.year, period.month)["rate"]
+    rate = manual_rate(employee, KIND, period)
+    if rate is None:
+        rate = rate_for_month(KIND, period.year, period.month)["rate"]
     posted = posted_month_totals(
         doc.organization, employee, period, exclude_document=None if doc.is_new() else doc.name
     )

@@ -17,6 +17,7 @@ import frappe
 
 from beeone_app.payroll.calc.month_totals import posted_month_totals
 from beeone_app.payroll.calc.pit import money
+from beeone_app.payroll.hr_rates import manual_rate
 from beeone_app.payroll.rates import rate_for_month
 
 KIND = "ssc"
@@ -39,6 +40,9 @@ def employee_rates(employee, period, kind=KIND):
             title = frappe.db.get_value("Employee", employee, "title") or employee
             frappe.throw(_("У співробітника „{0}“ немає довідки про інвалідність на {1}: змініть вид ЄСВ переведенням")
                 .format(title, period.strftime("%m.%Y")))
+    manual = manual_rate(employee, kind, period)
+    if manual is not None:
+        rates["rate"] = manual  # the rate corrected in the HR order; the bases stay
     return rates
 
 

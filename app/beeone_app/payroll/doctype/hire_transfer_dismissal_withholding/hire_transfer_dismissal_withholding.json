@@ -6,14 +6,15 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "creation": "2026-12-07 13:00:00.000000",
- "modified": "2026-12-07 13:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "field_order": [
   "employee",
   "earning_kind",
   "rate_percent",
-  "basis"
+  "basis",
+  "is_manual"
  ],
  "fields": [
   {
@@ -40,7 +41,6 @@
    "label": "Rate Percent",
    "precision": "2",
    "in_list_view": 1,
-   "read_only": 1,
    "columns": 1
   },
   {
@@ -50,6 +50,14 @@
    "in_list_view": 1,
    "read_only": 1,
    "columns": 4
+  },
+  {
+   "fieldname": "is_manual",
+   "fieldtype": "Check",
+   "label": "Is Manual",
+   "default": "0",
+   "hidden": 1,
+   "read_only": 1
   }
  ],
  "permissions": [],

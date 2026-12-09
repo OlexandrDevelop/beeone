@@ -36,9 +36,13 @@ def default_period_end(pay_period):
     return start.replace(day=ADVANCE_DAY)
 
 
-def _rate(kind, period):
+def _rate(kind, period, employee=None):
+    from beeone_app.payroll.hr_rates import manual_rate
     from beeone_app.payroll.rates import rate_for_month
 
+    manual = manual_rate(employee, kind, period)
+    if manual is not None:
+        return manual  # the rate corrected in the HR order
     try:
         return Decimal(str(rate_for_month(kind, period.year, period.month)["rate"] or 0))
     except Exception:
@@ -99,8 +103,8 @@ def employee_row(doc, employee):
     worked, norm = _hours(employee, start, end, get_last_day(start))
     accrued = Decimal(0) if norm <= 0 or salary <= 0 else min(salary * worked / norm, salary)
     accrued = Decimal(str(_money(accrued)))
-    pit = Decimal(str(_money(accrued * _rate("pit", start) / 100)))
-    levy = Decimal(str(_money(accrued * _rate("military_levy", start) / 100)))
+    pit = Decimal(str(_money(accrued * _rate("pit", start, employee) / 100)))
+    levy = Decimal(str(_money(accrued * _rate("military_levy", start, employee) / 100)))
     return {"employee": employee, "salary": float(salary), "worked_hours": float(worked), "norm_hours": float(norm),
             "accrued": float(accrued), "pit": float(pit), "military_levy": float(levy), "net_pay": float(accrued - pit - levy)}
 

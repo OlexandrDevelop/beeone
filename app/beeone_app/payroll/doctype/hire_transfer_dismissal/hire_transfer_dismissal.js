@@ -7,6 +7,9 @@ const HTD_FORM = "beeone_app.payroll.doctype.hire_transfer_dismissal.hire_transf
 
 frappe.ui.form.on("Hire Transfer Dismissal", {
 	refresh(frm) {
+		// «Утримання і внески» are filled by the document: the accountant corrects only the rate of a row
+		frm.set_df_property("withholdings", "cannot_add_rows", 1);
+		frm.set_df_property("withholdings", "cannot_delete_rows", 1);
 		if (frm.doc.docstatus === 1) {
 			frm.add_custom_button(__("Planned Earnings"), () =>
 				frappe.set_route("List", "Planned Earnings", { basis_document: frm.doc.name })
@@ -15,6 +18,13 @@ frappe.ui.form.on("Hire Transfer Dismissal", {
 		if (frm.doc.docstatus === 0 && frm.doc.operation_kind !== "dismissal") {
 			frm.add_custom_button(__("Заповнити нарахування поточними"), () => fill_current_earnings(frm));
 		}
+	},
+});
+
+frappe.ui.form.on("Hire Transfer Dismissal Withholding", {
+	rate_percent(frm, cdt, cdn) {
+		// a rate changed by hand stays on re-save and is used by payroll
+		frappe.model.set_value(cdt, cdn, "is_manual", 1);
 	},
 });
 

@@ -587,8 +587,28 @@ def withholding_rows(doc):
     return out
 
 
+MANUAL_NOTE = "ставку змінено вручну"
+
+
+def merged_withholding_rows(doc):
+    """`withholding_rows` merged with the rows the order already has: a rate the accountant corrected (is_manual, or a
+    rate that differs from the automatic one) stays for the same employee and kind, the row is marked manual and the
+    basis says so. Rows of employees and kinds the order no longer has disappear, so rows added by hand are dropped."""
+    existing = {(r.get("employee"), r.get("earning_kind")): r for r in doc.get("withholdings") or []}
+    out = []
+    for row in withholding_rows(doc):
+        row["is_manual"] = 0
+        old = existing.get((row["employee"], row["earning_kind"]))
+        if old is not None and row["rate_percent"] is not None:
+            rate = frappe.utils.flt(old.get("rate_percent"), 2)
+            if frappe.utils.cint(old.get("is_manual")) or rate != frappe.utils.flt(row["rate_percent"], 2):
+                row.update(rate_percent=rate, is_manual=1, basis=f"{row['basis']}; {MANUAL_NOTE}")
+        out.append(row)
+    return out
+
+
 def fill_withholdings(doc):
-    doc.set("withholdings", withholding_rows(doc))
+    doc.set("withholdings", merged_withholding_rows(doc))
 
 
 def validate_ssc_rows(doc):
@@ -611,9 +631,10 @@ def validate_ssc_rows(doc):
 
 
 def refill_withholdings(name):
-    """Rewrite «Утримання і внески» of a saved order (patch, 1C exchange): the rows only, the order is not reposted."""
+    """Rewrite «Утримання і внески» of a saved order (patch, 1C exchange): the rows only, the order is not reposted;
+    rates corrected by hand are kept (`merged_withholding_rows`)."""
     doc = frappe.get_doc(DOCTYPE, name)
-    rows = withholding_rows(doc)
+    rows = merged_withholding_rows(doc)
     frappe.db.delete("Hire Transfer Dismissal Withholding", {"parent": name, "parenttype": DOCTYPE,
         "parentfield": "withholdings"})
     for idx, values in enumerate(rows, 1):
