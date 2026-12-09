@@ -119,6 +119,33 @@
 		border-right-color: transparent;
 	}
 
+	/* a column without a band: its label over both rows of the header (a merged cell); clicks go to the cell below */
+	.bo-band-row {
+		align-items: flex-start;
+		position: relative;
+		z-index: 2;
+	}
+
+	.bo-band.bo-band--span {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		align-self: flex-start;
+		background: var(--dt-header-cell-bg, var(--subtle-fg));
+		border-bottom: 1px solid var(--dt-border-color, var(--border-color));
+		pointer-events: none;
+	}
+
+	.bo-band.bo-band--span:empty {
+		border-right-color: var(--dt-border-color, var(--border-color));
+	}
+
+	.bo-banded .dt-cell--header .dt-dropdown,
+	.bo-banded .dt-cell--header .dt-cell__resize-handle {
+		position: relative;
+		z-index: 3;
+	}
+
 	.dt-cell:has(.bo-rt-group),
 	.dt-cell:has(.bo-rt-total) {
 		font-weight: 700;

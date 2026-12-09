@@ -1269,7 +1269,9 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		$scroll.css({ height: Math.min(room, (rows + 1) * (cell + 1)) + "px", "max-height": room + "px" });
 	}
 
-	// beeone: the upper tier of the header: a band over the columns that share `bo_band` (the parts of a resource)
+	// beeone: the upper tier of the header: a band over the columns that share `bo_band` (the parts of a resource,
+	// «Сальдо на початок періоду» over «Дебет» | «Кредит»); a column without a band takes both rows of the header, as a
+	// merged cell of 1C (its label is drawn over the lower cell, the cell keeps its menu and the resize handle)
 	bo_render_bands() {
 		const header = this.$report.find(".dt-header")[0];
 		if (!header || !this.datatable) return;
@@ -1278,20 +1280,44 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		const columns = this.datatable.getColumns();
 		if (!columns.some((c) => c.bo_band)) return;
 		const band = $(`<div class="bo-band-row"></div>`);
+		const spans = [];
 		let run = null;
 		cells.forEach((cell, i) => {
-			const label = (columns[i] && columns[i].bo_band) || "";
+			const column = columns[i] || {};
+			const label = column.bo_band || "";
 			const width = cell.getBoundingClientRect().width;
 			if (run && run.label === label && label) {
 				run.width += width;
 			} else {
-				run = { label, width, sticky: columns[i] && columns[i].sticky };
+				run = { label, width, sticky: column.sticky };
 				band.append((run.el = $(`<div class="bo-band"></div>`)));
 				if (run.sticky) run.el.addClass("bo-band--sticky");
+				if (!label) {
+					const text = column.focusable === false ? "" : column.content || column.name || column.label || "";
+					run.el.addClass("bo-band--span").text(text);
+					spans.push({ el: run.el, cell });
+				}
 			}
-			run.el.css("width", run.width + "px").text(label);
+			run.el.css("width", run.width + "px");
+			if (label) run.el.text(label);
 		});
 		$(header).prepend(band);
+		// the merged cell covers the band row and the lower cell
+		const tier = band[0].getBoundingClientRect().height;
+		spans.forEach(({ el, cell }) => {
+			const low = cell.getBoundingClientRect().height;
+			el.css({ height: tier + low + "px", "margin-bottom": -low + "px" });
+		});
+		$(header).addClass("bo-banded");
+		// a column resized by the user: the bands follow the widths of the cells
+		const row = $(header).find(".dt-row-header")[0];
+		if (row && window.ResizeObserver && this.bo_band_row !== row) {
+			this.bo_band_row = row;
+			if (this.bo_band_observer) this.bo_band_observer.disconnect();
+			const redraw = frappe.utils.debounce(() => this.bo_render_bands(), 60);
+			this.bo_band_observer = new ResizeObserver(redraw);
+			cells.forEach((cell) => this.bo_band_observer.observe(cell));
+		}
 	}
 
 	bo_after_render() {
