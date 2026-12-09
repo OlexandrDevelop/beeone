@@ -746,3 +746,5 @@ Reflect In Management,Упр
 Document Amount,Сума операції,ledger
 Period,Місяць,ledger
 Closing State,Стан,ledger
+With Amount,Сума
+"Увімкніть хоча б один показник звіту: «Сума», «Кількість» або «Валюта»","Увімкніть хоча б один показник звіту: «Сума», «Кількість» або «Валюта»"

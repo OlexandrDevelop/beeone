@@ -16,6 +16,8 @@ frappe.query_reports["Trial Balance"] = {
 		{ fieldname: "subconto_3", label: __("Subconto 3"), fieldtype: "Dynamic Link", get_options: () => frappe.query_report.get_filter_value("subconto_type_3") },
 		{ fieldname: "subconto_levels", label: __("Subconto Levels"), fieldtype: "Select", options: "0\n1\n2\n3", default: "1", reqd: 1 },
 		{ fieldname: "show", label: __("Show"), fieldtype: "Select", options: "Обороти\nТільки сальдо\nОбороти і сальдо", default: "Обороти і сальдо", reqd: 1 },
+		// «Сума» off: the quantity and the currency amount only
+		{ fieldname: "with_amount", label: __("With Amount"), fieldtype: "Check", default: 1 },
 		{ fieldname: "currency", label: __("Currency"), fieldtype: "Link", options: "Currency" },
 		{ fieldname: "show_off_balance", label: __("Show Off-Balance"), fieldtype: "Check", default: 0 },
 		{ fieldname: "only_with_movement", label: __("Only With Movement"), fieldtype: "Check", default: 0 },

@@ -85,7 +85,7 @@ frappe.query_reports["Ledger Account Card"] = {
                 .then((r) => {
                     const res = r.message || {};
                     // the correspondent account is left as is
-                    ["subconto_filters", "with_quantity", "currency"].forEach((name) => {
+                    ["subconto_filters", "with_quantity", "currency", "with_amount"].forEach((name) => {
                         if (report.get_filter(name)) report.set_filter_value(name, res[name]);
                     });
                 });

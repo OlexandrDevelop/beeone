@@ -21,6 +21,7 @@
     {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Code", "options": "JSON"},
     {"fieldname": "with_accounts", "label": "With Accounts", "fieldtype": "Check", "default": 0},
     {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
+    {"fieldname": "with_amount", "label": "With Amount", "fieldtype": "Check", "default": 1},
     {"fieldname": "with_quantity", "label": "With Quantity", "fieldtype": "Check", "default": 0}
   ],
   "columns": []

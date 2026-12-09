@@ -25,6 +25,7 @@
     {"fieldname": "subconto_3", "label": "Subconto 3", "fieldtype": "Dynamic Link", "options": "subconto_type_3"},
     {"fieldname": "subconto_levels", "label": "Subconto Levels", "fieldtype": "Select", "options": "0\n1\n2\n3", "default": "1", "reqd": 1},
     {"fieldname": "show", "label": "Show", "fieldtype": "Select", "options": "Обороти\nТільки сальдо\nОбороти і сальдо", "default": "Обороти і сальдо", "reqd": 1},
+    {"fieldname": "with_amount", "label": "With Amount", "fieldtype": "Check", "default": "1"},
     {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
     {"fieldname": "show_off_balance", "label": "Show Off-Balance", "fieldtype": "Check", "default": "0"},
     {"fieldname": "only_with_movement", "label": "Only With Movement", "fieldtype": "Check", "default": "0"}

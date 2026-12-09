@@ -40,17 +40,19 @@ def get_default_filters(today=None):
         "show": SHOW_BOTH,
         "show_off_balance": 0,
         "only_with_movement": 0,
+        "with_amount": 1,
     }
 
 
 def get_columns(filters=None):
-    """Columns for the chosen `show` option: opening_*, turnover_*, closing_* and the same parts of quantity_* and currency_amount_*."""
+    """Columns for the chosen `show` option: opening_*, turnover_*, closing_* and the same parts of quantity_* and
+    currency_amount_*; «Сума» off: without the amount (the quantity and the currency amount stay)."""
     show = (filters or {}).get("show") or SHOW_BOTH
     groups = {
         SHOW_TURNOVER: {"turnover"},
         SHOW_BALANCE: {"opening", "closing"},
     }.get(show, {"opening", "turnover", "closing"})
-    from beeone_app.ledger.report import bands
+    from beeone_app.ledger.report import bands, structure
 
     columns = [
         {"fieldname": "account", "label": "Account", "fieldtype": "Link", "options": "Management Account", "width": 200},
@@ -61,7 +63,7 @@ def get_columns(filters=None):
     stages = tuple(stage for stage in bands.STAGES if stage in groups)
     sides = {"dr": "debit", "cr": "credit"}
     for prefix, measure, fieldtype, precision, width in (
-        ("", "amount", "Currency", 2, 130),
+        *((("", "amount", "Currency", 2, 130),) if structure.with_amount(filters) else ()),
         ("quantity_", "qty", "Float", 3, 120),
         ("currency_amount_", "cur", "Float", 2, 120),
     ):

@@ -93,6 +93,7 @@ def defaults(on_date=None):
         "levels": [],
         "subconto_filters": None,
         "currency": None,
+        "with_amount": 1,
         "with_quantity": 0,
         "by_corr": 0,
     }
@@ -180,6 +181,7 @@ def execute(filters=None):
     apply_variant(filters)
     settings = structure.settings_of(REPORT)
     apply_structure(filters, settings, given)
+    structure.check_indicators(filters, int(filters.get("with_quantity") or 0), _with_currency(filters))
     columns, data = structure.stack(
         get_columns(filters), get_data(filters), get_report_structure(filters), settings, bold=False
     )
@@ -235,13 +237,20 @@ def _with_currency(filters):
     return bool(filters.get("currency")) or LEVEL_CURRENCY in _as_list(filters.get("levels"))
 
 
+def _by_corr(filters):
+    """«Кореспонденція»: the turnover with the other accounts is an amount, it goes with «Сума»."""
+    return bool(int(filters.get("by_corr") or 0)) and structure.with_amount(filters)
+
+
 def get_columns(filters=None):
     """As in 1C: the bands of the balances and the turnover over «Дебет» | «Кредит» (`bands`); the quantity and the
-    currency amount under the same bands as «Кількість Дт» | «Кількість Кт»."""
+    currency amount under the same bands as «Кількість Дт» | «Кількість Кт». «Сума» off: no amount columns and no
+    correspondence (its turnover is an amount)."""
     filters = filters or {}
     columns = [{"fieldname": "group_value", "label": _("Subconto / Subaccount"), "fieldtype": "Data", "width": 320}]
-    columns += bands.side_columns(lambda key, side: f"{key}_{side}")
-    if int(filters.get("by_corr") or 0):
+    if structure.with_amount(filters):
+        columns += bands.side_columns(lambda key, side: f"{key}_{side}")
+    if _by_corr(filters):
         columns.insert(1, {"fieldname": "corr_account", "label": _("Correspondent Account"), "fieldtype": "Data", "width": 200})
     extra = []
     if int(filters.get("with_quantity") or 0):
@@ -364,7 +373,13 @@ def get_data(filters):
     with_quantity = bool(int(filters.get("with_quantity") or 0))
     with_currency = _with_currency(filters)
     by_currency = LEVEL_CURRENCY in levels
-    by_corr = bool(int(filters.get("by_corr") or 0))
+    by_corr = _by_corr(filters)
+    # the indicators a row needs a value of to be shown: all of them, or those shown when «Сума» is off
+    measures = (
+        range(len(MEASURES))
+        if structure.with_amount(filters)
+        else [m for m, on in ((1, with_quantity), (2, with_currency)) if on]
+    )
     subconto_levels = [level for level in levels if level not in NOT_SUBCONTO]
     n_levels = len(subconto_levels)
     begin, end = getdate(filters.date_from), add_days(getdate(filters.date_to), 1)
@@ -446,7 +461,7 @@ def get_data(filters):
             o_dr, o_cr = _split(item["opening"][m], precision)
             c_dr, c_cr = _split(item["closing"][m], precision)
             sums.append([item["turnover"][2 * m], item["turnover"][2 * m + 1], o_dr, o_cr, c_dr, c_cr])
-        if not any(flt(v, MEASURES[m][1]) for m in range(3) for v in sums[m]):
+        if not any(flt(v, MEASURES[m][1]) for m in measures for v in sums[m]):
             continue
         for depth in range(1, len(key) + 1):
             node = nodes.setdefault(key[:depth], {"sums": [[0.0] * 6 for _m in MEASURES], "balance": False})
@@ -661,6 +676,7 @@ def check_correctness(filters):
     validate_filters(filters)
     apply_variant(filters)
     filters.by_corr = 0
+    filters.with_amount = 1  # the checks compare the amounts
     levels = _as_list(filters.levels) or default_levels(filters.account)
     if {"warehouse", "item"} <= set(levels):
         filters.with_quantity = 1

@@ -1,8 +1,12 @@
 // BUH-012: parameters of the ledger trial balance.
 // BUH-142: variants, drill-down, header, red marks, Excel/PDF export (the print dialog is landscape A4).
 const LTB = "beeone_app.ledger.report.ledger_trial_balance.ledger_trial_balance.";
-const BALANCE_FIELDS = ["opening_dr", "opening_cr", "closing_dr", "closing_cr"];
-const TURNOVER_FIELDS = ["turnover_dr", "turnover_cr"];
+// the quantity opens the same menu: with «Сума» off it is the only number of an account row
+const BALANCE_FIELDS = [
+    "opening_dr", "opening_cr", "closing_dr", "closing_cr",
+    "opening_qty_dr", "opening_qty_cr", "closing_qty_dr", "closing_qty_cr",
+];
+const TURNOVER_FIELDS = ["turnover_dr", "turnover_cr", "turnover_qty_dr", "turnover_qty_cr"];
 let show_header_now = null;
 
 frappe.query_reports["Ledger Trial Balance"] = {
@@ -71,6 +75,8 @@ frappe.query_reports["Ledger Trial Balance"] = {
         },
         { fieldname: "expanded_balance", label: __("Expanded Balance"), fieldtype: "Check", default: 1, compact: true },
         { fieldname: "off_balance", label: __("Off-Balance Accounts"), fieldtype: "Check", default: 0, compact: true },
+        // «Сума» off: only the quantity / the currency amount (at least one indicator stays on, the server says so)
+        { fieldname: "with_amount", label: __("With Amount"), fieldtype: "Check", default: 1, compact: true },
         { fieldname: "by_currency", label: __("By Currency"), fieldtype: "Check", default: 0, compact: true },
         { fieldname: "with_quantity", label: __("With Quantity"), fieldtype: "Check", default: 0, compact: true },
         {

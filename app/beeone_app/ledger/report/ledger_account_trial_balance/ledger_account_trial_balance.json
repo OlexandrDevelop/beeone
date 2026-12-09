@@ -19,6 +19,7 @@
     {"fieldname": "levels", "label": "Grouping", "fieldtype": "MultiSelectList", "options": "Subconto Kind"},
     {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Data", "hidden": 1},
     {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
+    {"fieldname": "with_amount", "label": "With Amount", "fieldtype": "Check", "default": 1},
     {"fieldname": "with_quantity", "label": "With Quantity", "fieldtype": "Check", "default": 0},
     {"fieldname": "by_corr", "label": "By Correspondence", "fieldtype": "Check", "default": 0}
   ]

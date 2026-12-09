@@ -68,6 +68,7 @@ def execute(filters=None):
     if not filters.get("account"):
         return get_columns(filters), [], []
     validate_filters(filters)
+    structure.check_indicators(filters, _on(filters.get("with_quantity")), bool(filters.get("currency")))
     report = get_report_structure(filters)
     settings = structure.settings_of(REPORT)
     filters._levels = structure.chosen_levels(report, settings)
@@ -140,9 +141,11 @@ def get_columns(filters=None):
     """As in 1C: «Період», «Документ», «Операція», «Аналітика Дт», «Аналітика Кт» take both rows of the header; the
     band «Дебет» stands over «Рахунок» (the debit account of the entry) and «Сума» (the amount when the account is
     in the debit), and the quantity and the currency amount of the debit; the band «Кредит» likewise; «Поточне
-    сальдо» (a band over «Сума», «Кількість», «Валютна сума» when the quantity or the currency is shown)."""
+    сальдо» (a band over «Сума», «Кількість», «Валютна сума» when more than one of them is shown). «Сума» off: no
+    «Сума» under «Дебет» / «Кредит» and in «Поточне сальдо»."""
     filters = filters or {}
     with_qty, with_cur = _on(filters.get("with_quantity")), bool(filters.get("currency"))
+    with_amount = structure.with_amount(filters)
     columns = [
         {"fieldname": "posting_date", "label": _("Період"), "fieldtype": "Date", "width": 100},
         {"fieldname": "registrar", "label": _("Document"), "fieldtype": "Data", "width": 240},
@@ -152,10 +155,11 @@ def get_columns(filters=None):
     ]
     for side, amount in (("dr", "debit"), ("cr", "credit")):
         band = bands.side_label(side)
-        columns += [
-            {"fieldname": f"account_{side}", "label": _("Account"), "bo_band": band, "fieldtype": "Data", "width": 80},
-            {"fieldname": amount, "label": _("Amount"), "bo_band": band, "fieldtype": "Currency", "width": 120},
-        ]
+        columns.append(
+            {"fieldname": f"account_{side}", "label": _("Account"), "bo_band": band, "fieldtype": "Data", "width": 80}
+        )
+        if with_amount:
+            columns.append({"fieldname": amount, "label": _("Amount"), "bo_band": band, "fieldtype": "Currency", "width": 120})
         if with_qty:
             columns.append({"fieldname": f"qty_{side}", "label": _("Quantity"), "bo_band": band, "fieldtype": "Float",
                             "precision": 3, "width": 110})
@@ -163,14 +167,18 @@ def get_columns(filters=None):
             columns.append({"fieldname": f"cur_{side}", "label": _("Currency Amount"), "bo_band": band,
                             "fieldtype": "Currency", "precision": 2, "width": 120})
     balance = _(bands.CURRENT_BALANCE)
-    if not (with_qty or with_cur):
-        return columns + [{"fieldname": "running_balance", "label": balance, "fieldtype": "Data", "width": 140}]
-    columns.append({"fieldname": "running_balance", "label": _("Amount"), "bo_band": balance, "fieldtype": "Data", "width": 140})
-    if with_qty:
-        columns.append({"fieldname": "running_qty", "label": _("Quantity"), "bo_band": balance, "fieldtype": "Data", "width": 130})
-    if with_cur:
-        columns.append({"fieldname": "running_cur", "label": _("Currency Amount"), "bo_band": balance, "fieldtype": "Data", "width": 140})
-    return columns
+    running = [
+        {"fieldname": fieldname, "label": _(label), "fieldtype": "Data", "width": width}
+        for fieldname, label, width, on in (
+            ("running_balance", "Amount", 140, with_amount),
+            ("running_qty", "Quantity", 130, with_qty),
+            ("running_cur", "Currency Amount", 140, with_cur),
+        )
+        if on
+    ]
+    if len(running) == 1:
+        return columns + [{**running[0], "label": balance}]  # one indicator: «Поточне сальдо» takes both rows
+    return columns + [{**column, "bo_band": balance} for column in running]
 
 
 def _on(value):

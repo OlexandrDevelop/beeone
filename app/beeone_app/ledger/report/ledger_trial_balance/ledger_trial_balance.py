@@ -14,7 +14,7 @@ import json
 import frappe
 from frappe import _
 from frappe.beeone import accounting_query as aq
-from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, get_last_day, getdate, today
+from frappe.utils import add_days, add_months, cint, flt, formatdate, get_first_day, get_last_day, getdate, today
 
 from beeone_app.ledger import queries
 from beeone_app.ledger.policy import organizations_with_ledger
@@ -119,6 +119,7 @@ def defaults(on_date=None):
         "detail_level": DETAIL_SUBACCOUNTS,
         "expanded_balance": 1,
         "off_balance": 0,
+        "with_amount": 1,
         "by_currency": 0,
         "with_quantity": 0,
         "accounts": [],
@@ -131,7 +132,7 @@ def variant_values(variant):
     """Parameters a variant sets; the main variant is the defaults of the same parameters."""
     if variant in (None, "", VARIANT_MAIN):
         base = defaults()
-        return {key: base[key] for key in ("detail_level", "expanded_balance", "off_balance", "by_currency", "with_quantity", "hide_empty")}
+        return {key: base[key] for key in ("detail_level", "expanded_balance", "off_balance", "with_amount", "by_currency", "with_quantity", "hide_empty")}
     if variant not in VARIANT_PARAMS:
         frappe.throw(_(INVALID_VARIANT).format(variant))
     return dict(VARIANT_PARAMS[variant])
@@ -194,6 +195,7 @@ def execute(filters=None):
             filters[key] = value
     validate_filters(filters)
     _apply_variant(filters)
+    _check_indicators(filters)
     settings = structure.settings_of(REPORT)
     apply_structure(filters, settings, given)
     cols, rows = structure.stack(columns(filters), data(filters), get_report_structure(filters), settings, bold=False)
@@ -207,6 +209,11 @@ def _apply_variant(filters):
         filters.update(variant_values(variant))
     elif variant not in (None, "", VARIANT_MAIN):
         frappe.throw(_(INVALID_VARIANT).format(variant))
+
+
+def _check_indicators(filters):
+    """«Сума», «Кількість» or «Валюта» is on (`structure.check_indicators`)."""
+    structure.check_indicators(filters, cint(filters.get("with_quantity")), cint(filters.get("by_currency")))
 
 
 def _prepared(filters):
@@ -301,6 +308,7 @@ def drill_menu(filters, account):
 def table_model(filters):
     """Table model of the platform (`frappe.beeone.report_export`); its files are landscape A4."""
     filters = _prepared(filters)
+    _check_indicators(filters)
     rows = [
         {
             "kind": "total" if row.get("is_total") else ("group" if not row.get("indent") else "item"),
@@ -335,9 +343,11 @@ def export_file(filters=None, file_type="xlsx"):
 def columns(filters=None):
     """As in 1C: «Рахунок» takes both rows of the header; the bands «Сальдо на початок періоду», «Обороти за період»,
     «Сальдо на кінець періоду» stand over «Дебет» | «Кредит» (`bands`), the quantity and the currency amount under
-    the same bands as «Кількість Дт» | «Кількість Кт»."""
+    the same bands as «Кількість Дт» | «Кількість Кт». «Сума» off: no amount columns (the quantity and the currency
+    amount stay under the bands)."""
     result = [{"fieldname": "account", "label": _("Account"), "fieldtype": "Data", "width": 320}]
-    result += bands.side_columns(lambda stage, side: f"{stage}_{side}")
+    if structure.with_amount(filters):
+        result += bands.side_columns(lambda stage, side: f"{stage}_{side}")
     if filters and filters.get("with_quantity"):
         result += _six("qty", "Float", 3)
     if filters and filters.get("by_currency"):
@@ -635,6 +645,13 @@ def _block(filters, total_label, off_balance):
     rows = []
     total = [0.0] * 5
 
+    def has_data(code, row):
+        """«Лише з даними»: a row of the indicators shown has a value (only the amount when it is shown, as before)."""
+        if structure.with_amount(filters):
+            return any(row[k] for k in SUM_FIELDS)
+        quantity = filters.with_quantity and _keeps(accounts, code, "quantity") and any(qty_rolled.get(code) or ())
+        return bool(quantity or any(any(vec) for vec in (cur_rolled.get(code) or {}).values()))
+
     def add(code, indent):
         row = _row(accounts[code]["title"], indent, *rolled.get(code, [0.0] * 5))
         row["account_code"] = code
@@ -644,7 +661,7 @@ def _block(filters, total_label, off_balance):
         if red:
             row["red"] = red
             row["hint"] = _(OPPOSITE_HINT)
-        if not (filters.hide_empty and not any(row[k] for k in SUM_FIELDS)):
+        if not (filters.hide_empty and not has_data(code, row)):
             if filters.with_quantity and _keeps(accounts, code, "quantity"):
                 row.update(_six_values("qty", qty_rolled.get(code, [0.0] * 3), 3))
             rows.append(row)

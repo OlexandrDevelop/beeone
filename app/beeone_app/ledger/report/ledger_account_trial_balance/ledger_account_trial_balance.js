@@ -57,6 +57,7 @@ frappe.query_reports["Ledger Account Trial Balance"] = {
         },
         { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Data", hidden: 1 },
         { fieldname: "currency", label: __("Currency"), fieldtype: "Link", options: "Currency" },
+        { fieldname: "with_amount", label: __("With Amount"), fieldtype: "Check", default: 1 },
         { fieldname: "with_quantity", label: __("With Quantity"), fieldtype: "Check", default: 0 },
         { fieldname: "by_corr", label: __("By Correspondence"), fieldtype: "Check", default: 0 },
         {
@@ -147,7 +148,7 @@ frappe.query_reports["Ledger Account Trial Balance"] = {
                 })
                 .then((r) => {
                     const res = r.message || {};
-                    ["levels", "subconto_filters", "with_quantity", "currency"].forEach((name) => {
+                    ["levels", "subconto_filters", "with_quantity", "currency", "with_amount"].forEach((name) => {
                         if (report.get_filter(name)) report.set_filter_value(name, res[name]);
                     });
                 });

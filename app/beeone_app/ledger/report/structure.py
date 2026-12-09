@@ -11,7 +11,7 @@ The platform part is beeone `report_variants` (docs/05-платформа.md, «
 """
 
 import frappe
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from frappe.beeone import report_variants
 
@@ -51,6 +51,27 @@ def settings_of(report):
     """The settings of the user's default variant; a platform without the tab «Структура» builds the report as before."""
     current = getattr(report_variants, "current_settings", None)
     return current(report) if current else dict(NO_SETTINGS)
+
+
+# The parameter «Сума» of the accounting reports (user 2026-12-09): the amount is an indicator as «Кількість» and
+# «Валюта» are — on by default, off it is not built (its columns, its lines «one under another», its bands; a band of a
+# balance or a turnover stays over the quantity alone). A report drops the columns of the amount in its own columns, so
+# the screen, the tab «Структура» (the resources of the amount have no columns, as when turned off in «Ресурси») and the
+# files follow. Without any indicator the report would be empty: the user is told to turn one on (`check_indicators`).
+AMOUNT_FILTER = "with_amount"
+NO_INDICATOR = "Увімкніть хоча б один показник звіту: «Сума», «Кількість» або «Валюта»"
+
+
+def with_amount(filters):
+    """The amount is shown: «Сума» on, or not given (the saved variants and the drill-downs made before it)."""
+    value = (filters or {}).get(AMOUNT_FILTER)
+    return value in (None, "") or bool(cint(value))
+
+
+def check_indicators(filters, *others):
+    """«Сума» off needs another indicator on (`others`: the quantity, the currency) — a report without one is empty."""
+    if not with_amount(filters) and not any(others):
+        frappe.throw(frappe._(NO_INDICATOR), title=frappe._("With Amount"))
 
 
 def chosen_levels(structure, settings):

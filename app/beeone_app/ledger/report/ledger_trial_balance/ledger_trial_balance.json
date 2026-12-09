@@ -18,6 +18,7 @@
     {"fieldname": "detail_level", "label": "Detail Level", "fieldtype": "Select", "options": "Рахунки\nРахунки і субрахунки", "default": "Рахунки і субрахунки", "reqd": 1},
     {"fieldname": "expanded_balance", "label": "Expanded Balance", "fieldtype": "Check", "default": 1},
     {"fieldname": "off_balance", "label": "Off-Balance Accounts", "fieldtype": "Check", "default": 0},
+    {"fieldname": "with_amount", "label": "With Amount", "fieldtype": "Check", "default": 1},
     {"fieldname": "by_currency", "label": "By Currency", "fieldtype": "Check", "default": 0},
     {"fieldname": "with_quantity", "label": "With Quantity", "fieldtype": "Check", "default": 0},
     {"fieldname": "accounts", "label": "Accounts", "fieldtype": "MultiSelectList", "options": "Ledger Account"},

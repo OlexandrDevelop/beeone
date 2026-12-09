@@ -125,6 +125,7 @@ def defaults(on_date=None):
         "subconto_filters": None,
         "with_accounts": 0,
         "currency": None,
+        "with_amount": 1,
         "with_quantity": 0,
     }
 
@@ -198,6 +199,7 @@ def execute(filters=None):
         filters.levels = levels
         filters._structured = 1
     validate_filters(filters)
+    structure.check_indicators(filters, _with_quantity(filters), bool(filters.get("currency")))
     columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings, bold=False)
     return columns, data, get_header(filters)
 
@@ -222,10 +224,11 @@ def _with_quantity(filters):
 
 def get_columns(filters=None):
     """As in 1C: the bands of the balances and the turnover over «Дебет» | «Кредит» (`bands`); the quantity and the
-    currency amount under the same bands as «Кількість Дт» | «Кількість Кт»."""
+    currency amount under the same bands as «Кількість Дт» | «Кількість Кт». «Сума» off: no amount columns."""
     filters = frappe._dict(filters or {})
     columns = [{"fieldname": "group_value", "label": _("Subconto"), "fieldtype": "Data", "width": 320}]
-    columns += bands.side_columns(lambda key, side: f"{key}_{side}")
+    if structure.with_amount(filters):
+        columns += bands.side_columns(lambda key, side: f"{key}_{side}")
     extra = []
     if _with_quantity(filters):
         extra.append(("qty", "Float", 3))
@@ -341,8 +344,11 @@ def get_data(filters):
     def order(depth, value):
         return reg_order(value) if levels[depth] == structure.REGISTRAR else (shown(depth, value) or "").lower()
 
+    # a row needs a value of an indicator: any of them, or one of those shown when «Сума» is off
+    measures = range(3) if structure.with_amount(filters) else [m for m, on in ((1, with_quantity), (2, currency)) if on]
+
     def visible(sums):
-        return any(flt(v, MEASURES[m][1]) for m in range(3) for v in sums[m])
+        return any(flt(v, MEASURES[m][1]) for m in measures for v in sums[m])
 
     # nodes: prefix of the values -> sums; a group is the sum of the expanded balances of its lowest-level rows
     nodes = {}

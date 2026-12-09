@@ -72,6 +72,7 @@ frappe.query_reports["Ledger Subconto Trial Balance"] = {
         { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Code", options: "JSON" },
         { fieldname: "with_accounts", label: __("With Accounts"), fieldtype: "Check", default: 0 },
         { fieldname: "currency", label: __("Currency"), fieldtype: "Link", options: "Currency" },
+        { fieldname: "with_amount", label: __("With Amount"), fieldtype: "Check", default: 1 },
         { fieldname: "with_quantity", label: __("With Quantity"), fieldtype: "Check", default: 0 },
     ],
 };

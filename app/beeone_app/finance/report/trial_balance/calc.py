@@ -14,6 +14,8 @@ from frappe import _
 from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, flt, getdate
 
+from beeone_app.ledger.report import structure
+
 REGISTER = "Management Entry"
 SHOW_TURNOVER = "Обороти"
 SHOW_BALANCE = "Тільки сальдо"
@@ -99,6 +101,11 @@ def _is_empty(row):
 
 def _has_movement(row):
     return any(value for field, value in _numbers(row) if field.endswith(MOVEMENT))
+
+
+def _has_measure(row):
+    """A value of the quantity or the currency amount."""
+    return any(value for field, value in _numbers(row) if field.startswith((QUANTITY, CURRENCY_AMOUNT)))
 
 
 def _hidden(row, only_with_movement):
@@ -218,6 +225,8 @@ def calculate(filters):
         )
 
     only_moving = bool(filters.get("only_with_movement"))
+    # «Сума» off: an account with neither quantity nor currency amount has nothing to show
+    measured_only = not structure.with_amount(filters)
     leaf_rows = {}
     sub_rows = {}
     for account in leaves:
@@ -225,7 +234,7 @@ def calculate(filters):
         if wanted_filters and not cells:
             continue
         row = _leaf_row(account, _merge_cells(cells.values()), account.quantity_accounting, account.currency_accounting)
-        if _hidden(row, only_moving):
+        if _hidden(row, only_moving) or (measured_only and not _has_measure(row)):
             continue
         leaf_rows[account.name] = row
         subs = _currency_rows(cur_data.get(account.name, {}), account, only_moving)

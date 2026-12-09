@@ -46,6 +46,8 @@ def on_account_change(filters, account):
     _set(filters, "with_quantity", 1 if values and int(values.quantity_accounting or 0) else 0)
     if not (values and int(values.currency_accounting or 0)):
         _set(filters, "currency", None)
+    if not (_get(filters, "with_quantity") or _get(filters, "currency")):
+        _set(filters, "with_amount", 1)  # the amount is the only indicator the account has
     return filters
 
 
@@ -55,7 +57,7 @@ def account_changed(filters, account=None):
     filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
     filters = frappe._dict(filters)
     on_account_change(filters, account)
-    return {key: filters.get(key) for key in ("subconto_filters", "with_quantity", "currency")}
+    return {key: filters.get(key) for key in ("subconto_filters", "with_quantity", "currency", "with_amount")}
 
 
 def _value_doctypes(kind):
