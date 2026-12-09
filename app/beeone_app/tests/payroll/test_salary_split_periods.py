@@ -138,17 +138,17 @@ class TestSalarySplitPeriods(BeeOneTestCase):
     def test_dismissal_in_the_middle_of_the_month(self):
         employee = self._employee(dismissal="2026-03-20")
         doc = self._fill()
-        # the HR record «does not work» of 20 March ends the employment: 2–19 March, 14 weekdays = 112 h (as before)
-        self.assertEqual(self._salary_rows(doc, employee), [(17600, None, None, 112, 11200)])
+        # the day of the dismissal (20 March) is the last working day (КЗпП ст. 47): 2–20 March, 15 weekdays = 120 h
+        self.assertEqual(self._salary_rows(doc, employee), [(17600, None, None, 120, 12000)])
 
     def test_transfer_and_dismissal_in_one_month(self):
         employee = self._employee(dismissal="2026-03-20")
         self._transfer(employee, "2026-03-10", 22000)
         doc = self._fill()
-        # 1–9 March: 6 weekdays (48 h); 10–19 March worked (the HR record of 20 March ends it): 8 weekdays (64 h)
+        # 1–9 March: 6 weekdays (48 h); 10–20 March worked, the day of the dismissal included: 9 weekdays (72 h)
         self.assertEqual(
             self._salary_rows(doc, employee),
-            [(17600, "2026-03-01", "2026-03-09", 48, 4800), (22000, "2026-03-10", "2026-03-20", 64, 8000)],
+            [(17600, "2026-03-01", "2026-03-09", 48, 4800), (22000, "2026-03-10", "2026-03-20", 72, 9000)],
         )
 
     def test_inactive_record_ends_the_salary(self):

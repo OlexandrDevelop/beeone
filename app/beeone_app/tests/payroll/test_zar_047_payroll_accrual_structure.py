@@ -48,7 +48,7 @@ TABLES = {
     "accruals": (
         "Payroll Accrual Item",
         {"employee", "earning_kind", "qty", "rate", "amount", "department", "business_line",
-         "income_expense_item", "production_order", "is_manual", "expense_account"},
+         "income_expense_item", "production_order", "is_manual", "expense_account", "date_from", "date_to"},
         {"employee", "earning_kind", "amount", "department", "business_line", "income_expense_item"},
     ),
     "deductions": (
@@ -245,7 +245,7 @@ class TestZar047PayrollAccrualStructure(BeeOneTestCase):
     def test_accruals_columns(self):
         doctype, columns, required = TABLES["accruals"]
         self.assertEqual(_columns(doctype), columns)
-        self.assertEqual(len(columns) + 1, 12)  # with the implicit № `idx`; production_order of ZAR-066; expense_account of T-2720
+        self.assertEqual(len(columns) + 1, 14)  # with the implicit № `idx`; production_order of ZAR-066; expense_account of T-2720; the period of a salary row
         fields = _fields(doctype)
         for fieldname, target in {
             "employee": "Employee",
