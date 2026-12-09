@@ -38,7 +38,7 @@ RUN bench build --apps "$(grep -v '^frappe$' sites/apps.txt | grep . | paste -sd
     ./env/bin/python -c "import beeone_app; print(beeone_app.__version__)" > /home/frappe/BEEONE_VERSION
 COPY --chown=frappe:frappe deploy/bootstrap.sh /home/frappe/bootstrap.sh
 # BeeOne Cloud: the volume of the client apps (deploy/clients) takes its owner from this directory
-RUN mkdir -p /home/frappe/client-apps/py
+RUN mkdir -p /home/frappe/client-apps/py /home/frappe/backups
 ARG BEEONE_VERSION=dev
 LABEL org.opencontainers.image.title="BeeOne" org.opencontainers.image.version="${BEEONE_VERSION}" \
       org.opencontainers.image.source="https://github.com/OlexandrDevelop/beeone"
