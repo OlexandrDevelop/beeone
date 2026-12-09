@@ -155,6 +155,8 @@ services:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
       - client-apps:/home/frappe/client-apps
+      # daily backups of the customer sites (provisioner.py): their own volume, a dropped site keeps its copies
+      - backups:/home/frappe/backups
       - ./provisioner.py:/home/frappe/clients/provisioner.py:ro
     environment:
       <<: *environment
@@ -162,6 +164,9 @@ services:
       DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD}
       CLIENTS_DOMAIN: ${CLIENTS_DOMAIN:-beeone.tech}
       POOL_SIZE: ${POOL_SIZE:-3}
+      BACKUP_HOUR: ${BACKUP_HOUR:-1}
+      BACKUP_DAILY: ${BACKUP_DAILY:-7}
+      BACKUP_WEEKLY: ${BACKUP_WEEKLY:-4}
       # deploy key (read-only) of beeone-clients: the provisioner fetches the client apps into the volume
       CLIENTS_KEY_B64: ${CLIENTS_KEY_B64:-}
     expose: ['8091']
@@ -205,6 +210,7 @@ networks:
     name: ${ADMIN_NETWORK:-general_beeone_admin_default}
 volumes:
   client-apps:
+  backups:
   sites:
   logs:
   pg-data:

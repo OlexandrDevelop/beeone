@@ -17,6 +17,12 @@ Internal HTTP API (only the compose / Easypanel network, header `X-Provision-Tok
   POST /sites/<name>/suspend | /resume  → maintenance mode on / off
   POST /sites/<name>/delete           → backup kept in sites/archive, the site and its database dropped
   POST /pool/fill                     → fill the pool in the background
+  GET  /backups                       → {"status": {site: {"last_ok", "last_error", "size", "copies"}}, "disk": {…}}
+  POST /backups/run  {site?}          → back up all the customer sites (or one) now, in the background
+
+Daily backups: at BACKUP_HOUR (UTC) every customer site (not the pool) is backed up with its files into the volume
+/home/frappe/backups/<site>/<YYYY-MM-DD> (its own volume: a dropped site keeps its copies); kept: the last
+BACKUP_DAILY days and BACKUP_WEEKLY Sundays. The result is in backups/status.json, shown by /health for the admin.
 
 The pool keeps POOL_SIZE ready sites (installed, migrated, prepared): handing one out is a rename of its directory and
 the setup of the owner, seconds instead of the minutes of `bench new-site`. The pool is refilled in the background.
@@ -65,6 +71,12 @@ POOL_SIZE = int(os.environ.get("POOL_SIZE", "3"))
 NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$")
 _lock = threading.Lock()  # one change of the sites at a time
 _filling = threading.Event()
+BACKUPS = os.environ.get("BACKUPS_DIR") or "/home/frappe/backups"
+BACKUP_STATUS = os.path.join(BACKUPS, "status.json")
+BACKUP_HOUR = int(os.environ.get("BACKUP_HOUR", "1"))  # UTC: 02:00–03:00 in Kyiv
+BACKUP_DAILY = int(os.environ.get("BACKUP_DAILY", "7"))
+BACKUP_WEEKLY = int(os.environ.get("BACKUP_WEEKLY", "4"))
+_backing_up = threading.Lock()
 
 
 def log(*args):
@@ -489,6 +501,116 @@ def delete(name):
 	return 200, {"site": site, "deleted": True}
 
 
+# ---------------------------------------------------------------- daily backups
+
+
+def customer_sites():
+	return sorted(d for d in site_dirs() if not d.startswith(POOL_PREFIX) and d != "archive")
+
+
+def read_backup_status():
+	try:
+		with open(BACKUP_STATUS) as f:
+			return json.load(f)
+	except (OSError, ValueError):
+		return {}
+
+
+def _write_backup_status(status):
+	tmp = BACKUP_STATUS + ".tmp"
+	with open(tmp, "w") as f:
+		json.dump(status, f, indent=1)
+	os.replace(tmp, BACKUP_STATUS)
+
+
+def _dir_size(path):
+	return sum(os.path.getsize(os.path.join(r, f)) for r, _d, files in os.walk(path) for f in files)
+
+
+def prune_backups(site_dir, today=None):
+	"""Keeps the copies of the last BACKUP_DAILY days and of the last BACKUP_WEEKLY Sundays; returns the kept ones."""
+	import datetime
+
+	today = today or datetime.date.today()
+	copies = sorted((d for d in os.listdir(site_dir) if re.match(r"^\d{4}-\d{2}-\d{2}$", d)), reverse=True)
+	keep = set(copies[:BACKUP_DAILY])
+	sundays = [d for d in copies if datetime.date.fromisoformat(d).weekday() == 6]
+	keep.update(sundays[:BACKUP_WEEKLY])
+	for d in copies:
+		if d not in keep:
+			shutil.rmtree(os.path.join(site_dir, d), ignore_errors=True)
+	return sorted(keep)
+
+
+def backup_site(site):
+	"""One copy of the site (database and files) for today; a failed try leaves no half copy."""
+	day = time.strftime("%Y-%m-%d", time.gmtime())
+	site_dir = os.path.join(BACKUPS, site)
+	target = os.path.join(site_dir, day)
+	tmp = target + ".part"
+	shutil.rmtree(tmp, ignore_errors=True)
+	os.makedirs(tmp, exist_ok=True)
+	try:
+		bench("--site", site, "backup", "--with-files", "--compress", "--backup-path", tmp, timeout=3 * 3600)
+		shutil.rmtree(target, ignore_errors=True)
+		os.replace(tmp, target)
+	finally:
+		shutil.rmtree(tmp, ignore_errors=True)
+	return {"copies": prune_backups(site_dir), "size": _dir_size(target)}
+
+
+def run_backups(only=None):
+	"""Backs up `only` (a site or a list of sites) or every customer site; False when a run is already going."""
+	if not _backing_up.acquire(blocking=False):
+		return False
+	try:
+		os.makedirs(BACKUPS, exist_ok=True)
+		status = read_backup_status()
+		sites = [only] if isinstance(only, str) else (only or customer_sites())
+		for site in sites:
+			entry = status.setdefault(site, {})
+			entry["last_try"] = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+			try:
+				entry.update(backup_site(site))
+				entry["last_ok"], entry["last_error"] = entry["last_try"], None
+				log("backup ok", site, entry["size"])
+			except Exception as e:
+				entry["last_error"] = str(e)[-500:]
+				log("backup failed", site, entry["last_error"])
+			_write_backup_status(status)
+		for site in [s for s in status if s not in customer_sites()]:
+			status[site]["deleted"] = True  # its copies stay in the volume
+		_write_backup_status(status)
+		return True
+	finally:
+		_backing_up.release()
+
+
+def backup_scheduler():
+	"""Once a day at BACKUP_HOUR (UTC); after a restart a missed day is made up at once."""
+	while True:
+		try:
+			now = time.gmtime()
+			today = time.strftime("%Y-%m-%d", now)
+			status = read_backup_status()
+			due = [x for x in customer_sites() if status.get(x, {}).get("last_try", "")[:10] < today]
+			if now.tm_hour >= BACKUP_HOUR and due:
+				run_backups(due)
+		except Exception as e:
+			log("backup scheduler", str(e)[:500])
+		time.sleep(600)
+
+
+def backups_report():
+	status = read_backup_status()
+	try:
+		usage = shutil.disk_usage(BACKUPS if os.path.isdir(BACKUPS) else SITES)
+		disk = {"total": usage.total, "free": usage.free}
+	except OSError:
+		disk = None
+	return {"status": status, "disk": disk, "running": _backing_up.locked()}
+
+
 class Handler(BaseHTTPRequestHandler):
 	def _send(self, status, body):
 		data = json.dumps(body).encode()
@@ -517,9 +639,11 @@ class Handler(BaseHTTPRequestHandler):
 		if self.path == "/health":
 			return self._send(200, {"ok": True, "pool_ready": len(ready_pool()),
 				"sites": len([d for d in site_dirs() if not d.startswith(POOL_PREFIX)]), "apps": available_apps(),
-				"migrate": migrate_report()})
+				"migrate": migrate_report(), "backups": backups_report()})
 		if not self._auth():
 			return
+		if self.path == "/backups":
+			return self._send(200, backups_report())
 		if self.path == "/apps":
 			state = read_state()
 			for entry in state.values():  # only the sites that still exist on this stack
@@ -541,6 +665,15 @@ class Handler(BaseHTTPRequestHandler):
 				return self._send(*assign(data))
 			if self.path == "/pool/fill":
 				fill_pool_async()
+				return self._send(202, {"ok": True})
+			if self.path == "/backups/run":
+				data = self._body() or {}
+				site = data.get("site")
+				if site and site not in customer_sites():
+					return self._send(404, {"error": "not_found"})
+				if _backing_up.locked():
+					return self._send(409, {"error": "running"})
+				threading.Thread(target=run_backups, args=(site,), daemon=True).start()
 				return self._send(202, {"ok": True})
 			m = re.match(r"^/apps/([a-z0-9_]+)/(update|rollback)$", self.path)
 			if m:
@@ -589,5 +722,6 @@ if __name__ == "__main__":
 		fill_pool()
 
 	threading.Thread(target=start_pool, daemon=True).start()
+	threading.Thread(target=backup_scheduler, daemon=True).start()
 	log(f"provisioner on :8091, domain {DOMAIN}, pool {POOL_SIZE}")
 	ThreadingHTTPServer(("0.0.0.0", 8091), Handler).serve_forever()
