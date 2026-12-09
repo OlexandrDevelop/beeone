@@ -6,7 +6,7 @@
 Internal HTTP API (only the compose / Easypanel network, header `X-Provision-Token: $PROVISION_TOKEN`):
 
   GET  /health                        → {"ok", "pool_ready", "sites"}
-  POST /sites   {name, email, full_name, installation_key, max_users, apps?}
+  POST /sites   {name, email, full_name, installation_key, max_users, max_organizations, apps?}
                                       → a ready site of the pool becomes <name>; {"site", "url", "login_url"}
   GET  /sites/<name>                  → {"site", "exists", "suspended", "apps"}
   POST /sites/<name>/apps  {apps}     → the client apps (beeone-clients) installed on this site only
@@ -417,7 +417,10 @@ def assign(data):
 				os.remove(os.path.join(SITES, source, READY))
 				shutil.move(os.path.join(SITES, source), os.path.join(SITES, site))
 			url = f"https://{site}"
-			set_config(site, host_name=url, beeone_cloud=1, beeone_plan=data.get("plan") or "")
+			# the plan differs only by its limits (frappe.beeone.plan_limits); the signed rights of the subscription take over
+			set_config(site, host_name=url, beeone_cloud=1, beeone_plan=data.get("plan") or "",
+				beeone_max_users=int(data.get("max_users") or 0),
+				beeone_max_organizations=int(data.get("max_organizations") or 0))
 			out = bench("--site", site, "beeone", "setup-tenant", "--email", data.get("email") or "",
 				"--full-name", data.get("full_name") or "", "--installation-key", data.get("installation_key") or "",
 				"--max-users", str(int(data.get("max_users") or 0)), "--url", url, timeout=300)

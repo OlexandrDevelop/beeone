@@ -197,6 +197,7 @@ class Organization(BeeOneCatalog):
         self._check_images()
         self._check_kind_unchanged()
         self._check_deletion_mark()
+        self._check_plan_limit()
         if self.legal_entity_kind == LEGAL_ENTITY:
             self._check_edrpou()
         elif self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR:
@@ -482,6 +483,24 @@ class Organization(BeeOneCatalog):
             filters["name"] = ("!=", self.name)
         if not frappe.db.exists(self.doctype, filters):
             frappe.throw(_("Не можна позначити на видалення єдину організацію"))
+
+    def _check_plan_limit(self):
+        """BeeOne Cloud: a new organization, or one unmarked for deletion, fits into the plan (frappe.beeone.plan_limits);
+        the demo organization and the ones marked for deletion are not counted."""
+        from frappe.beeone.plan_limits import ORGANIZATIONS, check, limits
+
+        from beeone_app.company.first_run import DEMO_TAG
+
+        if self.get("deletion_mark") or not limits().get(ORGANIZATIONS):
+            return
+        if not self.is_new() and not self._changed("deletion_mark"):
+            return
+        filters = {"deletion_mark": 0}
+        if self.name:
+            filters["name"] = ("!=", self.name)
+        demo = frappe.db.count(self.doctype, {**filters, "_user_tags": ["like", f"%{DEMO_TAG}%"]})
+        others = frappe.db.count(self.doctype, filters) - demo
+        check(ORGANIZATIONS, others)
 
     @frappe.whitelist()
     def create_own_counterparty(self):

@@ -266,6 +266,7 @@ doc_events = {
 		"after_insert": "frappe.integrations.doctype.google_contacts.google_contacts.insert_contacts_to_google_contacts",
 		"on_update": "frappe.integrations.doctype.google_contacts.google_contacts.update_contacts_to_google_contacts",
 	},
+	"User": {"validate": "frappe.beeone.plan_limits.check_user"},  # beeone: users of the BeeOne Cloud plan
 	"DocType": {
 		"on_update": "frappe.cache_manager.build_domain_restricted_doctype_cache",
 	},

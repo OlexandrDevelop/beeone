@@ -42275,3 +42275,15 @@ msgstr "Показати всі (F4)"
 #: frappe/public/js/frappe/form/controls/link.js
 msgid "First {0} shown — show all (F4)"
 msgstr "Показано перші {0} — показати всі (F4)"
+
+#: frappe/beeone/plan_limits.py
+msgid "The plan «{0}» allows {1} active users. Disable a user who no longer works or move to a larger plan."
+msgstr "Тариф «{0}» дозволяє активних користувачів: {1}. Вимкніть користувача, який більше не працює, або перейдіть на більший тариф."
+
+#: frappe/beeone/plan_limits.py
+msgid "The plan «{0}» allows {1} organizations. Mark an organization you do not need for deletion or move to a larger plan."
+msgstr "Тариф «{0}» дозволяє організацій: {1}. Позначте на видалення непотрібну організацію або перейдіть на більший тариф."
+
+#: frappe/beeone/plan_limits.py
+msgid "Plan limit"
+msgstr "Ліміт тарифу"
