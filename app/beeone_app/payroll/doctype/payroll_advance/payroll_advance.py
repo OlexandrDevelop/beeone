@@ -86,7 +86,9 @@ def _hours(employee, start, end, norm_end):
         if not record["is_working"]:
             continue
         day = max(getdate(record["period"]), start)
-        last = end if index + 1 >= len(records) else min(end, getdate(records[index + 1]["period"]) - timedelta(days=1))
+        # the day of a dismissal is the last working day (КЗпП ст. 47)
+        last = end if index + 1 >= len(records) else min(
+            end, getdate(records[index + 1]["period"]) - timedelta(days=1 if records[index + 1]["is_working"] else 0))
         while day <= last:
             worked += Decimal(str(day_hours(schedule, day)))
             day += timedelta(days=1)

@@ -87,7 +87,9 @@ def _days_hours(employee, schedule, pay_period, date_from=None, date_to=None):
         start = max(getdate(record["period"]), first)
         end = last
         if index + 1 < len(records):
-            end = min(last, getdate(records[index + 1]["period"]) - timedelta(days=1))
+            # the day of a dismissal is the last working day (КЗпП ст. 47); a new working record starts a new period
+            following = records[index + 1]
+            end = min(last, getdate(following["period"]) - timedelta(days=1 if following["is_working"] else 0))
         day = start
         while day <= end:
             if day not in absent:

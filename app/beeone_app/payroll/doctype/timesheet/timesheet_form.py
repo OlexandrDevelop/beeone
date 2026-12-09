@@ -151,6 +151,9 @@ def employment_state(doc, employee, date):
     from beeone_app.payroll.employee_history import state_on
 
     state = state_on(employee, date)
+    if state and not state["is_working"] and frappe.utils.getdate(state["period"]) == frappe.utils.getdate(date):
+        # the day of the dismissal is the last working day (КЗпП ст. 47): the state of the day before
+        state = state_on(employee, frappe.utils.add_days(date, -1))
     if state and state["is_working"] and state["department"] == doc.get("department"):
         return state
     return None
