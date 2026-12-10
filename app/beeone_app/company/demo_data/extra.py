@@ -108,7 +108,8 @@ def tax_and_payroll_settings(g):
 def discounts_and_prices(g):
     d = g.demo
     price_type = frappe.db.get_single_value("BeeOne Settings", "default_sales_price_type")
-    for i, supplier in enumerate(d.suppliers[:5]):
+    from .extra_docs import partners
+    for i, supplier in enumerate(partners("with_supplier", 5)):
         g.insert("Counterparty Price Type", title=f"Прайс постачальника {i + 1}", counterparty=supplier.name,
             currency=d.currency)
     for i in range(5):

@@ -13,7 +13,9 @@ DOCUMENTS = ["Material Allocation", "Tax Invoice Adjustment", "Payroll Deposit",
     "Consignor Report", "Expense Report", "Manual Operation", "Opening Balance Entry", "Dividend Accrual",
     "Provision Accrual", "Vacation Reserve Inventory", "Indexation Base Change", "Loan Interest Accrual",
     "SSC Self Calculation", "Regulated Report", "POS Return", "POS Cash Movement", "Retail Sales Report Doc",
-    "Warehouse Issue Order", "Warehouse Receipt Order", "Stock Reservation", "Stock Cost Adjustment"]
+    "Stock Reservation", "Stock Cost Adjustment"]
+# Ордерний склад: випуск, відвантаження з нього, приймання, переміщення — саме в такому порядку скасування
+ORDER_WAREHOUSE_CHAIN = ["Warehouse Issue Order", "Sales Shipment", "Warehouse Receipt Order", "Stock Transfer"]
 CATALOGS = []
 
 
@@ -112,6 +114,17 @@ def partner(g, title, kind, *, customer=False, supplier=False, **contract):
     return frappe._dict(name=doc.name, contract=agreement.name)
 
 
+def partners(kind, count):
+    """Контрагенти демо з договором заданого виду (разом із контрагентами обсягу): [(name, contract)]."""
+    flag = "is_customer" if kind == "with_customer" else "is_supplier"
+    found = []
+    for name in frappe.get_all("Counterparty", filters={flag: 1, "is_group": 0}, pluck="name", order_by="creation asc"):
+        contract = frappe.db.get_value("Counterparty Contract", {"counterparty": name, "contract_kind": kind}, "name")
+        if contract:
+            found.append(frappe._dict(name=name, contract=contract))
+    return found[:count]
+
+
 def stocked_items(g, count, qty=60, tag="КОМІСІЯ"):
     """Кілька позицій із вільним залишком на основному складі: окреме надходження."""
     d = g.demo
@@ -164,7 +177,7 @@ def settlements(g):
     expense = frappe.db.get_value("Income Expense Item", {"predefined_id": "payroll"})
     base = stocked_items(g, 5, 100, "РОЗРАХУНКИ")
     # Списання дебіторської заборгованості покупців (невеликі суми боргу за відвантаженнями)
-    for i, customer in enumerate(d.customers[:5]):
+    for i, customer in enumerate(partners("with_customer", 5)):
         g.post("Sales Shipment", **at(g, "08:30:00"), operation_kind="sale",
             counterparty=customer.name, contract=customer.contract, warehouse=d.c.warehouse,
             department=d.c.department, business_line=d.business_line, **common,
@@ -526,7 +539,8 @@ def material_allocation(g):
 def register_demonstrations(g):
     """Документи, що наповнюють регістри: закриття місяців, курси, серійні номери, табель, оплата податків."""
     d = g.demo
-    # Закриття місяців: два минулі місяці проводяться, поточний лишається чернеткою
+    # Закриття місяців: проводиться лише найстаріше (скасування закритих місяців — від пізнішого до раннього,
+    # а скидання демо скасовує за порядком створення); решта лишається чернетками
     for doctype in ("Month Closing", "Ledger Period Closing"):
         field = "period_month" if doctype == "Month Closing" else "period"
         for doc in frappe.get_all(doctype, filters={"organization": d.org, "docstatus": 0}, fields=["name", field],
@@ -534,6 +548,7 @@ def register_demonstrations(g):
             if getdate(doc[field]) < get_first_day(d.today):
                 frappe.get_doc(doctype, doc.name).submit()
                 g.posted.append({"doctype": doctype, "name": doc.name})
+                break
     # Серійні номери: надходження серійної техніки з введеними номерами
     supplier = d.suppliers[0]
     serial_items = frappe.get_all("Item", filters={"use_serial_numbers": 1, "item_type": "stock"}, fields=["name", "stock_uom"],

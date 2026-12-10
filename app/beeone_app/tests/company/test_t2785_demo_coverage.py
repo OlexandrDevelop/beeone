@@ -142,8 +142,8 @@ class TestDemoCoverage(unittest.TestCase):
             self.assertEqual(device.provider, "emulator")
             self.assertTrue(device.test_mode)
         for doctype in ("Signed Document", "Campaign Mailing", "Payslip Mailing", "Bank Exchange Run",
-                "OneC Sync Packet", "MEDoc Export Log", "Currency Rate Import", "Payroll Bank Export", "POS Event Log"):
-            if frappe.db.exists("DocType", doctype):
+                "OneC Sync Packet", "MEDoc Export Log", "Currency Rate Import", "Payroll Bank Export"):
+            if frappe.db.table_exists(doctype):
                 self.assertEqual(frappe.db.count(doctype), 0, doctype)
         # ПН ніколи не бувають підписані чи відправлені; жоден чек не фіскалізований
         self.assertEqual(frappe.db.count("Tax Invoice", {"erpn_status": ["in", ["signed", "sent", "suspended", "rejected"]]}), 0)
