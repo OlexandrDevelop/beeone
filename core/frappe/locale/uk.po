@@ -42439,3 +42439,40 @@ msgstr "Звіт містить {0} рядків, це може бути пов�
 #: frappe/public/js/frappe/views/reports/query_report.js
 msgid "Change Filters"
 msgstr "Змінити відбір"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Pay"
+msgstr "Оплатити"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Trial period: {0} day left"
+msgstr "Пробний період: залишився {0} день"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgctxt "few days"
+msgid "Trial period: {0} days left"
+msgstr "Пробний період: залишилось {0} дні"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Trial period: {0} days left"
+msgstr "Пробний період: залишилось {0} днів"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "The trial period is over: the site is open for viewing only"
+msgstr "Пробний період закінчився: сайт відкрито лише для перегляду"
+
+#: frappe/beeone_core/doctype/beeone_account/beeone_account.js
+msgid "The trial period is over: the site is open for viewing only. Pay for a plan — your data is kept and you can work at once."
+msgstr "Пробний період закінчився: сайт відкрито лише для перегляду. Оплатіть тариф — дані збережено, і ви одразу зможете працювати."
+
+#: frappe/beeone_core/doctype/beeone_account/beeone_account.js
+msgid "Trial period without a card until {0}. Pay for a plan at any moment — the site stays the same."
+msgstr "Пробний період без картки до {0}. Оплатити тариф можна в будь-який момент — сайт залишиться тим самим."
+
+#: frappe/beeone/trial.py
+msgid "The trial period is over: the site is open for viewing only. Pay for the plan (button «Pay» at the top) — your data is kept and you can work further at once."
+msgstr "Пробний період закінчився: сайт відкрито лише для перегляду. Оплатіть тариф (кнопка «Оплатити» вгорі) — дані збережено, і ви одразу зможете працювати далі."
+
+#: frappe/beeone/trial.py
+msgid "Trial period is over"
+msgstr "Пробний період закінчився"

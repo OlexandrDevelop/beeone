@@ -1237,6 +1237,18 @@ body.bo-shell .modal-backdrop.show {
 	text-decoration: none;
 }
 
+.bo-trial .bo-demo-cta {
+	border: 0;
+	cursor: pointer;
+	font: inherit;
+	font-weight: 600;
+}
+
+body.bo-trial-over .bo-trial {
+	background: var(--bo-warning-soft, #fdf0d8);
+	color: var(--bo-warning-text, #8a5a00);
+}
+
 body.bo-demo-site .bo-rail-ai {
 	display: none;
 }

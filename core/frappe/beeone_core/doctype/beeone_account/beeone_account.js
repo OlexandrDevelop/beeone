@@ -44,11 +44,22 @@ function render_cloud_plan(frm) {
 					__("The payment did not go through. Update the card in «Payment and invoices» before {0}, otherwise the site will be suspended.", [frappe.datetime.str_to_user(info.suspend_on)])
 				)}</div>`;
 			}
+			if (info.trial) {
+				const text = info.trial.read_only
+					? __("The trial period is over: the site is open for viewing only. Pay for a plan — your data is kept and you can work at once.")
+					: __("Trial period without a card until {0}. Pay for a plan at any moment — the site stays the same.", [frappe.datetime.str_to_user(info.trial.ends_on)]);
+				html += `<div class="alert alert-info">${esc(text)}</div>`;
+			}
 			html += `<p>${esc(__("Every plan has every section of the program: the plans differ only by the number of organizations and users."))}</p>`;
 			html += `<p>${esc(__("Now used: organizations {0}, active users {1}.", [used.organizations ?? "—", used.users ?? "—"]))}</p>`;
 			html += `<table class="table table-bordered"><thead><tr><th>${esc(__("Plan"))}</th><th>${esc(__("Price, UAH / month"))}</th><th>${esc(__("Organizations"))}</th><th>${esc(__("Users"))}</th><th></th></tr></thead><tbody>`;
 			for (const p of info.plans || []) {
-				const action = p.current
+				const pay = info.can_pay
+					? `<button class="btn btn-xs btn-primary" data-pay="${esc(p.key || p.name)}">${esc(__("Pay"))}</button>`
+					: "";
+				const action = info.can_pay
+					? (p.current ? `<b>${esc(__("Current plan"))}</b> ` : "") + pay
+					: p.current
 					? `<b>${esc(__("Current plan"))}</b>`
 					: info.can_change
 					? `<button class="btn btn-xs btn-default" data-plan="${esc(p.key || p.name)}" data-name="${esc(p.name)}">${esc(__("Switch"))}</button>`
@@ -70,6 +81,11 @@ function render_cloud_plan(frm) {
 						})
 				);
 			});
+			field.$wrapper.find("button[data-pay]").on("click", (e) =>
+				frappe.xcall("frappe.beeone.subscription.pay_trial", { plan: e.currentTarget.dataset.pay }).then((url) => {
+					if (url) window.location.href = url;
+				})
+			);
 			field.$wrapper.find(".bo-cloud-portal").on("click", () =>
 				frappe.xcall("frappe.beeone.subscription.cloud_billing_portal").then((url) => url && window.open(url, "_blank", "noopener"))
 			);

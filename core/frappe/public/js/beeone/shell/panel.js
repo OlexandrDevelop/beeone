@@ -847,6 +847,43 @@ export function demo_banner() {
 	task.insertBefore(el, document.getElementById("bo-task-count"));
 }
 
+// BeeOne Cloud, trial without a card (frappe.beeone.trial): «Trial period: N days left — Pay» for the manager; after the
+// last day the same banner says the site is read-only. «Pay» opens the Creem checkout of this same site.
+function trial_days_text(n) {
+	const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20);
+	if (n % 10 === 1 && n % 100 !== 11) return __("Trial period: {0} day left", [n]);
+	return few ? __("Trial period: {0} days left", [n], "few days") : __("Trial period: {0} days left", [n]);
+}
+
+export function trial_banner() {
+	const trial = frappe.boot.beeone_trial;
+	const task = document.getElementById("bo-task");
+	if (!trial || !trial.manager || !task || document.getElementById("bo-trial")) return;
+	document.body.classList.toggle("bo-trial-over", !!trial.read_only);
+	const el = document.createElement("div");
+	el.id = "bo-trial";
+	el.className = "bo-demo bo-trial";
+	el.setAttribute("role", "note");
+	const text = trial.read_only ? __("The trial period is over: the site is open for viewing only") : trial_days_text(trial.days_left);
+	el.innerHTML =
+		`<span class="bo-demo-badge">${icon("sparkle", "bo-i-sm")}${esc(text)}</span>` +
+		`<button type="button" class="bo-demo-cta bo-trial-pay">${esc(__("Pay"))}</button>`;
+	el.querySelector(".bo-trial-pay").addEventListener("click", () => {
+		frappe.xcall("frappe.beeone.subscription.pay_trial").then((url) => {
+			if (url) window.location.href = url;
+		});
+	});
+	task.insertBefore(el, document.getElementById("bo-task-count"));
+}
+
+// back from the payment (?paid=1): the rights are asked at once so that the read-only mode ends without waiting for the daily check
+export function trial_paid_return() {
+	if (!/[?&]paid=1/.test(window.location.search) || !frappe.boot.beeone_trial) return;
+	frappe.xcall("frappe.beeone.subscription.connect").then(() => {
+		window.location.href = window.location.pathname + window.location.hash;
+	});
+}
+
 // the subscription of the installation (frappe.beeone.subscription): a line of the user menu, a link for the manager
 function subscription_item() {
 	const sub = frappe.boot.beeone_subscription;

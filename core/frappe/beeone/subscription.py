@@ -224,6 +224,17 @@ def change_cloud_plan(plan: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
+def pay_trial(plan: str | None = None) -> str:
+	"""The link of the payment of a trial site (Creem checkout of this same site, no new site): the trial turns paid."""
+	frappe.only_for("System Manager")
+	from frappe.beeone.plan_limits import usage
+
+	used = usage()
+	body = {"users": used["users"], "organizations": used["organizations"], **({"plan": plan} if plan else {})}
+	return _cloud_call("pay", body).get("url")
+
+
+@frappe.whitelist(methods=["POST"])
 def cloud_billing_portal() -> str:
 	"""The link of the Creem customer portal: the card, the invoices, the cancel of the subscription."""
 	frappe.only_for("System Manager")

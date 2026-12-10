@@ -219,8 +219,12 @@ doc_events = {
 		"validate": [
 			"frappe.beeone.characteristic_chart.validate_element",  # beeone: chart of characteristic types
 			"frappe.beeone.demo_mode.check_doc",  # beeone: restrictions of a demo site
+			"frappe.beeone.trial.check_doc",  # beeone: read-only after the trial of BeeOne Cloud
 		],
-		"before_cancel": ["frappe.beeone.demo_mode.check_doc"],  # beeone: restrictions of a demo site
+		"before_cancel": [
+			"frappe.beeone.demo_mode.check_doc",  # beeone: restrictions of a demo site
+			"frappe.beeone.trial.check_doc",  # beeone: read-only after the trial of BeeOne Cloud
+		],
 		"on_update": [
 			"frappe.desk.notifications.clear_doctype_notifications",
 			"frappe.workflow.doctype.workflow_action.workflow_action.process_workflow_actions",
@@ -251,6 +255,7 @@ doc_events = {
 			"frappe.search.sqlite_search.delete_doc_index",
 			"frappe.beeone.characteristic_chart.on_trash",  # beeone: chart of characteristic types
 			"frappe.beeone.demo_mode.check_doc",  # beeone: restrictions of a demo site
+			"frappe.beeone.trial.check_doc",  # beeone: read-only after the trial of BeeOne Cloud
 		],
 		"on_update_after_submit": [
 			"frappe.workflow.doctype.workflow_action.workflow_action.process_workflow_actions",
@@ -576,6 +581,7 @@ extend_bootinfo = [
 	"frappe.core.doctype.user_permission.user_permission.send_user_permissions",
 	"frappe.beeone.shell.extend_bootinfo",  # beeone: the saved layout of the desktop shell
 	"frappe.beeone.setup.extend_bootinfo",  # beeone: first-run screen and single language
+	"frappe.beeone.trial.extend_bootinfo",  # beeone: the banner of the trial of BeeOne Cloud
 	"frappe.beeone.subscription.extend_bootinfo",  # beeone: the subscription state in the user menu
 	"frappe.beeone.demo_mode.extend_bootinfo",  # beeone: the banner of a demo site
 ]
