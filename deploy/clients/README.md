@@ -95,3 +95,24 @@ Deploy не обриває жодного запиту:
 Deploy (нова версія BeeOne для всіх): `init` робить `migrate` кожного сайту окремо; невдалий сайт не зупиняє інших і записується в
 `sites/.beeone_migrate.json` (видно в `GET /health` провізіонера, поле `migrate.failed`), журнал — `sites/<сайт>/logs/migrate.log`.
 Перед Deploy — `./test.sh` у beeone-clients для доробок клієнтів хмари.
+
+## Демо-сайт demo.beeone.tech (T-2780)
+
+Публічна демо-база на цьому стеку: вхід без логіну (спільний користувач «Демо»), демодані за три місяці, заборонені
+небезпечні й зовнішні дії, щонічне скидання о 03:00 Києва. Опис режиму — `app/docs/адміністрування/демо-сайт.md`.
+
+Підняти (одна команда в контейнері провізіонера; кілька хвилин — демодані):
+
+```
+docker exec <проєкт>-provisioner-1 /home/frappe/frappe-bench/env/bin/python /home/frappe/clients/provisioner.py demo
+```
+
+Команда бере готовий сайт пулу (або вже наявний `demo.<CLIENTS_DOMAIN>`), ставить `host_name` і виконує
+`bench --site demo.beeone.tech beeone setup-demo`: прапорець `beeone_demo_mode`, `mute_emails`, ліміт файлу,
+планувальник, користувач «Демо» з профілем і групою доступу «Демо», перший запуск пройдено, демодані `medium`.
+Повторний запуск безпечний (оновлює права й перезаповнює демодані). Демо-сайт не потрапляє в щоденні бекапи
+(позначка `.beeone_demo`).
+
+Далі — домен у Easypanel (`demo.beeone.tech` → `general_<сервіс>_frontend`, сертифікат Let's Encrypt) і посилання на
+лендінгу. Скинути вручну: `bench --site demo.beeone.tech beeone demo-reset`. Адміністратор входить паролем через
+`https://demo.beeone.tech/login?demo=0`.
