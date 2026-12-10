@@ -113,6 +113,20 @@ def get_formats(lang=None) -> dict:
 	return result
 
 
+def get_number_pattern(lang=None):
+	"""The number format (a System Settings.number_format value) the apps give for the language, or None."""
+	return get_formats(lang).get("number_pattern")
+
+
+def format_number(value, precision=2, lang=None) -> str:
+	"""A number as text in the number format of the apps («21 330,10»); «#,###.##» when no app gives one."""
+	pattern = get_number_pattern(lang) or "#,###.##"
+	group = {"#,###.##": ",", "#.###,##": ".", "# ###.##": " ", "# ###,##": " ", "#'###.##": "'"}.get(pattern, ",")
+	decimal = "," if pattern.endswith(",##") else "."
+	text = f"{float(value):,.{int(precision)}f}"
+	return text.replace(",", "\0").replace(".", decimal).replace("\0", group)
+
+
 def get_translation_files(lang: str, app: str) -> list[str]:
 	"""Absolute paths of the extra translation files of the app for the language."""
 	import os

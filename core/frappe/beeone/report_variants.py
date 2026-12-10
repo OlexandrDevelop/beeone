@@ -235,6 +235,12 @@ def apply_structure(columns, data, structure, settings):
 	return columns, data
 
 
+def format_number(value, precision):
+	from frappe.beeone.localization import format_number as _format
+
+	return _format(value, precision)
+
+
 def stack_text(column, value):
 	"""A stacked cell (or, with no value, the header) of a file as lines of text: as in 1C, a zero is empty."""
 	parts = column["bo_stack"]
@@ -251,7 +257,7 @@ def stack_text(column, value):
 				if precision not in (None, "")
 				else (2 if part.get("fieldtype") == "Currency" else 3)
 			)
-			lines.append(f"{flt(v, precision):,.{precision}f}".replace(",", " ") if v else "")
+			lines.append(format_number(flt(v, precision), precision) if v else "")
 		else:
 			lines.append("" if v in (None, "") else str(v))
 	return "\n".join(lines)

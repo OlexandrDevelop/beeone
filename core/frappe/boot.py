@@ -47,6 +47,11 @@ def get_bootinfo():
 	bootinfo.sitename = frappe.local.site
 	bootinfo.sysdefaults = frappe.defaults.get_defaults()
 	bootinfo.sysdefaults["setup_complete"] = frappe.is_setup_complete()
+	# the number format of the apps (beeone_formats) wins over the one of the country
+	from frappe.beeone.localization import get_number_pattern
+
+	if number_pattern := get_number_pattern(frappe.local.lang):
+		bootinfo.sysdefaults["number_format"] = number_pattern
 
 	bootinfo.server_date = frappe.utils.nowdate()
 

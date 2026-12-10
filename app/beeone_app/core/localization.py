@@ -363,3 +363,13 @@ def amount_in_words(amount, currency: str = "UAH", lang: str = "uk") -> str:
 
 
 money_in_words = amount_in_words
+
+
+def apply_number_format():
+    """Set System Settings.number_format to the number_pattern of beeone_formats (installed and existing sites)."""
+    from frappe.beeone.localization import get_number_pattern
+
+    pattern = get_number_pattern("uk")
+    if pattern and frappe.db.get_single_value("System Settings", "number_format") != pattern:
+        frappe.db.set_single_value("System Settings", "number_format", pattern)
+        frappe.clear_cache()

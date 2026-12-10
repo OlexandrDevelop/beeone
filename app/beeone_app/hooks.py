@@ -530,6 +530,9 @@ jinja = {
     ],
 }
 
+# the number format «# ###,##» of beeone_formats on a new site (T-2784); an existing site gets it from patches/t2784_number_format
+after_install = [*after_install, "beeone_app.core.localization.apply_number_format"]
+
 # predefined Report Kinds on a new site (ZVT-031); an existing site gets them from patches/t2284_report_kinds
 after_install = [*after_install, "beeone_app.tax_reporting.data.report_kinds.ensure_predefined"]
 
