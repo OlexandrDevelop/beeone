@@ -163,7 +163,7 @@
 		const body = el("div"); box.appendChild(body);
 		document.body.append(bg, box);
 		requestAnimationFrame(() => { bg.classList.add("on"); box.classList.add("on"); });
-		const close = () => { bg.classList.remove("on"); box.classList.remove("on"); setTimeout(() => { bg.remove(); box.remove(); }, 260); };
+		const close = () => { bg.style.pointerEvents = "none"; box.style.pointerEvents = "none"; bg.classList.remove("on"); box.classList.remove("on"); setTimeout(() => { bg.remove(); box.remove(); }, 260); };
 		bg.addEventListener("click", close);
 		let y0 = null; box.addEventListener("touchstart", (e) => { if (box.scrollTop <= 0) y0 = e.touches[0].clientY; });
 		box.addEventListener("touchend", (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 90) close(); y0 = null; });
