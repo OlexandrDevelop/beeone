@@ -4,7 +4,14 @@
 import json
 
 import frappe
-from frappe.desk.reportview import _reorder_by_visible_names, export_query, extract_fieldnames, get
+from frappe.desk.reportview import (
+	_reorder_by_visible_names,
+	export_query,
+	extract_fieldnames,
+	get,
+	get_count,
+	get_list,
+)
 from frappe.tests import IntegrationTestCase
 
 
@@ -163,6 +170,15 @@ class TestReportview(IntegrationTestCase):
 		export_query()
 
 		self.assertIn("filecontent", frappe.local.response)
+
+	def test_count_and_list_ignore_link_titles_argument(self):
+		"""Regression (T-2778, F-384): the report view sends with_link_titles with its count and list calls too."""
+		args = dict(doctype="DocType", fields=["name"], filters={"issingle": 1, "module": "Core"})
+		expected = frappe.db.count("DocType", {"issingle": 1, "module": "Core"})
+		frappe.local.form_dict = frappe._dict(args, with_link_titles=1)
+		self.assertEqual(get_count(), expected)
+		frappe.local.form_dict = frappe._dict(args, with_link_titles=1)
+		self.assertEqual(len(get_list()), expected)
 
 	def test_get_sends_link_titles_when_requested(self):
 		self.enable_link_titles("User")

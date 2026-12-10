@@ -62,6 +62,8 @@ def send_compressed_link_titles(args, data):
 @frappe.read_only()
 def get_list():
 	args = get_form_params()
+	# the report view sends it with all its calls (report_view.js get_args); link titles are get()'s alone
+	args.pop("with_link_titles", None)
 
 	if is_virtual_doctype(args.doctype):
 		controller = get_controller(args.doctype)
@@ -79,6 +81,7 @@ def get_count() -> int | None:
 	from frappe.query_builder.functions import Count
 
 	args = get_form_params()
+	args.pop("with_link_titles", None)
 
 	if is_virtual_doctype(args.doctype):
 		controller = get_controller(args.doctype)
