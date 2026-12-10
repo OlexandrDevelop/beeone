@@ -97,6 +97,8 @@ def _report_link(widget_id: str, params: dict) -> dict:
         filters["variant"] = STOCK_VARIANT
     elif widget_id == "cash":
         filters["amount_in"] = "base_currency"
+    elif widget_id == "cash_gaps":
+        filters["variant"] = "Касові розриви"  # T-2789: the list of the gaps with the first date and the depth
     return {"report": report, "filters": filters}
 
 

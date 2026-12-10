@@ -19,7 +19,7 @@ DIRECTIONS = ("receipt", "payment")
 MAX_DAYS = 366
 DEFAULT_DAYS = 30
 
-VARIANT_NAMES = ("Прогноз залишку", "За контрагентами", "Прострочені платежі")
+VARIANT_NAMES = ("Прогноз залишку", "За контрагентами", "Прострочені платежі", "Касові розриви")
 
 FILTERS = [
     {"fieldname": "period_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
@@ -32,6 +32,10 @@ FILTERS = [
     {"fieldname": "include_overdue", "label": "Include Overdue", "fieldtype": "Check", "default": "1"},
     {"fieldname": "direction", "label": "Direction", "fieldtype": "Select", "options": "\n" + "\n".join(DIRECTIONS)},
     {"fieldname": "variant", "label": "Report Variant", "fieldtype": "Select", "options": "\n" + "\n".join(VARIANT_NAMES)},
+    {"fieldname": "cash_box", "label": "Cash Box", "fieldtype": "Link", "options": "Cash Box"},
+    {"fieldname": "bank_account", "label": "Bank Account", "fieldtype": "Link", "options": "Bank Account"},
+    {"fieldname": "exclude_auto", "label": "Without Automatic Forecast", "fieldtype": "Check"},
+    {"fieldname": "scenario", "label": "Scenario", "fieldtype": "Data", "hidden": 1},
 ]
 
 
@@ -175,8 +179,8 @@ def _allowed_organizations(filters):
     return {entry.get("doc") for entry in entries} if entries else None
 
 
-def _plan_rows(filters, organizations):
-    """The rest of the plan by (date, direction, item, counterparty, document) in the accounting currency."""
+def _register_rows(filters, organizations):
+    """The rest of the register plan by (date, direction, item, counterparty, document) in the accounting currency."""
     from frappe.beeone.registers import query
 
     register_filters = {}
@@ -214,6 +218,31 @@ def _plan_rows(filters, organizations):
     return result
 
 
+def _plan_rows(filters, organizations, with_scenario=True):
+    """The plan by (date, direction, item, counterparty, document) in the accounting currency: the register rest plus the
+    automatic forecast (T-2789: salary, taxes, loans, rent, recurring payments) without doubling, with the customer delays
+    and the scenario «що як» of the user. Every row has `key`, `source` («register» or an automatic one)."""
+    from beeone_app.money.cash_forecast import engine
+    from beeone_app.money.cash_forecast.settings import get_settings
+
+    scenario = filters.get("scenario") if with_scenario else None
+    layered = frappe._dict(filters, scenario=scenario)
+    items = engine.finalize(
+        _register_rows(filters, organizations), organizations, nowdate(), filters.period_to or nowdate(), layered, get_settings()
+    )
+    wanted = _expand_item(filters.cash_flow_item) if filters.cash_flow_item else None
+    result = []
+    for row in items:
+        if filters.direction and row.get("direction") != filters.direction:
+            continue
+        if filters.counterparty and row.get("counterparty") != filters.counterparty:
+            continue
+        if wanted is not None and row.get("cash_flow_item") not in wanted:
+            continue
+        result.append(row)
+    return result
+
+
 def _opening_balance(filters, organizations):
     """The cash of the chosen organizations (all cash boxes and accounts) at the start of `period_from`."""
     from frappe.beeone.registers import query
@@ -221,14 +250,15 @@ def _opening_balance(filters, organizations):
     period_from, today = getdate(filters.period_from), getdate(nowdate())
     at = None if period_from >= today else add_days(period_from, -1)
     register_filters = {"organization": filters.organization} if filters.organization else {}
-    rows = query.balance(
-        "Cash Balance", at=at, filters=register_filters, group_by=["organization"], resources=["amount"]
-    )
-    return sum(
-        flt(row.get("amount"))
-        for row in rows
-        if organizations is None or row.get("organization") in organizations
-    )
+    accounts = [a for a in (filters.cash_box, filters.bank_account) if a]
+    total = 0.0
+    for account in accounts or [None]:
+        scope = {**register_filters, "cash_account": account} if account else register_filters
+        rows = query.balance("Cash Balance", at=at, filters=scope, group_by=["organization"], resources=["amount"])
+        total += sum(
+            flt(row.get("amount")) for row in rows if organizations is None or row.get("organization") in organizations
+        )
+    return total
 
 
 def _converter(filters):
@@ -266,6 +296,10 @@ def _level_label(level, key):
     if level == "direction":
         return _(DIRECTION_LABELS[key])
     if level == "cash_flow_item":
+        from beeone_app.money.cash_forecast.sources import PSEUDO_PREFIX, SOURCE_LABELS
+
+        if key and key.startswith(PSEUDO_PREFIX):
+            return _(SOURCE_LABELS[key[len(PSEUDO_PREFIX) :]])
         return _label_of("Cash Flow Item", key, "title") or _(NO_ITEM)
     if level == "counterparty":
         return _label_of("Counterparty", key, "name") or _(NO_COUNTERPARTY)
@@ -309,6 +343,85 @@ def _overdue_execute(filters, organizations, convert):
             }
         )
     return columns, rows
+
+
+GAP_COLUMNS = (
+    ("label", "Розрив", "Data", 200),
+    ("date_from", "Початок", "Date", 110),
+    ("date_to", "Кінець", "Date", 110),
+    ("min_balance", "Мінімальний залишок", "Currency", 150),
+    ("min_date", "Дата мінімуму", "Date", 110),
+    ("shortfall", "Не вистачає", "Currency", 150),
+)
+
+
+def _gap_analysis(filters, plan, opening, convert):
+    """The cash gaps by days (independent of the periodicity of the columns): see `cash_forecast.engine.analyze`."""
+    from beeone_app.money.cash_forecast import engine
+
+    days = _periods(frappe._dict(filters, periodicity="day"))
+    today, period_from = getdate(nowdate()), getdate(filters.period_from)
+    include_overdue = cint(filters.include_overdue)
+    flows = {}
+    for row in plan:
+        if row["amount"] <= 0:
+            continue
+        found = _bucket(row, days, period_from, today, include_overdue)
+        if found:
+            day = days[found[0]]["from"]
+            flows[day] = flows.get(day, 0.0) + (1 if row.get("direction") == "receipt" else -1) * convert(row["amount"])
+    return engine.analyze(convert(opening), flows, period_from, getdate(filters.period_to))
+
+
+def gap_summary(analysis, currency=None):
+    """The figures over the table (report_summary of the platform): the first gap, the deepest one, the shortfall."""
+    first, deepest = analysis["first_gap"], analysis["deepest"]
+    if not first:
+        return [{"value": _("Касових розривів немає"), "label": _("Перший розрив"), "datatype": "Data", "indicator": "Green"}]
+    return [
+        {"value": getdate(first["from"]).strftime("%d.%m.%Y"), "label": _("Перший розрив"), "datatype": "Data", "indicator": "Red"},
+        {"value": deepest["min_balance"], "label": _("Найглибший розрив"), "datatype": "Currency", "indicator": "Red", "currency": currency},
+        {"value": analysis["shortfall"], "label": _("Не вистачає"), "datatype": "Currency", "indicator": "Red", "currency": currency},
+        {"value": len(analysis["gaps"]), "label": _("Розривів за період"), "datatype": "Int", "indicator": "Red"},
+    ]
+
+
+def _gaps_execute(filters, plan, opening, convert):
+    """«Касові розриви»: the list of all gaps of the period."""
+    analysis = _gap_analysis(filters, plan, opening, convert)
+    columns = [
+        {"fieldname": name, "label": _(label), "fieldtype": fieldtype, "width": width, **({"precision": 2} if fieldtype == "Currency" else {})}
+        for name, label, fieldtype, width in GAP_COLUMNS
+    ]
+    rows = []
+    for gap in analysis["gaps"]:
+        rows.append(
+            {
+                "label": f"{gap['from'].strftime('%d.%m.%Y')} – {gap['to'].strftime('%d.%m.%Y')}",
+                "indent": 0,
+                "row_type": "gap",
+                "date_from": gap["from"],
+                "date_to": gap["to"],
+                "min_balance": gap["min_balance"],
+                "min_date": gap["min_date"],
+                "shortfall": gap["shortfall"],
+                "tones": {"label": RED, "min_balance": RED, "shortfall": RED},
+            }
+        )
+    chart = {
+        "type": "line",
+        "data": {
+            "labels": [day.strftime("%d.%m.%Y") for day, _balance in analysis["series"]],
+            "datasets": [{"name": _(METRIC_LABELS["closing"]), "values": [balance for _day, balance in analysis["series"]]}],
+        },
+    }
+    return columns, rows, _account_message(filters), chart, gap_summary(analysis, filters.currency)
+
+
+def _account_message(filters):
+    if filters.cash_box or filters.bank_account:
+        return _("План не розділено за рахунками: відбір за касою/рахунком обмежує лише початковий залишок")
+    return None
 
 
 REPORT = "Payment Calendar Report"
@@ -355,6 +468,10 @@ def report_rows(filters=None, user_settings=None):
     settings = variants.get_variant(filters.get("variant"))
     if settings["overdue_only"]:
         return _overdue_execute(filters, organizations, convert)
+    if settings.get("gaps_only"):
+        return _gaps_execute(
+            filters, _plan_rows(filters, organizations), _opening_balance(filters, organizations), convert
+        )
 
     chosen = structure.chosen_levels(get_report_structure(filters), user_settings or structure.settings_of(REPORT))
     levels = chosen or settings["levels"]
@@ -368,7 +485,8 @@ def report_rows(filters=None, user_settings=None):
     overpayments = {}
     totals = {"receipt": [0.0] * size, "payment": [0.0] * size}
 
-    for row in _plan_rows(filters, organizations):
+    plan = _plan_rows(filters, organizations)
+    for row in plan:
         amount = row["amount"]
         direction = row.get("direction")
         if amount < 0:
@@ -449,7 +567,8 @@ def report_rows(filters=None, user_settings=None):
             }
         )
 
-    opening, openings, closings = _opening_balance(filters, organizations), [], []
+    start = _opening_balance(filters, organizations)
+    opening, openings, closings = start, [], []
     for index in range(size):
         openings.append(opening)
         opening = opening + totals["receipt"][index] - totals["payment"][index]
@@ -474,7 +593,8 @@ def report_rows(filters=None, user_settings=None):
         row_tones = tones_of(row, periods)
         if row_tones:
             row["tones"] = row_tones
-    return columns, rows, None, build_chart(columns, rows)
+    summary = gap_summary(_gap_analysis(filters, plan, start, convert), filters.currency)
+    return columns, rows, _account_message(filters), build_chart(columns, rows), summary
 
 
 RED = "red"
@@ -590,7 +710,7 @@ def verify(filters=None, report=None):
         report = json.loads(report)
     filters = validate_filters(filters)
     filters.periodicity = filters.periodicity or "day"
-    if filters.get("variant") == "Прострочені платежі":
+    if filters.get("variant") in ("Прострочені платежі", "Касові розриви"):
         frappe.throw(_("Перевірка неможлива для варіанта без колонок періодів"))
     organizations = _allowed_organizations(filters)
     convert = _converter(filters)
@@ -610,7 +730,11 @@ def verify(filters=None, report=None):
         opening = flt(by_metric["opening"].get(right["fieldname"]))
         checks.append(_check("closing_equals_next_opening", abs(closing - opening) <= CHECK_TOLERANCE, closing, opening, right["fieldname"]))
 
-    plan_rows = _plan_rows(filters, organizations)
+    layered = _plan_rows(filters, organizations)
+    # the register is compared with the register rows of the layer; the automatic forecast is taken off the report
+    plan_rows = [row for row in layered if row.get("source") == "register"]
+    auto_rows = [row for row in layered if row.get("source") != "register" and row["amount"] > 0]
+    include_overdue = cint(filters.include_overdue)
     for period in periods:
         register = 0.0
         for row in plan_rows:
@@ -621,6 +745,12 @@ def verify(filters=None, report=None):
             register += row["amount"] if row.get("direction") == "receipt" else -row["amount"]
         register = round(convert(register), 2)
         report_sum = flt(by_metric["receipt_plan"].get(period["fieldname"])) - flt(by_metric["payment_plan"].get(period["fieldname"]))
+        automatic = 0.0
+        for row in auto_rows:
+            found = _bucket(row, periods, getdate(filters.period_from), today, include_overdue)
+            if found and periods[found[0]] is period:
+                automatic += row["amount"] if row.get("direction") == "receipt" else -row["amount"]
+        report_sum = report_sum - round(convert(automatic), 2)
         overdue = 0.0
         if period is periods[0] and cint(filters.include_overdue):
             for row in plan_rows:
@@ -629,7 +759,7 @@ def verify(filters=None, report=None):
         report_sum = round(report_sum - round(convert(overdue), 2), 2)
         checks.append(_check("plan_equals_register", abs(report_sum - register) <= CHECK_TOLERANCE, register, report_sum, period["fieldname"]))
 
-    if periods:
+    if periods and not (filters.cash_box or filters.bank_account):
         # the «Залишки грошових коштів» (GRO-311) opening: Cash Balance rows before the start of `period_from`,
         # the plain sum of the signed amounts, in the accounting currency (the same rule as its `_collect`)
         conditions = [["posting_date", "<", filters.period_from]]
@@ -743,3 +873,86 @@ def drilldown(row_key, column=None, filters=None):
             }
         )
     return result
+
+
+MAX_SCENARIO_ROWS = 500
+
+
+def _scenario_filters(filters):
+    import json
+
+    if isinstance(filters, str):
+        filters = json.loads(filters)
+    filters = validate_filters(filters)
+    filters.periodicity = filters.periodicity or "day"
+    return filters
+
+
+@frappe.whitelist()
+def plan_items(filters=None):
+    """The plan rows for the scenario «що як»: every row with its `key`, the date and the amount, and what the current
+    scenario does with it (`moved_to`, `excluded`). The rows are taken without the scenario."""
+    from beeone_app.money.cash_forecast import engine
+    from beeone_app.money.cash_forecast.sources import SOURCE_LABELS
+
+    filters = _scenario_filters(filters)
+    organizations = _allowed_organizations(filters)
+    convert = _converter(filters)
+    scenario = engine.parse_scenario(filters.get("scenario"))
+    today, period_to = getdate(nowdate()), getdate(filters.period_to)
+    rows = []
+    for row in _plan_rows(filters, organizations, with_scenario=False):
+        if row["amount"] <= 0 or row["payment_date"] > period_to:
+            continue
+        if row["payment_date"] < today and not cint(filters.include_overdue):
+            continue
+        rows.append(
+            {
+                "key": row["key"],
+                "source": row["source"],
+                "direction": row.get("direction"),
+                "payment_date": row.get("original_date") or row["payment_date"],
+                "amount": round(convert(row["amount"]), 2),
+                "counterparty": row.get("counterparty"),
+                "doctype": row.get("planning_document_type"),
+                "document": row.get("planning_document"),
+                "overdue": int(row["payment_date"] < today),
+                "moved_to": scenario["move"].get(row["key"]),
+                "excluded": int(row["key"] in scenario["exclude"]),
+            }
+        )
+    rows.sort(key=lambda r: (str(r["payment_date"]), -r["amount"]))
+    for row in rows:
+        row["source_label"] = _(SOURCE_LABELS[row["source"]]) if row["source"] in SOURCE_LABELS else _("План")
+    return rows[:MAX_SCENARIO_ROWS]
+
+
+@frappe.whitelist()
+def create_request(key, payment_date=None, filters=None):
+    """The scenario made real: a row with a planning document opens it (the date is changed there); an automatic
+    payment row gives the values of a new «Заявка на витрачання коштів» dated `payment_date` (the initiator, the contract and
+    the form of payment are chosen by the user in the form). Needs the right to create it."""
+    filters = _scenario_filters(filters)
+    organizations = _allowed_organizations(filters)
+    row = next((r for r in _plan_rows(filters, organizations, with_scenario=False) if r["key"] == key), None)
+    if not row:
+        frappe.throw(_("Рядок плану не знайдено"))
+    if row["source"] == "register":
+        if not frappe.has_permission(row["planning_document_type"], "write", doc=row["planning_document"]):
+            frappe.throw(_("Недостатньо прав"), frappe.PermissionError)
+        return {"doctype": row["planning_document_type"], "name": row["planning_document"], "created": 0}
+    if row.get("direction") != "payment":
+        frappe.throw(_("Заявку на витрачання коштів створюють лише для виплат"))
+    if not frappe.has_permission("Payment Request", "create"):
+        frappe.throw(_("Недостатньо прав"), frappe.PermissionError)
+    from beeone_app.money.cash_forecast.sources import PSEUDO_PREFIX
+
+    item = row.get("cash_flow_item")
+    values = {
+        "organization": row["organization"],
+        "counterparty": row.get("counterparty"),
+        "cash_flow_item": None if not item or item.startswith(PSEUDO_PREFIX) else item,
+        "document_amount": row["amount"],
+        "payment_date": str(getdate(payment_date or row["payment_date"])),
+    }
+    return {"doctype": "Payment Request", "name": None, "created": 0, "values": {k: v for k, v in values.items() if v}}

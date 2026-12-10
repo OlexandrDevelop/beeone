@@ -1,0 +1,35 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["title", "organization", "direction", "counterparty", "cash_flow_item", "amount", "periodicity", "start_date", "end_date", "is_active", "comment", "deletion_mark"],
+ "fields": [
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title", "length": 150, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"default": "payment", "fieldname": "direction", "fieldtype": "Select", "label": "Direction", "options": "receipt\npayment", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "counterparty", "fieldtype": "Link", "label": "Counterparty", "options": "Counterparty", "in_list_view": 1},
+  {"fieldname": "cash_flow_item", "fieldtype": "Link", "label": "Cash Flow Item", "options": "Cash Flow Item"},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"default": "month", "fieldname": "periodicity", "fieldtype": "Select", "label": "Periodicity", "options": "week\nmonth\nquarter\nyear", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "start_date", "fieldtype": "Date", "label": "Start Date", "reqd": 1},
+  {"fieldname": "end_date", "fieldtype": "Date", "label": "End Date"},
+  {"default": "1", "fieldname": "is_active", "fieldtype": "Check", "label": "Active", "in_standard_filter": 1},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"}
+ ],
+ "is_submittable": 0,
+ "module": "Money",
+ "name": "Recurring Payment",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "report": 1, "write": 1, "role": "Адміністратор"},
+  {"create": 1, "delete": 1, "read": 1, "report": 1, "write": 1, "role": "Бухгалтер-обліковець"},
+  {"create": 0, "delete": 0, "read": 1, "report": 1, "write": 0, "role": "Керівник"}
+ ],
+ "search_fields": "title,counterparty",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "title"
+}

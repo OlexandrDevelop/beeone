@@ -251,7 +251,7 @@
 		currency = d.currency || "";
 		const big = size_of(w) === "xl";
 		const card = (ic, label, value, cls) => `<div class="bo-dw-card is-pay${cls ? " " + cls : ""}">${icon(ic)}<div class="bo-dw-card-b"><div class="bo-dw-card-h">${esc(label)}</div><b>${esc(money(value))}</b></div></div>`;
-		const cards = card("calendar", __("Planned payments"), d.planned) + card("inbox", __("Expected receipts"), d.receipts) + card("alert", __("Cash gap"), d.gap, d.gap > 0 ? "is-bad" : "");
+		const cards = card("calendar", __("Planned payments"), d.planned) + card("inbox", __("Expected receipts"), d.receipts) + card("alert", d.first_gap ? `${__("Cash gap")} · ${day_label(d.first_gap.date, { day: "numeric", month: "short" })}` : __("Cash gap"), d.first_gap ? d.first_gap.shortfall : d.gap, d.first_gap || d.gap > 0 ? "is-bad" : "");
 		const head = `<section class="bo-dw-sec is-grow"><h4>${esc(__("Cash balance forecast for 7 days"))}</h4><div class="bo-dw-plot">${forecast_svg(d, big)}</div></section>`;
 		if (!big) {
 			el.innerHTML = `<div class="bo-dw-cards is-3">${cards}</div><div class="bo-dw-plot">${forecast_svg(d, false)}</div>`;

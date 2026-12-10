@@ -7,6 +7,8 @@ of a day is the «Кінцевий залишок» of the report by day from to
 filtered by the organization only.
 """
 
+from __future__ import annotations
+
 import frappe
 from frappe import _
 from frappe.utils import add_days, flt
@@ -63,6 +65,7 @@ def payment_plan(options: dict) -> dict:
         "planned": flt(sum(payments), 2),
         "receipts": flt(sum(receipts), 2),
         "gap": flt(max(0.0, -min(forecast)), 2),
+        "first_gap": _first_gap(organizations),
         "calendar": _calendar(options, rests, today, end),
         "currency": common.currency(),
         "open": common.report_link(REPORT, {"period_from": today, "period_to": end, "periodicity": "day",
@@ -71,6 +74,21 @@ def payment_plan(options: dict) -> dict:
     if not any(receipts) and not any(payments) and not out["calendar"] and not opening:
         out["empty"] = 1
     return out
+
+
+GAP_HORIZON_DAYS = 30
+
+
+def _first_gap(organizations) -> dict | None:
+    """The first cash gap of the next 30 days of the forecast with the automatic sources (T-2789): the date, the depth
+    and the sum that is missing; None when there is no gap."""
+    from beeone_app.money.cash_forecast import summary
+
+    gap = summary.first_gap(organizations, days=GAP_HORIZON_DAYS)
+    if not gap:
+        return None
+    return {"date": str(gap["date"]), "shortfall": flt(gap["shortfall"], 2), "min_balance": flt(gap["min_balance"], 2),
+            "min_date": str(gap["min_date"]), "gaps": gap["gaps"]}
 
 
 def _calendar(options: dict, rests: dict, today, end) -> list:

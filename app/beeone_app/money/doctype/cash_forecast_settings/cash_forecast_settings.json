@@ -1,0 +1,32 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "issingle": 1,
+ "module": "Money",
+ "name": "Cash Forecast Settings",
+ "field_order": ["use_salary", "salary_day", "advance_day", "item_salary", "use_taxes", "item_taxes", "use_loans", "item_loans", "use_leases", "lease_payment_day", "item_leases", "use_recurring", "use_customer_delays", "max_delay_days", "alert_enabled", "alert_days"],
+ "fields": [
+  {"default": "1", "fieldname": "use_salary", "fieldtype": "Check", "label": "Salary and Advance"},
+  {"default": "10", "fieldname": "salary_day", "fieldtype": "Int", "label": "Salary Day"},
+  {"default": "25", "fieldname": "advance_day", "fieldtype": "Int", "label": "Advance Day (0 - none)"},
+  {"fieldname": "item_salary", "fieldtype": "Link", "label": "Cash Flow Item: Salary", "options": "Cash Flow Item"},
+  {"default": "1", "fieldname": "use_taxes", "fieldtype": "Check", "label": "Taxes and Contributions"},
+  {"fieldname": "item_taxes", "fieldtype": "Link", "label": "Cash Flow Item: Taxes", "options": "Cash Flow Item"},
+  {"default": "1", "fieldname": "use_loans", "fieldtype": "Check", "label": "Loans and Credits"},
+  {"fieldname": "item_loans", "fieldtype": "Link", "label": "Cash Flow Item: Loans", "options": "Cash Flow Item"},
+  {"default": "1", "fieldname": "use_leases", "fieldtype": "Check", "label": "Rent and Leasing"},
+  {"default": "5", "fieldname": "lease_payment_day", "fieldtype": "Int", "label": "Rent Payment Day"},
+  {"fieldname": "item_leases", "fieldtype": "Link", "label": "Cash Flow Item: Rent", "options": "Cash Flow Item"},
+  {"default": "1", "fieldname": "use_recurring", "fieldtype": "Check", "label": "Recurring Payments"},
+  {"default": "0", "fieldname": "use_customer_delays", "fieldtype": "Check", "label": "Account for Customer Payment Delays"},
+  {"default": "90", "fieldname": "max_delay_days", "fieldtype": "Int", "label": "Maximum Delay Days"},
+  {"default": "1", "fieldname": "alert_enabled", "fieldtype": "Check", "label": "Daily Cash Gap Check"},
+  {"default": "30", "fieldname": "alert_days", "fieldtype": "Int", "label": "Check Horizon Days"}
+ ],
+ "permissions": [
+  {"read": 1, "write": 1, "role": "Адміністратор"},
+  {"read": 1, "write": 1, "role": "Бухгалтер-обліковець"},
+  {"read": 1, "role": "Керівник"}
+ ]
+}

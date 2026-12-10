@@ -245,30 +245,34 @@ def _planned_by_date(organizations: list[str], on_date: date, end: date) -> dict
 
 
 def compute_cash_gaps(params: dict) -> dict | None:
-    """Dates up to the end of the period when `cash_balance` + Σ planned movement up to the date is below zero; the
-    gap is the negative balance of the date. Red."""
+    """The gaps of the forecast up to the end of the period: the register plan plus the automatic sources (salary, taxes,
+    loans, rent, recurring payments) — the same layer as the report «Платіжний календар». A gap is an unbroken run of days
+    with a negative balance; `first_gap_date` is the first of them. Red."""
     if not is_enabled("plan_payment_in_orders") or not _can_read(CALENDAR_REGISTER):
         return None
+    from beeone_app.money.cash_forecast import summary
+
     today = dashboard_params.current_date()
     end = period_end((params or {}).get("period") or "month", today)
     organizations = dashboard_params.resolve_organizations(params)
-    planned = _planned_by_date(organizations, today, end)
-    if not planned:
+    result = summary.analysis(organizations, today, end)
+    if not result["has_flows"]:
         return _empty()
-    balance = _cash_balance(organizations, today) if _can_read("Cash Balance") else Decimal(0)
-    gaps = []
-    for day in sorted(planned):
-        balance += planned[day]
-        if balance < 0:
-            gaps.append({"date": day, "balance": balance, "gap": -balance})
+    gaps = [
+        {"date": g["from"], "date_to": g["to"], "balance": _d(g["min_balance"]), "gap": _d(g["shortfall"])}
+        for g in result["gaps"]
+    ]
+    first = result["first_gap"]
     return {
         "id": "cash_gaps",
         "title": _("Касові розриви"),
         "value": len(gaps),
-        "caption": _caption(today, end),
+        "caption": _caption(today, end)
+        + (_(" · перший розрив {0}").format(frappe.utils.formatdate(first["from"])) if first else ""),
         "indicators": {},
         "gaps": len(gaps),
         "max_gap": max((g["gap"] for g in gaps), default=Decimal(0)),
+        "first_gap_date": first["from"] if first else None,
         "color": NEGATIVE_COLOR if gaps else None,
         "rows": gaps,
     }

@@ -21,6 +21,8 @@ DESK = {
         {"doctype": "Card Payment", "subsection": "Платіжні картки", "functional_option": "use_acquiring"},
         {"doctype": "Bank Exchange", "type": "page", "target": "bank_exchange", "functional_option": "use_bank_exchange", "subsection": "Банк"},
         {"doctype": "Payment Request", "subsection": "Платіжний календар"},
+        {"doctype": "Recurring Payment", "subsection": "Платіжний календар"},
+        {"doctype": "Cash Forecast Settings", "subsection": "Платіжний календар"},
     ],
 }
 

@@ -75,6 +75,34 @@
       "label": "Direction",
       "fieldtype": "Select",
       "options": "\nreceipt\npayment"
+    },
+    {
+      "fieldname": "variant",
+      "label": "Report Variant",
+      "fieldtype": "Select",
+      "options": "\nПрогноз залишку\nЗа контрагентами\nПрострочені платежі\nКасові розриви"
+    },
+    {
+      "fieldname": "cash_box",
+      "label": "Cash Box",
+      "fieldtype": "Link",
+      "options": "Cash Box"
+    },
+    {
+      "fieldname": "bank_account",
+      "label": "Bank Account",
+      "fieldtype": "Link",
+      "options": "Bank Account"
+    },
+    {
+      "fieldname": "exclude_auto",
+      "label": "Without Automatic Forecast",
+      "fieldtype": "Check"
+    },
+    {
+      "fieldname": "scenario",
+      "label": "Scenario",
+      "fieldtype": "Data"
     }
   ]
 }

@@ -585,3 +585,39 @@ Sick Leave (PFU claim),Лікарняний (заява-розрахунок П�
 pfu_reimbursement,Відшкодування від ПФУ
 Payment Amount,Сума платежу,money
 Number,Номер
+Recurring Payment,Регулярний платіж
+Cash Forecast Settings,Налаштування касового прогнозу
+Salary and Advance,Зарплата й аванс
+Salary Day,День виплати зарплати
+Advance Day (0 - none),День виплати авансу (0 — без авансу)
+Cash Flow Item: Salary,Стаття руху: зарплата
+Taxes and Contributions,Податки й внески
+Cash Flow Item: Taxes,Стаття руху: податки
+Loans and Credits,Кредити й позики
+Cash Flow Item: Loans,Стаття руху: кредити
+Rent and Leasing,Оренда й лізинг
+Rent Payment Day,День платежу оренди
+Cash Flow Item: Rent,Стаття руху: оренда
+Recurring Payments,Регулярні платежі
+Account for Customer Payment Delays,Враховувати затримки оплат покупців
+Maximum Delay Days,"Максимальна затримка, днів"
+Daily Cash Gap Check,Щоденна перевірка касових розривів
+Check Horizon Days,"Горизонт перевірки, днів"
+Periodicity,Періодичність
+Start Date,Дата початку
+End Date,Дата закінчення
+Active,Діє
+Without Automatic Forecast,Без автоматичного прогнозу
+Scenario,Сценарій
+Cash Box,Каса
+Bank Account,Банківський рахунок
+What if…,Що як…
+Reset scenario,Скинути сценарій
+Create request / move date,Створити заявку / перенести дату
+Select a row,Виберіть рядок
+Source,Джерело
+Document,Документ
+New date,Нова дата
+Exclude,Виключити
+Apply,Застосувати
+Date,Дата

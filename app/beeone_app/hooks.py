@@ -732,3 +732,7 @@ app_include_css = [*app_include_css, "/assets/beeone_app/css/beeone_desk_widgets
 # (docs/взаєморозрахунки/графік-платежів-і-кредитні-лінії.md, А8)
 if "beeone_app.settlements.reminders.send_payment_reminders" not in scheduler_events.setdefault("daily", []):
     scheduler_events["daily"].append("beeone_app.settlements.reminders.send_payment_reminders")
+
+# T-2789: the daily check of the cash gaps of the payment forecast creates notifications to the responsible users
+if "beeone_app.money.cash_forecast.alerts.check_cash_gaps" not in scheduler_events.setdefault("daily", []):
+    scheduler_events["daily"].append("beeone_app.money.cash_forecast.alerts.check_cash_gaps")
