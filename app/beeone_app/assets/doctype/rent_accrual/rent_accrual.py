@@ -116,7 +116,6 @@ class RentAccrual(BeeOneDocument):
         return result
 
     def validate(self):
-        super().validate()
         self.check_month_end()
         self.check_rows()
         if posting.period_locked(self):

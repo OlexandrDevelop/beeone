@@ -378,12 +378,23 @@ def setup_steps() -> list[dict]:
 # ---------------------------------------------------------------- демодані (хук beeone_demo)
 
 # проведені документи демо — скасовуються й видаляються в цьому порядку
-DEMO_DOCUMENTS = ["Payroll Accrual", "Hire Transfer Dismissal", "Bank Payment", "Cash Receipt", "Bank Receipt",
-	"Sales Shipment", "Purchase Receipt"]
+from beeone_app.company.demo_data import CATALOGS as EXTRA_CATALOGS
+
+from beeone_app.company.demo_data.more import DOCUMENTS as MORE_DOCUMENTS, CATALOGS as MORE_CATALOGS
+
+from beeone_app.company.demo_data.rare import DOCUMENTS as RARE_DOCUMENTS, CATALOGS as RARE_CATALOGS
+
+from beeone_app.company.demo_data.commercial import DOCUMENTS as COMMERCIAL_DOCUMENTS, CATALOGS as COMMERCIAL_CATALOGS
+
+DEMO_DOCUMENTS = COMMERCIAL_DOCUMENTS + RARE_DOCUMENTS + MORE_DOCUMENTS + ["Reconciliation Act", "POS Receipt", "POS Shift", "Tax Invoice", "Incoming Tax Invoice", "Sales Invoice for Payment", "Supplier Invoice for Payment", "Task Entry", "CRM Event", "Budget", "Price Setting", "Payment Request",
+	"Cash Payment", "Bank Payment", "Cash Receipt", "Bank Receipt", "Payroll Statement", "Payroll Accrual",
+	"Vacation", "Sick Leave", "Business Trip", "Vacation Schedule", "Staffing Table", "Hire Transfer Dismissal",
+	"Stock Transfer", "Asset Acquisition", "Service Act", "Sales Shipment", "Purchase Receipt",
+	"Production Order", "Customer Order", "Supplier Order"]
 # довідники демо — видаляються після документів у цьому порядку (doctype, дерево з lft; групи демо не створює)
-DEMO_CATALOGS = [("Price Type", False), ("Employee", False), ("Individual", False),
-	("Position", False), ("Counterparty Contract", False), ("Payment Terms", False), ("Counterparty", False), ("Item", False),
-	("Ledger Policy", False), ("Accounting Policy", False), ("Bank Account", False), ("Cash Box", False),
+DEMO_CATALOGS = [("Ledger Account Mapping", False)] + COMMERCIAL_CATALOGS + [(d, False) for d in RARE_CATALOGS + MORE_CATALOGS] + [("Contact Info", False)] + [(d, False) for d in reversed(EXTRA_CATALOGS)] + [("Price Type", False), ("Employee", False), ("Individual", False),
+	("Position", False), ("Bank Account", False), ("Counterparty Contract", False), ("Payment Terms", False), ("Counterparty", False), ("Item", False), ("UOM", False),
+	("Ledger Account", False), ("Ledger Policy", False), ("Accounting Policy", False),  ("Cash Box", False),
 	("Business Unit", False), ("Bank", False), ("Organization", False)]
 
 
@@ -400,8 +411,10 @@ def demo_generate(cfg, seed) -> dict:
 	values = dict(DEMO)
 	months = cint((cfg or {}).get("months"))
 	if months:
+		values["options"] = list(OPTION_FIELDS)
 		values["accounting_start_date"] = str(get_first_day(add_months(nowdate(), -months)))
 	created = _create(validate(values))
+	created["full_demo"] = bool(months)
 	demo = _Demo(created)
 	documents = demo.run()
 	volume = []
@@ -409,6 +422,10 @@ def demo_generate(cfg, seed) -> dict:
 		from beeone_app.company.demo_site import generate_volume
 
 		volume = generate_volume(demo, cfg, seed, values["accounting_start_date"])
+		from beeone_app.company.demo_data import generate
+
+		extra = generate(demo, seed)
+		volume.extend(extra["documents"])
 	for doctype in [*DEMO_DOCUMENTS, "Item Price", *(d for d, _tree in DEMO_CATALOGS)]:
 		filters = {"creation": [">=", since]}
 		# предвизначені елементи (база без `migrate` отримує їх тут же) — не демо
@@ -433,7 +450,60 @@ def demo_before_delete():
 	"""Посилання на демо-організацію з налаштувань і її основні каса й рахунок не заважають видаленню; ціни — записи
 	регістра (їх не видалити як документ), видаляються напряму."""
 	from beeone_app.company.settings import clear_settings_cache
+	from frappe.beeone.demo import tagged
+	from beeone_app.money.bank_statement import delete_lines
 
+	# Пам'ять полів форм може посилатися на демобанк/склад навіть у давньому User Default.
+	# Скидаємо лише посилання на записи, які належать цьому демонабору.
+	catalogs = {d for d, _tree in DEMO_CATALOGS}
+	fields = [f for f in frappe.get_meta("User Default").fields if f.fieldtype == "Link" and f.options in catalogs]
+	for name in frappe.get_all("User Default", pluck="name", limit_page_length=0):
+		defaults = frappe.get_doc("User Default", name)
+		clear = {f.fieldname: None for f in fields if defaults.get(f.fieldname) and frappe.db.exists(
+			f.options, {"name": defaults.get(f.fieldname), "_user_tags": ["like", f"%{DEMO_TAG}%"]})}
+		if clear:
+			frappe.db.set_value("User Default", name, clear, update_modified=False)
+	# Предвизначений роздрібний покупець теж може отримати основний договір демо.
+	# Очищення тільки посилань на позначені записи; інші значення не змінюються.
+	for owner, fieldnames in (("Counterparty", ("main_contract", "main_bank_account", "responsible")),
+		("Organization", ("main_cash_box", "main_bank_account", "own_counterparty", "pfu_counterparty")),
+		("Business Unit", ("retail_price_type",))):
+		meta = frappe.get_meta(owner)
+		for fieldname in fieldnames:
+			field = meta.get_field(fieldname)
+			if field and field.fieldtype == "Link":
+				names = tagged(DEMO_TAG, field.options)
+				if names:
+					frappe.db.set_value(owner, {fieldname: ["in", names]}, fieldname, None, update_modified=False)
+	# Історія стадій не є документом-реєстратором: прибираємо її до видалення демолідів.
+	leads = tagged(DEMO_TAG, "Lead")
+	if leads:
+		frappe.db.delete("Lead Stage Register", {"lead": ["in", leads]})
+	# Ліди відвідувачів уже видалені ядром; їхня історія може лишатися без реєстратора.
+	if cint(frappe.conf.get("beeone_demo_mode")):
+		employees = tagged(DEMO_TAG, "Employee")
+		if employees:
+			register = frappe.qb.DocType("Lead Stage Register")
+			lead = frappe.qb.DocType("Lead")
+			(frappe.qb.from_(register).delete().where(register.responsible.isin(employees)
+				& register.lead.notin(frappe.qb.from_(lead).select(lead.name)))).run()
+
+	# Незмінний журнал довідок скидається лише для явно позначених синтетичних записів.
+	# Звичайне видалення довідок залишається забороненим контролером.
+	for name in tagged(DEMO_TAG, "Employee Certificate"):
+		frappe.delete_doc("Employee Certificate", name, force=1, ignore_permissions=True,
+			ignore_on_trash=True, delete_permanently=True)
+	# Рядки виписки видаляються штатною командою скасування завантаження.
+	# Документи демо вже видалено; прибираємо лише посилання на них, а не на сторонні документи.
+	for name in tagged(DEMO_TAG, "Bank Statement Line"):
+		line = frappe.get_doc("Bank Statement Line", name)
+		if line.document and not frappe.db.exists(line.document_type, line.document):
+			line.db_set({"document_type": None, "document": None, "line_state": "new"}, update_modified=False)
+	lines = tagged(DEMO_TAG, "Bank Statement Line")
+	if lines:
+		delete_lines(lines)
+		if tagged(DEMO_TAG, "Bank Statement Line"):
+			raise RuntimeError("Не вдалося видалити демонстраційні рядки виписки")
 	frappe.db.delete("Item Price", {"_user_tags": ["like", f"%{DEMO_TAG}%"]})
 	for field in ("default_organization", "default_department", "default_warehouse", "default_sales_price_type"):
 		frappe.db.set_single_value(SETTINGS, field, None)
@@ -449,8 +519,14 @@ def demo_before_delete():
 
 def demo_provider() -> dict:
 	return {"app": "beeone_app", "tag": DEMO_TAG, "root_doctype": "Organization", "databases": ["postgres"],
-		"scales": {"small": {}, "medium": {"months": 3}}, "documents": DEMO_DOCUMENTS, "catalogs": DEMO_CATALOGS,
+		"scales": {"small": {}, "medium": {"months": 3}}, "documents": [d for d in DEMO_DOCUMENTS if d not in ("Bank Statement Line", "Employee Certificate")], "catalogs": DEMO_CATALOGS,
 		"generate": demo_generate, "check": demo_check, "before_delete": demo_before_delete}
+
+def _demo_tax_id(index):
+	prefix = f"90000{index:04}"
+	check = sum(int(n) * w for n, w in zip(prefix, (-1, 5, 7, 9, 4, 6, 10, 5, 7))) % 11 % 10
+	return prefix + str(check)
+
 
 class _Demo:
 	ITEMS = (
@@ -541,6 +617,21 @@ class _Demo:
 			("0002", "Медовик", "Андрій", "Іванович", "male", "1992-09-03", "2987654320", self.sales_department, 22000,
 				"Менеджер з продажу"),
 		)
+		if self.c.get("full_demo"):
+			people += tuple((f"{i:04}", last, first, "Олександрівна" if gender == "female" else "Олександрович",
+				gender, "1990-05-15", _demo_tax_id(i), self.c.department, salary, position)
+				for i, (last, first, gender, salary, position) in enumerate((
+					("Квіткова", "Марія", "female", 26000, "Бухгалтер"),
+					("Сотник", "Іван", "male", 24000, "Комірник"),
+					("Липова", "Наталія", "female", 21000, "Касир"),
+					("Рамченко", "Олег", "male", 25000, "Майстер виробництва"),
+					("Пасічна", "Ірина", "female", 22000, "Фасувальник"),
+					("Медовий", "Тарас", "male", 23000, "Водій"),
+					("Нектарна", "Світлана", "female", 20000, "Продавець"),
+					("Вощенко", "Дмитро", "male", 24000, "Менеджер постачання"),
+					("Лісова", "Оксана", "female", 21500, "Фасувальник"),
+					("Польовий", "Максим", "male", 22500, "Експедитор"),
+				), start=3))
 		self.staff = []
 		for number, last, first, middle, gender, birth, tax_id, department, salary, position in people:
 			person = frappe.get_doc({"doctype": "Individual", "last_name": last, "first_name": first,
@@ -590,9 +681,9 @@ class _Demo:
 			"vat_amount": round(amount / 6, 2)}
 
 	def money(self, doctype, n, time, party, amount, **values):
-		cash = doctype == "Cash Receipt"
+		cash = doctype in ("Cash Receipt", "Cash Payment")
 		self.submit({"doctype": doctype, "posting_date": self.day(n), "posting_time": time, "organization": self.org,
-			**({"cash_box": self.c.cash_box, "accepted_from": "Касир"} if cash else {"bank_account": self.c.bank_account}),
+			**({"cash_box": self.c.cash_box, "accepted_from": "Касир", "issued_to": "Представник постачальника"} if cash else {"bank_account": self.c.bank_account}),
 			"currency": self.currency, "exchange_rate": 1, "exchange_multiplicity": 1, "counterparty": party.name,
 			"document_amount": amount, "payment_details": [self.payment_row(party.contract, amount)], **values})
 

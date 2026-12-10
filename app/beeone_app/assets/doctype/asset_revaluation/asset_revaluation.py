@@ -126,7 +126,6 @@ class AssetRevaluation(BeeOneDocument):
         return result
 
     def validate(self):
-        super().validate()
         self.check_asset()
         self.check_date()
         self.fill_balances()

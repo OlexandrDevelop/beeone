@@ -57,7 +57,6 @@ class LeasedAssetReceipt(BeeOneDocument):
             )
 
     def validate(self):
-        super().validate()
         self.fill_from_lease()
         self.check_date()
         self.check_organization()

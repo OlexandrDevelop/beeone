@@ -79,7 +79,10 @@ class Loan(BeeOneCatalog):
             self.organization = organization
             self.currency = currency
 
-        self.ledger_account = ledger_account_for(self.loan_kind, self.term_kind, self.currency)
+        from beeone_app.ledger.subaccounts import posting_account
+
+        code = ledger_account_for(self.loan_kind, self.term_kind, self.currency)
+        self.ledger_account = posting_account(code, currency=self.currency) if code else None
         if self.ledger_account and not frappe.db.exists("Ledger Account", self.ledger_account):
             self.ledger_account = None
         if not (self.loan_title or "").strip():

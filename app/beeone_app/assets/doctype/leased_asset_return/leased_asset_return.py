@@ -25,7 +25,6 @@ class LeasedAssetReturn(BeeOneDocument):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def validate(self):
-        super().validate()
         self.check_lease_kind()
         receipt = self.fill_amount()
         if receipt:

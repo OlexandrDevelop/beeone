@@ -29,11 +29,11 @@ BLOCKED_DOCTYPES = [
 	# налаштування обліку й завантаження курсів
 	"BeeOne Settings", "Currency Rate Import", "Exchange Rule",
 	# банк
-	"Bank Exchange Format", "Bank Exchange Run",
+	"Bank Exchange Format", "Bank Exchange Run", "Bank Statement Line",
 	# ПРРО / РРО
 	"Fiscal Device Setting",
 	# e-звітність, КЕП, M.E.Doc
-	"Reporting Setting", "Signed Document", "MEDoc Form Map", "MEDoc Export Log", "MEDoc Document State",
+	"Employee Certificate", "Reporting Setting", "Signed Document", "MEDoc Form Map", "MEDoc Export Log", "MEDoc Document State",
 	# обмін з 1С
 	"OneC Sync Packet", "OneC Sync Issue", "OneC Ledger Check",
 	# розсилки
@@ -149,7 +149,7 @@ CUSTOMERS = ("ТОВ «Еко-маркет»", "ТОВ «Фермерська л
 	"ТОВ «Смак Карпат»", "ФОП Бортник Р. П.", "ТОВ «Мережа Медок»", "ТОВ «Аптека Здоров'я»", "ТОВ «Чайна хата»",
 	"ФОП Соловей Д. А.", "ТОВ «Сувеніри України»", "ТОВ «Пекарня Злагода»", "ТОВ «Вітамінка»")
 CASH_LIMIT = 9000  # добовий ліміт готівкових розрахунків з контрагентом — 10 000 грн
-MEDIUM = {"months": 3, "items": 24, "suppliers": 6, "customers": 18, "shipments": [2, 5], "lines": [2, 5],
+MEDIUM = {"months": 3, "items": 60, "suppliers": 6, "customers": 18, "shipments": [2, 5], "lines": [2, 5],
 	"receipt_every": 3, "paid_share": 0.75}
 
 
@@ -224,9 +224,20 @@ def _items(demo, count: int) -> list:
 	uom = _uom()
 	price_type = get_setting("default_sales_price_type")
 	items = []
-	for title, buy, sell in ITEMS[:count]:
+	groups = []
+	for title in ("Мед і продукти бджільництва", "Подарунки та солодощі", "Інвентар пасічника"):
+		parent = frappe.get_doc({"doctype": "Item", "item_name": title, "is_group": 1}).insert(ignore_permissions=True)
+		for child in ("Стандартний асортимент", "Преміальна колекція"):
+			group = frappe.get_doc({"doctype": "Item", "item_name": child, "is_group": 1,
+				"parent_item": parent.name}).insert(ignore_permissions=True)
+			groups.append(group.name)
+	for n in range(count):
+		title, buy, sell = ITEMS[n % len(ITEMS)]
+		if n >= len(ITEMS):
+			title += (" — подарункове пакування" if n < 2 * len(ITEMS) else " — сімейне пакування")
+			buy, sell = buy * 2, sell * 2
 		item = frappe.get_doc({"doctype": "Item", "item_name": title, "item_type": "stock", "stock_uom": uom,
-			"vat_rate": demo.vat}).insert(ignore_permissions=True)
+			"vat_rate": demo.vat, "parent_item": groups[n % len(groups)]}).insert(ignore_permissions=True)
 		items.append(frappe._dict(name=item.name, uom=uom, buy=buy, sell=sell))
 		if price_type:
 			frappe.get_doc({"doctype": "Item Price", "item": item.name, "price_type": price_type, "price": sell,
