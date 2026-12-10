@@ -159,7 +159,8 @@ def revoke_device(name: str) -> dict:
 	"""Remove the device and end its session (the user signs in again there)."""
 	doc = _own_device(name)
 	ended = 0
-	for sid in frappe.get_all("Sessions", filters={"user": doc.user}, pluck="sid"):
+	sessions = frappe.qb.Table("Sessions")
+	for (sid,) in frappe.qb.from_(sessions).select(sessions.sid).where(sessions.user == doc.user).run():
 		if doc.session_hash and hashlib.sha256(sid.encode()).hexdigest() == doc.session_hash:
 			frappe.sessions.delete_session(sid, reason="Session Expired")
 			ended += 1

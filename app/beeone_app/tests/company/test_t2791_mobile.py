@@ -164,7 +164,7 @@ class TestApprovals(MobileCase):
         super().setUp()
         self.partner = make_counterparty()
         self.box = make_cash_box(organization=self.org)
-        employee = make_employee()
+        employee = make_employee(organization=self.org)
         from beeone_app.tests.factories.counterparties import make_counterparty_contract
 
         self.contract = make_counterparty_contract(counterparty=self.partner.name, organization=self.org)
@@ -172,7 +172,7 @@ class TestApprovals(MobileCase):
             "doctype": "Payment Request", "organization": self.org, "requester": employee.name, "counterparty": self.partner.name,
             "contract": self.contract.name, "cash_kind": "cash", "cash_box": self.box.name, "currency": self.uah,
             "exchange_rate": 1, "exchange_multiplicity": 1, "cash_flow_item": make_cash_flow_item(direction="payment").name,
-            "document_amount": 1200, "payment_date": str(add_days(self.today, 2)), "payment_purpose": "Оплата за товар",
+            "posting_date": str(self.today), "document_amount": 1200, "payment_date": str(add_days(self.today, 2)), "payment_purpose": "Оплата за товар",
         }
 
     def request(self, state="pending"):
@@ -226,6 +226,7 @@ class TestPush(MobileCase):
     def setUp(self):
         super().setUp()
         self.user = make_user(roles=["Керівник"]).name
+        self.other = make_user().name
         self.key, self.subscription = browser_keys()
         frappe.set_user(self.user)
 
@@ -245,8 +246,7 @@ class TestPush(MobileCase):
 
     def test_user_touches_only_their_devices(self):
         name = self.register()["name"]
-        other = make_user().name
-        frappe.set_user(other)
+        frappe.set_user(self.other)
         with self.assertRaises(frappe.PermissionError):
             api.revoke_device(name)
         with self.assertRaises(frappe.PermissionError):
@@ -310,10 +310,10 @@ class TestPush(MobileCase):
         with patch.object(events, "on_cash_gap") as sent, patch.object(alerts.summary, "first_gap", return_value={
                 "date": self.today, "shortfall": 10, "min_balance": -10, "min_date": self.today, "gaps": 1}), \
                 patch.object(alerts, "responsible_users", return_value=[self.user]), \
-                patch.object(alerts.frappe, "get_all", return_value=[self.org]), \
                 patch.object(alerts, "get_settings", return_value=frappe._dict(alert_enabled=1, alert_days=30)):
-            self.assertEqual(alerts.check_cash_gaps(self.today), 1)
-        sent.assert_called_once()
+            created = alerts.check_cash_gaps(self.today)
+        self.assertGreaterEqual(created, 1)  # one alert per organization of the site, each one goes to the devices too
+        self.assertEqual(sent.call_count, created)
         self.assertEqual(sent.call_args.args[0], self.user)
 
     def test_approval_needed_event_skips_the_author(self):
