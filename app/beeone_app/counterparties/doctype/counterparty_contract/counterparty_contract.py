@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 
 from beeone_app.core.catalog import BeeOneCatalog
-from beeone_app.counterparties import contract_warnings, contracts, roles, usage
+from beeone_app.counterparties import contract_warnings, contracts, credit_lines, roles, usage
 from beeone_app.counterparties.doctype.counterparty_contract.counterparty_contract_form import (
     COMMISSION_AGENT,
     CONSIGNOR,
@@ -82,6 +82,7 @@ class CounterpartyContract(BeeOneCatalog):
             return
         before = 0 if self.is_new() else frappe.db.get_value(self.doctype, self.name, "credit_limit")
         self.credit_limit = before or 0
+        credit_lines.keep_lines(self)
 
     def validate(self):
         super().validate()
@@ -100,6 +101,9 @@ class CounterpartyContract(BeeOneCatalog):
         days = self.payment_term_days
         if days is not None and not 0 <= int(days) <= MAX_PAYMENT_TERM_DAYS:
             frappe.throw(_("Payment term must be between 0 and {0} days").format(MAX_PAYMENT_TERM_DAYS))
+        # T-2779: the credit lines by currency and the payment terms; the legacy fields are computed (А5)
+        credit_lines.validate_lines(self)
+        credit_lines.sync_legacy(self)
 
     def _warn(self):
         for text in contract_warnings.contract_warnings(self):

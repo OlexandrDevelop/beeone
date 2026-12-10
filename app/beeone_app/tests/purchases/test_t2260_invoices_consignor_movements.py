@@ -70,7 +70,8 @@ class TestRegistration(BeeOneTestCase):
             self.assertIn(name, registration.DOCUMENTS)
             frappe.get_attr(name)()
         meta.clear_cache()
-        self.assertEqual(meta.movement_registers(SALES_INVOICE), ["Invoices for Payment Register"])
+        # T-2779: the payment schedule of the invoice goes to «Payment Calendar» (docs/продажі/рахунок-на-оплату.md)
+        self.assertEqual(meta.movement_registers(SALES_INVOICE), ["Invoices for Payment Register", "Payment Calendar"])
         self.assertEqual(meta.movement_registers(SUPPLIER_INVOICE), ["Payment Calendar"])
         self.assertEqual(
             sorted(meta.movement_registers(REPORT)),

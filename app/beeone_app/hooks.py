@@ -722,3 +722,8 @@ jinja = {
 beeone_widgets = [*(globals().get("beeone_widgets") or []), "beeone_app.desk_widgets.beeone_widgets"]
 app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_desk_widgets.js"]
 app_include_css = [*app_include_css, "/assets/beeone_app/css/beeone_desk_widgets.css"]
+
+# T-2779: daily reminders of the payment stages to the responsible of the counterparty
+# (docs/взаєморозрахунки/графік-платежів-і-кредитні-лінії.md, А8)
+if "beeone_app.settlements.reminders.send_payment_reminders" not in scheduler_events.setdefault("daily", []):
+    scheduler_events["daily"].append("beeone_app.settlements.reminders.send_payment_reminders")

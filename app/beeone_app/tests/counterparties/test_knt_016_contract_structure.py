@@ -97,8 +97,12 @@ class TestKnt016ContractStructure(BeeOneTestCase):
         self.assertEqual(fields["counterparty"].get("options"), "Counterparty")
         self.assertEqual(fields["organization"].get("options"), "Organization")
         self.assertEqual(fields["settlement_currency"].get("options"), "Currency")
-        self.assertFalse(any(f.get("fieldtype") in ("Table", "Table MultiSelect")
-                             for f in fields.values()))
+        # T-2779: the only table is «Кредитні лінії» (docs/контрагенти/договори-контрагентів.md)
+        tables = {name: f.get("options") for name, f in fields.items() if f.get("fieldtype") in ("Table", "Table MultiSelect")}
+        self.assertEqual(tables, {"credit_lines": "Contract Credit Line"})
+        self.assertEqual(fields["payment_terms"].get("options"), "Payment Terms")
+        self.assertTrue(fields["credit_limit"].get("read_only"))
+        self.assertTrue(fields["payment_term_days"].get("read_only"))
 
     def test_base_class_title_and_search(self):
         meta = self._load_doctype()

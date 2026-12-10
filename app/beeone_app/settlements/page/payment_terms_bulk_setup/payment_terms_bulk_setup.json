@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Settlements",
+ "name": "payment_terms_bulk_setup",
+ "page_name": "payment_terms_bulk_setup",
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "Адміністратор"},
+  {"role": "Керівник"}
+ ],
+ "standard": "Yes",
+ "title": "Payment Terms Bulk Setup"
+}

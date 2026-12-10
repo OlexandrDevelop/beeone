@@ -554,8 +554,16 @@ class BankReceipt(BeeOneDocument):
         the plan with a rest (the document date when there is none)."""
         from beeone_app.company.settings import get_setting
 
-        if self.get("operation_kind") != "customer_payment" or not get_setting("plan_payment_in_orders"):
+        if self.get("operation_kind") != "customer_payment":
             return []
+        from beeone_app.money import calendar
+
+        # T-2779 (А6): the rows without an order close the plans of the invoices and the shipments, FIFO by date
+        extra = calendar.settlement_plan_rows(
+            self, "receipt", self.get("payment_details"), self.base_amount, ("Sales Invoice for Payment", "Sales Shipment")
+        )
+        if not get_setting("plan_payment_in_orders"):
+            return extra
         orders = {}
         for row in self.get("payment_details") or []:
             if not row.get("order"):
@@ -582,7 +590,7 @@ class BankReceipt(BeeOneDocument):
                     "movement": "expense",
                 }
             )
-        return result
+        return result + extra
 
     def invoice_movements(self) -> list[dict]:
         """«Рахунки на оплату»: an expense on the settlement amount of each row with an invoice."""

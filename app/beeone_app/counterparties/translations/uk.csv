@@ -189,3 +189,29 @@ Contact Persons,Контактні особи
 Object Attribute Value,Значення додаткового реквізиту
 counterparty_dossier,Досьє контрагента
 contract,Валюта договору,counterparties
+Payment Terms,Умови оплати
+Payment Terms Stage,Етап умов оплати
+Contract Credit Line,Кредитна лінія договору
+Credit Lines,Кредитні лінії
+Credit Line,Кредитна лінія
+Terms Name,Найменування
+Stages,Етапи
+Date Base,База дати
+Offset Days,"Зсув, днів"
+after_shipment,Оплата після відвантаження
+shipment_date,Дата відвантаження чи надходження
+order_date,Дата замовлення
+document_date,Дата документа,Payment Terms Stage
+prepayment,Передоплата,Payment Terms Stage
+prepayment,Передоплата,Payment Schedule Stage
+prepayment,Передоплата,Customer Order Payment Row
+prepayment,Передоплата,Supplier Order Payment Row
+Control Overdue,Контролювати прострочення
+Allowed Overdue Days,"Допустиме прострочення, днів"
+Control Mode,Режим контролю
+no_control,Без контролю
+block,Заборона
+Credit Limit,Ліміт суми,Contract Credit Line
+Valid To,Діє по,Contract Credit Line
+Legacy: computed from the payment terms,Застаріле: обчислюється з умов оплати
+Legacy: the credit line in the settlement currency,Застаріле: кредитна лінія у валюті розрахунків

@@ -1,0 +1,76 @@
+{
+ "doctype": "Report",
+ "name": "Debt Aging By Currency",
+ "report_name": "Debt Aging By Currency",
+ "module": "Settlements",
+ "report_type": "Script Report",
+ "ref_doctype": "Payment Calendar",
+ "is_standard": "Yes",
+ "disabled": 0,
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Менеджер з продажу"
+  },
+  {
+   "role": "Закупівельник"
+  },
+  {
+   "role": "Бухгалтер-обліковець"
+  },
+  {
+   "role": "Касир"
+  }
+ ],
+ "filters": [
+  {
+   "fieldname": "as_of_date",
+   "label": "As of Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "mandatory": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "direction",
+   "label": "Direction",
+   "fieldtype": "Select",
+   "options": "All\nCustomers\nSuppliers",
+   "default": "All",
+   "reqd": 1,
+   "mandatory": 1
+  },
+  {
+   "fieldname": "organization",
+   "label": "Organization",
+   "fieldtype": "Link",
+   "options": "Organization"
+  },
+  {
+   "fieldname": "counterparty",
+   "label": "Counterparty",
+   "fieldtype": "Link",
+   "options": "Counterparty"
+  },
+  {
+   "fieldname": "contract",
+   "label": "Contract",
+   "fieldtype": "Link",
+   "options": "Counterparty Contract"
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Link",
+   "options": "Currency"
+  }
+ ]
+}

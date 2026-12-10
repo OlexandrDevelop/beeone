@@ -201,3 +201,30 @@ Supplier Settlements Report,Кредиторська заборгованіст�
 reconciliation_act_form,Акт звірки взаєморозрахунків
 packaging_return_note,Накладна на повернення тари
 Number,Номер
+Payment Schedule Stage,Етап графіка платежів
+Payment Schedule,Графік платежів
+Payment schedule,Графік платежів
+Payment Schedule Report,Графік платежів
+Debt Aging By Currency,Аналіз заборгованості за строками
+Credit Line Usage,Використання кредитних ліній
+Payment Terms Bulk Setup,Масове налаштування умов оплати
+Overdue payments,Прострочені платежі
+1–30 days,1–30 днів
+31–60 days,31–60 днів
+61–90 days,61–90 днів
+Over 90 days,Понад 90 днів
+Total {0},Разом {0}
+"Used, %","Використано, %"
+Free Rest,Вільний залишок
+Exceeded,Перевищено
+What changes,Що зміниться
+No contracts found,Договорів не знайдено
+"Contracts: {0}, will change: {1}","Договорів: {0}, зміниться: {1}"
+"Changed: {0}, without changes: {1}, errors: {2}","Змінено: {0}, без змін: {1}, помилок: {2}"
+Apply the changes to the selected contracts?,Застосувати зміни до відібраних договорів?
+Payments From,Платежі з
+Payments To,Платежі по
+Only Exceeded,Лише перевищені
+All directions,Усі напрями
+Rest,Залишок
+days,дн.

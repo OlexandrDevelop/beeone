@@ -145,6 +145,7 @@ DOCUMENTS = [
     "beeone_app.settlements.doctype.packaging_return.packaging_return.ensure_movement_registers",
     "beeone_app.payroll.doctype.payroll_deposit.payroll_deposit.ensure_movement_registers",
     "beeone_app.ledger.postings.engine.ensure_movement_registers",
+    "beeone_app.settlements.payment_schedule.ensure_movement_registers",
 ]
 
 

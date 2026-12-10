@@ -6,12 +6,20 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "stage_kind",
   "payment_date",
   "payment_percent",
   "payment_amount",
   "payment_vat_amount"
  ],
  "fields": [
+  {
+   "fieldname": "stage_kind",
+   "fieldtype": "Select",
+   "label": "Stage Kind",
+   "options": "\nprepayment\nafter_shipment\ncredit",
+   "in_list_view": 1
+  },
   {
    "fieldname": "payment_date",
    "fieldtype": "Date",

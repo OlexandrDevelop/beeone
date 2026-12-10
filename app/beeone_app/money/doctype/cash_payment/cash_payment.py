@@ -633,6 +633,10 @@ class CashPayment(BeeOneDocument):
             elif row.get("order"):
                 planning = (row.get("order_type"), row.order)
             else:
+                # T-2779 (А6): a row with a receipt only closes the plan of the receipt, FIFO by date
+                from beeone_app.money import calendar
+
+                rows.extend(calendar.settlement_plan_rows(self, "payment", [row], self._base_amount, ("Purchase Receipt",)))
                 continue
             amount = round(float(row.get("payment_amount") or 0), 2)
             rows.append(

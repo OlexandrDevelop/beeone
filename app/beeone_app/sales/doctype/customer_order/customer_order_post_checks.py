@@ -16,11 +16,9 @@ from frappe.beeone.registers import posting
 from beeone_app.inventory import stock_queries
 from beeone_app.sales.doctype.customer_order import pricing
 from beeone_app.sales.doctype.customer_order.customer_order_registry import post_check
-from beeone_app.sales.platform import CREDIT_LIMIT_OVERRIDE_ROLE
 
 STATE = "Customer Order State"
 PERIOD_MESSAGE = "Дата документа в закритому періоді"
-BLOCK_MODE = "Заборона"
 
 
 def _fmt(value) -> str:
@@ -127,46 +125,12 @@ def _check_currency(doc):
         frappe.throw("Валюта документа не збігається з валютою договору")
 
 
-def _debt(contract) -> Decimal:
-    rows = frappe.db.sql(
-        'SELECT SUM("amount_currency") FROM "tabCustomer Settlements" WHERE "contract" = %s AND "settlement_type" = %s',
-        (contract, "debt"),
-    )
-    return Decimal(str(rows[0][0] or 0)) if rows else Decimal(0)
-
-
-def _may_override() -> bool:
-    """The right «Відвантаження понад ліміт» must be granted to the user: Administrator does not get it implicitly."""
-    return bool(
-        frappe.db.exists(
-            "Has Role",
-            {"parent": frappe.session.user, "parenttype": "User", "role": CREDIT_LIMIT_OVERRIDE_ROLE},
-        )
-    )
-
-
 def _check_credit_limit(doc):
-    if not doc.contract:
-        return
-    contract = frappe.db.get_value(
-        "Counterparty Contract", doc.contract, ["contract_name", "credit_limit"], as_dict=True
-    )
-    limit = Decimal(str(contract.credit_limit or 0))
-    if limit <= 0:
-        return
-    debt = _debt(doc.contract)
-    if debt + pricing._dec(doc.document_amount) <= limit:
-        return
-    from beeone_app.company.settings import get_setting
+    """T-2779: the credit line of the contract in the currency of the order (docs/взаєморозрахунки/
+    графік-платежів-і-кредитні-лінії.md, А4)."""
+    from beeone_app.settlements import credit_control
 
-    currency = doc.currency
-    message = (
-        f"Перевищено ліміт заборгованості за договором „{contract.contract_name or doc.contract}“: "
-        f"борг {_fmt(debt)} {currency}, ліміт {_fmt(limit)} {currency}"
-    )
-    if get_setting("credit_limit_control") == BLOCK_MODE and not _may_override():
-        frappe.throw(message)
-    frappe.msgprint(message, indicator="orange")
+    credit_control.check(doc, credit_control.CUSTOMER)
 
 
 def check_period(doc):

@@ -14,12 +14,9 @@ import frappe
 from frappe.beeone.registers import posting
 from frappe.utils import getdate
 
-from beeone_app.company import currency_rates
 from beeone_app.sales.doctype.customer_order import pricing
 from beeone_app.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_registry import post_check
-from beeone_app.sales.platform import CREDIT_LIMIT_OVERRIDE_ROLE
 
-BLOCK_MODE = "Заборона"
 PERIOD_MESSAGE = "Дата документа в закритому періоді"
 
 
@@ -93,59 +90,13 @@ def _check_currency(doc, contract, errors):
         errors.append("Валюта документа не збігається з валютою договору")
 
 
-def _debt(doc) -> Decimal:
-    """Balance of «Розрахунки з покупцями» by (organization, counterparty, contract), in the currency of the contract."""
-    rows = frappe.db.sql(
-        'SELECT SUM("amount_currency") FROM "tabCustomer Settlements" '
-        'WHERE "organization" = %s AND "counterparty" = %s AND "contract" = %s AND "settlement_type" = %s',
-        (doc.get("organization"), doc.get("counterparty"), doc.get("contract"), "debt"),
-    )
-    return Decimal(str(rows[0][0] or 0)) if rows else Decimal(0)
-
-
-def _amount_in_contract_currency(doc, currency) -> Decimal:
-    """The document amount in the settlement currency of the contract (A8: through the accounting currency)."""
-    amount = pricing._dec(doc.get("document_amount"))
-    if not currency or currency == doc.get("currency"):
-        return amount
-    day = doc.get("posting_date") or frappe.utils.today()
-    rate = pricing._dec(doc.get("exchange_rate")) or Decimal(1)
-    multiplicity = pricing._dec(doc.get("exchange_multiplicity")) or Decimal(1)
-    accounting = amount * rate / multiplicity
-    target = currency_rates.require_rate(currency, day)
-    return accounting * Decimal(str(target["multiplicity"])) / Decimal(str(target["rate"]))
-
-
-def _may_override() -> bool:
-    """The right «Відвантаження понад ліміт» must be granted to the user: Administrator does not get it implicitly."""
-    return bool(
-        frappe.db.exists(
-            "Has Role",
-            {"parent": frappe.session.user, "parenttype": "User", "role": CREDIT_LIMIT_OVERRIDE_ROLE},
-        )
-    )
-
-
 def _check_credit_limit(doc, contract, errors):
+    """T-2779: the credit line of the contract (docs/взаєморозрахунки/графік-платежів-і-кредитні-лінії.md, А4)."""
     if not contract:
         return
-    limit = Decimal(str(contract.credit_limit or 0))
-    if limit <= 0:
-        return
-    currency = contract.settlement_currency or doc.get("currency")
-    debt = _debt(doc)
-    if debt + _amount_in_contract_currency(doc, currency) <= limit:
-        return
-    from beeone_app.company.settings import get_setting
+    from beeone_app.settlements import credit_control
 
-    message = (
-        f"Перевищено ліміт заборгованості за договором „{contract.contract_name or doc.contract}“: "
-        f"борг {_fmt(debt)} {currency}, ліміт {_fmt(limit)} {currency}"
-    )
-    if get_setting("credit_limit_control") == BLOCK_MODE and not _may_override():
-        errors.append(message)
-    else:
-        frappe.msgprint(message, indicator="orange")
+    credit_control.check(doc, credit_control.CUSTOMER, errors)
 
 
 def collect_errors(doc) -> list[str]:

@@ -63,8 +63,17 @@ def payment_calendar_rows(doc) -> list[dict]:
     the last date, or on the document date when there is no plan, and makes the rest negative."""
     from beeone_app.company.settings import get_setting
 
-    if doc.get("operation_kind") != CUSTOMER_PAYMENT or not get_setting("plan_payment_in_orders"):
+    if doc.get("operation_kind") != CUSTOMER_PAYMENT:
         return []
+    from beeone_app.money import calendar
+
+    # T-2779 (А6): the rows without an order close the plans of the invoices and the shipments, FIFO by date
+    extra = calendar.settlement_plan_rows(
+        doc, "receipt", doc.get("payment_details"), lambda amount: base_amount(doc, amount),
+        ("Sales Invoice for Payment", "Sales Shipment"),
+    )
+    if not get_setting("plan_payment_in_orders"):
+        return extra
     orders = {}
     for row in doc.get("payment_details") or []:
         if not row.get("order"):
@@ -104,7 +113,7 @@ def payment_calendar_rows(doc) -> list[dict]:
                     "movement": "expense",
                 }
             )
-    return result
+    return result + extra
 
 
 def invoice_rows(doc) -> list[dict]:

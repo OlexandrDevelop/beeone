@@ -41,6 +41,15 @@ def _money(value: Decimal) -> float:
 
 
 def payment_calendar_movements(doc):
+    if doc.get("payment_schedule"):
+        # T-2779: the rows of «Графік платежів» instead of one row on «Оплатити до»; the same planning document
+        from beeone_app.settlements import payment_schedule
+
+        order = doc.get("supplier_order")
+        rows = payment_schedule.calendar_movements(doc, "Supplier Order" if order else DOCTYPE, order or doc.name)
+        if rows and not rows[0].get("cash_flow_item"):
+            frappe.throw("Не задано статтю виплат постачальникам")
+        return rows
     amount = _dec(doc.get("document_amount"))
     if amount <= 0 or not doc.get("due_date"):
         return []

@@ -44,6 +44,7 @@ def ensure_counterparty_contract_catalog():
     _ensure_owned_catalog("Counterparty Contract")
     _ensure_owned_catalog("Contact Person")
     _ensure_flat_catalog("Counterparty Segment")
+    _ensure_flat_catalog("Payment Terms")
     ensure_counterparty_catalog()
 
 

@@ -382,7 +382,7 @@ DEMO_DOCUMENTS = ["Payroll Accrual", "Hire Transfer Dismissal", "Bank Payment", 
 	"Sales Shipment", "Purchase Receipt"]
 # довідники демо — видаляються після документів у цьому порядку (doctype, дерево з lft; групи демо не створює)
 DEMO_CATALOGS = [("Price Type", False), ("Employee", False), ("Individual", False),
-	("Position", False), ("Counterparty Contract", False), ("Counterparty", False), ("Item", False),
+	("Position", False), ("Counterparty Contract", False), ("Payment Terms", False), ("Counterparty", False), ("Item", False),
 	("Ledger Policy", False), ("Accounting Policy", False), ("Bank Account", False), ("Cash Box", False),
 	("Business Unit", False), ("Bank", False), ("Organization", False)]
 
@@ -482,8 +482,11 @@ class _Demo:
 			self.items.append(frappe._dict(name=item.name, uom=uom, buy=buy, sell=sell))
 		frappe.get_doc({"doctype": "Item", "item_name": "Доставка", "item_type": "service", "stock_uom": uom,
 			"vat_rate": self.vat}).insert(ignore_permissions=True)
-		self.suppliers = [self.counterparty(t, "with_supplier", is_supplier=1) for t in self.SUPPLIERS]
-		self.customers = [self.counterparty(t, "with_customer", is_customer=1) for t in self.CUSTOMERS]
+		self.payment_terms()
+		self.suppliers = [self.counterparty(t, "with_supplier", terms, line, is_supplier=1) for t, (terms, line) in
+			zip(self.SUPPLIERS, ((self.terms[2], (50000, 0, 0)), (self.terms[0], (30000, 1, 15))))]
+		self.customers = [self.counterparty(t, "with_customer", terms, line, is_customer=1) for t, (terms, line) in
+			zip(self.CUSTOMERS, ((self.terms[1], (100000, 1, 30)), (self.terms[0], (20000, 0, 0))))]
 		price_type = frappe.get_doc({"doctype": "Price Type", "title": "Роздрібна", "currency": self.currency,
 			"rounding_method": "step_0_01", "for_sale": 1}).insert(ignore_permissions=True).name
 		for item in self.items:
@@ -492,12 +495,28 @@ class _Demo:
 		frappe.db.set_single_value(SETTINGS, "default_sales_price_type", price_type)
 		self.employees()
 
-	def counterparty(self, title, contract_kind, **flags):
+	def payment_terms(self):
+		"""Умови оплати демо (T-2779): 100 % через 14 днів; 30 % передоплата + 70 % через 30 днів; 30/60/90 днів."""
+		variants = (
+			("100 % через 14 днів", [("credit", 100, "document_date", 14)]),
+			("30 % передоплата + 70 % через 30 днів", [("prepayment", 30, "order_date", 0), ("credit", 70, "shipment_date", 30)]),
+			("Рівними частинами 30/60/90 днів", [("credit", 33.33, "document_date", 30), ("credit", 33.33, "document_date", 60),
+				("credit", 33.34, "document_date", 90)]),
+		)
+		self.terms = [frappe.get_doc({"doctype": "Payment Terms", "terms_name": title, "stages": [
+			{"stage_kind": kind, "payment_percent": percent, "date_base": base, "offset_days": days}
+			for kind, percent, base, days in stages]}).insert(ignore_permissions=True).name for title, stages in variants]
+
+	def counterparty(self, title, contract_kind, terms=None, line=None, **flags):
 		doc = frappe.get_doc({"doctype": "Counterparty", "counterparty_name": title, "counterparty_kind": "legal_entity",
 			"is_group": 0, **flags}).insert(ignore_permissions=True)
+		# кредитна лінія у валюті обліку: ліміт, контроль прострочення, допустимі дні (режим — попередження)
+		lines = [{"currency": self.currency, "credit_limit": line[0], "control_overdue": line[1],
+			"allowed_overdue_days": line[2], "control_mode": "warning"}] if line else []
 		contract = frappe.get_doc({"doctype": "Counterparty Contract", "counterparty": doc.name, "organization": self.org,
 			"contract_kind": contract_kind, "contract_date": str(add_days(self.start, -30)),
-			"settlement_currency": self.currency, "settlement_mode": "by_contract"}).insert(ignore_permissions=True)
+			"settlement_currency": self.currency, "settlement_mode": "by_contract", "payment_terms": terms,
+			"credit_lines": lines}).insert(ignore_permissions=True)
 		return frappe._dict(name=doc.name, contract=contract.name)
 
 	def employees(self):

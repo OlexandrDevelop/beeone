@@ -22,9 +22,7 @@ from beeone_app.sales.doctype.customer_order import pricing
 from beeone_app.sales.doctype.sales_shipment import sales_shipment_bundles as bundles
 from beeone_app.sales.doctype.sales_shipment.sales_shipment_items_form import CONSIGNED, SALE, TABLE
 from beeone_app.sales.doctype.sales_shipment.sales_shipment_serials_form import SERIALS
-from beeone_app.sales.platform import CREDIT_LIMIT_OVERRIDE_ROLE
 
-BLOCK_MODE = "Заборона"
 ORDER_WAREHOUSE_MESSAGE = "Склад ордерний: накладна оформляє відвантаження, списання зробить видатковий ордер"
 
 
@@ -278,67 +276,14 @@ def _fmt(value) -> str:
     return format(number.quantize(Decimal(1)) if number == number.to_integral_value() else number, "f")
 
 
-def _may_override() -> bool:
-    """The right «Відвантаження понад ліміт» must be granted to the user: Administrator does not get it implicitly."""
-    return bool(
-        frappe.db.exists(
-            "Has Role", {"parent": frappe.session.user, "parenttype": "User", "role": CREDIT_LIMIT_OVERRIDE_ROLE}
-        )
-    )
-
-
 def _check_credit_limit(doc, errors):
+    """T-2779: the credit line of the contract for the kind «Продаж» (docs/взаєморозрахунки/
+    графік-платежів-і-кредитні-лінії.md, А4); the movements of this shipment are left out of the debt."""
     if (doc.get("operation_kind") or SALE) != SALE or not doc.get("contract"):
         return
-    contract = frappe.db.get_value(
-        "Counterparty Contract", doc.contract, ["contract_name", "credit_limit", "settlement_currency"], as_dict=True
-    )
-    limit = Decimal(str(contract.credit_limit or 0)) if contract else Decimal(0)
-    if limit <= 0:
-        return
-    from beeone_app.company.settings import get_setting
+    from beeone_app.settlements import credit_control
 
-    mode = get_setting("credit_limit_control")
-    if not mode:
-        return
-    debt = Decimal(
-        str(
-            _balance_amount(
-                doc, {"contract": doc.contract, "settlement_type": "debt", "organization": doc.get("organization")}
-            )
-        )
-    )
-    amount = pricing._dec(doc.get("document_amount"))
-    if contract.settlement_currency and contract.settlement_currency != doc.get("currency"):
-        # the amount of the document goes to the currency of the settlements by the rate of the document (А8)
-        amount = amount * pricing._dec(doc.get("exchange_rate") or 1) / pricing._dec(doc.get("exchange_multiplicity") or 1)
-    if debt + amount <= limit:
-        return
-    currency = contract.settlement_currency or doc.get("currency")
-    message = (
-        f"Перевищено ліміт заборгованості за договором „{contract.contract_name or doc.contract}“: "
-        f"борг {debt:.2f} {currency}, ліміт {limit:.2f} {currency}"
-    )
-    if mode == BLOCK_MODE and not _may_override():
-        errors.append(message)
-    else:
-        frappe.msgprint(message, indicator="orange")
-
-
-def _balance_amount(doc, filters):
-    """Debt of the contract in the currency of the settlements, without the rows of this document."""
-    conditions, values = ["1 = 1"], {}
-    for key, value in filters.items():
-        conditions.append(f"`{key}` = %({key})s")
-        values[key] = value
-    if doc.get("name"):
-        conditions.append("(`registrar` IS NULL OR `registrar` != %(own)s OR `registrar_type` != %(own_type)s)")
-        values.update(own=doc.name, own_type=doc.doctype)
-    rows = frappe.db.sql(
-        f"select coalesce(sum(`amount_currency`), 0) from `tabCustomer Settlements` where {' and '.join(conditions)}",
-        values,
-    )
-    return rows[0][0] if rows else 0
+    credit_control.check(doc, credit_control.CUSTOMER, errors)
 
 
 def collect_balance_errors(doc) -> list[str]:

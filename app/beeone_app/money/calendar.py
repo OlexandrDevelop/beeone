@@ -198,3 +198,87 @@ def calendar_plan_balance(organization, planning_document=None, date_to=None) ->
             }
         )
     return sorted(result, key=lambda item: (item["payment_date"], item["direction"] or ""))
+
+
+def _has_plan(organization, direction, planning_document) -> bool:
+    return bool(
+        frappe.db.exists(
+            REGISTER,
+            {"organization": organization, "direction": direction, "planning_document": planning_document, "movement": "receipt"},
+        )
+    )
+
+
+def settlement_plan_rows(doc, direction, rows, base_amount, payment_types=()) -> list[dict]:
+    """T-2779 (docs/взаєморозрахунки/графік-платежів-і-кредитні-лінії.md, А6): the expense of the plans of the invoices
+    and of the shipment / receipt documents paid by the rows of the payment, FIFO by `payment_date`.
+
+    A row counts when it has no order (the orders keep their own rules) and its invoice or its settlement document
+    (of `payment_types`, in this order) has a plan of the direction; `base_amount(amount)` gives the accounting amount.
+    """
+    result = []
+    for row in rows or []:
+        if row.get("order") or row.get("payment_request"):
+            continue
+        candidates = [(row.get("invoice_type"), row.get("invoice")), (row.get("settlement_document_type"), row.get("settlement_document"))]
+        planning = next(
+            (
+                (doctype, name)
+                for doctype, name in candidates
+                if name and (not payment_types or doctype in payment_types) and _has_plan(doc.organization, direction, name)
+            ),
+            None,
+        )
+        amount = round(float(row.get("payment_amount") or 0), 2)
+        if not planning:
+            if not row.get("invoice") and not row.get("settlement_document") and row.get("contract") and payment_types:
+                result.extend(_contract_plan_rows(doc, direction, row.get("contract"), amount, base_amount, payment_types))
+            continue
+        result.extend(
+            calendar_expense_rows(
+                doc.organization,
+                planning[1],
+                amount,
+                base_amount(amount),
+                doc.get("currency"),
+                direction,
+                cash_flow_item=doc.get("cash_flow_item"),
+                counterparty=doc.get("counterparty"),
+                contract=row.get("contract"),
+                planning_document_type=planning[0],
+            )
+        )
+    return result
+
+
+def _contract_plan_rows(doc, direction, contract, amount, base_amount, payment_types) -> list[dict]:
+    """A payment by the contract only (no document in the row): the open stages of the plans of `payment_types` of the
+    contract in the currency of the payment are closed FIFO by `payment_date`; what is left is an advance (no plan)."""
+    from beeone_app.settlements import schedule_state
+
+    stages = schedule_state.stages(
+        {"organization": doc.organization, "direction": direction, "contract": contract, "currency": doc.get("currency"),
+         "planning_document_type": list(payment_types)}
+    )
+    left = _round(_d(amount))
+    parts = {}
+    for stage in sorted(stages, key=lambda s: s["payment_date"]):
+        if left <= 0:
+            break
+        rest = _round(_d(stage["rest"]))
+        if rest <= 0:
+            continue
+        part = min(left, rest)
+        key = (stage["planning_document_type"], stage["planning_document"])
+        parts[key] = parts.get(key, Decimal(0)) + part
+        left -= part
+    result = []
+    for (doctype, name), part in parts.items():
+        result.extend(
+            calendar_expense_rows(
+                doc.organization, name, float(part), base_amount(float(part)), doc.get("currency"), direction,
+                cash_flow_item=doc.get("cash_flow_item"), counterparty=doc.get("counterparty"), contract=contract,
+                planning_document_type=doctype,
+            )
+        )
+    return result

@@ -24,11 +24,13 @@ def ensure_movement_registers():
         return
     from frappe.beeone.registers import meta
 
-    if meta.movement_registers(DOCTYPE) == [REGISTER]:
+    current = meta.movement_registers(DOCTYPE)
+    if REGISTER in current:
         return
     from beeone_app.hooks import ensure_document_movements
 
-    ensure_document_movements(DOCTYPE, [REGISTER])
+    # T-2779: «Payment Calendar» (the payment schedule) is added by settlements.payment_schedule and kept here
+    ensure_document_movements(DOCTYPE, [REGISTER] + [name for name in current if name != REGISTER])
 
 
 @movements(REGISTER)

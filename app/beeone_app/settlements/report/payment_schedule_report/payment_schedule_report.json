@@ -1,0 +1,98 @@
+{
+ "doctype": "Report",
+ "name": "Payment Schedule Report",
+ "report_name": "Payment Schedule Report",
+ "module": "Settlements",
+ "report_type": "Script Report",
+ "ref_doctype": "Payment Calendar",
+ "is_standard": "Yes",
+ "disabled": 0,
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Менеджер з продажу"
+  },
+  {
+   "role": "Закупівельник"
+  },
+  {
+   "role": "Бухгалтер-обліковець"
+  },
+  {
+   "role": "Касир"
+  }
+ ],
+ "filters": [
+  {
+   "fieldname": "as_of_date",
+   "label": "As of Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "mandatory": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "date_from",
+   "label": "Payments From",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "date_to",
+   "label": "Payments To",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "direction",
+   "label": "Direction",
+   "fieldtype": "Select",
+   "options": "All\nCustomers\nSuppliers",
+   "default": "All",
+   "reqd": 1,
+   "mandatory": 1
+  },
+  {
+   "fieldname": "organization",
+   "label": "Organization",
+   "fieldtype": "Link",
+   "options": "Organization"
+  },
+  {
+   "fieldname": "counterparty",
+   "label": "Counterparty",
+   "fieldtype": "Link",
+   "options": "Counterparty"
+  },
+  {
+   "fieldname": "contract",
+   "label": "Contract",
+   "fieldtype": "Link",
+   "options": "Counterparty Contract"
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Link",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "only_open",
+   "label": "Only Open",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "only_overdue",
+   "label": "Only Overdue",
+   "fieldtype": "Check",
+   "default": "0"
+  }
+ ]
+}

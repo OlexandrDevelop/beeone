@@ -26,16 +26,28 @@
   "amount_includes_vat",
   "vat_taxation",
   "due_date",
+  "payment_terms",
   "counterparty_bank_account",
   "responsible",
   "comment",
   "document_amount",
   "vat_amount",
   "deletion_mark",
-  "inventory"
+  "inventory",
+  "payment_schedule"
  ],
  "fields": [
-  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "length": 30,
+   "label": "Number",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -140,6 +152,12 @@
    "reqd": 1
   },
   {
+   "fieldname": "payment_terms",
+   "fieldtype": "Link",
+   "label": "Payment Terms",
+   "options": "Payment Terms"
+  },
+  {
    "fieldname": "counterparty_bank_account",
    "fieldtype": "Link",
    "label": "Counterparty Bank Account",
@@ -180,6 +198,12 @@
    "fieldtype": "Table",
    "label": "Inventory",
    "options": "Supplier Invoice for Payment Item"
+  },
+  {
+   "fieldname": "payment_schedule",
+   "fieldtype": "Table",
+   "label": "Payment Schedule",
+   "options": "Payment Schedule Stage"
   }
  ],
  "permissions": [

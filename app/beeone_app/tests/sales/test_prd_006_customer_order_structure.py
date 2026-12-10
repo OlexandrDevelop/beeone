@@ -32,7 +32,7 @@ REGISTRY = "beeone_app.sales.doctype.customer_order.customer_order_registry"
 CHILDREN = {
     "inventory": ("Customer Order Inventory", "customer_order_inventory", 16),
     "auto_discount_detail": ("Customer Order Auto Discount", "customer_order_auto_discount", 7),
-    "payment_calendar": ("Customer Order Payment Row", "customer_order_payment_row", 4),
+    "payment_calendar": ("Customer Order Payment Row", "customer_order_payment_row", 5),
     "works": ("Customer Order Work", "customer_order_work", 14),
     "materials": ("Customer Order Material", "customer_order_material", 13),
     "performers": ("Customer Order Performer", "customer_order_performer", 6),
@@ -47,7 +47,8 @@ _LINE = {
 STORED = {
     "inventory": _LINE | {"batch", "reserve"},
     "auto_discount_detail": {"inventory_row", "service_row", "discount", "percent", "amount", "is_winner"},
-    "payment_calendar": {"payment_date", "payment_percent", "payment_amount", "payment_vat_amount"},
+    # T-2779: «Вид етапу» (docs/взаєморозрахунки/графік-платежів-і-кредитні-лінії.md)
+    "payment_calendar": {"stage_kind", "payment_date", "payment_percent", "payment_amount", "payment_vat_amount"},
     "works": _LINE | {"duration_hours"},
     "materials": {
         "item", "item_variant", "batch", "qty", "uom_doctype", "uom", "conversion_factor", "price",
@@ -261,10 +262,11 @@ class TestPrd006CustomerOrderStructure(BeeOneTestCase):
 
         payment = _fields(_child("payment_calendar"))
         self.assertEqual(
-            set(payment), {"payment_date", "payment_percent", "payment_amount", "payment_vat_amount"}
+            set(payment), {"stage_kind", "payment_date", "payment_percent", "payment_amount", "payment_vat_amount"}
         )
         self.assertEqual(payment["payment_date"]["fieldtype"], "Date")
-        for fieldname in payment:
+        self.assertFalse(payment["stage_kind"].get("reqd"))  # T-2779: filled from the payment terms
+        for fieldname in set(payment) - {"stage_kind"}:
             with self.subTest(required=fieldname):
                 self.assertTrue(payment[fieldname].get("reqd"))
 

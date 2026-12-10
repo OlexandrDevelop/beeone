@@ -316,4 +316,21 @@
 			`</section><section class="bo-dw-sec is-grow"><h4>${esc(__("Receivables by manager"))}</h4>${managers}</section></div>` +
 			terms;
 	};
+	// ------------------------------------------------------------------ overdue payments (T-2779)
+
+	W.overdue_payments = function (el, d, w) {
+		const amount = (v, c) => `${fmt(v, 2)} ${c ? get_currency_symbol(c) || c : ""}`;
+		const totals = (d.totals || [])
+			.map((t) => `<div class="bo-dw-card is-debt"${open_attr(d.open)}>${icon("alert")}<div class="bo-dw-card-b"><div class="bo-dw-card-h">${esc(__("Overdue"))} · ${esc(t.currency)}</div><b class="bo-dw-big">${esc(amount(t.amount, t.currency))}</b></div><div class="bo-dw-over is-bad"><span>${esc(__("Stages"))}</span><b>${esc(t.count)}</b></div></div>`)
+			.join("");
+		const rows = (d.items || [])
+			.map((r) => `<tr><td>${esc(r.counterparty_label)}</td><td class="bo-dw-ell" title="${esc(r.document_label)}">${esc(r.document_label)}</td><td class="num"><span class="bo-dw-chip is-${r.days > 30 ? "bad" : "warn"}">${esc(r.days)} ${esc(__("days"))}</span></td><td class="num">${esc(amount(r.amount, r.currency))}</td></tr>`)
+			.join("");
+		el.innerHTML =
+			`<div class="bo-dw-row">${totals}</div>` +
+			(size_of(w) === "m"
+				? ""
+				: `<section class="bo-dw-sec is-grow"><div class="bo-dw-scroll"><table class="bo-dw-table"><thead><tr><th>${esc(__("Counterparty"))}</th><th>${esc(__("Document"))}</th><th class="num">${esc(__("Overdue"))}</th><th class="num">${esc(__("Rest"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+				  `<span class="bo-dw-link"${open_attr(d.open)}>${esc(__("Payment schedule"))} ›</span></section>`);
+	};
 })();

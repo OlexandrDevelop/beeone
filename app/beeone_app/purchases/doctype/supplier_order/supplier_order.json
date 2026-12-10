@@ -37,10 +37,21 @@
   "vat_amount",
   "deletion_mark",
   "inventory",
+  "payment_terms",
   "payment_calendar"
  ],
  "fields": [
-  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "length": 30,
+   "label": "Number",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -205,6 +216,12 @@
    "fieldtype": "Table",
    "label": "Inventory",
    "options": "Supplier Order Item"
+  },
+  {
+   "fieldname": "payment_terms",
+   "fieldtype": "Link",
+   "label": "Payment Terms",
+   "options": "Payment Terms"
   },
   {
    "fieldname": "payment_calendar",

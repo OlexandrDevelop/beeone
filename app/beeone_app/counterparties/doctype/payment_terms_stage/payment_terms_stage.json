@@ -1,0 +1,54 @@
+{
+ "doctype": "DocType",
+ "name": "Payment Terms Stage",
+ "module": "Counterparties",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "stage_kind",
+  "payment_percent",
+  "date_base",
+  "offset_days"
+ ],
+ "fields": [
+  {
+   "fieldname": "stage_kind",
+   "fieldtype": "Select",
+   "label": "Stage Kind",
+   "options": "prepayment\nafter_shipment\ncredit",
+   "default": "credit",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "payment_percent",
+   "fieldtype": "Percent",
+   "label": "Payment Percent",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "date_base",
+   "fieldtype": "Select",
+   "label": "Date Base",
+   "options": "document_date\nshipment_date\norder_date",
+   "default": "document_date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "offset_days",
+   "fieldtype": "Int",
+   "label": "Offset Days",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "creation",
+ "sort_order": "ASC"
+}

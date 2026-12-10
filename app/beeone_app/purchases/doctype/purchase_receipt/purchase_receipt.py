@@ -158,6 +158,10 @@ class PurchaseReceipt(BeeOneDocument):
         from beeone_app.purchases.doctype.purchase_receipt.purchase_receipt_movements import make_movements
 
         result = make_movements(self)
+        # T-2779: the payment schedule of the receipt in «Payment Calendar»
+        from beeone_app.settlements import payment_schedule
+
+        result["Payment Calendar"] = payment_schedule.calendar_movements(self)
         # ZAK-042: the table «Тара» adds rows to its own register and to the stock and settlement registers
         for register, rows in packaging_movements(self).items():
             if rows:

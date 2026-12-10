@@ -87,3 +87,24 @@ DESK["settlements"].append({"doctype": "Returnable Packaging", "subsection": "З
 DESK["settlements"].append({"doctype": "Settlements By Documents", "subsection": "Розрахунки з покупцями і постачальниками", "column": "reps"})
 DESK["settlements"].append({"doctype": "Receivables Aging", "subsection": "Розрахунки з покупцями і постачальниками", "column": "reps"})
 DESK["settlements"].append({"doctype": "Returnable Packaging Report", "subsection": "Зворотна тара", "column": "reps"})
+
+# T-2779: payment terms, credit lines of the contracts, payment schedules of the documents
+# (docs/взаєморозрахунки/графік-платежів-і-кредитні-лінії.md)
+_SCHEDULE = "beeone_app.settlements.payment_schedule"
+_CONTROL = "beeone_app.settlements.credit_control.check_supplier_document"
+DOC_EVENTS = {
+    **{doctype: {"validate": f"{_SCHEDULE}.on_validate"} for doctype in ("Customer Order", "Supplier Order")},
+    **{
+        doctype: {"validate": f"{_SCHEDULE}.on_validate", "before_submit": [f"{_SCHEDULE}.check_schedule"]}
+        for doctype in ("Sales Invoice for Payment", "Sales Shipment", "Supplier Invoice for Payment", "Purchase Receipt")
+    },
+}
+for _doctype in ("Supplier Order", "Supplier Invoice for Payment", "Purchase Receipt"):
+    DOC_EVENTS.setdefault(_doctype, {}).setdefault("before_submit", []).append(_CONTROL)
+
+for _section in ("sales", "purchases", "money"):
+    DESK.setdefault(_section, [])
+    DESK[_section].append({"doctype": "Payment Terms", "subsection": "Графік платежів і кредитні лінії"})
+    DESK[_section].append({"doctype": "Payment Terms Bulk Setup", "type": "page", "target": "payment_terms_bulk_setup", "subsection": "Графік платежів і кредитні лінії"})
+    for _report in ("Payment Schedule Report", "Debt Aging By Currency", "Credit Line Usage"):
+        DESK[_section].append({"doctype": _report, "subsection": "Графік платежів і кредитні лінії", "column": "reps"})

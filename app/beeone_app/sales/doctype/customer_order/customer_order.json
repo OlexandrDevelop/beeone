@@ -40,6 +40,7 @@
   "discount_amount",
   "payment_tab",
   "use_payment_calendar",
+  "payment_terms",
   "payment_calendar",
   "additional_tab",
   "organization",
@@ -62,7 +63,17 @@
   "deletion_mark"
  ],
  "fields": [
-  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "length": 30,
+   "label": "Number",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -321,6 +332,12 @@
    "label": "Auto Discount Detail",
    "options": "Customer Order Auto Discount",
    "depends_on": "eval:doc.operation_kind=='sale'"
+  },
+  {
+   "fieldname": "payment_terms",
+   "fieldtype": "Link",
+   "label": "Payment Terms",
+   "options": "Payment Terms"
   },
   {
    "fieldname": "payment_calendar",

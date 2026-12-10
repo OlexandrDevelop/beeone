@@ -196,7 +196,10 @@ class TestPrd008SalesShipmentStructure(BeeOneTestCase):
                 self.assertNotIn(absent, fields)
         # tables of the document are exactly the five of the docs
         tables = {name for name, f in fields.items() if f.get("fieldtype") == "Table"}
-        self.assertEqual(tables, set(CHILDREN))
+        # T-2779: plus «Графік платежів» (docs/взаєморозрахунки/графік-платежів-і-кредитні-лінії.md)
+        self.assertEqual(tables, set(CHILDREN) | {"payment_schedule"})
+        self.assertEqual(fields["payment_schedule"].get("options"), "Payment Schedule Stage")
+        self.assertEqual(fields["payment_terms"].get("options"), "Payment Terms")
         self.assertTrue(fields["auto_discount_detail"].get("read_only"))
 
     def test_header_runtime_meta(self):

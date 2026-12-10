@@ -15,8 +15,10 @@
   "settlement_currency",
   "settlement_mode",
   "vat_by_orders",
+  "payment_terms",
   "payment_term_days",
   "credit_limit",
+  "credit_lines",
   "commission_percent",
   "price_type",
   "counterparty_price_type",
@@ -102,16 +104,32 @@
    "default": "0"
   },
   {
+   "fieldname": "payment_terms",
+   "fieldtype": "Link",
+   "label": "Payment Terms",
+   "options": "Payment Terms"
+  },
+  {
    "fieldname": "payment_term_days",
    "fieldtype": "Int",
    "label": "Payment Term Days",
-   "non_negative": 1
+   "non_negative": 1,
+   "read_only": 1,
+   "description": "Legacy: computed from the payment terms"
   },
   {
    "fieldname": "credit_limit",
    "fieldtype": "Currency",
    "label": "Credit Limit",
-   "precision": "2"
+   "precision": "2",
+   "read_only": 1,
+   "description": "Legacy: the credit line in the settlement currency"
+  },
+  {
+   "fieldname": "credit_lines",
+   "fieldtype": "Table",
+   "label": "Credit Lines",
+   "options": "Contract Credit Line"
   },
   {
    "fieldname": "commission_percent",

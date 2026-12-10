@@ -19,7 +19,7 @@ from beeone_app.counterparties.contract_name import build_name, looks_automatic
 DOCTYPE = "Counterparty Contract"
 COPIED = (
     "counterparty", "organization", "contract_kind",
-    "settlement_currency", "settlement_mode", "payment_term_days", "credit_limit", "commission_percent",
+    "settlement_currency", "settlement_mode", "payment_term_days", "payment_terms", "credit_limit", "commission_percent",
     "contract_name", "comment",
     "price_type", "counterparty_price_type", "discount_type", "counterparty_bank_account",
 )
@@ -304,6 +304,7 @@ def read_only_fields(doc):
     fields = [] if _is_new(doc) else ["counterparty"]
     if not can_change_credit_limit():
         fields.append("credit_limit")
+        fields.append("credit_lines")
     return fields
 
 
@@ -312,7 +313,7 @@ def visible_fields(doc) -> set:
     from beeone_app.company.settings import is_enabled
 
     kind = _get(doc, "contract_kind")
-    visible = {"settlement_mode", "payment_term_days", "counterparty_bank_account"}
+    visible = {"settlement_mode", "payment_term_days", "payment_terms", "credit_lines", "counterparty_bank_account"}
     if is_enabled("use_multiple_organizations"):
         visible.add("organization")
     if is_enabled("use_multi_currency"):

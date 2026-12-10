@@ -21,6 +21,7 @@
   "organization",
   "counterparty",
   "contract",
+  "payment_terms",
   "supplier_order",
   "counterparty_price_type",
   "warehouse",
@@ -42,10 +43,21 @@
   "assets",
   "serial_numbers",
   "packaging",
-  "packaging_amount"
+  "packaging_amount",
+  "payment_schedule"
  ],
  "fields": [
-  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "length": 30,
+   "label": "Number",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -109,6 +121,12 @@
    "label": "Contract",
    "options": "Counterparty Contract",
    "reqd": 1
+  },
+  {
+   "fieldname": "payment_terms",
+   "fieldtype": "Link",
+   "label": "Payment Terms",
+   "options": "Payment Terms"
   },
   {
    "fieldname": "supplier_order",
@@ -253,6 +271,12 @@
    "precision": "2",
    "read_only": 1,
    "depends_on": "eval:doc.operation_kind=='from_supplier'"
+  },
+  {
+   "fieldname": "payment_schedule",
+   "fieldtype": "Table",
+   "label": "Payment Schedule",
+   "options": "Payment Schedule Stage"
   }
  ],
  "permissions": [

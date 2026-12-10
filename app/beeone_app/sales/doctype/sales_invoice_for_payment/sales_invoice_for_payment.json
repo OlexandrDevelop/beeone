@@ -37,9 +37,11 @@
   "document_amount",
   "vat_amount",
   "discount_amount",
+  "payment_schedule",
   "additional_tab",
   "customer_order",
   "due_date",
+  "payment_terms",
   "valid_until",
   "bank_account",
   "discount_type",
@@ -49,7 +51,17 @@
   "deletion_mark"
  ],
  "fields": [
-  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "length": 30,
+   "label": "Number",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -181,6 +193,12 @@
    "read_only": 1
   },
   {
+   "fieldname": "payment_schedule",
+   "fieldtype": "Table",
+   "label": "Payment Schedule",
+   "options": "Payment Schedule Stage"
+  },
+  {
    "fieldname": "additional_tab",
    "fieldtype": "Tab Break",
    "label": "Additional"
@@ -196,6 +214,12 @@
    "fieldtype": "Date",
    "label": "Due Date",
    "reqd": 1
+  },
+  {
+   "fieldname": "payment_terms",
+   "fieldtype": "Link",
+   "label": "Payment Terms",
+   "options": "Payment Terms"
   },
   {
    "fieldname": "valid_until",

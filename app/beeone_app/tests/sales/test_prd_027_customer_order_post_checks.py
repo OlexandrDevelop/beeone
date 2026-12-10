@@ -123,6 +123,11 @@ class TestPrd027CustomerOrderPostChecks(BeeOneTestCase):
         organization = make_organization().name
         counterparty = make_counterparty().name
         money = make_currency(currency).name
+        # T-2779: the mode belongs to the credit line, the constant is its default when the line is created
+        frappe.db.set_single_value("BeeOne Settings", "credit_limit_control", mode)
+        from beeone_app.company.settings import clear_settings_cache
+
+        clear_settings_cache()
         contract = make_counterparty_contract(
             counterparty=counterparty,
             organization=organization,
