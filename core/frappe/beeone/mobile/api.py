@@ -74,6 +74,11 @@ def touch_current_device():
 		frappe.db.set_value("Mobile Device", name, "last_seen", now_datetime(), update_modified=False)
 
 
+def _user_agent() -> str:
+	request = getattr(frappe.local, "request", None)  # no request in a job or a test
+	return ((request.headers.get("User-Agent") if request else "") or "")[:300]
+
+
 def _own_device(name: str):
 	doc = frappe.get_doc("Mobile Device", name)
 	if doc.user != frappe.session.user:
@@ -101,7 +106,7 @@ def register_device(subscription, label=None, events=None) -> dict:
 		"endpoint": endpoint,
 		"p256dh": keys["p256dh"],
 		"auth": keys["auth"],
-		"user_agent": (frappe.get_request_header("User-Agent") or "")[:300],
+		"user_agent": _user_agent(),
 		"session_hash": session_hash(),
 		"last_seen": now_datetime(),
 	}

@@ -119,7 +119,7 @@ def today(params=None) -> dict:
         if data is None:
             raise frappe.PermissionError
         new = frappe.get_list("Customer Order", filters={"posting_date": str(common.today()), "deletion_mark": 0, "docstatus": 1},
-                              fields=["count(name) as n"], limit_page_length=0, order_by=None)
+                              fields=[{"COUNT": "name", "as": "n"}], limit_page_length=0, order_by=None)
         return [{"type": "kpi", "label": _("Відкриті замовлення"),
                  "text": str(int(data.get("open_orders") or 0)), "size": "m",
                  "hint": _("нових сьогодні: {0}").format(int((new[0].n if new else 0) or 0))}]

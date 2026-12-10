@@ -171,7 +171,7 @@ class TestApprovals(MobileCase):
         self.values = {
             "doctype": "Payment Request", "organization": self.org, "requester": employee.name, "counterparty": self.partner.name,
             "contract": self.contract.name, "cash_kind": "cash", "cash_box": self.box.name, "currency": self.uah,
-            "exchange_rate": 1, "exchange_multiplicity": 1, "cash_flow_item": make_cash_flow_item(direction="expense").name,
+            "exchange_rate": 1, "exchange_multiplicity": 1, "cash_flow_item": make_cash_flow_item(direction="payment").name,
             "document_amount": 1200, "payment_date": str(add_days(self.today, 2)), "payment_purpose": "Оплата за товар",
         }
 
