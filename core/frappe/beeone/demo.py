@@ -22,6 +22,8 @@ Each entry is a dotted path to a function that returns one provider (a dict) or 
 		"generate": fn(cfg, seed) -> dict,  # creates the records (tags them with `tag_records`)
 		"check": fn(result) -> dict,      # self-check of the result, returns {"ok": bool, ...}
 		"report": fn(result) -> None,     # optional: prints the result
+		"before_cancel": fn() -> None,    # optional: runs once before the documents are cancelled (e.g. clears the
+		                                  # state of demo records that forbids cancelling, such as a fake registration)
 		"before_delete": fn() -> None,    # optional: clears links that block the deletion
 	}
 """
@@ -127,6 +129,9 @@ def delete_demo(provider: dict) -> dict[str, int]:
 def _delete_demo(provider: dict) -> dict[str, int]:
 	tag = provider["tag"]
 	counts = {}
+	if provider.get("before_cancel"):
+		provider["before_cancel"]()
+		frappe.db.commit()
 	for doctype in provider.get("documents", []):
 		names = tagged(tag, doctype)
 		for i, name in enumerate(names, start=1):

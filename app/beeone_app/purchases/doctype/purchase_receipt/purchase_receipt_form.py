@@ -464,4 +464,4 @@ def on_change_packaging_price(doc, row=None):
 
 @choice(DOCTYPE, "packaging.item", message="Номенклатура „{значення}“ не є зворотною тарою")
 def packaging_item_choice(doc, row=None):
-    return {"item_type": "stock", "is_returnable_packaging": 1, "is_group": 0, "deletion_mark": 0}
+    return {"item_type": "stock", "is_returnable_packaging": 1, "is_group": 0}

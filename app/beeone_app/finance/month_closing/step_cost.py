@@ -150,11 +150,13 @@ def _layer_opening(doc, by_warehouse=False) -> dict:
     if not frappe.db.exists("Register", STOCK_COST_LAYER):
         return layers
     warehouse = "coalesce(warehouse, '')" if by_warehouse else "''"
+    # a constant is not a grouping column (PostgreSQL: «non-integer constant in GROUP BY»)
+    grouped = f"{warehouse}, " if by_warehouse else ""
     rows = frappe.db.sql(
         f"""select {warehouse}, item, coalesce(item_variant, ''), coalesce(batch, ''), receipt_document_type,
         receipt_document, receipt_moment, sum(qty), sum(amount) from `tabStock Cost Layer`
         where organization = %(organization)s and posting_date < %(start)s
-        group by {warehouse}, item, coalesce(item_variant, ''), coalesce(batch, ''), receipt_document_type,
+        group by {grouped}item, coalesce(item_variant, ''), coalesce(batch, ''), receipt_document_type,
         receipt_document, receipt_moment
         having sum(qty) > 0""",
         {"organization": doc.organization, "start": doc.period_month},

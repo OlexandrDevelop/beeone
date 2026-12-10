@@ -386,13 +386,16 @@ from beeone_app.company.demo_data.rare import DOCUMENTS as RARE_DOCUMENTS, CATAL
 
 from beeone_app.company.demo_data.commercial import DOCUMENTS as COMMERCIAL_DOCUMENTS, CATALOGS as COMMERCIAL_CATALOGS
 
-DEMO_DOCUMENTS = COMMERCIAL_DOCUMENTS + RARE_DOCUMENTS + MORE_DOCUMENTS + ["Reconciliation Act", "POS Receipt", "POS Shift", "Tax Invoice", "Incoming Tax Invoice", "Sales Invoice for Payment", "Supplier Invoice for Payment", "Task Entry", "CRM Event", "Budget", "Price Setting", "Payment Request",
+from beeone_app.company.demo_data.extra import CATALOGS as EXTRA_CLASSIFIER_CATALOGS
+from beeone_app.company.demo_data.extra_docs import DOCUMENTS as EXTRA_DOCUMENTS
+
+DEMO_DOCUMENTS = EXTRA_DOCUMENTS + COMMERCIAL_DOCUMENTS + RARE_DOCUMENTS + MORE_DOCUMENTS + ["Reconciliation Act", "POS Receipt", "POS Shift", "Tax Invoice", "Incoming Tax Invoice", "Sales Invoice for Payment", "Supplier Invoice for Payment", "Task Entry", "CRM Event", "Budget", "Price Setting", "Payment Request",
 	"Cash Payment", "Bank Payment", "Cash Receipt", "Bank Receipt", "Payroll Statement", "Payroll Accrual",
 	"Vacation", "Sick Leave", "Business Trip", "Vacation Schedule", "Staffing Table", "Hire Transfer Dismissal",
 	"Stock Transfer", "Asset Acquisition", "Service Act", "Sales Shipment", "Purchase Receipt",
 	"Production Order", "Customer Order", "Supplier Order"]
 # довідники демо — видаляються після документів у цьому порядку (doctype, дерево з lft; групи демо не створює)
-DEMO_CATALOGS = [("Ledger Account Mapping", False)] + COMMERCIAL_CATALOGS + [(d, False) for d in RARE_CATALOGS + MORE_CATALOGS] + [("Contact Info", False)] + [(d, False) for d in reversed(EXTRA_CATALOGS)] + [("Price Type", False), ("Employee", False), ("Individual", False),
+DEMO_CATALOGS = [("Ledger Account Mapping", False)] + [(d, False) for d in EXTRA_CLASSIFIER_CATALOGS] + COMMERCIAL_CATALOGS + [(d, False) for d in RARE_CATALOGS + MORE_CATALOGS] + [("Contact Info", False)] + [(d, False) for d in reversed(EXTRA_CATALOGS)] + [("Price Type", False), ("Employee", False), ("Individual", False),
 	("Position", False), ("Bank Account", False), ("Counterparty Contract", False), ("Payment Terms", False), ("Counterparty", False), ("Item", False), ("UOM", False),
 	("Ledger Account", False), ("Ledger Policy", False), ("Accounting Policy", False),  ("Cash Box", False),
 	("Business Unit", False), ("Bank", False), ("Organization", False)]
@@ -444,6 +447,17 @@ def demo_check(result) -> dict:
 	volume_posted = sum(frappe.db.get_value(d["doctype"], d["name"], "docstatus") == 1 for d in volume)
 	return {"ok": len(posted) == len(result.get("documents") or []) == 12 and volume_posted == len(volume) and entries > 0,
 		"posted": len(posted) + volume_posted, "ledger_entries": entries}
+
+
+def demo_before_cancel():
+	"""Стани, які забороняють скасування, у синтетичних записах демо: імітована реєстрація ПН в ЄРПН.
+	Підпису й відправлення в демо немає, тож скидаємо лише позначені записи (інші ПН не чіпаємо)."""
+	from frappe.beeone.demo import tagged
+
+	invoices = tagged(DEMO_TAG, "Tax Invoice")
+	if invoices:
+		frappe.db.set_value("Tax Invoice", {"name": ["in", invoices]}, {"erpn_status": "not_registered",
+			"erpn_reg_number": None, "erpn_reg_date": None}, update_modified=False)
 
 
 def demo_before_delete():
@@ -505,6 +519,8 @@ def demo_before_delete():
 		if tagged(DEMO_TAG, "Bank Statement Line"):
 			raise RuntimeError("Не вдалося видалити демонстраційні рядки виписки")
 	frappe.db.delete("Item Price", {"_user_tags": ["like", f"%{DEMO_TAG}%"]})
+	# Курси, введені вручну для демо, — записи регістра без реєстратора
+	frappe.db.delete("Currency Rate", {"_user_tags": ["like", f"%{DEMO_TAG}%"]})
 	for field in ("default_organization", "default_department", "default_warehouse", "default_sales_price_type"):
 		frappe.db.set_single_value(SETTINGS, field, None)
 	# посилання між довідниками демо (основні договір, рахунок, каса…) — інакше перевірка посилань не дає видалити
@@ -520,7 +536,8 @@ def demo_before_delete():
 def demo_provider() -> dict:
 	return {"app": "beeone_app", "tag": DEMO_TAG, "root_doctype": "Organization", "databases": ["postgres"],
 		"scales": {"small": {}, "medium": {"months": 3}}, "documents": [d for d in DEMO_DOCUMENTS if d not in ("Bank Statement Line", "Employee Certificate")], "catalogs": DEMO_CATALOGS,
-		"generate": demo_generate, "check": demo_check, "before_delete": demo_before_delete}
+		"generate": demo_generate, "check": demo_check, "before_cancel": demo_before_cancel,
+		"before_delete": demo_before_delete}
 
 def _demo_tax_id(index):
 	prefix = f"90000{index:04}"

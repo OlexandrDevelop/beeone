@@ -163,6 +163,7 @@ def generate_volume(demo, cfg: dict, seed: int, start) -> list[dict]:
 	cfg = {**MEDIUM, **{k: v for k, v in (cfg or {}).items() if v is not None}}
 	base = (demo.documents, demo.start, demo.items)
 	demo.documents, demo.start = [], getdate(start)
+	items = []
 	try:
 		items = _items(demo, cint(cfg["items"]))
 		demo.items = items
@@ -214,7 +215,8 @@ def generate_volume(demo, cfg: dict, seed: int, start) -> list[dict]:
 				bank -= receipt.document_amount
 		return demo.documents
 	finally:
-		demo.documents, demo.start, demo.items = base
+		# номенклатура сайту лишається доступною наступним сценаріям (T-2785): базові позиції та всі позиції обсягу
+		demo.documents, demo.start, demo.items = base[0], base[1], [*base[2], *items]
 
 
 def _items(demo, count: int) -> list:

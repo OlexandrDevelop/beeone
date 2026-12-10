@@ -32,7 +32,8 @@ def generate(g):
         g.insert('Month Closing', **g.header(), period_month=period, lock_after=0, transfer_to_ledger=0)
         g.insert('Ledger Period Closing', **g.header(), period=period)
     g.insert('Provision Settings', organization=d.org, doubtful_method='classification',
-        reserve_release_item=frappe.db.get_value('Income Expense Item', {'predefined_id':'surplus_income'}), vacation_expense_item=expense, ssc_rate=22,
+        reserve_release_item=frappe.db.get_value('Income Expense Item', {'predefined_id':'surplus_income'}), vacation_expense_item=expense, vacation_reserve=1,
+        ssc_rate=22,
         planned_vacation_pay_year=180000, planned_wage_fund_year=3000000,
         classes=[{'days_from':0,'days_to':30,'percent':3}, {'days_from':31,'days_to':90,'percent':10},
             {'days_from':91,'days_to':36500,'percent':50}])

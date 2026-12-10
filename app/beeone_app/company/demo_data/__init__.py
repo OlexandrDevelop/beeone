@@ -12,18 +12,36 @@ CATALOGS = ["Contact Person", "Fixed Asset", "Lead Source", "Lead Stage", "Lead"
 DOCUMENTS = ["Task Entry", "CRM Event", "Budget", "Production Order", "Vacation", "Sick Leave", "Business Trip", "Payroll Statement", "Customer Order", "Supplier Order", "Stock Transfer", "Price Setting", "Asset Acquisition", "Staffing Table", "Vacation Schedule", "Payment Request", "Service Act"]
 
 
+# Можливості, які демонстрація вмикає: вся логіка розділів доступна без ручного налаштування.
+# Розсилки й банківський обмін лишаються вимкненими: вони потребують зовнішніх сервісів.
+OPTIONS_ON = ("use_budgeting", "use_payment_requests", "use_time_tracking", "use_piecework", "use_discounts",
+    "use_discount_cards", "use_segments", "use_additional_attributes", "use_acquiring", "use_multiple_uom", "use_bundles",
+    "use_item_variants", "use_batches", "use_serial_numbers", "use_storage_bins", "use_contracts", "use_order_scheme",
+    "use_reservation", "use_commission_out", "use_commission_in", "use_automatic_discounts", "use_work_orders",
+    "use_advance_holders", "use_cash_basis_reporting")
+
+
+def enable_options(*flags):
+    """Вмикає можливості (за замовчуванням усі з OPTIONS_ON) і скидає кеш налаштувань."""
+    from beeone_app.company.settings import clear_settings_cache
+    settings = frappe.get_single("BeeOne Settings")
+    changed = False
+    for flag in flags or OPTIONS_ON:
+        if not settings.get(flag):
+            settings.set(flag, 1)
+            changed = True
+    if changed:
+        settings.save(ignore_permissions=True)
+        clear_settings_cache()
+
+
 def generate(demo, seed):
     from beeone_app.company.settings import clear_settings_cache
     currency = frappe.get_doc("Currency", demo.currency)
     if not currency.enabled:
         currency.enabled = 1
         currency.save(ignore_permissions=True)
-    settings = frappe.get_single("BeeOne Settings")
-    for flag in ("use_budgeting", "use_payment_requests", "use_time_tracking", "use_piecework", "use_discounts",
-            "use_discount_cards", "use_segments", "use_additional_attributes", "use_acquiring", "use_multiple_uom", "use_bundles", "use_item_variants", "use_batches", "use_serial_numbers", "use_storage_bins"):
-        settings.set(flag, 1)
-    settings.save(ignore_permissions=True)
-    clear_settings_cache()
+    enable_options()
     generator = Scenarios(demo)
     generator.run()
     from .more import generate as more
@@ -32,6 +50,10 @@ def generate(demo, seed):
     rare(generator)
     from .commercial import generate as commercial
     commercial(generator)
+    from .extra import generate as extra
+    extra(generator)
+    from .extra_docs import generate as extra_docs
+    extra_docs(generator)
     return {"documents": generator.posted}
 
 
@@ -302,6 +324,7 @@ class Scenarios:
             # Чернетки ПН можна розглянути й доповнити, але не підписати й не відправити.
 
     def retail(self):
+        """Магазин із РРО: пристрій-емулятор (без звернень до провайдера) і проведені чеки без фіскалізації."""
         d = self.demo
         cashier = frappe.conf.get("beeone_demo_user") or "demo@beeone.tech"
         if not frappe.db.exists("User", cashier):
@@ -309,8 +332,15 @@ class Scenarios:
                 roles=[{"role": "Касир"}])
         elif "Касир" not in frappe.get_roles(cashier):
             frappe.get_doc("User", cashier).add_roles("Касир")
-        device = self.insert("Fiscal Device Setting", title="Демонстраційний РРО (емулятор)",
-            organization=d.org, provider="emulator", fiscal_number="999999999", test_mode=1)
+        # Емулятор заборонений у робочій базі лише для ручного введення; демонстраційна база його створює
+        # самостійно (пристрій нікуди не звертається: стан зміни живе в кеші сайту).
+        developer_mode = frappe.conf.get("developer_mode")
+        frappe.conf.developer_mode = 1
+        try:
+            device = self.insert("Fiscal Device Setting", title="Демонстраційний РРО (емулятор)",
+                organization=d.org, provider="emulator", fiscal_number="999999999", test_mode=1)
+        finally:
+            frappe.conf.developer_mode = developer_mode
         price = self.insert("Price Type", title="Ціни магазину (з ПДВ)", currency=d.currency,
             for_sale=1, amount_includes_vat=1, rounding_method="step_0_01")
         store = self.insert("Business Unit", code="DEMO-POS", title="Магазин при пасіці", unit_type="retail_store",
@@ -322,18 +352,30 @@ class Scenarios:
             warehouse=store.name, fiscal_device=device.name, cash_box=d.c.cash_box, currency=d.currency,
             price_type=price.name, retail_customer=customer, retail_contract=contract.name,
             business_line=d.business_line, cashiers=[{"user": cashier, "can_close_shift": 1}])
+        # товар у магазині: надходження від постачальника на склад магазину
+        supplier = d.suppliers[0]
+        stocked = d.items[:10]
+        self.post("Purchase Receipt", **self.header(), operation_kind="from_supplier", counterparty=supplier.name,
+            contract=supplier.contract, supplier_number="ДЕМО-МАГАЗИН-1", supplier_date=d.day(0), currency=d.currency,
+            exchange_rate=1, exchange_multiplicity=1, vat_taxation="taxable", warehouse=store.name,
+            department=d.c.department, inventory=[d.row(item, 20, item.buy) for item in stocked])
         retail_header = {**self.header(), "posting_date": nowdate(), "posting_time": frappe.utils.nowtime()}
         shift = self.insert("POS Shift", **retail_header, pos_register=register.name, store=store.name,
             cashier=cashier, shift_state="open", opening_cash=500, fiscal_mode="online")
         for i in range(10):
-            item = d.items[i % len(d.items)]
-            self.insert("POS Receipt", **retail_header, pos_register=register.name, shift=shift.name,
+            item = stocked[i]
+            receipt = self.insert("POS Receipt", **retail_header, pos_register=register.name, shift=shift.name,
                 store=store.name, warehouse=store.name, cashier=cashier, counterparty=customer,
                 contract=contract.name, price_type=price.name, currency=d.currency, vat_taxation="taxable",
                 business_line=d.business_line, amount_includes_vat=1,
                 inventory=[{**d.row(item, 1, item.sell), "price": round(item.sell*1.2, 2), "amount": round(item.sell*1.2, 2)}],
                 payments=[{"payment_kind": "cash", "amount": round(item.sell*1.2, 2)}],
-                comment="Демонстраційний чек, без фіскалізації")
+                comment="Демонстраційний чек без фіскалізації")
+            # три чеки лишаються чернетками, решта проводиться; фіскалізація (навіть в емуляторі) не виконується:
+            # фіскалізований чек не скасовується, а демо має скидатися щоночі
+            if i >= 3:
+                receipt.submit()
+                self.posted.append({"doctype": "POS Receipt", "name": receipt.name})
 
     def settlements(self):
         from beeone_app.settlements.doctype.reconciliation_act.reconciliation_act import fill

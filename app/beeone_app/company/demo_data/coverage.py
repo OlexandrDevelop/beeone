@@ -35,13 +35,16 @@ def inventory():
         count = (1 if meta.get("issingle") else (0 if meta.get("is_virtual") else frappe.db.count(name)))
         reason = "службове віртуальне представлення" if meta.get("is_virtual") else SERVICE.get(name)
         if name in registers:
-            reason = "регістр: заповнюється рухами документів, не прямим введенням"
+            reason = REGISTER_NOT_KEPT.get(name, "регістр: заповнюється рухами документів, не прямим введенням")
+        if name in UNAVAILABLE:
+            reason = UNAVAILABLE[name]
         result.append({"module": path.parts[-4], "doctype": name, "count": count,
-            "status": "data" if count else ("derived" if name in registers else ("service" if reason else "missing")), "reason": reason})
+            "status": "data" if count else ("unavailable" if name in UNAVAILABLE else ("derived" if name in registers else ("service" if reason else "missing"))), "reason": reason})
     return result
 
 
 def report():
     rows = inventory()
     return {"objects": rows, "missing": [r["doctype"] for r in rows if r["status"] == "missing"],
-        "empty_registers": [r["doctype"] for r in rows if r["status"] == "derived"]}
+        "empty_registers": [r["doctype"] for r in rows if r["status"] == "derived"],
+        "unavailable": [r["doctype"] for r in rows if r["status"] == "unavailable"]}
