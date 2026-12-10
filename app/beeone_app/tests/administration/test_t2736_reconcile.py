@@ -169,3 +169,11 @@ class TestLedgerTotals(BeeOneTestCase):
 		mirror_rows = {r["object"]: r for r in rows if r["object"].startswith("дзеркало")}
 		self.assertTrue(mirror_rows["дзеркало проводок 1С: рахунок 702, оборот Кт"]["different"])
 		self.assertFalse(mirror_rows["дзеркало проводок 1С: рахунок 361, оборот Дт"]["different"])
+
+	def test_no_mirror_of_entries_gives_no_turnovers(self):
+		# T-2782: no Хозрасчетный.jsonl (stamp None) on an empty cache raised KeyError 'every'
+		reconcile._MIRROR_LEDGER.clear()
+		with patch("beeone_app.migration.utp.sync.mirror_path", lambda: tempfile.mkdtemp()):
+			every, regular = reconcile._mirror_turnovers(FakeAccounts())
+		reconcile._MIRROR_LEDGER.clear()
+		self.assertEqual((dict(every), dict(regular)), ({}, {}))

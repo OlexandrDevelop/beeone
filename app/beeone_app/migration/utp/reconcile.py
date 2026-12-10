@@ -369,7 +369,8 @@ def _mirror_turnovers(accounts):
 
 	path = os.path.join(mirror_path(), "accounting", "Хозрасчетный.jsonl")
 	stamp = os.path.getmtime(path) if os.path.exists(path) else None
-	if _MIRROR_LEDGER.get("stamp") != stamp:
+	# not built yet or the mirror changed (no mirror: stamp None, which `.get` of an empty cache also returns)
+	if "every" not in _MIRROR_LEDGER or _MIRROR_LEDGER["stamp"] != stamp:
 		every, regular = collections.defaultdict(float), collections.defaultdict(float)
 		for r in read_jsonl(path) or []:
 			if r.get("Активность") is False:

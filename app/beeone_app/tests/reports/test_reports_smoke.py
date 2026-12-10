@@ -169,6 +169,12 @@ SCENARIO_FILL = {
     ("Warehouse Stock Report", "variant='Очікуване'"): {"show_pending": lambda ds: 1},
     ("Ledger Account Trial Balance", "variant='Запаси за складами'"): {"account": lambda ds: "281"},
     ("Ledger Account Trial Balance", "variant='Запаси за партіями'"): {"account": lambda ds: "281"},
+    # docs/бухоблік/звіт-осв*.md, звіт-картка-рахунку.md («Сума»): without any indicator the report is not built,
+    # «Сума» off goes with «Кількість» (281 keeps the quantity, 361 does not)
+    ("Ledger Account Card", "with_amount=0"): {"account": lambda ds: "281", "with_quantity": lambda ds: 1},
+    ("Ledger Account Trial Balance", "with_amount=0"): {"account": lambda ds: "281", "with_quantity": lambda ds: 1},
+    ("Ledger Subconto Trial Balance", "with_amount=0"): {"with_quantity": lambda ds: 1},
+    ("Ledger Trial Balance", "with_amount=0"): {"with_quantity": lambda ds: 1},
     # the quarterly return is for the single tax payers of the third group
     ("VAT Return", "periodicity='quarter'"): {"organization": lambda ds: ds.fop, "period_number": lambda ds: 3},
 }
