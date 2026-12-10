@@ -244,6 +244,17 @@ class TestPush(MobileCase):
         self.assertEqual(api.revoke_device(first["name"])["revoked"], first["name"])
         self.assertEqual(api.devices(), [])
 
+    def test_revoking_a_device_ends_its_session(self):
+        import hashlib
+
+        sid = frappe.generate_hash(length=40)
+        frappe.db.sql("""insert into "tabSessions" (sessiondata, user, ipaddress, lastupdate, device, status, sid)
+            values ('{}', %s, '127.0.0.1', now(), 'desktop', 'Active', %s)""", (self.user, sid))
+        name = self.register()["name"]
+        frappe.db.set_value("Mobile Device", name, "session_hash", hashlib.sha256(sid.encode()).hexdigest())
+        self.assertEqual(api.revoke_device(name)["sessions_ended"], 1)
+        self.assertFalse(frappe.db.sql("""select 1 from "tabSessions" where sid = %s""", sid))
+
     def test_user_touches_only_their_devices(self):
         name = self.register()["name"]
         frappe.set_user(self.other)
