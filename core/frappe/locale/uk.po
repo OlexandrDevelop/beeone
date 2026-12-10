@@ -42431,3 +42431,11 @@ msgstr "Файли такого типу в демо-версії заванта
 #: frappe/beeone/demo_mode.py
 msgid "The site is not in demo mode"
 msgstr "Сайт не в демо-режимі"
+
+#: frappe/public/js/frappe/views/reports/query_report.js
+msgid "The report has {0} rows, it may be slow. Narrow the filters or continue."
+msgstr "Звіт містить {0} рядків, це може бути повільно. Звузьте відбір або продовжте."
+
+#: frappe/public/js/frappe/views/reports/query_report.js
+msgid "Change Filters"
+msgstr "Змінити відбір"

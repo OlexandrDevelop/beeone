@@ -1,6 +1,6 @@
 // Copyright (c) 2018, Frappe Technologies Pvt. Ltd. and Contributors
 // MIT License. See license.txt
-import DataTable from "../../ui/datatable";
+import DataTable, { BIG_REPORT_ROWS } from "../../ui/datatable";
 
 // Expose DataTable globally to allow customizations.
 window.DataTable = DataTable;
@@ -1263,10 +1263,27 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		const top = $scroll[0].getBoundingClientRect().top;
 		const footer = (this.$report_footer && this.$report_footer.outerHeight(true)) || 0;
 		const room = Math.max(160, Math.floor(bottom - top - footer - 16));
-		// the body scrolls in its own box, so it needs a height: the rows, at most the room left
+		// The body scrolls in its own box, so it needs a height: the rows, at most the room left. A row is as high as
+		// its highest cell: the height is that of the rows drawn, read only when they may be lower than the room
+		// (each row is at least cellHeight), so a report of thousands of rows is not laid out again for it.
 		const rows = this.datatable ? this.datatable.bodyRenderer.visibleRowIndices.length : this.data.length;
 		const cell = (this.datatable && this.datatable.options.cellHeight) || 22;
-		$scroll.css({ height: Math.min(room, (rows + 1) * (cell + 1)) + "px", "max-height": room + "px" });
+		let height = room;
+		const last = $scroll[0].lastElementChild;
+		if (rows * cell < room && last) {
+			const bar = $scroll[0].offsetHeight - $scroll[0].clientHeight;
+			height = Math.min(room, last.offsetTop + last.offsetHeight + bar + 1);
+		}
+		const css = { height: height + "px", "max-height": room + "px" };
+		// the library gave the body the width of the window at the first render: a window made larger (maximized)
+		// would keep the columns past it hidden. The rows are as wide as their columns.
+		const wrapper = this.datatable && this.datatable.datatableWrapper;
+		if (wrapper) {
+			const columns = this.datatable.getColumns();
+			const row_width = columns.reduce((sum, c) => sum + (cint(c.width) || 0) + 1, 1);
+			css.width = Math.min(wrapper.clientWidth, row_width + 10) + "px";
+		}
+		$scroll.css(css);
 	}
 
 	// beeone: the upper tier of the header: a band over the columns that share `bo_band` (the parts of a resource,
@@ -1339,6 +1356,41 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		setTimeout(() => this.bo_fit_height(), 300);
 	}
 
+	// beeone: «Звіт містить N рядків...»: «Показати все» draws the report, «Змінити відбір» leaves it undrawn and
+	// takes the user to the filters
+	bo_ask_big_report(count) {
+		const data = this.data;
+		if (this.datatable) {
+			this.datatable.destroy();
+			this.datatable = null;
+		}
+		this.$report.hide();
+		const $box = $(`<div class="bo-big-report">
+			<div class="bo-big-report-text"></div>
+			<div class="bo-big-report-actions">
+				<button type="button" class="btn btn-sm btn-primary bo-big-report-all"></button>
+				<button type="button" class="btn btn-sm btn-default bo-big-report-filters"></button>
+			</div>
+		</div>`);
+		$box.find(".bo-big-report-text").text(
+			__("The report has {0} rows, it may be slow. Narrow the filters or continue.", [
+				format_number(count, null, 0),
+			])
+		);
+		$box.find(".bo-big-report-all").text(__("Show All"));
+		$box.find(".bo-big-report-filters").text(__("Change Filters"));
+		this.toggle_message(true, $box);
+		$box.on("click", ".bo-big-report-all", () => {
+			this.bo_big_confirmed = data;
+			this.toggle_message(false);
+			this.render_datatable();
+		});
+		$box.on("click", ".bo-big-report-filters", () => {
+			const $first = this.page.page_form.find("input:visible, select:visible").first();
+			if ($first.length) $first.trigger("focus");
+		});
+	}
+
 	render_datatable() {
 		let data = this.data;
 		let columns = this.bo_datatable_columns(this.columns.filter((col) => !col.hidden));
@@ -1362,6 +1414,12 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 			return;
 		}
 
+		// beeone: a report draws all its rows (ui/datatable.js): a very big one asks first (T-2781)
+		if (data.length >= BIG_REPORT_ROWS && this.bo_big_confirmed !== data) {
+			this.bo_ask_big_report(data.length);
+			return;
+		}
+
 		if (this.raw_data.add_total_row && !this.report_settings.tree) {
 			data = data.slice();
 			data.splice(-1, 1);
@@ -1375,7 +1433,7 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		const bo_lines = Math.max(1, ...columns.map((c) => (c.bo_stack ? c.bo_stack.length : 1)));
 		const bo_cell_height = 22 + 17 * (bo_lines - 1);
 		// a row of several lines: a long text wraps onto them instead of being cut (user 2026-11-26)
-		this.$report.toggleClass("bo-wrap", bo_lines > 1).css("--bo-lines", bo_lines);
+		this.$report.toggleClass("bo-wrap", bo_lines > 1);
 		if (
 			this.datatable &&
 			this.datatable.options &&
@@ -1735,15 +1793,18 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 				// (the datatable takes an array value for a cell object, so the parts are read from the row)
 				const parts = column.bo_stack && data && !bo_total ? column.bo_stack.map((p) => data[p.fieldname]) : null;
 				const stack = parts ? column.bo_stack : null;
-				const text = stack
+				const lines = stack ? stack.map((part, i) => as_text(parts[i], part)) : null;
+				// a resource with all its parts empty is an empty cell: no elements for lines with nothing in them
+				const text = !stack
+					? as_text(value, column)
+					: lines.some((line) => line !== "")
 					? `<span class="bo-stack">${stack
 							.map((part, i) => {
-								const line = as_text(parts[i], part);
 								const negative = tones.is_negative(parts[i], part.fieldtype);
-								return `<span class="bo-stack-line${negative ? " bo-rt-neg" : ""}">${line}</span>`;
+								return `<span class="bo-stack-line${negative ? " bo-rt-neg" : ""}">${lines[i]}</span>`;
 							})
 							.join("")}</span>`
-					: as_text(value, column);
+					: "";
 				const level = data && !bo_total ? cint(data.indent) : 0;
 				return tones.wrap(text, {
 					step: bo_total ? 0 : tones.step(data && data.indent, this.bo_tree_depth || 1),

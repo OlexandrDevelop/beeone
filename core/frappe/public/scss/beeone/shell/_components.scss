@@ -58,7 +58,9 @@ body.bo-shell :focus-visible {
 	outline: none;
 	box-shadow: var(--bo-focus-ring);
 }
-body.bo-shell ::selection {
+/* on the body only: the text in it takes it by highlight inheritance; one matched against every element doubled the
+   style work of a report of thousands of rows (T-2781) */
+body.bo-shell::selection {
 	background: var(--bo-accent-soft-2);
 }
 body.bo-shell * {

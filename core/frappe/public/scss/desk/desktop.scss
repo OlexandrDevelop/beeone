@@ -2,7 +2,10 @@ html,
 body {
 	background-color: var(--bg-color);
 
-	::selection {
+	// beeone: on html and body only, the text in them takes it by highlight inheritance; a `::selection` matched
+	// against every element made the browser resolve a second style for each of them (a report of thousands of
+	// rows, T-2781)
+	&::selection {
 		color: var(--ink-gray-9);
 		background: var(--surface-gray-4);
 	}

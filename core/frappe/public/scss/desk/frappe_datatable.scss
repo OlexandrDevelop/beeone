@@ -177,9 +177,35 @@
 	}
 
 	// a row in the flow is as wide as its cells, as the absolutely placed row of HyperList was: a frozen (sticky)
-	// cell stays inside its row, so a row of the width of the body would let it go at a scroll to the right
+	// cell stays inside its row, so a row of the width of the body would let it go at a scroll to the right.
+	// A body row is as high as its highest cell (T-2781): the cells stretch to it (`cellHeight` is their least
+	// height, ui/datatable.js), so a text of several lines never goes over the next row.
 	.dt-scrollable .dt-row {
 		width: max-content;
+		height: auto;
+		contain: layout style;
+	}
+
+	// The content of a body cell as high as its text: a percentage height in a cell stretched to its row lays every
+	// cell out twice (40 % of the layout of a report). It is clipped, not a scroll box of its own (`hidden`), and the
+	// cells keep the widths of their columns without the flex shrinking of the row (`width: max-content`).
+	// A line of a body cell keeps the height of the fixed rows (cellHeight), which cut the padding and the focus
+	// border under the text: they go, and the text keeps its place.
+	.dt-scrollable .dt-cell__content {
+		height: auto;
+		overflow: clip;
+		padding-bottom: 0;
+		border-bottom-width: 0;
+	}
+
+	.dt-scrollable .dt-cell {
+		flex: none;
+	}
+
+	// the body lays out and styles its thousands of rows on its own: a change around the table (the window, the
+	// filters, the header) does not lay them out again, and nothing in them changes what is around it
+	.dt-scrollable {
+		contain: layout style;
 	}
 }
 

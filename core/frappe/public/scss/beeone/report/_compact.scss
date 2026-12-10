@@ -13,6 +13,11 @@
 		font-size: var(--bo-report-font);
 	}
 
+	// a line of a body cell takes 22 px as the fixed rows did (frappe_datatable.scss, T-2781)
+	.dt-scrollable .dt-cell__content {
+		padding-bottom: 0 !important;
+	}
+
 	// The header of the columns: one opaque tone mixed from the accent of the theme (any accent of a client), under it
 	// a clear line. The cell is as tall as the longest label: the label is centred in it and the cell has no second
 	// background below the label (it read as an empty band under the header, user 2026-12-08).
@@ -64,9 +69,6 @@
 	}
 
 	// resources «one under another»: the parts of a resource (quantity, cost) one under another in a cell
-	.dt-body .dt-row {
-		height: auto;
-	}
 
 	.bo-stack {
 		display: block;
@@ -294,20 +296,32 @@ html[data-theme="dark"] body.bo-shell .bo-report .bo-band {
 	color: #e2e8f0;
 }
 
-// A row of several lines (the resources «one under another»): a long text of a cell wraps onto the lines of the row
-// instead of being cut; what does not fit in them ends with «…» (user 2026-11-26).
+// A row of several lines (the resources «one under another»): a long text of a cell wraps onto more lines instead of
+// being cut (user 2026-11-26), and the row grows to the highest cell (user 2026-12-10: the text went over the next
+// row). The values stay at the top of their cells, as in 1C.
 .bo-wrap .dt-scrollable .dt-cell__content {
 	white-space: normal;
 	overflow-wrap: anywhere;
 	text-overflow: clip;
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: var(--bo-lines, 1);
-	overflow: hidden;
 }
 .bo-wrap .dt-scrollable .dt-tree-node {
 	display: block; // the indent of the level holds for every line of the text
 }
 .bo-wrap .dt-scrollable .dt-cell__content .bo-rt {
 	display: inline; // the text of a group row goes on after the toggle of the level; the cell carries the tone
+}
+
+// «Звіт містить N рядків, це може бути повільно...» in place of a very big report (query_report.js, T-2781)
+.bo-big-report {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 16px;
+	text-align: center;
+
+	.bo-big-report-actions {
+		display: flex;
+		gap: 8px;
+	}
 }
