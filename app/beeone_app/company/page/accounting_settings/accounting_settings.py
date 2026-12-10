@@ -69,6 +69,7 @@ PAGE_LAYOUT = [
             {"fieldname": 'use_time_tracking', "label": 'Облік робочого часу', "kind": 'check'},
             {"fieldname": 'use_piecework', "label": 'Відрядні наряди', "kind": 'check'},
             {"fieldname": 'use_production', "label": 'Виробництво', "kind": 'check'},
+            {"fieldname": 'use_delivery', "label": 'Доставка (служби доставки)', "kind": 'check'},
             {"fieldname": 'use_crm', "label": 'CRM і маркетинг', "kind": 'check'},
             {"fieldname": 'use_mailings', "label": 'Розсилки', "kind": 'check'},
             {"fieldname": 'use_segments', "label": 'Сегменти контрагентів', "kind": 'check'},

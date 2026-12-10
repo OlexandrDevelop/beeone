@@ -61,6 +61,7 @@ SUBSECTIONS: dict[str, list[str]] = {
         "Відвантаження і акти",
         "Повернення від покупців",
         "Комісія",
+        "Доставка",
     ],
     "purchases": [
         "Замовлення постачальникам",
@@ -188,6 +189,12 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Акти виконаних робіт", "Service Act"),
             ("Повернення від покупців", "Customer Return"),
             ("Звіти комісіонерів", "Commission Agent Report"),
+        ]),
+        ("Доставка", [
+            ("Відправки", "delivery-workplace"),
+            ("Експрес-накладні", "Express Waybill"),
+            ("Реєстри відправок", "Delivery Registry"),
+            ("Післяплата службам доставки", "Delivery Cash On Delivery Report"),
         ]),
         ("Ціни та знижки", [
             ("Встановлення цін", "Price Setting"),

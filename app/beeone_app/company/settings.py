@@ -52,6 +52,7 @@ SECTIONS = {
         "use_time_tracking",
         "use_piecework",
         "use_production",
+        "use_delivery",
         "use_crm",
         "use_mailings",
         "use_segments",

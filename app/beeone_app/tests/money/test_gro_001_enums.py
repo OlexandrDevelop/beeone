@@ -49,6 +49,7 @@ EXPECTED_ENUMS: dict[str, list[tuple[str, str]]] = {
         ("customer_payment", "Оплата від покупця"),
         ("supplier_refund", "Повернення від постачальника"),
         ("from_acquirer", "Від еквайрера"),
+        ("from_delivery_service", "Від служби доставки"),  # T-2788
         ("collection", "Інкасація"),
         ("loan_received", "Отримання кредиту"),
         ("currency_sale", "Продаж валюти"),
@@ -300,11 +301,11 @@ class TestGro001Enums(BeeOneTestCase):
     # 3. test_bank_receipt_kind_values
     # -------------------------------------------------------------------------
     def test_bank_receipt_kind_values(self):
-        """bank_receipt_kind має 9 значень: customer_payment, supplier_refund, from_acquirer, collection, loan_received, currency_sale, pfu_reimbursement, other, other_settlements; підпис from_acquirer — «Від еквайрера», loan_received — «Отримання кредиту»."""
+        """bank_receipt_kind має 10 значень: customer_payment, supplier_refund, from_acquirer, from_delivery_service (T-2788), collection, loan_received, currency_sale, pfu_reimbursement, other, other_settlements; підпис from_acquirer — «Від еквайрера», loan_received — «Отримання кредиту»."""
         expected = EXPECTED_ENUMS["bank_receipt_kind"]
         pairs = self._get_enum_pairs("bank_receipt_kind")
 
-        self.assertEqual(len(pairs), 9, "bank_receipt_kind must have exactly 9 values")
+        self.assertEqual(len(pairs), 10, "bank_receipt_kind must have exactly 10 values")
         actual_ids = [ident for ident, _ in pairs]
         expected_ids = [ident for ident, _ in expected]
         # docs list other_settlements (T-2284) after «Інше»; the form keeps «Інше» last

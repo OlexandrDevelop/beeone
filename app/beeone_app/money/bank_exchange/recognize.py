@@ -70,6 +70,11 @@ def recognize_line(line):
     account = frappe.db.get_value("Bank Account", line.bank_account, ["owner", "owner_type"], as_dict=True) or {}
     organization = account.get("owner") if account.get("owner_type") == "organization" else None
 
+    # T-2788: a transfer of a delivery service (its numbers of waybills in the purpose) goes before the general rules
+    delivery = _delivery_transfer(line, organization)
+    if delivery:
+        return _store_delivery(line, delivery)
+
     # a counterparty chosen by hand has priority
     counterparty = line.counterparty or find_counterparty(line)
     if pfu_settlements.is_pfu_payment(line, counterparty, organization):
@@ -91,6 +96,29 @@ def recognize_line(line):
     }
     if counterparty and kind:
         values["line_state"] = "matched"
+    frappe.db.set_value(LINE, line.name, values)
+    line.update(values)
+    return line.line_state
+
+
+# --- 0. the transfer of a delivery service (T-2788) -------------------------------------------------------------------
+
+
+def _delivery_transfer(line, organization):
+    """docs/доставка/гроші-і-проводки.md, «Розпізнавання у банківській виписці»: None when the payer is not a delivery service."""
+    if not frappe.db.exists("DocType", "Express Waybill"):
+        return None
+    from beeone_app.delivery import recognition
+
+    return recognition.recognize(line, organization)
+
+
+def _store_delivery(line, result):
+    values = {"counterparty": result["counterparty"], "contract": result["contract"], "recognition_note": result["note"] or None,
+              "suggested_kind": None, "suggested_document_type": None, "suggested_document": None}
+    if result["ok"]:
+        values.update(suggested_kind="from_delivery_service", suggested_document_type="Express Waybill",
+                      suggested_document=result["rows"][0]["waybill"], line_state="matched")
     frappe.db.set_value(LINE, line.name, values)
     line.update(values)
     return line.line_state

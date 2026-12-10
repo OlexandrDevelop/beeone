@@ -234,3 +234,4 @@ import beeone_app.ledger.postings.packaging  # noqa: F401  # BUH-260
 import beeone_app.ledger.postings.leases  # noqa: F401  # BUH-223
 import beeone_app.ledger.postings.special_wear  # noqa: F401  # BUH-224
 import beeone_app.ledger.postings.loans  # noqa: F401  # BUH-220
+import beeone_app.delivery.settlement  # noqa: F401  # T-2788: ЕН-1, ЕН-2, НД-1…НД-3 of the delivery section

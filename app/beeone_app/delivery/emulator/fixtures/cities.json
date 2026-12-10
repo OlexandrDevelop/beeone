@@ -1,0 +1,322 @@
+[
+{
+"ref": "b5ac5975-4be2-57d0-b3c1-339b1eec3eec",
+"title": "Київ",
+"settlement_type": "місто",
+"area": "Київська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "9602d497-2502-55df-bb09-2cecd4a9064f",
+"title": "Львів",
+"settlement_type": "місто",
+"area": "Львівська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "d6423028-f9c5-566a-afd9-62c96a037530",
+"title": "Одеса",
+"settlement_type": "місто",
+"area": "Одеська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "55516867-42a4-5d7b-b7d7-69bad750834c",
+"title": "Харків",
+"settlement_type": "місто",
+"area": "Харківська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "dca3aaf2-69be-5036-af82-7cb8d323c52f",
+"title": "Дніпро",
+"settlement_type": "місто",
+"area": "Дніпропетровська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "6ab76be4-5eea-5a78-85b0-f963447eaf60",
+"title": "Запоріжжя",
+"settlement_type": "місто",
+"area": "Запорізька",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "5236d9d4-4b67-5ed2-b3cf-f3d761f76626",
+"title": "Вінниця",
+"settlement_type": "місто",
+"area": "Вінницька",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "11c39848-8899-5e37-9b04-8df1620c7c56",
+"title": "Полтава",
+"settlement_type": "місто",
+"area": "Полтавська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "e7e53287-0b56-5a13-a911-757a4ad151ce",
+"title": "Чернігів",
+"settlement_type": "місто",
+"area": "Чернігівська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "942c3f8c-6057-5d10-855f-8bc6b4672166",
+"title": "Черкаси",
+"settlement_type": "місто",
+"area": "Черкаська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "64e3f837-cb03-5acc-a36c-9e7fda9534e6",
+"title": "Суми",
+"settlement_type": "місто",
+"area": "Сумська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "44b0973e-bb12-5efe-81e5-1d55215f3faf",
+"title": "Житомир",
+"settlement_type": "місто",
+"area": "Житомирська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "3e2c80fb-8eed-5ee4-819b-2b4b62a5e9d8",
+"title": "Рівне",
+"settlement_type": "місто",
+"area": "Рівненська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "2c439cdd-cefb-5045-beaf-03fea958f4ef",
+"title": "Луцьк",
+"settlement_type": "місто",
+"area": "Волинська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "6c0698c9-843a-5149-a5be-9a300a1cdc1e",
+"title": "Тернопіль",
+"settlement_type": "місто",
+"area": "Тернопільська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "cd1885ba-2d7a-5921-83b8-5fda26710c28",
+"title": "Івано-Франківськ",
+"settlement_type": "місто",
+"area": "Івано-Франківська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "2ad779e6-207f-5841-a3c1-4d6fe3b0b445",
+"title": "Ужгород",
+"settlement_type": "місто",
+"area": "Закарпатська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "05f26e33-552e-5668-b956-0161839f3a7a",
+"title": "Чернівці",
+"settlement_type": "місто",
+"area": "Чернівецька",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "a956d1cf-4a45-5a11-b793-bb3d38f51834",
+"title": "Миколаїв",
+"settlement_type": "місто",
+"area": "Миколаївська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "bda02712-9ec8-5faf-b9db-1eb3e519b55a",
+"title": "Херсон",
+"settlement_type": "місто",
+"area": "Херсонська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "74efe0b4-379f-5b9b-95c0-7f318138e976",
+"title": "Кропивницький",
+"settlement_type": "місто",
+"area": "Кіровоградська",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "b6fa9f65-bdd8-564c-8a3e-bf80b5dd2ed2",
+"title": "Хмельницький",
+"settlement_type": "місто",
+"area": "Хмельницька",
+"region": "",
+"has_warehouses": true
+},
+{
+"ref": "a12d4c51-9e91-5366-b5ff-f24a052a9364",
+"title": "Біла Церква",
+"settlement_type": "місто",
+"area": "Київська",
+"region": "Білоцерківський",
+"has_warehouses": true
+},
+{
+"ref": "e92f05a8-5a68-54af-93be-0afc9c120056",
+"title": "Бровари",
+"settlement_type": "місто",
+"area": "Київська",
+"region": "Броварський",
+"has_warehouses": true
+},
+{
+"ref": "aa3ad343-bda9-50ee-b336-fcac4b0ba27a",
+"title": "Ірпінь",
+"settlement_type": "місто",
+"area": "Київська",
+"region": "Бучанський",
+"has_warehouses": true
+},
+{
+"ref": "16dc7e9e-18b7-5f01-8ac3-a64907ab4618",
+"title": "Буча",
+"settlement_type": "місто",
+"area": "Київська",
+"region": "Бучанський",
+"has_warehouses": true
+},
+{
+"ref": "8a783427-db6d-54cf-838c-dbcaa66eb370",
+"title": "Кременчук",
+"settlement_type": "місто",
+"area": "Полтавська",
+"region": "Кременчуцький",
+"has_warehouses": true
+},
+{
+"ref": "15b8d4f3-6967-57ea-a316-5d36c6a444cc",
+"title": "Кам'янське",
+"settlement_type": "місто",
+"area": "Дніпропетровська",
+"region": "Кам'янський",
+"has_warehouses": true
+},
+{
+"ref": "8fddccf1-6d8a-5162-9f4d-e998a86a74ca",
+"title": "Кривий Ріг",
+"settlement_type": "місто",
+"area": "Дніпропетровська",
+"region": "Криворізький",
+"has_warehouses": true
+},
+{
+"ref": "2c8418c6-0f9c-5b73-8cad-8d7b276ba05b",
+"title": "Мукачево",
+"settlement_type": "місто",
+"area": "Закарпатська",
+"region": "Мукачівський",
+"has_warehouses": true
+},
+{
+"ref": "7c8f76e6-48c8-52d8-a382-af46a50995f0",
+"title": "Коломия",
+"settlement_type": "місто",
+"area": "Івано-Франківська",
+"region": "Коломийський",
+"has_warehouses": true
+},
+{
+"ref": "ac75d87f-ef69-508b-ac88-c54a7ef2dc6c",
+"title": "Дрогобич",
+"settlement_type": "місто",
+"area": "Львівська",
+"region": "Дрогобицький",
+"has_warehouses": true
+},
+{
+"ref": "5ce6a130-0328-5192-90d5-63bdb2dc018f",
+"title": "Умань",
+"settlement_type": "місто",
+"area": "Черкаська",
+"region": "Уманський",
+"has_warehouses": true
+},
+{
+"ref": "7bd5c6a2-183a-5419-a4dd-479fb49653b4",
+"title": "Борисполь",
+"settlement_type": "місто",
+"area": "Київська",
+"region": "Бориспільський",
+"has_warehouses": true
+},
+{
+"ref": "d4fafee4-5c46-5ac4-aa69-934992f0b549",
+"title": "Вишневе",
+"settlement_type": "місто",
+"area": "Київська",
+"region": "Бучанський",
+"has_warehouses": true
+},
+{
+"ref": "8842f019-d12b-5814-82aa-54cd32b306be",
+"title": "Гостомель",
+"settlement_type": "смт",
+"area": "Київська",
+"region": "Бучанський",
+"has_warehouses": true
+},
+{
+"ref": "02c1d08f-a708-5c7f-b900-16ac62b3aa63",
+"title": "Сокиряни",
+"settlement_type": "смт",
+"area": "Чернівецька",
+"region": "Дністровський",
+"has_warehouses": true
+},
+{
+"ref": "86bffafa-b068-57e2-af0d-87f3a1490e54",
+"title": "Вишневе (село)",
+"settlement_type": "село",
+"area": "Львівська",
+"region": "Львівський",
+"has_warehouses": true
+},
+{
+"ref": "7fe89a08-e776-5dfd-b5f2-0b0c4262e895",
+"title": "Грушів",
+"settlement_type": "село",
+"area": "Львівська",
+"region": "Дрогобицький",
+"has_warehouses": true
+},
+{
+"ref": "a8407130-21c8-523d-9d13-c1859908a6cc",
+"title": "Нова Дофінівка",
+"settlement_type": "село",
+"area": "Одеська",
+"region": "Одеський",
+"has_warehouses": true
+}
+]

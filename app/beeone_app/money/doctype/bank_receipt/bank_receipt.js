@@ -74,3 +74,24 @@ frappe.ui.form.on("Bank Receipt", {
 		frm.refresh_field("payment_details");
 	},
 });
+
+// T-2788: the command «Заповнити за службою» of the kind «Від служби доставки» — the server adds the received waybills with a debt
+// of the service (docs/доставка/гроші-і-проводки.md, «Надходження від служби доставки»).
+frappe.ui.form.on("Bank Receipt", {
+	refresh(frm) {
+		if (frm.doc.docstatus === 0 && frm.doc.operation_kind === "from_delivery_service" && frm.doc.delivery_provider) {
+			frm.add_custom_button(__("Заповнити за службою"), () => frm.trigger("fill_by_delivery_service"), __("Actions"));
+		}
+	},
+	fill_by_delivery_service(frm) {
+		frappe.call({
+			method: "beeone_app.delivery.settlement.fill_receipt_rows",
+			args: { doc: frm.doc },
+			freeze: true,
+		}).then((r) => {
+			frm.clear_table("delivery_breakdown");
+			(r.message || []).forEach((row) => frm.add_child("delivery_breakdown", row));
+			frm.refresh_field("delivery_breakdown");
+		});
+	},
+});

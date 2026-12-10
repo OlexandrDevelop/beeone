@@ -35,6 +35,9 @@ MINIMUMS = {
     "Regulated Report": 5, "Counterparty": 25, "Counterparty Contract": 25, "Employee Certificate": 12,
     "Economic Activity": 10, "Customs Code": 10, "Currency Rate": 10, "Period Lock": 3, "Writ of Execution": 5,
     "Salary Project": 5, "Automatic Discount": 5, "Counterparty Access Group": 5, "Mailing Opt Out": 5,
+    # T-2788: доставка — експрес-накладні в усіх станах, два реєстри, одержувачі, кеш емулятора
+    "Express Waybill": 17, "Delivery Registry": 2, "Delivery Recipient": 5, "Delivery Service Setting": 1, "Delivery City": 40,
+    "Delivery Warehouse": 200,
 }
 
 
@@ -57,6 +60,21 @@ class TestDemoCoverage(unittest.TestCase):
         for doctype, minimum in MINIMUMS.items():
             with self.subTest(doctype=doctype):
                 self.assertGreaterEqual(frappe.db.count(doctype), minimum)
+
+    def test_delivery_waybills_in_every_state_on_the_emulator_only(self):
+        """T-2788: ЕН у різних станах, реєстр «Передано» й відкритий, борг НП, лише емулятор; coverage.py їх враховує."""
+        rows = report()["delivery"]
+        self.assertEqual(rows["missing_states"], [], rows["states"])
+        self.assertEqual(rows["real_settings"], 0)
+        self.assertEqual(rows["emulated"], sum(rows["states"].values()))
+        self.assertGreaterEqual(rows["registries"], 2)
+        self.assertEqual(set(frappe.get_all("Delivery Registry", pluck="state")) & {"handed_over", "created"}, {"handed_over", "created"})
+        self.assertGreater(rows["cod_debt"], 0)
+        # одна ЕН «зависла» у відділенні понад 3 дні; є прострочений переказ і перекази зі виписки
+        self.assertTrue(frappe.db.exists("Express Waybill", {"state": "arrived", "arrived_at": ["<", frappe.utils.add_days(frappe.utils.now_datetime(), -3)]}))
+        self.assertGreaterEqual(frappe.db.count("Bank Receipt", {"operation_kind": "from_delivery_service", "docstatus": 1}), 1)
+        self.assertTrue(frappe.db.exists("Bank Statement Line", {"line_state": "new", "suggested_kind": ["is", "not set"], "payment_purpose": ["like", "%Переказ коштів за ЕН%"]}))
+        self.assertTrue(frappe.db.exists("Customer Return", {"docstatus": 0, "base_shipment": ["in", frappe.get_all("Express Waybill", filters={"state": "refused"}, pluck="sales_shipment")]}))
 
     def test_nomenclature_has_nested_groups(self):
         item = frappe.qb.DocType("Item")

@@ -50,10 +50,23 @@
   "comment",
   "deletion_mark",
   "payment_details",
-  "acquiring_details"
+  "acquiring_details",
+  "delivery_provider",
+  "delivery_contract",
+  "delivery_breakdown"
  ],
  "fields": [
-  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "length": 30,
+   "label": "Number",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -72,7 +85,7 @@
    "fieldname": "operation_kind",
    "fieldtype": "Select",
    "label": "Operation Kind",
-   "options": "customer_payment\nsupplier_refund\nfrom_acquirer\ncollection\nloan_received\ncurrency_sale\npfu_reimbursement\nother\nother_settlements",
+   "options": "customer_payment\nsupplier_refund\nfrom_acquirer\nfrom_delivery_service\ncollection\nloan_received\ncurrency_sale\npfu_reimbursement\nother\nother_settlements",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
@@ -293,6 +306,28 @@
    "fieldtype": "Table",
    "label": "Acquiring Details",
    "options": "Bank Receipt Acquiring Detail"
+  },
+  {
+   "fieldname": "delivery_provider",
+   "fieldtype": "Link",
+   "label": "Delivery Provider",
+   "options": "Delivery Provider",
+   "depends_on": "eval:doc.operation_kind==='from_delivery_service'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='from_delivery_service'"
+  },
+  {
+   "fieldname": "delivery_contract",
+   "fieldtype": "Link",
+   "label": "Delivery Service Contract",
+   "options": "Counterparty Contract",
+   "depends_on": "eval:doc.operation_kind==='from_delivery_service'"
+  },
+  {
+   "fieldname": "delivery_breakdown",
+   "fieldtype": "Table",
+   "label": "Delivery Breakdown",
+   "options": "Bank Receipt Delivery Detail",
+   "depends_on": "eval:doc.operation_kind==='from_delivery_service'"
   }
  ],
  "permissions": [

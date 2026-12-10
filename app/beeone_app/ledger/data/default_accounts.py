@@ -26,6 +26,9 @@ DEFAULT_EXPENSE_MAPPINGS = {
     "acquirer_commission": ("949", "other"),
     "commission_expense": ("949", "other"),
     "other_expenses": ("949", "other"),
+    # T-2788: the delivery to the buyers and the commission of the transfer are the expenses of the sale (93)
+    "delivery_transport": ("93", "other"),
+    "transfer_commission": ("93", "other"),
     "loan_interest": ("951", "other"),
     "bad_debt": ("944", "other"),
     "exchange_loss": ("945", "other"),

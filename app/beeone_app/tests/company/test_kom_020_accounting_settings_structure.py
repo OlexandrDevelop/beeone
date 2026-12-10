@@ -31,7 +31,7 @@ EXPECTED = [
     ]),
     ("Продажі, закупівлі, виробництво, сервіс, CRM", [
         ("plan_payment_in_orders", "check"), ("use_work_orders", "check"), ("use_time_tracking", "check"),
-        ("use_piecework", "check"), ("use_production", "check"), ("use_crm", "check"),
+        ("use_piecework", "check"), ("use_production", "check"), ("use_delivery", "check"), ("use_crm", "check"),
         ("use_mailings", "check"), ("use_segments", "check"), ("new_customer_order_state", "link"),
         ("new_supplier_order_state", "link"),
     ]),
@@ -51,7 +51,7 @@ EXPECTED = [
         ("default_slot_minutes", "int"), ("production_default_days", "int"),
     ]),
 ]
-COUNTS = [11, 12, 6, 10, 7, 6, 9]
+COUNTS = [11, 12, 6, 11, 7, 6, 9]
 
 # links to other subsystems: the DocType fields appear only with KOM-107
 FOREIGN_LINKS = {
@@ -89,9 +89,10 @@ class TestKom020AccountingSettingsStructure(BeeOneTestCase):
         self.assertTrue(frappe.db.exists("Page", PAGE), "Page 'accounting-settings' is missing")
         return frappe.get_doc("Page", PAGE)
 
-    def test_ids_list_is_61(self):
-        self.assertEqual(len(ALL_IDS), 61)
-        self.assertEqual(len(set(ALL_IDS)), 61)
+    def test_ids_list_is_62(self):
+        # 61 + `use_delivery` (T-2788)
+        self.assertEqual(len(ALL_IDS), 62)
+        self.assertEqual(len(set(ALL_IDS)), 62)
         self.assertEqual([len(items) for _, items in EXPECTED], COUNTS)
 
     def test_page_exists_and_titled(self):
@@ -125,7 +126,7 @@ class TestKom020AccountingSettingsStructure(BeeOneTestCase):
     def test_elements_count_per_section(self):
         sections = self._sections()
         self.assertEqual([len(s["elements"]) for s in sections], COUNTS)
-        self.assertEqual(sum(len(s["elements"]) for s in sections), 61)
+        self.assertEqual(sum(len(s["elements"]) for s in sections), 62)
 
     def test_element_ids_match_constants(self):
         elements = [e["fieldname"] for s in self._sections() for e in s["elements"]]

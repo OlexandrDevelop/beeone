@@ -18,7 +18,7 @@ OPTIONS_ON = ("use_budgeting", "use_payment_requests", "use_time_tracking", "use
     "use_discount_cards", "use_segments", "use_additional_attributes", "use_acquiring", "use_multiple_uom", "use_bundles",
     "use_item_variants", "use_batches", "use_serial_numbers", "use_storage_bins", "use_contracts", "use_order_scheme",
     "use_reservation", "use_commission_out", "use_commission_in", "use_automatic_discounts", "use_work_orders",
-    "use_advance_holders", "use_cash_basis_reporting", "use_production")
+    "use_advance_holders", "use_cash_basis_reporting", "use_production", "use_delivery")
 
 
 def enable_options(*flags):
@@ -54,6 +54,8 @@ def generate(demo, seed):
     extra(generator)
     from .extra_docs import generate as extra_docs
     extra_docs(generator)
+    from .delivery import generate as delivery
+    delivery(generator)
     return {"documents": generator.posted}
 
 

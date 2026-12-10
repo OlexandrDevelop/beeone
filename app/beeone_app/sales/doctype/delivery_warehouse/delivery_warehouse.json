@@ -1,0 +1,187 @@
+{
+ "doctype": "DocType",
+ "module": "Sales",
+ "name": "Delivery Warehouse",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,address",
+ "sort_field": "number",
+ "sort_order": "ASC",
+ "fields": [
+  {
+   "fieldname": "provider",
+   "fieldtype": "Link",
+   "label": "Provider",
+   "options": "Delivery Provider",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "ref",
+   "fieldtype": "Data",
+   "label": "Ref",
+   "length": 36,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Link",
+   "label": "City",
+   "options": "Delivery City",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "number",
+   "fieldtype": "Int",
+   "label": "Number",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "warehouse_kind",
+   "fieldtype": "Select",
+   "label": "Warehouse Kind",
+   "options": "branch\npostomat\ncargo_office\nother",
+   "reqd": 1,
+   "in_list_view": 1,
+   "default": "branch"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 250,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Data",
+   "label": "Address",
+   "length": 250
+  },
+  {
+   "fieldname": "max_weight",
+   "fieldtype": "Float",
+   "label": "Max Weight",
+   "precision": "2"
+  },
+  {
+   "fieldname": "max_seat_weight",
+   "fieldtype": "Float",
+   "label": "Max Seat Weight",
+   "precision": "2"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "length": 30
+  },
+  {
+   "fieldname": "schedule",
+   "fieldtype": "Text",
+   "label": "Schedule"
+  },
+  {
+   "fieldname": "latitude",
+   "fieldtype": "Float",
+   "label": "Latitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "longitude",
+   "fieldtype": "Float",
+   "label": "Longitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Is Active",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "search_key",
+   "fieldtype": "Data",
+   "label": "Search Key",
+   "length": 300,
+   "reqd": 1,
+   "search_index": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "synced_at",
+   "fieldtype": "Datetime",
+   "label": "Synced At"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Менеджер доставки",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "field_order": [
+  "provider",
+  "ref",
+  "city",
+  "number",
+  "warehouse_kind",
+  "title",
+  "address",
+  "max_weight",
+  "max_seat_weight",
+  "phone",
+  "schedule",
+  "latitude",
+  "longitude",
+  "is_active",
+  "search_key",
+  "synced_at"
+ ]
+}

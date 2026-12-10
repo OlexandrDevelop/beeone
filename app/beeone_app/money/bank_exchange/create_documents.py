@@ -27,6 +27,7 @@ ITEM_BY_KIND = {
     "tax_payment": "taxes",
     "payroll": "payroll",
     "from_acquirer": "acquiring",
+    "from_delivery_service": "customer_receipts",
     "pfu_reimbursement": "other_receipts",
 }
 OTHER_ITEM = {"Bank Receipt": "other_receipts", "Bank Payment": "other_payments"}
@@ -165,6 +166,15 @@ def _build(line):
         from beeone_app.money.doctype.cash_payment.cash_payment_form import main_business_line
 
         doc.business_line = main_business_line()
+    if kind == "from_delivery_service":
+        # T-2788: the breakdown by the waybills of the purpose; the cash flow item and the contract are those of the setting
+        from beeone_app.delivery import recognition
+
+        result = recognition.fill_receipt(doc, line)
+        item = frappe.db.get_value("Delivery Service Setting", frappe.db.get_value("Express Waybill", result["rows"][0]["waybill"], "setting"), "cash_flow_item")
+        if item and not allocation.get("cash_flow_item"):
+            doc.cash_flow_item = item
+        return doc
     rows = [row for row in allocation.get("rows") or [] if flt(row.get("amount"), 2) > 0]
     if rows:
         for row in rows:

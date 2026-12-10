@@ -38,6 +38,7 @@ KIND_LABELS = {
     "customer_payment": "Оплата від покупця",
     "supplier_refund": "Повернення від постачальника",
     "from_acquirer": "Від еквайрера",
+    "from_delivery_service": "Від служби доставки",
     "collection": "Інкасація",
     "loan_received": "Отримання кредиту / позики",
     "currency_sale": "Продаж валюти",
@@ -157,7 +158,7 @@ def _kinds(doctype):
     from beeone_app.company.settings import is_enabled
 
     options = (frappe.get_meta(doctype).get_field("operation_kind").options or "").split("\n")
-    hidden = {"from_acquirer": "use_acquiring", "currency_sale": "use_multi_currency", "currency_exchange": "use_multi_currency"}
+    hidden = {"from_acquirer": "use_acquiring", "from_delivery_service": "use_delivery", "currency_sale": "use_multi_currency", "currency_exchange": "use_multi_currency"}
     result = []
     for value in options:
         if not value or (value in hidden and not is_enabled(hidden[value])):

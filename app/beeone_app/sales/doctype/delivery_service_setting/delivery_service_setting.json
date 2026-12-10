@@ -1,0 +1,293 @@
+{
+ "doctype": "DocType",
+ "module": "Sales",
+ "name": "Delivery Service Setting",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 250,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Link",
+   "label": "Provider",
+   "options": "Delivery Provider",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "Api Key",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sender_ref",
+   "fieldtype": "Data",
+   "label": "Sender Ref",
+   "length": 36
+  },
+  {
+   "fieldname": "sender_title",
+   "fieldtype": "Data",
+   "label": "Sender Title",
+   "length": 250
+  },
+  {
+   "fieldname": "sender_contact_ref",
+   "fieldtype": "Data",
+   "label": "Sender Contact Ref",
+   "length": 36
+  },
+  {
+   "fieldname": "sender_contact_name",
+   "fieldtype": "Data",
+   "label": "Sender Contact Name",
+   "length": 250
+  },
+  {
+   "fieldname": "sender_phone",
+   "fieldtype": "Data",
+   "label": "Sender Phone",
+   "length": 20
+  },
+  {
+   "fieldname": "sender_city",
+   "fieldtype": "Link",
+   "label": "Sender City",
+   "options": "Delivery City"
+  },
+  {
+   "fieldname": "sender_warehouse",
+   "fieldtype": "Link",
+   "label": "Sender Warehouse",
+   "options": "Delivery Warehouse"
+  },
+  {
+   "fieldname": "default_payer",
+   "fieldtype": "Select",
+   "label": "Default Payer",
+   "options": "sender\nrecipient\nthird_party",
+   "reqd": 1,
+   "default": "recipient"
+  },
+  {
+   "fieldname": "default_payment_method",
+   "fieldtype": "Select",
+   "label": "Default Payment Method",
+   "options": "cash\nnon_cash",
+   "reqd": 1,
+   "default": "cash"
+  },
+  {
+   "fieldname": "default_cargo_type",
+   "fieldtype": "Select",
+   "label": "Default Cargo Type",
+   "options": "parcel\ndocuments\ncargo\ntires_wheels\npallet",
+   "reqd": 1,
+   "default": "parcel"
+  },
+  {
+   "fieldname": "default_description",
+   "fieldtype": "Data",
+   "label": "Default Description",
+   "length": 100,
+   "default": "Товари",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cod_form",
+   "fieldtype": "Select",
+   "label": "Cod Form",
+   "options": "money_transfer\npayment_control",
+   "reqd": 1,
+   "default": "money_transfer"
+  },
+  {
+   "fieldname": "cod_payer",
+   "fieldtype": "Select",
+   "label": "Cod Payer",
+   "options": "sender\nrecipient\nthird_party",
+   "reqd": 1,
+   "default": "recipient"
+  },
+  {
+   "fieldname": "default_weight",
+   "fieldtype": "Float",
+   "label": "Default Weight",
+   "precision": "3",
+   "default": "0.5",
+   "reqd": 1
+  },
+  {
+   "fieldname": "declared_cost_from_document",
+   "fieldtype": "Check",
+   "label": "Declared Cost From Document",
+   "default": "1"
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract"
+  },
+  {
+   "fieldname": "cash_flow_item",
+   "fieldtype": "Link",
+   "label": "Cash Flow Item",
+   "options": "Cash Flow Item"
+  },
+  {
+   "fieldname": "delivery_expense_item",
+   "fieldtype": "Link",
+   "label": "Delivery Expense Item",
+   "options": "Income Expense Item"
+  },
+  {
+   "fieldname": "commission_expense_item",
+   "fieldtype": "Link",
+   "label": "Commission Expense Item",
+   "options": "Income Expense Item"
+  },
+  {
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "live\nemulator",
+   "reqd": 1,
+   "in_list_view": 1,
+   "default": "live"
+  },
+  {
+   "fieldname": "check_status",
+   "fieldtype": "Data",
+   "label": "Check Status",
+   "length": 250,
+   "read_only": 1
+  },
+  {
+   "fieldname": "directories_synced_at",
+   "fieldtype": "Datetime",
+   "label": "Directories Synced At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "statuses_synced_at",
+   "fieldtype": "Datetime",
+   "label": "Statuses Synced At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "default_dimensions",
+   "fieldtype": "Data",
+   "label": "Default Dimensions",
+   "length": 30
+  },
+  {
+   "fieldname": "transfer_days",
+   "fieldtype": "Int",
+   "label": "Transfer Days",
+   "default": "5",
+   "reqd": 1
+  },
+  {
+   "fieldname": "poll_statuses",
+   "fieldtype": "Check",
+   "label": "Poll Statuses",
+   "default": "1"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Менеджер доставки",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  }
+ ],
+ "field_order": [
+  "title",
+  "organization",
+  "provider",
+  "api_key",
+  "sender_ref",
+  "sender_title",
+  "sender_contact_ref",
+  "sender_contact_name",
+  "sender_phone",
+  "sender_city",
+  "sender_warehouse",
+  "default_payer",
+  "default_payment_method",
+  "default_cargo_type",
+  "default_description",
+  "cod_form",
+  "cod_payer",
+  "default_weight",
+  "declared_cost_from_document",
+  "contract",
+  "cash_flow_item",
+  "delivery_expense_item",
+  "commission_expense_item",
+  "mode",
+  "check_status",
+  "directories_synced_at",
+  "statuses_synced_at",
+  "default_dimensions",
+  "transfer_days",
+  "poll_statuses",
+  "disabled"
+ ]
+}

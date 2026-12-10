@@ -750,3 +750,7 @@ _handlers = doc_events.setdefault("Payment Request", {}).setdefault("on_update",
 if isinstance(_handlers, str):
     _handlers = doc_events["Payment Request"]["on_update"] = [_handlers]
 _handlers.append("beeone_app.mobile.events.on_approval_needed")
+
+# T-2788: the delivery section — the predefined service «Нова Пошта», the role «Менеджер доставки», the defaults of the new fields
+# of the orders and the shipments (idempotent, the data stays); the demo data are made by the demo generator
+after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate), "beeone_app.delivery.install.execute"]

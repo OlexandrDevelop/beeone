@@ -54,8 +54,28 @@ def inventory():
     return result
 
 
+# T-2788: експрес-накладні демо у всіх станах (docs/доставка/емулятор-нової-пошти.md, «Демо-дані»): стан → мінімум ЕН
+DELIVERY_STATES = {"draft": 2, "created": 3, "in_transit": 3, "arrived": 2, "received": 4, "refused": 1, "returned": 1, "cancelled": 1}
+
+
+def delivery():
+    """Експрес-накладні, реєстри й виписки демо за станами: лише емулятор, борг НП і прострочений переказ."""
+    if not frappe.db.exists("DocType", "Express Waybill"):
+        return {"states": {}, "missing_states": list(DELIVERY_STATES), "registries": 0, "real_settings": 0}
+    states = {state: frappe.db.count("Express Waybill", {"state": state}) for state in DELIVERY_STATES}
+    return {
+        "states": states,
+        "missing_states": [state for state, minimum in DELIVERY_STATES.items() if states[state] < minimum],
+        "registries": frappe.db.count("Delivery Registry"),
+        # у демо працює лише емулятор: налаштування з реальним режимом тут бути не може
+        "real_settings": frappe.db.count("Delivery Service Setting", {"mode": "live"}),
+        "cod_debt": frappe.db.sql("select coalesce(sum(amount), 0) from `tabDelivery Settlements`")[0][0],
+        "emulated": frappe.db.count("Express Waybill", {"emulated": 1}),
+    }
+
+
 def report():
     rows = inventory()
     return {"objects": rows, "missing": [r["doctype"] for r in rows if r["status"] == "missing"],
         "empty_registers": [r["doctype"] for r in rows if r["status"] == "derived"],
-        "unavailable": [r["doctype"] for r in rows if r["status"] == "unavailable"]}
+        "unavailable": [r["doctype"] for r in rows if r["status"] == "unavailable"], "delivery": delivery()}

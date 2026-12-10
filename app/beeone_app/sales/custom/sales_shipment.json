@@ -1,0 +1,19 @@
+{
+ "doctype": "Sales Shipment",
+ "custom_fields": [
+  {
+   "doctype": "Custom Field",
+   "dt": "Sales Shipment",
+   "module": "Sales",
+   "fieldname": "no_delivery",
+   "label": "No Delivery",
+   "fieldtype": "Check",
+   "default": "0",
+   "no_copy": 1,
+   "insert_after": "responsible",
+   "description": "Не потребує доставки: виключає відвантаження зі списку «До відправки»"
+  }
+ ],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}

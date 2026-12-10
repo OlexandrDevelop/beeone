@@ -27,6 +27,7 @@ MOVEMENT_REGISTERS = [
     "Payment Calendar",
     "Invoices for Payment Register",
     "Acquiring Settlements",
+    "Delivery Settlements",
     "Income Expense",
     "Income Expense Cash Basis",
     "VAT First Event",
@@ -63,6 +64,7 @@ LABELS = {
     "cash_flow_item": "Стаття руху грошових коштів",
     "counterparty": "Контрагент",
     "acquiring_terminal": "Договір еквайрингу",
+    "delivery_provider": "Служба доставки",
     "cash_box": "Каса",
     "currency_account": "Валютний рахунок",
     "loan_contract": "Договір кредиту",
@@ -74,6 +76,7 @@ MANDATORY = ("organization", "bank_account", "operation_kind", "cash_flow_item")
 KIND_MANDATORY = {
     "counterparty": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement"),
     "acquiring_terminal": ("from_acquirer",),
+    "delivery_provider": ("from_delivery_service",),
     "cash_box": ("collection",),
     "currency_account": ("currency_sale",),
     "loan_contract": ("loan_received",),
@@ -185,6 +188,7 @@ class BankReceipt(BeeOneDocument):
         self.check_deletion_mark()
         self.check_organization_access()
         self.clear_foreign_fields()
+        self.fill_delivery_breakdown()
         self.check_mandatory()
         self.check_marked_references()
         self.check_account()
@@ -325,8 +329,16 @@ class BankReceipt(BeeOneDocument):
     def on_submit(self):
         self.set_statement_line_state(True)
         pfu_settlements.update_claim(self.get("sick_leave"))
+        self.update_delivery_waybills(False)
+
+    def update_delivery_waybills(self, unpost):
+        if self.get("operation_kind") == "from_delivery_service":
+            from beeone_app.delivery import settlement
+
+            settlement.after_receipt_posted(self, unpost)
 
     def on_cancel(self):
+        self.update_delivery_waybills(True)
         """GRO-149: the movements are removed by the unposting; `statement_line` stays on the document, the line is
         «Розпізнана» again (a line with a counterparty is `matched`, otherwise `new`)."""
         self.set_statement_line_state(False)
@@ -383,11 +395,33 @@ class BankReceipt(BeeOneDocument):
         if total > principal:
             frappe.throw(f"Загальна сума отримань за кредитом {_money(total)} перевищує суму за договором {_money(principal)}")
 
+    def fill_delivery_breakdown(self):
+        """T-2788: the waybill data of the rows and the amount of the document when it is not given (Σ credited)."""
+        if self.get("operation_kind") != "from_delivery_service":
+            return
+        from beeone_app.delivery import settlement
+
+        for row in self.get("delivery_breakdown") or []:
+            settlement.fill_breakdown_row(row)
+        if not flt(self.get("document_amount")):
+            self.document_amount = round(sum(flt(r.net_amount) for r in self.get("delivery_breakdown") or []), 2)
+
+    def delivery_movements(self) -> list[dict]:
+        """T-2788: «Розрахунки зі службами доставки» — the transfer of the service closes the debt by the waybills of the breakdown."""
+        from beeone_app.delivery import settlement
+
+        return settlement.bank_receipt_movements(self)
+
     def check_details(self):
         """The tables of the kind are filled and their sum is the amount of the document."""
         from beeone_app.money.doctype.bank_receipt.bank_receipt_form import TABLES
 
         kind = self.get("operation_kind")
+        if kind == "from_delivery_service":
+            from beeone_app.delivery import settlement
+
+            settlement.check_breakdown(self)
+            return
         if kind == "from_acquirer":
             from beeone_app.company.settings import get_setting
 
@@ -890,6 +924,7 @@ class BankReceipt(BeeOneDocument):
             "Payment Calendar": self.calendar_movements(),
             "Invoices for Payment Register": self.invoice_movements(),
             "Acquiring Settlements": self.acquiring_movements(),
+            "Delivery Settlements": self.delivery_movements(),
             "Income Expense": self.income_expense_movements(),
             "Income Expense Cash Basis": self.cash_basis_movements(),
             "VAT First Event": self.first_event_movements(),

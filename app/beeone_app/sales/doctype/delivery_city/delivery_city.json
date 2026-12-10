@@ -1,0 +1,140 @@
+{
+ "doctype": "DocType",
+ "module": "Sales",
+ "name": "Delivery City",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,area_title",
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "fields": [
+  {
+   "fieldname": "provider",
+   "fieldtype": "Link",
+   "label": "Provider",
+   "options": "Delivery Provider",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "ref",
+   "fieldtype": "Data",
+   "label": "Ref",
+   "length": 36,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 140,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Data",
+   "label": "Settlement Type",
+   "length": 60
+  },
+  {
+   "fieldname": "area_title",
+   "fieldtype": "Data",
+   "label": "Area Title",
+   "length": 140,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "region_title",
+   "fieldtype": "Data",
+   "label": "Region Title",
+   "length": 140
+  },
+  {
+   "fieldname": "search_key",
+   "fieldtype": "Data",
+   "label": "Search Key",
+   "length": 300,
+   "reqd": 1,
+   "search_index": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "has_warehouses",
+   "fieldtype": "Check",
+   "label": "Has Warehouses"
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Is Active",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "synced_at",
+   "fieldtype": "Datetime",
+   "label": "Synced At"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Менеджер доставки",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "field_order": [
+  "provider",
+  "ref",
+  "title",
+  "settlement_type",
+  "area_title",
+  "region_title",
+  "search_key",
+  "has_warehouses",
+  "is_active",
+  "synced_at"
+ ]
+}

@@ -56,3 +56,11 @@ PREDEFINED_T2284 = [
 
 PREDEFINED += PREDEFINED_T2284
 
+# T-2788: the delivery section (docs/доставка/гроші-і-проводки.md, М4, М5)
+PREDEFINED_T2788 = [
+    ("delivery_transport", "Транспортні послуги (доставка покупцям)", "expense", "indirect", _OTHER_ELEMENT),
+    ("transfer_commission", "Комісія за грошовий переказ", "expense", "indirect", _OTHER_ELEMENT),
+]
+
+PREDEFINED += PREDEFINED_T2788
+

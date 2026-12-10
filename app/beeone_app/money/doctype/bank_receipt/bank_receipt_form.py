@@ -22,13 +22,18 @@ from beeone_app.money.doctype.cash_payment.cash_payment_form import (
 from beeone_app.money.doctype.cash_receipt import cash_receipt_form as _cr
 
 DOCTYPE = "Bank Receipt"
-TABLES = {"payment_details": ("customer_payment", "supplier_refund"), "acquiring_details": ("from_acquirer",)}
+TABLES = {
+    "payment_details": ("customer_payment", "supplier_refund"),
+    "acquiring_details": ("from_acquirer",),
+    "delivery_breakdown": ("from_delivery_service",),
+}
 
 # А4: operation kind -> (constant of BeeOne Settings or None, predefined id of the Cash Flow Item)
 CASH_FLOW_ITEMS = {
     "customer_payment": ("cash_flow_item_customer_receipts", "customer_receipts"),
     "supplier_refund": (None, "supplier_payments"),
     "from_acquirer": (None, "acquiring"),
+    "from_delivery_service": (None, "customer_receipts"),
     "collection": (None, "transfer"),
     "loan_received": (None, "loans"),
     "currency_sale": (None, "currency_exchange"),
@@ -42,6 +47,8 @@ KIND_FIELDS = {
     "counterparty_bank_account": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement", "other_settlements"),
     "sick_leave": ("pfu_reimbursement",),
     "acquiring_terminal": ("from_acquirer",),
+    "delivery_provider": ("from_delivery_service",),
+    "delivery_contract": ("from_delivery_service",),
     "cash_box": ("collection",),
     "currency_account": ("currency_sale",),
     "currency_amount": ("currency_sale",),
@@ -52,9 +59,10 @@ KIND_FIELDS = {
 }
 
 # the kinds that need a functional option
-KIND_OPTIONS = {"from_acquirer": "use_acquiring", "currency_sale": "use_multi_currency"}
+KIND_OPTIONS = {"from_acquirer": "use_acquiring", "from_delivery_service": "use_delivery", "currency_sale": "use_multi_currency"}
 KIND_OPTION_TITLES = {
     "from_acquirer": "Вид «Від еквайрера» недоступний: не ведеться облік еквайрингу",
+    "from_delivery_service": "Вид «Від служби доставки» недоступний: не ведеться облік доставки",
     "currency_sale": "Вид «Продаж валюти» недоступний: не ведеться облік у валютах",
 }
 

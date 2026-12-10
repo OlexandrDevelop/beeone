@@ -19,6 +19,7 @@ EXPENSE_IDS = {
     "commission_expense", "materials", "payroll", "social_contributions",
     "other_expenses", "exchange_loss",
     "rent", "workwear", "toll_processing", "warranty_obligations",
+    "delivery_transport", "transfer_commission",  # T-2788
 }
 TITLES = {
     "sales_revenue": "Виручка від реалізації",
@@ -47,6 +48,8 @@ TITLES = {
     "workwear": "Спецодяг і МШП",
     "toll_processing": "Давальницька переробка",
     "warranty_obligations": "Гарантійні зобов'язання",
+    "delivery_transport": "Транспортні послуги (доставка покупцям)",
+    "transfer_commission": "Комісія за грошовий переказ",
     "asset_revaluation_income": "Дооцінка необоротних активів",
     "other_operating_income": "Інші операційні доходи",
 }
@@ -103,10 +106,10 @@ class TestFin530PredefinedItems(BeeOneTestCase):
             filters={"predefined_id": ["is", "set"]},
             fields=["predefined_id", "item_kind", "is_group", "parent_item"],
         )
-        self.assertEqual(len(rows), 28)
+        self.assertEqual(len(rows), 30)
         self.assertEqual({r.predefined_id for r in rows}, INCOME_IDS | EXPENSE_IDS)
         self.assertEqual(sum(1 for r in rows if r.item_kind == "income"), 9)
-        self.assertEqual(sum(1 for r in rows if r.item_kind == "expense"), 19)
+        self.assertEqual(sum(1 for r in rows if r.item_kind == "expense"), 21)
         # flat list: no groups, no parents
         self.assertFalse(any(r.is_group or r.parent_item for r in rows))
 
@@ -121,7 +124,7 @@ class TestFin530PredefinedItems(BeeOneTestCase):
 
     def test_predefined_constant(self):
         module = importlib.import_module("beeone_app.finance.data.income_expense_items")
-        self.assertEqual(len(module.PREDEFINED), 28)
+        self.assertEqual(len(module.PREDEFINED), 30)
         self.assertEqual({row[0] for row in module.PREDEFINED}, INCOME_IDS | EXPENSE_IDS)
         self.assertEqual({row[0]: row[1] for row in module.PREDEFINED}, TITLES)
 
@@ -210,7 +213,7 @@ class TestFin530PredefinedItems(BeeOneTestCase):
         self._execute_patch()
         self._execute_patch()
         count = frappe.db.count("Income Expense Item", {"predefined_id": ["is", "set"]})
-        self.assertEqual(count, 28)
+        self.assertEqual(count, 30)
 
     def test_renamed_survives_patch(self):
         self._execute_patch()

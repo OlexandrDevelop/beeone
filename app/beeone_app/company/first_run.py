@@ -390,12 +390,12 @@ from beeone_app.company.demo_data.extra import CATALOGS as EXTRA_CLASSIFIER_CATA
 from beeone_app.company.demo_data.extra_docs import DOCUMENTS as EXTRA_DOCUMENTS, ORDER_WAREHOUSE_CHAIN
 
 DEMO_DOCUMENTS = EXTRA_DOCUMENTS + COMMERCIAL_DOCUMENTS + RARE_DOCUMENTS + MORE_DOCUMENTS + ["Reconciliation Act", "POS Receipt", "POS Shift", "Tax Invoice", "Incoming Tax Invoice", "Sales Invoice for Payment", "Supplier Invoice for Payment", "Task Entry", "CRM Event", "Budget", "Price Setting", "Payment Request",
-	"Cash Payment", "Bank Payment", "Cash Receipt", "Bank Receipt", "Payroll Statement", "Payroll Accrual",
+	"Cash Payment", "Bank Payment", "Cash Receipt", "Bank Receipt", "Delivery Registry", "Express Waybill", "Payroll Statement", "Payroll Accrual",
 	"Vacation", "Sick Leave", "Business Trip", "Vacation Schedule", "Staffing Table", "Hire Transfer Dismissal",
 	*ORDER_WAREHOUSE_CHAIN, "Asset Acquisition", "Service Act", "Purchase Receipt",
 	"Production Order", "Customer Order", "Supplier Order"]
 # довідники демо — видаляються після документів у цьому порядку (doctype, дерево з lft; групи демо не створює)
-DEMO_CATALOGS = [("Ledger Account Mapping", False)] + [(d, False) for d in EXTRA_CLASSIFIER_CATALOGS] + COMMERCIAL_CATALOGS + [(d, False) for d in RARE_CATALOGS + MORE_CATALOGS] + [("Contact Info", False)] + [(d, False) for d in reversed(EXTRA_CATALOGS)] + [("Price Type", False), ("Employee", False), ("Individual", False),
+DEMO_CATALOGS = [("Ledger Account Mapping", False), ("Delivery Recipient", False), ("Delivery Service Setting", False), ("Delivery Warehouse", False), ("Delivery City", False)] + [(d, False) for d in EXTRA_CLASSIFIER_CATALOGS] + COMMERCIAL_CATALOGS + [(d, False) for d in RARE_CATALOGS + MORE_CATALOGS] + [("Contact Info", False)] + [(d, False) for d in reversed(EXTRA_CATALOGS)] + [("Price Type", False), ("Employee", False), ("Individual", False),
 	("Position", False), ("Bank Account", False), ("Counterparty Contract", False), ("Payment Terms", False), ("Counterparty", False), ("Item", False), ("UOM", False),
 	("Ledger Account", False), ("Ledger Policy", False), ("Accounting Policy", False),  ("Cash Box", False),
 	("Business Unit", False), ("Bank", False), ("Organization", False)]
@@ -466,6 +466,11 @@ def demo_before_delete():
 	from beeone_app.company.settings import clear_settings_cache
 	from frappe.beeone.demo import tagged
 	from beeone_app.money.bank_statement import delete_lines
+
+	# T-2788: контрагент-посередник служби «Нова Пошта» — демо-запис; предвизначена служба лишається, посилання знімається
+	nova_poshta = frappe.db.get_value("Delivery Provider", "nova_poshta", "counterparty") if frappe.db.exists("DocType", "Delivery Provider") else None
+	if nova_poshta and frappe.db.exists("Counterparty", {"name": nova_poshta, "_user_tags": ["like", f"%{DEMO_TAG}%"]}):
+		frappe.db.set_value("Delivery Provider", "nova_poshta", "counterparty", None, update_modified=False)
 
 	# Пам'ять полів форм може посилатися на демобанк/склад навіть у давньому User Default.
 	# Скидаємо лише посилання на записи, які належать цьому демонабору.

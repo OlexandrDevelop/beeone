@@ -37,6 +37,8 @@ SETTLEMENT_DOCTYPES = [
     "Toller Report",
     "Packaging Return",
     "Customs Import Declaration",
+    # T-2788: the advance of an order paid by cash on delivery has the waybill as its settlement document (ЕН-2)
+    "Express Waybill",
 ]
 
 CASH_BOX_DOCTYPES = ["Cash Box", "POS Register"]

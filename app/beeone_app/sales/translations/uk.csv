@@ -376,3 +376,144 @@ sales_invoice_for_payment_form,Рахунок на оплату
 sales_invoice_commercial_offer,Комерційна пропозиція
 sales_invoice_proforma,Рахунок-фактура
 "T-2776: Print Format {0} has site-specific values ({1}); resolve the name conflict before retrying migration. No forms were changed.","T-2776: друкована форма {0} містить власні налаштування сайту ({1}); усуньте конфлікт імен перед повторним запуском міграції. Жодну форму не змінено."
+Actual Cost,Фактична вартість доставки
+Api Key,API-ключ
+Area Title,Область
+Arrived At,Прибула (дата)
+At,Час
+Bank Receipt Delivery Detail,Розшифровка переказів служби доставки
+Base Doctype,Тип основи
+Base Name,Основа
+Base Row,Рядок основи
+Cargo Type,Тип вантажу
+Check Status,Статус перевірки
+Cod Amount,Сума післяплати
+Cod Enabled,Післяплата
+Cod Form,Форма післяплати
+Cod Payer,Платник зворотної доставки
+Commission,Комісія за переказ
+Declared Cost,Оголошена вартість
+Declared Cost From Document,Оголошена вартість із документа
+Default Cargo Type,Тип пакування
+Default Description,Опис вмісту за замовчуванням
+Default Dimensions,"Габарити за замовчуванням, см"
+Default Payer,Платник за замовчуванням
+Default Payment Method,Вид оплати доставки
+Default Weight,"Вага за замовчуванням, кг"
+Delivery Attempt Failed,Невдала спроба доставки
+Delivery Breakdown,Розшифровка переказів служби доставки
+Delivery City,Населений пункт служби доставки
+Delivery Expense Item,Стаття витрат: доставка
+Delivery Fee,Вартість доставки (утримана)
+Delivery Provider,Служба доставки
+Delivery Recipient,Одержувач служби доставки
+Delivery Registry,Реєстр відправок
+Delivery Registry Waybill,Експрес-накладна реєстру
+Delivery Service Contract,Договір служби доставки
+Delivery Service Setting,Налаштування служби доставки
+Delivery Settlements,Розрахунки зі службами доставки
+Delivery Warehouse,Відділення служби доставки
+Directories Synced At,Останнє оновлення довідників
+Emulated,Створена в емуляторі
+Emulator Frozen,Емулятор: час зупинено
+Emulator Offset,Емулятор: зсув часу
+Emulator Scenario,Емулятор: сценарій
+Emulator Step,Емулятор: крок сценарію
+Express Waybill,Експрес-накладна
+Express Waybill Event,Хронологія експрес-накладної
+Express Waybill Item,Склад відправлення
+Express Waybill Seat,Місце відправлення
+Has Warehouses,Є відділення
+Implementation,Реалізація
+Last City,Останній населений пункт
+Last Service Type,Останній тип доставки
+Last Shipped At,Остання відправка
+Last Status At,Дата останнього статусу
+Last Warehouse,Останнє відділення
+Latitude,Широта
+Longitude,Довгота
+Max Seat Weight,"Макс. вага місця, кг"
+Max Weight,"Макс. вага, кг"
+Nova Poshta Number,Номер НП
+Payer,Платник доставки
+Payment Method,Вид оплати доставки
+Planned Date,Бажана дата відправлення
+Poll Statuses,Опитувати статуси
+Provider Contact Ref,Ідентифікатор контактної особи в службі
+Provider Recipient Ref,Ідентифікатор одержувача в службі
+Provider Ref,Ідентифікатор у службі
+Provider Status Code,Код статусу НП
+Provider Status Text,Текст статусу НП
+Recipient City,Населений пункт одержувача
+Recipient First Name,Ім'я одержувача
+Recipient Key,Ключ одержувача
+Recipient Last Name,Прізвище одержувача
+Recipient Middle Name,По батькові одержувача
+Recipient Phone,Телефон одержувача
+Recipient Warehouse,Відділення одержувача
+Ref,Ідентифікатор у службі
+Region Title,Район
+Registry,Реєстр
+Return Number,ЕН повернення
+Scheduled Delivery Date,Планова дата доставки
+Search Key,Назва для пошуку
+Seat No,№ місця
+Seats,Місця
+Seats Amount,Кількість місць
+Seats Count,Кількість місць
+Sender City,Місто відправлення
+Sender Contact Name,Контактна особа — ПІБ
+Sender Contact Ref,Контактна особа відправника
+Sender Phone,Телефон відправника
+Sender Ref,Відправник (контрагент НП)
+Sender Title,Відправник — назва
+Sender Warehouse,Адреса відправлення
+Service Type,Тип доставки
+Statuses Synced At,Останнє опитування статусів
+Supports Cod,Підтримує післяплату
+Supports Registry,Підтримує реєстр відправок
+Synced At,Оновлено
+Transfer Date,Дата переказу
+Transfer Days,"Строк переказу післяплати, робочих днів"
+Transfer State,Стан переказу
+Transferred Amount,Перераховано НП
+Unknown Codes,Невідомі коди статусів
+Volume General,"Загальний об'єм, м³"
+Volumetric Weight,"Об'ємна вага, кг"
+Warehouse Kind,Тип відділення
+Waybill,Експрес-накладна
+Waybills,Експрес-накладні
+Waybills Count,Кількість ЕН
+Who,Хто
+Withheld Commission,Утримана комісія
+Delivery State,Стан доставки
+No Delivery,Не потребує доставки
+arrived,Прибула
+branch,Відділення
+cargo,Великогабаритний
+cargo_office,Вантажне відділення
+created,Створено в НП
+deleted,Видалений
+handed_over,Передано
+in_transit,У дорозі
+label_printed,Наклейка надрукована
+live,Реальний
+money_transfer,Грошовий переказ
+no_waybill,Немає ЕН
+non_cash,Безготівковий
+pallet,Палета
+parcel,Посилка
+payment_control,Контроль оплати
+postomat,Поштомат
+recipient,Отримувач
+refused,Відмова
+registry,Додано в реєстр
+sender,Відправник
+status,Статус НП
+third_party,Третя особа
+tires_wheels,Шини і диски
+transfer_received,Переказ
+updated,Змінено в НП
+warehouse_doors,Відділення–адреса
+warehouse_warehouse,Відділення–відділення
+Телефон має бути у форматі 380XXXXXXXXX,Телефон має бути у форматі 380XXXXXXXXX

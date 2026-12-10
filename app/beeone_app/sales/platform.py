@@ -317,3 +317,66 @@ def print_main_formats():
     formats = _print_main_formats_before_t2776()
     formats["Sales Invoice for Payment"] = "sales_invoice_for_payment_form"
     return formats
+
+
+# ---------------------------------------------------------------- T-2788: delivery services, express waybills, «Відправки»
+# docs/доставка/. The code lives in beeone_app/delivery; the DocTypes belong to this module.
+POSTED_EDITABLE.append("Express Waybill")
+CHANGE_LOG.append("Express Waybill")
+DESK["sales"] += [
+    {"doctype": "Delivery Workplace", "type": "page", "target": "delivery-workplace", "subsection": "Доставка", "functional_option": "use_delivery"},
+    {"doctype": "Express Waybill", "subsection": "Доставка", "functional_option": "use_delivery"},
+    {"doctype": "Delivery Registry", "subsection": "Доставка", "functional_option": "use_delivery"},
+    {"doctype": "Delivery Cash On Delivery Report", "subsection": "Доставка", "column": "reps", "functional_option": "use_delivery"},
+]
+
+PERMISSIONS = {
+    **globals().get("PERMISSIONS", {}),
+    "has_permission": {
+        **globals().get("PERMISSIONS", {}).get("has_permission", {}),
+        "Express Waybill": "beeone_app.sales.doctype.express_waybill.express_waybill.has_permission",
+    },
+    "permission_query_conditions": {
+        **globals().get("PERMISSIONS", {}).get("permission_query_conditions", {}),
+        "Express Waybill": "beeone_app.sales.doctype.express_waybill.express_waybill.permission_query_conditions",
+    },
+}
+
+# the schedule: the statuses every 30 minutes (the nightly gap is filtered in the job), the directories at 03:00
+SCHEDULED_JOBS = [
+    *globals().get("SCHEDULED_JOBS", []),
+    {"cron": "*/30 * * * *", "method": "beeone_app.delivery.statuses.poll_all"},
+    {"cron": "0 3 * * *", "method": "beeone_app.delivery.directories.nightly_refresh"},
+]
+
+BASIS += [
+    {
+        "source": "Sales Shipment",
+        "target": "Express Waybill",
+        "label": "Експрес-накладна",
+        "method": "beeone_app.delivery.basis.make_waybill_from_shipment",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        "when": {"operation_kind": ["sale"]},
+    },
+    {
+        "source": "Customer Order",
+        "target": "Express Waybill",
+        "label": "Експрес-накладна",
+        "method": "beeone_app.delivery.basis.make_waybill_from_order",
+        "args": {"source_name": "{name}"},
+        "submitted": False,
+    },
+    {
+        "source": "Express Waybill",
+        "target": "Customer Return",
+        "label": "Повернення від покупця",
+        "method": "beeone_app.delivery.basis.make_customer_return_from_waybill",
+        "args": {"source_name": "{name}"},
+        "submitted": False,
+        "when": {"state": ["refused", "returned"]},
+    },
+]
+
+# the sender of the delivery service sees the sales (the section «Доставка») and the settlements (the transfer of the cash on delivery)
+ROLE_DESKS = {**globals().get("ROLE_DESKS", {}), "Менеджер доставки": ["dashboard", "sales", "finance_treasury"]}

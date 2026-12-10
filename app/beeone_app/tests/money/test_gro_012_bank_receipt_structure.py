@@ -42,13 +42,14 @@ SALES_MANAGER = "Менеджер з продажу"
 STOREKEEPER = "Комірник"
 
 KINDS = [
-    "customer_payment", "supplier_refund", "from_acquirer", "collection", "loan_received", "currency_sale",
-    "other_settlements", "pfu_reimbursement", "other",
+    "customer_payment", "supplier_refund", "from_acquirer", "from_delivery_service", "collection", "loan_received", "currency_sale",
+    "pfu_reimbursement", "other", "other_settlements",
 ]
 KIND_LABELS = {
     "customer_payment": "Оплата від покупця",
     "supplier_refund": "Повернення від постачальника",
     "from_acquirer": "Від еквайрера",
+    "from_delivery_service": "Від служби доставки",  # T-2788
     "collection": "Інкасація",
     "loan_received": "Отримання кредиту",
     "currency_sale": "Продаж валюти",
@@ -207,7 +208,7 @@ class TestGro012BankReceiptStructure(BeeOneTestCase):
         self.assertTrue(fields["statement_line"].read_only)
         self.assertTrue(fields["currency"].read_only or fields["currency"].fetch_from)
         self.assertEqual(
-            {n for n, f in fields.items() if f.fieldtype == "Table"}, {"payment_details", "acquiring_details"}
+            {n for n, f in fields.items() if f.fieldtype == "Table"}, {"payment_details", "acquiring_details", "delivery_breakdown"}
         )
         self.assertNotIn("code", fields)
 

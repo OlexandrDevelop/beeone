@@ -1,0 +1,164 @@
+{
+ "doctype": "DocType",
+ "module": "Sales",
+ "name": "Delivery Recipient",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 300,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Link",
+   "label": "Provider",
+   "options": "Delivery Provider",
+   "reqd": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty"
+  },
+  {
+   "fieldname": "last_name",
+   "fieldtype": "Data",
+   "label": "Last Name",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "label": "First Name",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "middle_name",
+   "fieldtype": "Data",
+   "label": "Middle Name",
+   "length": 100
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "length": 20,
+   "reqd": 1
+  },
+  {
+   "fieldname": "recipient_key",
+   "fieldtype": "Data",
+   "label": "Recipient Key",
+   "length": 80,
+   "reqd": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "provider_recipient_ref",
+   "fieldtype": "Data",
+   "label": "Provider Recipient Ref",
+   "length": 36
+  },
+  {
+   "fieldname": "provider_contact_ref",
+   "fieldtype": "Data",
+   "label": "Provider Contact Ref",
+   "length": 36
+  },
+  {
+   "fieldname": "last_city",
+   "fieldtype": "Link",
+   "label": "Last City",
+   "options": "Delivery City"
+  },
+  {
+   "fieldname": "last_warehouse",
+   "fieldtype": "Link",
+   "label": "Last Warehouse",
+   "options": "Delivery Warehouse"
+  },
+  {
+   "fieldname": "last_service_type",
+   "fieldtype": "Select",
+   "label": "Last Service Type",
+   "options": "warehouse_warehouse\nwarehouse_doors"
+  },
+  {
+   "fieldname": "last_shipped_at",
+   "fieldtype": "Date",
+   "label": "Last Shipped At"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Менеджер доставки",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "delete": 1
+  }
+ ],
+ "field_order": [
+  "title",
+  "provider",
+  "counterparty",
+  "last_name",
+  "first_name",
+  "middle_name",
+  "phone",
+  "recipient_key",
+  "provider_recipient_ref",
+  "provider_contact_ref",
+  "last_city",
+  "last_warehouse",
+  "last_service_type",
+  "last_shipped_at"
+ ]
+}

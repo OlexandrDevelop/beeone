@@ -46,6 +46,7 @@
   "use_time_tracking",
   "use_piecework",
   "use_production",
+  "use_delivery",
   "use_crm",
   "use_mailings",
   "use_segments",
@@ -321,6 +322,12 @@
    "fieldname": "use_production",
    "fieldtype": "Check",
    "label": "Виробництво",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_delivery",
+   "fieldtype": "Check",
+   "label": "Доставка (служби доставки)",
    "default": "0"
   },
   {

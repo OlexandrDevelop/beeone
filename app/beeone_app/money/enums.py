@@ -35,6 +35,7 @@ BANK_RECEIPT_KIND: list[tuple[str, str]] = [
     ("customer_payment", "Оплата від покупця"),
     ("supplier_refund", "Повернення від постачальника"),
     ("from_acquirer", "Від еквайрера"),
+    ("from_delivery_service", "Від служби доставки"),
     ("collection", "Інкасація"),
     ("loan_received", "Отримання кредиту"),
     ("currency_sale", "Продаж валюти"),

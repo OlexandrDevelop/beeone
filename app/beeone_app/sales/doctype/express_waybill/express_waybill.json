@@ -1,0 +1,551 @@
+{
+ "doctype": "DocType",
+ "module": "Sales",
+ "name": "Express Waybill",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "search_fields": "number,recipient_last_name",
+ "fields": [
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "label": "Nova Poshta Number",
+   "length": 20,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "setting",
+   "fieldtype": "Link",
+   "label": "Setting",
+   "options": "Delivery Service Setting",
+   "reqd": 1
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Link",
+   "label": "Provider",
+   "options": "Delivery Provider",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "draft\ncreated\nin_transit\narrived\nreceived\nrefused\nreturned\ncancelled",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "default": "draft"
+  },
+  {
+   "fieldname": "base_doctype",
+   "fieldtype": "Select",
+   "label": "Base Doctype",
+   "options": "\nSales Shipment\nCustomer Order",
+   "read_only": 1
+  },
+  {
+   "fieldname": "base_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Base Name",
+   "options": "base_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer_order",
+   "fieldtype": "Link",
+   "label": "Customer Order",
+   "options": "Customer Order",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sales_shipment",
+   "fieldtype": "Link",
+   "label": "Sales Shipment",
+   "options": "Sales Shipment",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract"
+  },
+  {
+   "fieldname": "recipient",
+   "fieldtype": "Link",
+   "label": "Recipient",
+   "options": "Delivery Recipient"
+  },
+  {
+   "fieldname": "recipient_last_name",
+   "fieldtype": "Data",
+   "label": "Recipient Last Name",
+   "length": 100,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "recipient_first_name",
+   "fieldtype": "Data",
+   "label": "Recipient First Name",
+   "length": 100
+  },
+  {
+   "fieldname": "recipient_middle_name",
+   "fieldtype": "Data",
+   "label": "Recipient Middle Name",
+   "length": 100
+  },
+  {
+   "fieldname": "recipient_phone",
+   "fieldtype": "Data",
+   "label": "Recipient Phone",
+   "length": 20
+  },
+  {
+   "fieldname": "recipient_city",
+   "fieldtype": "Link",
+   "label": "Recipient City",
+   "options": "Delivery City"
+  },
+  {
+   "fieldname": "recipient_warehouse",
+   "fieldtype": "Link",
+   "label": "Recipient Warehouse",
+   "options": "Delivery Warehouse"
+  },
+  {
+   "fieldname": "service_type",
+   "fieldtype": "Select",
+   "label": "Service Type",
+   "options": "warehouse_warehouse\nwarehouse_doors",
+   "reqd": 1,
+   "default": "warehouse_warehouse"
+  },
+  {
+   "fieldname": "payer",
+   "fieldtype": "Select",
+   "label": "Payer",
+   "options": "sender\nrecipient\nthird_party",
+   "reqd": 1,
+   "default": "recipient"
+  },
+  {
+   "fieldname": "payment_method",
+   "fieldtype": "Select",
+   "label": "Payment Method",
+   "options": "cash\nnon_cash",
+   "reqd": 1,
+   "default": "cash"
+  },
+  {
+   "fieldname": "cargo_type",
+   "fieldtype": "Select",
+   "label": "Cargo Type",
+   "options": "parcel\ndocuments\ncargo\ntires_wheels\npallet",
+   "reqd": 1,
+   "default": "parcel"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "label": "Description",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "seats_amount",
+   "fieldtype": "Int",
+   "label": "Seats Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "weight",
+   "fieldtype": "Float",
+   "label": "Weight",
+   "precision": "3",
+   "read_only": 1
+  },
+  {
+   "fieldname": "volume_general",
+   "fieldtype": "Float",
+   "label": "Volume General",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "declared_cost",
+   "fieldtype": "Currency",
+   "label": "Declared Cost",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cod_enabled",
+   "fieldtype": "Check",
+   "label": "Cod Enabled",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cod_form",
+   "fieldtype": "Select",
+   "label": "Cod Form",
+   "options": "money_transfer\npayment_control"
+  },
+  {
+   "fieldname": "cod_amount",
+   "fieldtype": "Currency",
+   "label": "Cod Amount",
+   "precision": "2"
+  },
+  {
+   "fieldname": "cod_payer",
+   "fieldtype": "Select",
+   "label": "Cod Payer",
+   "options": "sender\nrecipient\nthird_party"
+  },
+  {
+   "fieldname": "planned_date",
+   "fieldtype": "Date",
+   "label": "Planned Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "provider_ref",
+   "fieldtype": "Data",
+   "label": "Provider Ref",
+   "length": 36,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "estimated_cost",
+   "fieldtype": "Currency",
+   "label": "Estimated Cost",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "actual_cost",
+   "fieldtype": "Currency",
+   "label": "Actual Cost",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "scheduled_delivery_date",
+   "fieldtype": "Date",
+   "label": "Scheduled Delivery Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "provider_status_code",
+   "fieldtype": "Data",
+   "label": "Provider Status Code",
+   "length": 10,
+   "read_only": 1
+  },
+  {
+   "fieldname": "provider_status_text",
+   "fieldtype": "Data",
+   "label": "Provider Status Text",
+   "length": 250,
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_status_at",
+   "fieldtype": "Datetime",
+   "label": "Last Status At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "arrived_at",
+   "fieldtype": "Datetime",
+   "label": "Arrived At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delivery_attempt_failed",
+   "fieldtype": "Check",
+   "label": "Delivery Attempt Failed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "received_at",
+   "fieldtype": "Datetime",
+   "label": "Received At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transferred_amount",
+   "fieldtype": "Currency",
+   "label": "Transferred Amount",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transfer_date",
+   "fieldtype": "Date",
+   "label": "Transfer Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "withheld_commission",
+   "fieldtype": "Currency",
+   "label": "Withheld Commission",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bank_receipt",
+   "fieldtype": "Link",
+   "label": "Bank Receipt",
+   "options": "Bank Receipt",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_number",
+   "fieldtype": "Data",
+   "label": "Return Number",
+   "length": 20
+  },
+  {
+   "fieldname": "registry",
+   "fieldtype": "Link",
+   "label": "Registry",
+   "options": "Delivery Registry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer_return",
+   "fieldtype": "Link",
+   "label": "Customer Return",
+   "options": "Customer Return",
+   "read_only": 1
+  },
+  {
+   "fieldname": "emulated",
+   "fieldtype": "Check",
+   "label": "Emulated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "emulator_scenario",
+   "fieldtype": "Data",
+   "label": "Emulator Scenario",
+   "length": 20,
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "emulator_step",
+   "fieldtype": "Int",
+   "label": "Emulator Step",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "emulator_frozen",
+   "fieldtype": "Check",
+   "label": "Emulator Frozen",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Data",
+   "label": "Last Error",
+   "length": 250
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark"
+  },
+  {
+   "fieldname": "seats",
+   "fieldtype": "Table",
+   "label": "Seats",
+   "options": "Express Waybill Seat"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Express Waybill Item"
+  },
+  {
+   "fieldname": "events",
+   "fieldtype": "Table",
+   "label": "Events",
+   "options": "Express Waybill Event",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Менеджер доставки",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "create": 1,
+   "write": 1
+  }
+ ],
+ "field_order": [
+  "number",
+  "posting_date",
+  "organization",
+  "setting",
+  "provider",
+  "state",
+  "base_doctype",
+  "base_name",
+  "customer_order",
+  "sales_shipment",
+  "counterparty",
+  "contract",
+  "recipient",
+  "recipient_last_name",
+  "recipient_first_name",
+  "recipient_middle_name",
+  "recipient_phone",
+  "recipient_city",
+  "recipient_warehouse",
+  "service_type",
+  "payer",
+  "payment_method",
+  "cargo_type",
+  "description",
+  "seats_amount",
+  "weight",
+  "volume_general",
+  "declared_cost",
+  "cod_enabled",
+  "cod_form",
+  "cod_amount",
+  "cod_payer",
+  "planned_date",
+  "provider_ref",
+  "estimated_cost",
+  "actual_cost",
+  "scheduled_delivery_date",
+  "provider_status_code",
+  "provider_status_text",
+  "last_status_at",
+  "arrived_at",
+  "delivery_attempt_failed",
+  "received_at",
+  "transferred_amount",
+  "transfer_date",
+  "withheld_commission",
+  "bank_receipt",
+  "return_number",
+  "registry",
+  "customer_return",
+  "emulated",
+  "emulator_scenario",
+  "emulator_step",
+  "emulator_frozen",
+  "last_error",
+  "responsible",
+  "comment",
+  "deletion_mark",
+  "seats",
+  "items",
+  "events"
+ ]
+}

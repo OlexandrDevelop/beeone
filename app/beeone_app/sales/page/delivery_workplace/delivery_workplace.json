@@ -1,0 +1,15 @@
+{
+ "doctype": "Page",
+ "module": "Sales",
+ "name": "delivery-workplace",
+ "page_name": "delivery-workplace",
+ "roles": [
+  {"role": "Менеджер доставки"},
+  {"role": "Менеджер з продажу"},
+  {"role": "Комірник"},
+  {"role": "Керівник"},
+  {"role": "Адміністратор"}
+ ],
+ "standard": "Yes",
+ "title": "Відправки"
+}
