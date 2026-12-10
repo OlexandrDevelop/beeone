@@ -35,9 +35,9 @@ def get_data(filters) -> list[dict]:
     filters = schedule_reports.prepare(filters)
     rows = []
     for stage in schedule_state.stages(schedule_reports.state_filters(filters), filters.as_of_date):
-        if filters.get("date_from") and stage["payment_date"] < getdate(filters.date_from):
+        if filters.get("payments_from") and stage["payment_date"] < getdate(filters.payments_from):
             continue
-        if filters.get("date_to") and stage["payment_date"] > getdate(filters.date_to):
+        if filters.get("payments_to") and stage["payment_date"] > getdate(filters.payments_to):
             continue
         if int(filters.get("only_open") or 0) and stage["rest"] <= 0:
             continue

@@ -14,7 +14,7 @@ DIRECTION_LABELS = {"receipt": "Customers", "payment": "Suppliers"}
 def prepare(filters) -> frappe._dict:
     filters = frappe._dict(filters or {})
     filters.as_of_date = getdate(filters.get("as_of_date") or frappe.utils.today())
-    if filters.get("date_from") and filters.get("date_to") and getdate(filters.date_from) > getdate(filters.date_to):
+    if filters.get("payments_from") and filters.get("payments_to") and getdate(filters.payments_from) > getdate(filters.payments_to):
         frappe.throw(_("Початок періоду пізніше кінця"))
     return filters
 

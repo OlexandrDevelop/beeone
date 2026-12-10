@@ -40,12 +40,12 @@
    "default": "Today"
   },
   {
-   "fieldname": "date_from",
+   "fieldname": "payments_from",
    "label": "Payments From",
    "fieldtype": "Date"
   },
   {
-   "fieldname": "date_to",
+   "fieldname": "payments_to",
    "label": "Payments To",
    "fieldtype": "Date"
   },
