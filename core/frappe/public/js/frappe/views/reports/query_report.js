@@ -1,6 +1,6 @@
 // Copyright (c) 2018, Frappe Technologies Pvt. Ltd. and Contributors
 // MIT License. See license.txt
-import DataTable from "frappe-datatable";
+import DataTable from "../../ui/datatable";
 
 // Expose DataTable globally to allow customizations.
 window.DataTable = DataTable;
@@ -1263,7 +1263,7 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		const top = $scroll[0].getBoundingClientRect().top;
 		const footer = (this.$report_footer && this.$report_footer.outerHeight(true)) || 0;
 		const room = Math.max(160, Math.floor(bottom - top - footer - 16));
-		// the body renders only the rows in view, so it needs a height: the rows, at most the room left
+		// the body scrolls in its own box, so it needs a height: the rows, at most the room left
 		const rows = this.datatable ? this.datatable.bodyRenderer.visibleRowIndices.length : this.data.length;
 		const cell = (this.datatable && this.datatable.options.cellHeight) || 22;
 		$scroll.css({ height: Math.min(room, (rows + 1) * (cell + 1)) + "px", "max-height": room + "px" });
@@ -1367,6 +1367,9 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 			data.splice(-1, 1);
 		}
 
+		// beeone: the table draws all its rows (ui/datatable.js): the rows of the last render go before show() reads
+		// the styles, or it restyles thousands of rows that are replaced right after
+		if (this.datatable && this.datatable.bodyScrollable) this.datatable.bodyScrollable.textContent = "";
 		this.$report.show();
 		// beeone: resources «one under another» need a line of the row for every part of a resource
 		const bo_lines = Math.max(1, ...columns.map((c) => (c.bo_stack ? c.bo_stack.length : 1)));

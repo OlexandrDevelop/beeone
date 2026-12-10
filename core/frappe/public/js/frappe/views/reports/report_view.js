@@ -1,7 +1,7 @@
 /**
  * frappe.views.ReportView
  */
-import DataTable from "frappe-datatable";
+import DataTable from "../../ui/datatable";
 
 window.DataTable = DataTable;
 frappe.provide("frappe.views");

@@ -154,8 +154,8 @@
 		z-index: 3;
 	}
 
-	.dt-cell:has(.bo-rt-group),
-	.dt-cell:has(.bo-rt-total) {
+	.dt-cell.bo-tone-group,
+	.dt-cell.bo-tone-total {
 		font-weight: 700;
 	}
 

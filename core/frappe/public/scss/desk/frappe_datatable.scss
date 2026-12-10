@@ -168,6 +168,19 @@
 		left: 50%;
 		transform: translateX(-50%);
 	}
+
+	// beeone: the body draws all its rows (ui/datatable.js). A positioned cell is a paint layer of its own: thousands
+	// of them make every scroll frame hit-test and paint them one by one. Nothing in a body cell is placed against
+	// it; a sticky cell stays sticky and the cell being edited keeps its box for the editor.
+	.dt-scrollable .dt-cell:not(.dt-cell--sticky):not(.dt-cell--editing) {
+		position: static;
+	}
+
+	// a row in the flow is as wide as its cells, as the absolutely placed row of HyperList was: a frozen (sticky)
+	// cell stays inside its row, so a row of the width of the body would let it go at a scroll to the right
+	.dt-scrollable .dt-row {
+		width: max-content;
+	}
 }
 
 table td.dt-cell {

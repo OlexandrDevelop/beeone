@@ -10,7 +10,7 @@ export const list_view_virtualization = {
 	// 3. Measured heights — read real row height from DOM instead of guessing forever.
 	// 4. Desktop vs mobile — desktop rows share one height; mobile cards vary, so we cache each.
 	// 5. checked_docnames Set — bulk selection works when selected rows are off-screen.
-	// 6. requestAnimationFrame — at most one re-render per frame while scrolling.
+	// 6. Synchronous scroll rendering with two viewports of overscan in both directions.
 	setup_virtualization_scroll_handler() {
 		const $container = this.$result.parent(".result-container");
 		if (!$container.length) {
@@ -30,20 +30,14 @@ export const list_view_virtualization = {
 		this.virtualization_state.bound = true;
 		this.virtualization_state.container = container;
 
-		// Scroll fires many times per second. Schedule one render on the next animation frame.
-		// If a frame is already scheduled (this.virtualization_state.raf), skip — avoids jank.
+		// A scrollbar jump can leave the old DOM window completely outside the viewport.
+		// Fill the new window during scroll dispatch, before the browser paints it.
 		this.virtualization_state.scroll_handler = () => {
 			if (!this.virtualization_state.enabled) {
 				return;
 			}
-			if (this.virtualization_state.raf) {
-				return;
-			}
-			this.virtualization_state.raf = window.requestAnimationFrame(() => {
-				this.virtualization_state.raf = null;
-				this.maybe_load_more_virtual_rows();
-				this.render_virtual_rows();
-			});
+			this.render_virtual_rows();
+			this.maybe_load_more_virtual_rows();
 		};
 
 		$container.on("scroll.virtualization", this.virtualization_state.scroll_handler);
@@ -96,10 +90,10 @@ export const list_view_virtualization = {
 		const size = this.get_virtual_fetch_page_size();
 		const total = this.get_virtual_total_rows();
 		if (!total) return;
-		// the window plus one viewport ahead/behind, so a normal wheel scroll finds its rows ready
-		const span = state.end - state.start;
-		const from = Math.max(0, state.start - span);
-		const to = Math.min(total, state.end + span);
+		// Prefetch at least the previous and next server pages, including at the
+		// beginning/end of the list where the DOM overscan window is truncated.
+		const from = Math.max(0, (Math.floor(state.start / size) - 1) * size);
+		const to = Math.min(total, (Math.ceil(state.end / size) + 1) * size);
 		const centre = Math.floor((state.start + state.end) / 2 / size);
 		const wanted = [];
 		for (let page = Math.floor(from / size); page * size < to; page++) {
@@ -262,9 +256,12 @@ export const list_view_virtualization = {
 	},
 
 	get_virtualization_row_buffer() {
-		// Keep more rows rendered off-screen so fast scrolls are less likely to hit
-		// a blank gap. Touch flings outrun the window sooner, so mobile gets more.
-		return frappe.is_mobile() ? 40 : this.virtualization_row_buffer;
+		const container = this.virtualization_state.container;
+		const viewport = Math.min(container?.clientHeight || window.innerHeight, window.innerHeight);
+		return Math.max(
+			frappe.is_mobile() ? 40 : this.virtualization_row_buffer,
+			Math.ceil((viewport * 2) / this.get_virtual_row_height())
+		);
 	},
 
 	uses_accumulated_row_heights() {

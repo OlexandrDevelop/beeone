@@ -63,47 +63,47 @@ html[data-theme="dark"] body.bo-shell[data-bo-accent]:not([data-bo-accent="cobal
 	--bo-rt-neg-total: #ff968e;
 }
 
-.dt-cell:has(.bo-rt-1) {
+.dt-cell.bo-tone-1 {
 	background: var(--bo-rt-1);
 }
 
-.dt-cell:has(.bo-rt-2) {
+.dt-cell.bo-tone-2 {
 	background: var(--bo-rt-2);
 }
 
-.dt-cell:has(.bo-rt-3) {
+.dt-cell.bo-tone-3 {
 	background: var(--bo-rt-3);
 }
 
-.dt-cell:has(.bo-rt-4) {
+.dt-cell.bo-tone-4 {
 	background: var(--bo-rt-4);
 }
 
-.dt-cell:has(.bo-rt-5) {
+.dt-cell.bo-tone-5 {
 	background: var(--bo-rt-5);
 }
 
-.dt-cell:has(.bo-rt-6) {
+.dt-cell.bo-tone-6 {
 	background: var(--bo-rt-6);
 }
 
-.dt-cell:has(.bo-rt-7) {
+.dt-cell.bo-tone-7 {
 	background: var(--bo-rt-7);
 }
 
-.dt-cell:has(.bo-rt-8) {
+.dt-cell.bo-tone-8 {
 	background: var(--bo-rt-8);
 }
 
-.dt-cell:has(.bo-rt-lead) {
+.dt-cell.bo-tone-lead {
 	box-shadow: inset 3px 0 0 var(--bo-rt-bar);
 }
 
-.dt-cell:has(.bo-rt-lead.bo-rt-8) {
+.dt-cell.bo-tone-lead.bo-tone-8 {
 	box-shadow: inset 3px 0 0 var(--bo-accent, #2f54eb);
 }
 
-.dt-cell:has(.bo-rt-total) {
+.dt-cell.bo-tone-total {
 	background: var(--bo-rt-total);
 	font-weight: 700;
 	border-top: 2px solid var(--bo-accent, #2f54eb);

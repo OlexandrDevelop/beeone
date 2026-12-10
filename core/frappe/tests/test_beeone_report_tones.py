@@ -190,7 +190,9 @@ class TestBeeoneReportTones(IntegrationTestCase):
 		for s in range(1, 9):
 			self.assertIn(f"--bo-rt-{s}: {tones.fill(s)};", root)
 			self.assertIn(f"--bo-rt-{s}: {tones.fill(s, dark=True)};", dark)
-			self.assertIn(f".dt-cell:has(.bo-rt-{s})", scss)
+			# the tone is a class of the cell (ui/datatable.js), not `:has()`: a report draws all its cells (T-2778)
+			tone = scss.split(f".dt-cell.bo-tone-{s} {{", 1)[1].split("}", 1)[0]
+			self.assertIn(f"background: var(--bo-rt-{s});", tone)
 		self.assertIn(f"--bo-rt-neg: {tones.NEGATIVE};", root)
 		self.assertIn(f"--bo-rt-neg: {tones.NEGATIVE_DARK};", dark)
 
@@ -206,16 +208,20 @@ class TestBeeoneReportTones(IntegrationTestCase):
 		self.assertIn(f"--bo-rt-total: {tones.TOTAL_FILL_DARK};", dark)
 		self.assertIn(f"--bo-rt-bar: {tones.BAR};", root)
 		self.assertIn(f"--bo-rt-bar: {tones.BAR_DARK};", dark)
-		self.assertIn("box-shadow: inset 3px 0 0 var(--bo-rt-bar);", rule(".dt-cell:has(.bo-rt-lead)"))
+		self.assertIn("box-shadow: inset 3px 0 0 var(--bo-rt-bar);", rule(".dt-cell.bo-tone-lead"))
 		self.assertIn(
 			f"box-shadow: inset 3px 0 0 var(--bo-accent, {tones.ACCENT});",
-			rule(".dt-cell:has(.bo-rt-lead.bo-rt-8)"),
+			rule(".dt-cell.bo-tone-lead.bo-tone-8"),
 		)
-		total = rule(".dt-cell:has(.bo-rt-total)")
+		total = rule(".dt-cell.bo-tone-total")
 		self.assertIn("background: var(--bo-rt-total);", total)
 		self.assertIn(f"border-top: 2px solid var(--bo-accent, {tones.ACCENT});", total)
 		self.assertIn("font-weight: 700;", total)
 		self.assertNotIn("--bo-rt-total-border", scss)
+		self.assertNotIn(":has(", scss)
+		datatable = read("js", "frappe", "ui", "datatable.js")
+		self.assertIn('"bo-tone-" + c.slice(6)', datatable)
+		self.assertIn("/^bo-rt-(\\d|total|group|lead)$/", datatable)
 		self.assertIn('@import "beeone/report/tones";', read("scss", "beeone_shell.bundle.scss"))
 		self.assertNotRegex(scss, "[а-яА-ЯіїєґІЇЄҐ]")
 		self.assertNotIn("transition", scss)
