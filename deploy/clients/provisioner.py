@@ -20,6 +20,9 @@ Internal HTTP API (only the compose / Easypanel network, header `X-Provision-Tok
   GET  /backups                       → {"status": {site: {"last_ok", "last_error", "size", "copies"}}, "disk": {…}}
   POST /backups/run  {site?}          → back up all the customer sites (or one) now, in the background
 
+`provisioner.py demo [name]` (T-2780, a command, not the API): the public demo site <name>.<domain> (default demo) —
+taken from the pool, demo mode, demo user, demo data (`bench beeone setup-demo`); it is not backed up.
+
 Daily backups: at BACKUP_HOUR (UTC) every customer site (not the pool) is backed up with its files into the volume
 /home/frappe/backups/<site>/<YYYY-MM-DD> (its own volume: a dropped site keeps its copies); kept: the last
 BACKUP_DAILY days and BACKUP_WEEKLY Sundays. The result is in backups/status.json, shown by /health for the admin.
@@ -448,6 +451,33 @@ def assign(data):
 	return 200, {"site": site, "url": url, "login_url": result.get("login_url")}
 
 
+DEMO = ".beeone_demo"  # the public demo site (T-2780): reset every night, no daily backup
+
+
+def setup_demo(name="demo"):
+	"""The public demo site <name>.<domain>: a ready site of the pool (or the existing one) gets the demo mode, the
+	shared demo user, the demo data and the first run done (`bench beeone setup-demo`). Safe to repeat."""
+	if not NAME_RE.match(name):
+		raise SystemExit(f"bad name {name}")
+	site = full_name(name)
+	with _lock:
+		if not os.path.exists(os.path.join(SITES, site, "site_config.json")):
+			pool = ready_pool()
+			if not pool:
+				create_pool_site()
+				pool = ready_pool()
+			source = pool[0]
+			os.remove(os.path.join(SITES, source, READY))
+			shutil.move(os.path.join(SITES, source), os.path.join(SITES, site))
+		set_config(site, host_name=f"https://{site}")
+		log("demo: setting up", site, "(minutes: the demo data)")
+		print(bench("--site", site, "beeone", "setup-demo", timeout=3 * 3600), flush=True)
+		bench("--site", site, "clear-cache", timeout=120)
+		open(os.path.join(SITES, site, DEMO), "w").close()
+		open(os.path.join(SITES, site, TENANT), "w").close()
+	log("demo: ready", f"https://{site}")
+
+
 def site_state(name):
 	site = full_name(name)
 	path = os.path.join(SITES, site, "site_config.json")
@@ -505,7 +535,8 @@ def delete(name):
 
 
 def customer_sites():
-	return sorted(d for d in site_dirs() if not d.startswith(POOL_PREFIX) and d != "archive")
+	return sorted(d for d in site_dirs() if not d.startswith(POOL_PREFIX) and d != "archive"
+		and not os.path.exists(os.path.join(SITES, d, DEMO)))
 
 
 def read_backup_status():
@@ -710,6 +741,9 @@ if __name__ == "__main__":
 
 	if sys.argv[1:] == ["prepare"]:
 		prepare()
+		raise SystemExit(0)
+	if sys.argv[1:2] == ["demo"]:
+		setup_demo(*sys.argv[2:3])
 		raise SystemExit(0)
 	if not TOKEN:
 		raise SystemExit("PROVISION_TOKEN is not set")

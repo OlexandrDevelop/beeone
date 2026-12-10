@@ -19,7 +19,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, flt, get_first_day, getdate, now_datetime, nowdate
+from frappe.utils import add_days, add_months, cint, flt, get_first_day, getdate, now_datetime, nowdate
 
 from beeone_app.company.settings import DOCTYPE as SETTINGS
 
@@ -388,14 +388,27 @@ DEMO_CATALOGS = [("Price Type", False), ("Employee", False), ("Individual", Fals
 
 
 def demo_generate(cfg, seed) -> dict:
-	"""Демонстраційна організація (лише в порожній базі); усі створені записи позначаються тегом демо."""
+	"""Демонстраційна організація (лише в порожній базі); усі створені записи позначаються тегом демо.
+
+	`cfg.months` (масштаб `medium`, демо-сайт T-2780): облік починається за стільки місяців до поточного, і крім
+	документів поточного місяця створюються документи всього цього періоду (`demo_site.generate_volume`)."""
 	from frappe.beeone.demo import tag_records
 
 	if not _empty():
 		frappe.throw(_("Демодані завантажуються лише в порожню базу"))
 	since = now_datetime()
-	created = _create(validate(DEMO))
-	documents = _Demo(created).run()
+	values = dict(DEMO)
+	months = cint((cfg or {}).get("months"))
+	if months:
+		values["accounting_start_date"] = str(get_first_day(add_months(nowdate(), -months)))
+	created = _create(validate(values))
+	demo = _Demo(created)
+	documents = demo.run()
+	volume = []
+	if months:
+		from beeone_app.company.demo_site import generate_volume
+
+		volume = generate_volume(demo, cfg, seed, values["accounting_start_date"])
 	for doctype in [*DEMO_DOCUMENTS, "Item Price", *(d for d, _tree in DEMO_CATALOGS)]:
 		filters = {"creation": [">=", since]}
 		# предвизначені елементи (база без `migrate` отримує їх тут же) — не демо
@@ -404,14 +417,16 @@ def demo_generate(cfg, seed) -> dict:
 		names = frappe.get_all(doctype, filters=filters, pluck="name", limit_page_length=0)
 		if names:
 			tag_records(DEMO_TAG, doctype, names)
-	return {"organization": created["organization"], "documents": documents}
+	return {"organization": created["organization"], "documents": documents, "volume": volume}
 
 
 def demo_check(result) -> dict:
 	posted = [d for d in result.get("documents") or [] if frappe.db.get_value(d["doctype"], d["name"], "docstatus") == 1]
 	entries = frappe.db.count("Ledger Entry", {"organization": result.get("organization")})
-	return {"ok": len(posted) == len(result.get("documents") or []) == 12 and entries > 0, "posted": len(posted),
-		"ledger_entries": entries}
+	volume = result.get("volume") or []
+	volume_posted = sum(frappe.db.get_value(d["doctype"], d["name"], "docstatus") == 1 for d in volume)
+	return {"ok": len(posted) == len(result.get("documents") or []) == 12 and volume_posted == len(volume) and entries > 0,
+		"posted": len(posted) + volume_posted, "ledger_entries": entries}
 
 
 def demo_before_delete():
@@ -434,7 +449,7 @@ def demo_before_delete():
 
 def demo_provider() -> dict:
 	return {"app": "beeone_app", "tag": DEMO_TAG, "root_doctype": "Organization", "databases": ["postgres"],
-		"scales": {"small": {}}, "documents": DEMO_DOCUMENTS, "catalogs": DEMO_CATALOGS,
+		"scales": {"small": {}, "medium": {"months": 3}}, "documents": DEMO_DOCUMENTS, "catalogs": DEMO_CATALOGS,
 		"generate": demo_generate, "check": demo_check, "before_delete": demo_before_delete}
 
 class _Demo:

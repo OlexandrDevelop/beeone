@@ -624,7 +624,7 @@ JS_STRING = re.compile(r"""\b__\(\s*("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')"""
 
 def _source_files() -> list[Path]:
 	root = Path(frappe.get_app_path("frappe"))
-	files = [root / "beeone" / f"{name}.py" for name in ("shell", "setup", "demo")]
+	files = [root / "beeone" / f"{name}.py" for name in ("shell", "setup", "demo", "demo_mode")]
 	files += sorted((root / "public" / "js" / "beeone").rglob("*.js"))
 	files += sorted((root / "beeone_core" / "page").rglob("*.js"))
 	return [f for f in files if f.exists()]

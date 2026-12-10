@@ -694,6 +694,8 @@ ignore_links_on_delete = [*(globals().get("ignore_links_on_delete") or []), "MED
 # T-2731: перший запуск порожньої бази — кроки майстра і демодані для екрана ядра (docs/адміністрування/перший-запуск.md)
 beeone_setup_steps = ["beeone_app.company.first_run.setup_steps"]
 beeone_demo = ["beeone_app.company.first_run.demo_provider"]
+# T-2780: демо-сайт (frappe.beeone.demo_mode) — користувач «Демо», заборони, обсяг демоданих
+beeone_demo_site = ["beeone_app.company.demo_site.demo_site"]
 # BeeOne Cloud: the organizations counted by the plan (frappe.beeone.plan_limits)
 beeone_organizations_count = ["beeone_app.company.doctype.organization.organization.count_plan_organizations"]
 

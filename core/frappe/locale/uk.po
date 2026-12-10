@@ -42379,3 +42379,55 @@ msgstr "Показати всі ({0})"
 #: frappe/public/js/beeone/shell/panel.js
 msgid "Show less"
 msgstr "Згорнути"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Demo version"
+msgstr "Демо-версія"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "The data is reset every night"
+msgstr "Дані скидаються щоночі"
+
+#: frappe/public/js/beeone/shell/panel.js
+msgid "Try in your own cloud"
+msgstr "Спробувати у своїй хмарі"
+
+#: frappe/beeone/demo_mode.py
+msgid "This action is not available in the demo version"
+msgstr "Ця дія недоступна в демо-версії"
+
+#: frappe/beeone/demo_mode.py
+msgid "Too many requests to the demo version. Try again in a minute."
+msgstr "Забагато запитів до демо-версії. Спробуйте за хвилину."
+
+#: frappe/beeone/demo_mode.py
+msgid "The demo data is being reset. Try again in a few minutes."
+msgstr "Демодані оновлюються. Спробуйте за кілька хвилин."
+
+#: frappe/beeone/demo_mode.py
+msgid "Connections to outside services are turned off in the demo version"
+msgstr "Зв'язок із зовнішніми сервісами в демо-версії вимкнено"
+
+#: frappe/beeone/demo_mode.py
+msgid "{0} cannot be changed in the demo version"
+msgstr "«{0}» не можна змінювати в демо-версії"
+
+#: frappe/beeone/demo_mode.py
+msgid "{0} cannot be deleted in the demo version"
+msgstr "«{0}» не можна видаляти в демо-версії"
+
+#: frappe/beeone/demo_mode.py
+msgid "Files over {0} MB cannot be uploaded in the demo version"
+msgstr "У демо-версії не можна завантажувати файли понад {0} МБ"
+
+#: frappe/beeone/demo_mode.py
+msgid "Files by link cannot be added in the demo version"
+msgstr "У демо-версії не можна додавати файли за посиланням"
+
+#: frappe/beeone/demo_mode.py
+msgid "Files of this type cannot be uploaded in the demo version"
+msgstr "Файли такого типу в демо-версії завантажувати не можна"
+
+#: frappe/beeone/demo_mode.py
+msgid "The site is not in demo mode"
+msgstr "Сайт не в демо-режимі"

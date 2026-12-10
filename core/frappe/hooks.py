@@ -216,7 +216,11 @@ standard_queries = {"User": "frappe.core.doctype.user.user.user_query"}
 
 doc_events = {
 	"*": {
-		"validate": ["frappe.beeone.characteristic_chart.validate_element"],  # beeone: chart of characteristic types
+		"validate": [
+			"frappe.beeone.characteristic_chart.validate_element",  # beeone: chart of characteristic types
+			"frappe.beeone.demo_mode.check_doc",  # beeone: restrictions of a demo site
+		],
+		"before_cancel": ["frappe.beeone.demo_mode.check_doc"],  # beeone: restrictions of a demo site
 		"on_update": [
 			"frappe.desk.notifications.clear_doctype_notifications",
 			"frappe.workflow.doctype.workflow_action.workflow_action.process_workflow_actions",
@@ -228,7 +232,10 @@ doc_events = {
 			"frappe.search.sqlite_search.update_doc_index",
 			"frappe.beeone.change_log.on_update",  # beeone: document change log
 		],
-		"after_insert": ["frappe.beeone.change_log.after_insert"],  # beeone: document change log
+		"after_insert": [
+			"frappe.beeone.change_log.after_insert",  # beeone: document change log
+			"frappe.beeone.demo_mode.log_created",  # beeone: what the visitors of a demo site created
+		],
 		"onload": ["frappe.beeone.posted_edit.onload"],  # beeone: state of editing a posted document
 		"on_submit": ["frappe.beeone.change_log.on_submit"],  # beeone: document change log
 		"after_rename": "frappe.desk.notifications.clear_doctype_notifications",
@@ -243,6 +250,7 @@ doc_events = {
 			"frappe.workflow.doctype.workflow_action.workflow_action.process_workflow_actions",
 			"frappe.search.sqlite_search.delete_doc_index",
 			"frappe.beeone.characteristic_chart.on_trash",  # beeone: chart of characteristic types
+			"frappe.beeone.demo_mode.check_doc",  # beeone: restrictions of a demo site
 		],
 		"on_update_after_submit": [
 			"frappe.workflow.doctype.workflow_action.workflow_action.process_workflow_actions",
@@ -303,6 +311,10 @@ scheduler_events = {
 		"45 0 * * *": [],
 		"0 */3 * * *": [
 			"frappe.search.sqlite_search.build_index_if_not_exists",
+		],
+		# beeone: a demo site is reset to fresh demo data at 03:00 of the site time zone
+		"0 3 * * *": [
+			"frappe.beeone.demo_mode.nightly_reset",
 		],
 		# Daily at 6:00 AM.
 		"0 6 * * *": [
@@ -531,6 +543,7 @@ before_request = [
 	"frappe.monitor.start",
 	"frappe.rate_limiter.apply",
 	"frappe.integrations.oauth2.set_cors_for_privileged_requests",
+	"frappe.beeone.demo_mode.before_request",  # beeone: entry without login, limits of a demo site
 ]
 
 after_request = [
@@ -541,6 +554,7 @@ after_request = [
 before_job = [
 	"frappe.recorder.record",
 	"frappe.monitor.start",
+	"frappe.beeone.demo_mode.before_job",  # beeone: no mail and no outgoing HTTP on a demo site
 ]
 
 if os.getenv("FRAPPE_SENTRY_DSN") and (
@@ -562,6 +576,7 @@ extend_bootinfo = [
 	"frappe.beeone.shell.extend_bootinfo",  # beeone: the saved layout of the desktop shell
 	"frappe.beeone.setup.extend_bootinfo",  # beeone: first-run screen and single language
 	"frappe.beeone.subscription.extend_bootinfo",  # beeone: the subscription state in the user menu
+	"frappe.beeone.demo_mode.extend_bootinfo",  # beeone: the banner of a demo site
 ]
 
 # beeone: register list and movement viewer data for the desk

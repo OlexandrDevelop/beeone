@@ -829,6 +829,24 @@ export function payment_notice() {
 	});
 }
 
+// a demo site (frappe.beeone.demo_mode): the banner «Demo version» on the task bar, the button to the own cloud
+export function demo_banner() {
+	const demo = frappe.boot.beeone_demo;
+	const task = document.getElementById("bo-task");
+	if (!demo || !task || document.getElementById("bo-demo")) return;
+	// the AI assistant is off on a demo site (the server refuses its calls too)
+	document.body.classList.add("bo-demo-site");
+	const el = document.createElement("div");
+	el.id = "bo-demo";
+	el.className = "bo-demo";
+	el.setAttribute("role", "note");
+	el.innerHTML =
+		`<span class="bo-demo-badge">${icon("sparkle", "bo-i-sm")}${esc(__("Demo version"))}</span>` +
+		`<span class="bo-demo-text">${esc(__("The data is reset every night"))}</span>` +
+		(demo.signup_url ? `<a class="bo-demo-cta" href="${esc(demo.signup_url)}" target="_blank" rel="noopener">${esc(__("Try in your own cloud"))}</a>` : "");
+	task.insertBefore(el, document.getElementById("bo-task-count"));
+}
+
 // the subscription of the installation (frappe.beeone.subscription): a line of the user menu, a link for the manager
 function subscription_item() {
 	const sub = frappe.boot.beeone_subscription;

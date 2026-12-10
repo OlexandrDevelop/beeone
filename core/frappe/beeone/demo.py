@@ -27,6 +27,7 @@ Each entry is a dotted path to a function that returns one provider (a dict) or 
 """
 
 import random
+from contextlib import contextmanager
 
 import frappe
 from frappe import _
@@ -100,9 +101,9 @@ def demo_exists(provider: dict) -> bool:
 # ------------------------------------------------------------------ delete
 
 
-def delete_demo(provider: dict) -> dict[str, int]:
-	"""Cancel and delete the tagged documents, then the tagged catalogs. Returns the counts."""
-	# delete_doc queues one background job per record to clean links; run them at once instead
+@contextmanager
+def links_now():
+	"""delete_doc queues one background job per record to clean links; run them at once instead."""
 	original_enqueue = frappe.enqueue
 
 	def enqueue_now(method, *args, **kwargs):
@@ -112,9 +113,15 @@ def delete_demo(provider: dict) -> dict[str, int]:
 
 	frappe.enqueue = enqueue_now
 	try:
-		return _delete_demo(provider)
+		yield
 	finally:
 		frappe.enqueue = original_enqueue
+
+
+def delete_demo(provider: dict) -> dict[str, int]:
+	"""Cancel and delete the tagged documents, then the tagged catalogs. Returns the counts."""
+	with links_now():
+		return _delete_demo(provider)
 
 
 def _delete_demo(provider: dict) -> dict[str, int]:

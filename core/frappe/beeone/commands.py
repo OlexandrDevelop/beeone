@@ -142,6 +142,52 @@ def setup_tenant(context, email, full_name, installation_key, max_users, url):
 		frappe.destroy()
 
 
+@beeone.command("setup-demo")
+@click.option("--scale", default=None, help="Scale of the demo data (default: the scale the apps give for a demo site).")
+@click.option("--signup-url", default=None, help="Address of the button «Try in your own cloud» of the banner.")
+@click.option("--email", default=None, help="Email of the shared demo user.")
+@pass_context
+def setup_demo(context, scale, signup_url, email):
+	"""A public demo site: demo mode on, the shared demo user, the demo data, the first run done. Safe to repeat."""
+	from frappe.beeone.demo_mode import setup_demo as setup
+
+	if not context.sites:
+		raise frappe.SiteNotSpecifiedError
+
+	frappe.init(context.sites[0])
+	frappe.connect()
+	try:
+		result = setup(scale=scale, signup_url=signup_url, email=email)
+		print(f"Demo site ready: user {result['user']}, scale {result['scale']}, demo {result['demo']}")
+	except frappe.ValidationError as e:
+		print(f"Error: {e}", file=sys.stderr)
+		sys.exit(1)
+	finally:
+		frappe.destroy()
+
+
+@beeone.command("demo-reset")
+@click.option("--scale", default=None, help="Scale of the demo data (default: beeone_demo_scale of the site).")
+@pass_context
+def demo_reset(context, scale):
+	"""Reset a demo site now: delete what the visitors created, generate the demo data again with today's dates."""
+	from frappe.beeone.demo_mode import reset
+
+	if not context.sites:
+		raise frappe.SiteNotSpecifiedError
+
+	frappe.init(context.sites[0])
+	frappe.connect()
+	try:
+		result = reset(scale=scale)
+		print(f"Demo site reset: visitors {result['visitors']}, demo {result['demo']}")
+	except frappe.ValidationError as e:
+		print(f"Error: {e}", file=sys.stderr)
+		sys.exit(1)
+	finally:
+		frappe.destroy()
+
+
 @beeone.command("benchmark")
 @click.option("--movements", default=10_000_000, type=int, help="Number of movements of the dataset.")
 @click.option("--seed", default=42, type=int, help="The same seed gives the same data and keys.")

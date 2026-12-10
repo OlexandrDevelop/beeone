@@ -498,6 +498,12 @@ def is_whitelisted(method):
 			if isinstance(value, str):
 				form_dict[key] = sanitize_html(value)
 
+	# beeone: a demo site refuses the methods of passwords, backups, mail, AI and integrations (frappe.beeone.demo_mode)
+	if conf.get("beeone_demo_mode"):
+		from frappe.beeone.demo_mode import check_method
+
+		check_method(method)
+
 
 def read_only():
 	def innfn(fn):

@@ -1192,6 +1192,59 @@ body.bo-shell .modal-backdrop.show {
 	flex: none;
 }
 
+/* ---------- demo site: the banner on the task bar ---------- */
+.bo-demo {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 32px;
+	padding: 0 4px 0 10px;
+	border-radius: 16px;
+	background: var(--bo-accent-soft);
+	color: var(--bo-accent-text);
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.bo-demo-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 600;
+}
+
+.bo-demo-text {
+	color: var(--bo-text-2);
+}
+
+.bo-demo-cta {
+	display: inline-flex;
+	align-items: center;
+	height: 24px;
+	padding: 0 12px;
+	border-radius: 12px;
+	background: var(--bo-accent);
+	color: var(--bo-text-on-accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.bo-demo-cta:hover,
+.bo-demo-cta:focus-visible {
+	background: var(--bo-accent-hover);
+	color: var(--bo-text-on-accent);
+	text-decoration: none;
+}
+
+body.bo-demo-site .bo-rail-ai {
+	display: none;
+}
+
+body.bo-compact .bo-demo-text {
+	display: none;
+}
+
 /* ---------- function panel ---------- */
 #bo-panel {
 	position: absolute;
