@@ -1201,6 +1201,70 @@ class TestQuery(IntegrationTestCase):
 		self.assertTrue(list_result)
 		self.assertNotIn("user_type", list_result[0])
 
+	def test_deletion_mark_is_filterable_but_not_readable(self):
+		"""A permlevel 1 deletion_mark is allowed in filters (the link queries of BeeOne forms) for
+		select-only and read users; its value and the other permlevel 1 fields stay closed (T-2783)."""
+		test_role = "DeletionMarkFilterTestRole"
+		test_user_email = "test2@example.com"
+
+		frappe.set_user("Administrator")
+		test_user = frappe.get_doc("User", test_user_email)
+		test_user.remove_roles(test_role)
+		frappe.delete_doc("Role", test_role, ignore_missing=True, force=True)
+		frappe.get_doc({"doctype": "Role", "role_name": test_role}).insert(ignore_if_duplicate=True)
+
+		doctype = new_doctype(
+			fields=[
+				{"fieldname": "some_fieldname", "fieldtype": "Data"},
+				{"fieldname": "deletion_mark", "fieldtype": "Check", "permlevel": 1},
+				{"fieldname": "secret", "fieldtype": "Data", "permlevel": 1},
+			],
+			permissions=[
+				{"role": "System Manager", "read": 1, "write": 1, "create": 1},
+				{"role": "System Manager", "read": 1, "permlevel": 1},
+				{"role": test_role, "read": 1, "select": 1},
+			],
+		).insert()
+		kept = frappe.get_doc({"doctype": doctype.name, "some_fieldname": "kept", "secret": "s1"}).insert()
+		marked = frappe.get_doc(
+			{"doctype": doctype.name, "some_fieldname": "marked", "deletion_mark": 1, "secret": "s2"}
+		).insert()
+		test_user.add_roles(test_role)
+
+		def cleanup():
+			frappe.set_user("Administrator")
+			test_user.remove_roles(test_role)
+			frappe.delete_doc("Role", test_role, ignore_missing=True, force=True)
+			frappe.delete_doc("DocType", doctype.name, ignore_missing=True, force=True)
+
+		self.addCleanup(cleanup)
+
+		for access in ("read", "select"):
+			with self.subTest(access=access):
+				frappe.set_user("Administrator")
+				update_permission_property(
+					doctype.name, test_role, 0, "read", int(access == "read"), validate=False
+				)
+				frappe.clear_cache(doctype=doctype.name)
+				frappe.set_user(test_user_email)
+				self.assertEqual(frappe.only_has_select_perm(doctype.name), access == "select")
+
+				result = frappe.qb.get_query(
+					doctype.name, filters={"deletion_mark": 0}, fields=["name"], ignore_permissions=False
+				).run(pluck="name")
+				self.assertEqual(result, [kept.name])
+				self.assertEqual(
+					frappe.get_list(doctype.name, filters={"deletion_mark": 0}, pluck="name"), [kept.name]
+				)
+
+				# filter-only: the value is not returned, the other permlevel 1 fields stay closed
+				rows = frappe.get_list(doctype.name, fields=["name", "deletion_mark"], filters={"name": marked.name})
+				self.assertTrue(all("deletion_mark" not in row for row in rows), rows)
+				with self.assertRaises(frappe.PermissionError):
+					frappe.qb.get_query(
+						doctype.name, filters={"secret": "s2"}, fields=["name"], ignore_permissions=False
+					).run()
+
 	def test_nested_permission(self):
 		"""Test permission on nested doctypes"""
 		frappe.set_user("Administrator")
