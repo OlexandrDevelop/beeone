@@ -1,0 +1,43 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-10 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "label",
+  "events",
+  "last_seen",
+  "endpoint",
+  "p256dh",
+  "auth",
+  "user_agent",
+  "session_hash"
+ ],
+ "fields": [
+  {"fieldname": "user", "fieldtype": "Link", "label": "User", "options": "User", "reqd": 1, "in_list_view": 1, "read_only": 1},
+  {"fieldname": "label", "fieldtype": "Data", "label": "Device", "length": 140, "in_list_view": 1},
+  {"fieldname": "events", "fieldtype": "Small Text", "label": "Push events (JSON)", "description": "The events the device receives; empty — the default events"},
+  {"fieldname": "last_seen", "fieldtype": "Datetime", "label": "Last seen", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "endpoint", "fieldtype": "Small Text", "label": "Push endpoint", "read_only": 1},
+  {"fieldname": "p256dh", "fieldtype": "Data", "label": "Push key", "length": 200, "read_only": 1},
+  {"fieldname": "auth", "fieldtype": "Data", "label": "Push secret", "length": 100, "read_only": 1},
+  {"fieldname": "user_agent", "fieldtype": "Data", "label": "User agent", "length": 300, "read_only": 1},
+  {"fieldname": "session_hash", "fieldtype": "Data", "label": "Session hash", "length": 64, "read_only": 1}
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-10 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Beeone Core",
+ "name": "Mobile Device",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" data-theme="auto">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>{{ app_name }}</title>
+	<meta name="theme-color" content="#2563eb">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-title" content="{{ app_name }}">
+	<meta name="apple-mobile-web-app-status-bar-style" content="default">
+	<link rel="manifest" href="/m/manifest.webmanifest">
+	<link rel="apple-touch-icon" href="/assets/frappe/mobile/apple-touch-icon.png">
+	<link rel="icon" href="/assets/frappe/mobile/icon-192.png" type="image/png">
+	<link rel="stylesheet" href="/assets/frappe/mobile/m.css?v={{ build_version }}">
+</head>
+<body>
+	<div id="app" class="m-app" aria-live="polite"></div>
+	<script>window.frappe_csrf_token = "{{ csrf_token }}"; window.m_version = "{{ build_version }}";</script>
+	<script src="/assets/frappe/mobile/m.js?v={{ build_version }}"></script>
+</body>
+</html>

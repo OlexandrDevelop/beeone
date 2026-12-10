@@ -736,3 +736,17 @@ if "beeone_app.settlements.reminders.send_payment_reminders" not in scheduler_ev
 # T-2789: the daily check of the cash gaps of the payment forecast creates notifications to the responsible users
 if "beeone_app.money.cash_forecast.alerts.check_cash_gaps" not in scheduler_events.setdefault("daily", []):
     scheduler_events["daily"].append("beeone_app.money.cash_forecast.alerts.check_cash_gaps")
+
+# T-2791: the mobile interface of the manager (/m): the screens, the push events and the handlers of the events
+# (docs/компанія/мобільний-застосунок-керівника.md)
+beeone_mobile_screens = ["beeone_app.mobile.screens.screens"]
+beeone_mobile_events = ["beeone_app.mobile.events.events"]
+for _doctype in ("Bank Receipt", "Cash Receipt"):
+    _handlers = doc_events.setdefault(_doctype, {}).setdefault("on_submit", [])
+    if isinstance(_handlers, str):
+        _handlers = doc_events[_doctype]["on_submit"] = [_handlers]
+    _handlers.append("beeone_app.mobile.events.on_payment_received")
+_handlers = doc_events.setdefault("Payment Request", {}).setdefault("on_update", [])
+if isinstance(_handlers, str):
+    _handlers = doc_events["Payment Request"]["on_update"] = [_handlers]
+_handlers.append("beeone_app.mobile.events.on_approval_needed")

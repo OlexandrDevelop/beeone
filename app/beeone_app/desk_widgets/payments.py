@@ -32,12 +32,13 @@ def payment_plan(options: dict) -> dict:
     report._check_access()
     frappe.has_permission(REGISTER, "read", throw=True)
     today = common.today()
-    end = add_days(today, DAYS - 1)
+    days = int(options.get("days") or DAYS)  # the widget shows 7 days, the mobile screen «Гроші» 30 (T-2791)
+    end = add_days(today, days - 1)
     filters = frappe._dict(period_from=str(today), period_to=str(end), organization=options.get("organization") or None,
                            periodicity="day", include_overdue=1)
     organizations = report._allowed_organizations(filters)
     periods = report._periods(filters)
-    receipts, payments = [0.0] * DAYS, [0.0] * DAYS
+    receipts, payments = [0.0] * days, [0.0] * days
     rests = {}  # (date, document, counterparty) of a payment -> [rest, overdue]
     for row in report._plan_rows(filters, organizations):
         if row["amount"] < 0:
@@ -54,7 +55,7 @@ def payment_plan(options: dict) -> dict:
             entry[1] = entry[1] or int(overdue)
     opening = report._opening_balance(filters, organizations)
     balance, forecast = opening, []
-    for index in range(DAYS):
+    for index in range(days):
         balance += receipts[index] - payments[index]
         forecast.append(flt(balance, 2))
     days = [str(p["from"]) for p in periods]

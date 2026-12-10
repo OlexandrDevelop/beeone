@@ -539,6 +539,7 @@ ignore_links_on_delete = [
 
 # Request Hooks
 before_request = [
+	"frappe.beeone.mobile.shell.before_request",  # beeone: the manifest and the service worker of /m (T-2791)
 	"frappe.recorder.record",
 	"frappe.monitor.start",
 	"frappe.rate_limiter.apply",

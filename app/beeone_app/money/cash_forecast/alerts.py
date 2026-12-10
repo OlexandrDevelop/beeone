@@ -4,6 +4,7 @@ to the responsible users with the first date of a gap and the sum that is missin
 import frappe
 from frappe.utils import add_days, flt, getdate, nowdate
 
+from beeone_app.mobile import events as mobile_events
 from beeone_app.money.cash_forecast import summary
 from beeone_app.money.cash_forecast.settings import get_settings
 
@@ -65,5 +66,6 @@ def check_cash_gaps(today=None) -> int:
                     "document_name": REPORT,
                 }
             ).insert(ignore_permissions=True)
+            mobile_events.on_cash_gap(user, subject, content)  # T-2791: the same alert to the devices of the user
             sent += 1
     return sent
