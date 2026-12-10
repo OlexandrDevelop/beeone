@@ -72,6 +72,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 .m-sheet textarea, .m-sheet input { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); margin-top: 8px; }
 .m-swipe { position: relative; margin: 12px 0; border-radius: var(--radius); overflow: hidden; }
 .m-swipe .bgl, .m-swipe .bgr { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 20px; font-weight: 700; color: #fff; }
+.m-swipe:not(.drag) .bgl, .m-swipe:not(.drag) .bgr { visibility: hidden; }
 .m-swipe .bgl { background: var(--ok); } .m-swipe .bgr { background: var(--bad); justify-content: flex-end; }
 .m-swipe .m-card { position: relative; margin: 0; touch-action: pan-y; transition: transform .2s; }
 .m-swipe .amount { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }

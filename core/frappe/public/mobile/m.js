@@ -134,9 +134,9 @@
 			`<div class="amount">${money(it.amount, it.currency)}</div>${it.subtitle ? `<div class="s" style="color:var(--ink-2);font-size:14px">${esc(it.subtitle)}</div>` : ""}`);
 		row.appendChild(card);
 		let x0 = null, dx = 0;
-		card.addEventListener("pointerdown", (e) => { if (!b.can_decide) return; x0 = e.clientX; dx = 0; card.style.transition = "none"; card.setPointerCapture(e.pointerId); });
+		card.addEventListener("pointerdown", (e) => { if (!b.can_decide) return; x0 = e.clientX; dx = 0; row.classList.add("drag"); card.style.transition = "none"; card.setPointerCapture(e.pointerId); });
 		card.addEventListener("pointermove", (e) => { if (x0 == null) return; dx = e.clientX - x0; card.style.transform = `translateX(${dx}px)`; });
-		const end = () => { if (x0 == null) return; x0 = null; card.style.transition = ""; card.style.transform = "";
+		const end = () => { if (x0 == null) return; x0 = null; row.classList.remove("drag"); card.style.transition = ""; card.style.transform = "";
 			if (dx > 90) decide(b, it, "approve"); else if (dx < -90) decide(b, it, "reject"); else if (Math.abs(dx) < 6) itemSheet({ title: it.title, detail: it.detail, href: it.href }); dx = 0; };
 		card.addEventListener("pointerup", end); card.addEventListener("pointercancel", end);
 		return row;

@@ -248,8 +248,8 @@ class TestPush(MobileCase):
         import hashlib
 
         sid = frappe.generate_hash(length=40)
-        frappe.db.sql("""insert into "tabSessions" (sessiondata, user, ipaddress, lastupdate, device, status, sid)
-            values ('{}', %s, '127.0.0.1', now(), 'desktop', 'Active', %s)""", (self.user, sid))
+        frappe.db.sql("""insert into "tabSessions" (sessiondata, "user", ipaddress, lastupdate, sid)
+            values ('{}', %s, '127.0.0.1', now(), %s)""", (self.user, sid))
         name = self.register()["name"]
         frappe.db.set_value("Mobile Device", name, "session_hash", hashlib.sha256(sid.encode()).hexdigest())
         self.assertEqual(api.revoke_device(name)["sessions_ended"], 1)
