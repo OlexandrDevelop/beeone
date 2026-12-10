@@ -39,6 +39,11 @@ CORE_DOCTYPES = DOCTYPES_FOR_DOCTYPE | frozenset(
 	)
 )
 
+# Service fields that may stand in a filter for any caller with select/read permission on the doctype,
+# even when their permlevel is not readable: the link queries of BeeOne forms filter catalogs by
+# `deletion_mark` (permlevel 1). Filtering only - they are never selected/returned on this ground.
+FILTER_ONLY_SERVICE_FIELDS = frozenset(("deletion_mark",))
+
 
 # What MariaDB coerces `''` to in `is set`; postgres rejects `''` for these columns.
 # No real date equals MariaDB's zero date, so only NULL is empty for dates.
@@ -1103,18 +1108,31 @@ class Engine:
 						# user_type is permlevel 1 but not itself sensitive, and the built-in
 						# Link-field search (user.user_query) filters by it for every select-only caller
 						permlevel_0_fields.add("user_type")
+					permlevel_0_fields |= self._get_filter_only_service_fields(meta)
 					self.permitted_fields_cache[cache_key] = permlevel_0_fields
 			return self.permitted_fields_cache[cache_key]
 		else:
 			# for read permission, use standard permitted fields
 			permitted_fields = self._get_cached_permitted_fields(doctype, parenttype, permission_type)
-			if doctype == "User" and "user_type" not in permitted_fields:
+			extra_fields = self._get_filter_only_service_fields(frappe.get_meta(doctype))
+			if doctype == "User":
 				# user_type is permlevel 1 but not itself sensitive, and the built-in
 				# Link-field search (user.user_query) filters by it for every caller.
-				# Allow it for filtering only - do not mutate the cached set, since that
+				extra_fields = extra_fields | {"user_type"}
+			if not extra_fields <= permitted_fields:
+				# Allow them for filtering only - do not mutate the cached set, since that
 				# is also used to check permission for selecting/returning fields.
-				return permitted_fields | {"user_type"}
+				return permitted_fields | extra_fields
 			return permitted_fields
+
+	@staticmethod
+	def _get_filter_only_service_fields(meta) -> set:
+		"""Service fields of the doctype that are filterable regardless of their permlevel."""
+		return {
+			fieldname
+			for fieldname in FILTER_ONLY_SERVICE_FIELDS
+			if (df := meta.get_field(fieldname)) and not df.get("is_virtual")
+		}
 
 	def parse_string_field(self, field: str):
 		"""
