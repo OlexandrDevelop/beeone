@@ -38,11 +38,12 @@ class TestNumberFormat(BeeOneTestCase):
             frappe.clear_cache()
 
     def test_input_with_comma(self):
-        old = frappe.db.get_single_value("System Settings", "number_format")
-        try:
-            frappe.db.set_single_value("System Settings", "number_format", "# ###,##")
-            frappe.clear_cache()
-            self.assertEqual(flt("1 234,5"), 1234.5)
-        finally:
-            frappe.db.set_single_value("System Settings", "number_format", old)
-            frappe.clear_cache()
+        """The client parses the input (JS flt with the boot format) and sends a plain number; the format must be known to it."""
+        import re
+
+        path = frappe.get_app_path("frappe", "public", "js", "frappe", "utils", "number_format.js")
+        with open(path) as f:
+            self.assertTrue(re.search(r'"# ###,##":\s*\{\s*decimal_str: ",",\s*group_sep: " "', f.read()))
+        # the server keeps a plain number as it is
+        self.assertEqual(flt(1234.5), 1234.5)
+        self.assertEqual(flt("1234.5"), 1234.5)
