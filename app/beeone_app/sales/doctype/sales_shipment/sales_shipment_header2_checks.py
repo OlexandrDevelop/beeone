@@ -33,6 +33,10 @@ def check_header_prices(doc):
         if not doc.get(fieldname):
             frappe.throw(_("Не заповнено поле „{0}“").format(_(label)), frappe.MandatoryError)
     _check_unit(doc, "warehouse", WAREHOUSE_TYPES, "Структурна одиниця „{0}“ не є складом")
+    if doc.get("operation_kind") == "processing_transfer":
+        if not doc.get("processor_warehouse"):
+            frappe.throw(_("Не заповнено поле „{0}“").format(_("Склад переробника")), frappe.MandatoryError)
+        _check_unit(doc, "processor_warehouse", WAREHOUSE_TYPES, "Структурна одиниця „{0}“ не є складом")
     _check_unit(doc, "department", ("department",), "Структурна одиниця „{0}“ не є підрозділом")
     if not (doc.get("exchange_rate") or 0) > 0 or not (doc.get("exchange_multiplicity") or 0) > 0:
         frappe.throw(_("Курс має бути більшим за нуль"), frappe.ValidationError)

@@ -17,7 +17,8 @@ from beeone_app.sales.doctype.customer_order import pricing
 
 DOCTYPE = "Sales Shipment"
 COMMISSION = "commission_transfer"
-CONTRACT_KIND = {"sale": "with_customer", COMMISSION: "with_commission_agent"}
+PROCESSING = "processing_transfer"
+CONTRACT_KIND = {"sale": "with_customer", COMMISSION: "with_commission_agent", PROCESSING: "other"}
 OPEN_GROUPS = ("open", "in_progress")
 
 
@@ -244,7 +245,10 @@ def organization_choice(doc, row=None):
 
 @choice(DOCTYPE, "counterparty", message="Контрагент „{значення}“ не підходить для цього виду операції")
 def counterparty_choice(doc, row=None):
-    flag = "is_commission_agent" if pricing._get(doc, "operation_kind") == COMMISSION else "is_customer"
+    kind = pricing._get(doc, "operation_kind")
+    if kind == PROCESSING:
+        return {"deletion_mark": 0, "is_group": 0}
+    flag = "is_commission_agent" if kind == COMMISSION else "is_customer"
     return {"deletion_mark": 0, "is_group": 0, flag: 1}
 
 

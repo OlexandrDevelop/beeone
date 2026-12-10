@@ -65,7 +65,7 @@ def rule_per_2(ctx: PostingContext) -> list[dict]:
         total += c.d(doc.get("vat_amount"))
     if total <= 0:
         return []
-    cr, cr_subconto, currency = c.settlements(doc, doc.get("contract"), doc.get("counterparty"))
+    cr, cr_subconto, currency = c.settlements(doc, doc.get("contract"), doc.get("counterparty"), sign="credit")
     entry = {
         "dr": PRODUCTION_ACCOUNT,
         "dr_subconto": _production_subconto(doc),
@@ -87,7 +87,7 @@ def rule_per_3(ctx: PostingContext) -> list[dict]:
     vat = c.d(doc.get("vat_amount"))
     if vat <= Decimal(0):
         return []
-    cr, cr_subconto, currency = c.settlements(doc, doc.get("contract"), doc.get("counterparty"))
+    cr, cr_subconto, currency = c.settlements(doc, doc.get("contract"), doc.get("counterparty"), sign="credit")
     dr = c.VAT_CREDIT
     entry = {
         "dr": dr,
@@ -152,7 +152,7 @@ def rule_dz_2(ctx: PostingContext) -> list[dict]:
     total = c.d(doc.get("processing_fee")) + c.d(doc.get("vat_amount"))
     if total <= 0:
         return []
-    dr, dr_subconto, currency = c.settlements(doc, doc.contract, doc.counterparty)
+    dr, dr_subconto, currency = c.settlements(doc, doc.contract, doc.counterparty, sign="debit")
     cr, cr_subconto = _revenue(doc)
     entry = {
         "dr": dr,

@@ -21,8 +21,9 @@ from beeone_app.purchases.doctype.purchase_receipt.purchase_receipt_references i
 DOCTYPE = "Purchase Receipt"
 FROM_SUPPLIER = "from_supplier"
 COMMISSION = "commission_receipt"
-KIND_TITLES = {FROM_SUPPLIER: "Від постачальника", COMMISSION: "Прийом на комісію"}
-KIND_CONTRACTS = {FROM_SUPPLIER: "with_supplier", COMMISSION: "with_consignor"}
+PROCESSING = "processing_receipt"
+KIND_TITLES = {FROM_SUPPLIER: "Від постачальника", COMMISSION: "Прийом на комісію", PROCESSING: "Прийом у переробку"}
+KIND_CONTRACTS = {FROM_SUPPLIER: "with_supplier", COMMISSION: "with_consignor", PROCESSING: "other"}
 TABLE_TITLES = {"expenses": "Витрати", "assets": "Майно"}
 HEADER_LABELS = {
     "organization": "Організація",
@@ -122,6 +123,8 @@ def _check_header(doc):
     operation = kind(doc)
     if operation == COMMISSION and not is_enabled("use_commission_in"):
         frappe.throw("Вид операції „Прийом на комісію“ недоступний")
+    if operation == PROCESSING and not is_enabled("use_production"):
+        frappe.throw("Вид операції „Прийом у переробку“ недоступний")
     common.check_contract(doc, KIND_CONTRACTS.get(operation, "with_supplier"), KIND_TITLES.get(operation))
     common.check_price_type(doc)
     common.check_rate(doc)

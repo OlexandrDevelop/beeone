@@ -80,7 +80,7 @@ def on_change_operation_kind(doc, row=None):
     """The contract is cleared (another kind is needed); for the commission the supplier prices and the VAT are hidden."""
     _set(doc, "contract", None)
     _set(doc, "supplier_order", None)
-    if _get(doc, "operation_kind") == checks.COMMISSION:
+    if _get(doc, "operation_kind") in (checks.COMMISSION, checks.PROCESSING):
         _set(doc, "register_supplier_prices", 0)
         _set(doc, "incoming_tax_invoice", None)
         _set(doc, "vat_taxation", "not_taxable")

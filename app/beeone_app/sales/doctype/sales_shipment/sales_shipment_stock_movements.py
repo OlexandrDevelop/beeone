@@ -331,6 +331,19 @@ def stock_movements(doc):
     return rows
 
 
+@movements(STOCK)
+def processor_stock_movements(doc):
+    """«Передача в переробку»: the raw material arrives at `processor_warehouse` at the cost of the expense, so that the
+    Processor Report reads its unit cost there (А6) and the balance of 206 matches the register."""
+    if doc.get("operation_kind") != "processing_transfer" or not doc.get("processor_warehouse"):
+        return []
+    return [
+        {**row, "warehouse": doc.get("processor_warehouse"), "customer_order": None, "qty": -row["qty"],
+            "amount": -row["amount"], "direction": "receipt"}
+        for row in stock_movements(doc)
+    ]
+
+
 def line_costs(doc) -> dict:
     """{(line no, item, variant): cost} of the own stock rows — the expense amount of «Запаси» (FIFO with the delivery
     of the batch, or the average). The document writes it as the cost of sales at posting, as 1С did (user 2026-11-23);

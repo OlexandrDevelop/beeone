@@ -4,7 +4,7 @@
 """Processor Report: «При створенні», «При зміні», choices, visibility, the command «Заповнити залишками у переробника» (VYR-014).
 
 Source of truth: docs/виробництво/звіт-переробника.md (section «Поведінка полів»).
-The server checks are in processor_report.py. The raw material at the processor is the balance of the account 209
+The server checks are in processor_report.py. The raw material at the processor is the balance of the account 206
 (subconto: item, warehouse of the processor), posted by the shipment «Передача в переробку» (ВН-6).
 """
 
@@ -16,7 +16,7 @@ from beeone_app.core.forms import on_change, on_create, totals
 DOCTYPE = "Processor Report"
 PRODUCTS = "products"
 MATERIALS = "materials_used"
-PROCESSING_ACCOUNT = "209"
+PROCESSING_ACCOUNT = "206"
 CONTRACT_KIND = "other"
 TRANSFER_KIND = "processing_transfer"
 PRECISION = 2
@@ -61,7 +61,7 @@ def _main_warehouse():
         return None
 
 
-# ---------------------------------------------------------------- balances at the processor (account 209)
+# ---------------------------------------------------------------- balances at the processor (account 206)
 
 
 def processor_balances(doc):
@@ -163,12 +163,19 @@ def _contract_belongs(doc):
     return not _get(doc, "organization") or organization == _get(doc, "organization")
 
 
+def unit_organization(unit):
+    """Organization of a warehouse; None while the Business Unit has no such field (a warehouse is common to all)."""
+    if not unit or not frappe.get_meta("Business Unit").has_field("organization"):
+        return None
+    return frappe.db.get_value("Business Unit", unit, "organization")
+
+
 def _warehouse_foreign(doc, field):
     unit = _get(doc, field)
     organization = _get(doc, "organization")
     if not unit or not organization:
         return False
-    owner = frappe.db.get_value("Business Unit", unit, "organization")
+    owner = unit_organization(unit)
     return bool(owner) and owner != organization
 
 
@@ -288,10 +295,10 @@ def contract_choice(doc, row=None):
 
 @choice(DOCTYPE, "processor_warehouse", message="Склад „{значення}“ не підходить для цього документа")
 def processor_warehouse_choice(doc, row=None):
-    """Warehouses of the organization with raw material of the processor left on 209."""
+    """Warehouses of the organization with raw material of the processor left on 206."""
     organization = _get(doc, "organization")
     filters = {"unit_type": ["in", ["warehouse", "retail_store"]], "is_group": 0, "deletion_mark": 0}
-    if organization:
+    if organization and frappe.get_meta("Business Unit").has_field("organization"):
         filters["organization"] = organization
     return filters
 
@@ -299,7 +306,7 @@ def processor_warehouse_choice(doc, row=None):
 @choice(DOCTYPE, "warehouse", message="Склад „{значення}“ не підходить для цього документа")
 def warehouse_choice(doc, row=None):
     filters = {"unit_type": ["in", ["warehouse", "retail_store"]], "is_group": 0, "deletion_mark": 0}
-    if _get(doc, "organization"):
+    if _get(doc, "organization") and frappe.get_meta("Business Unit").has_field("organization"):
         filters["organization"] = _get(doc, "organization")
     return filters
 
@@ -311,12 +318,12 @@ def vat_rate_choice(doc, row=None):
 
 @choice(DOCTYPE, "products.item", message="Номенклатура „{значення}“ не є запасом")
 def product_item_choice(doc, row=None):
-    return {"item_type": "stock", "is_group": 0, "deletion_mark": 0}
+    return {"item_type": "stock", "is_group": 0}
 
 
 @choice(DOCTYPE, "materials_used.item", message="Номенклатура „{значення}“ немає на складі переробника")
 def material_item_choice(doc, row=None):
-    """Raw material with a positive balance of 209 on `processor_warehouse`."""
+    """Raw material with a positive balance of 206 on `processor_warehouse`."""
     return {"name": ["in", list(processor_balances(doc)) or [""]]}
 
 
@@ -358,7 +365,7 @@ def _document(doc):
 
 @frappe.whitelist()
 def fill_processor_materials(doc):
-    """«Заповнити залишками у переробника»: a row for every raw material left on 209 at `processor_warehouse`."""
+    """«Заповнити залишками у переробника»: a row for every raw material left on 206 at `processor_warehouse`."""
     doc = _document(doc)
     doc.set(MATERIALS, [])
     for item, quantity in processor_balances(doc).items():

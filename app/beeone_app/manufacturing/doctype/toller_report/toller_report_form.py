@@ -238,7 +238,7 @@ def warehouse_choice(doc, row=None):
 
 @choice(DOCTYPE, "service_item", message="Номенклатура „{значення}“ не є послугою")
 def service_item_choice(doc, row=None):
-    return {"item_type": "service", "is_group": 0, "deletion_mark": 0}
+    return {"item_type": "service", "is_group": 0}
 
 
 @choice(DOCTYPE, "business_line")
@@ -248,7 +248,7 @@ def business_line_choice(doc, row=None):
 
 @choice(DOCTYPE, "products.item", message="Номенклатура „{значення}“ не є запасом")
 def product_item_choice(doc, row=None):
-    return {"item_type": "stock", "is_group": 0, "deletion_mark": 0}
+    return {"item_type": "stock", "is_group": 0}
 
 
 @choice(DOCTYPE, "materials_used.item", message="Сировина „{значення}“ не прийнята від замовника")

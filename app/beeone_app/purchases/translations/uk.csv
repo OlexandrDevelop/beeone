@@ -2,6 +2,7 @@ from_supplier,Від постачальника
 commission_receipt,Прийом на комісію
 commission,Прийом на комісію
 toll_raw_materials,Прийом у переробку
+processing_receipt,Прийом у переробку
 to_supplier,Повернення постачальнику
 to_consignor,Повернення комітенту
 by_amount,Пропорційно сумі,Landed Cost

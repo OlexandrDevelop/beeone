@@ -19,6 +19,7 @@ SALES_DOCUMENT_TYPES = (
     "POS Receipt",
     "POS Return",
     "Retail Sales Report Doc",
+    "Toller Report",
     "Month Closing",
 )
 

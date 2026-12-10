@@ -207,6 +207,11 @@ def warehouse_choice(doc, row=None):
     return {"unit_type": ["in", WAREHOUSE_TYPES], "deletion_mark": 0}
 
 
+@choice(DOCTYPE, "processor_warehouse")
+def processor_warehouse_choice(doc, row=None):
+    return {"unit_type": ["in", WAREHOUSE_TYPES], "deletion_mark": 0}
+
+
 @choice(DOCTYPE, "department")
 def department_choice(doc, row=None):
     return {"unit_type": "department", "deletion_mark": 0}

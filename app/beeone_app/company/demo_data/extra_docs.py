@@ -20,7 +20,7 @@ CATALOGS = []
 
 
 def generate(g):
-    for step in (stock_documents, commission_and_processing, consignment_and_processing, settlements, finance_documents, loans_and_leases, purchase_extras, vat_documents, workwear, payroll_misc, other_documents, material_allocation, management_and_opening, reporting, retail_documents, register_demonstrations, people_and_states):
+    for step in (stock_documents, commission_and_processing, consignment_and_processing, tolling, settlements, finance_documents, loans_and_leases, purchase_extras, vat_documents, workwear, payroll_misc, other_documents, material_allocation, management_and_opening, reporting, retail_documents, register_demonstrations, people_and_states):
         print(f"Демо (документи): {step.__name__}", flush=True)
         step(g)
 
@@ -152,6 +152,43 @@ def commission_and_processing(g):
             contract=agent.contract, period_from=str(add_days(d.today, -5)), period_to=str(add_days(d.today, -1)), department=d.c.department,
             business_line=d.business_line, commission_percent=10, responsible=d.staff[1].name, **common,
             inventory=[{**d.row(item, 4, item.sell), "row_commission_percent": 10, "row_commission_amount": 0}])
+
+
+def tolling(g):
+    """Давальницька переробка з обох боків: передача сировини переробнику (ВН-6, 206) і звіт переробника; прийом
+    сировини замовника (ПН-6, 022) і звіт давальцю."""
+    d = g.demo
+    common = {"currency": d.currency, "exchange_rate": 1, "exchange_multiplicity": 1, "vat_taxation": "not_taxable"}
+    exempt = frappe.db.get_value("VAT Rate", {"vat_kind": "exempt"}, "name")
+    raw, product = stocked_items(g, 2, qty=60, tag="ПЕРЕРОБКА")
+
+    def line(item, qty, price=0):
+        return {**row(d, item, qty), "conversion_factor": 1, "price": price, "amount": qty * price, "vat_rate": exempt,
+            "vat_amount": 0, "total": qty * price, "stock_owner": "own"}
+
+    processor = partner(g, "ТОВ «Переробник Мед-Пак»", "other", customer=True, supplier=True)
+    unit = g.insert("Business Unit", code="DEMO-PROC", title="Склад переробника (давальницька сировина)", unit_type="warehouse")
+    g.post("Sales Shipment", **at(g, "11:00:00", 1), operation_kind="processing_transfer", counterparty=processor.name,
+        contract=processor.contract, warehouse=d.c.warehouse, processor_warehouse=unit.name,
+        department=d.c.department, business_line=d.business_line, **common, inventory=[line(raw, 40)])
+    g.post("Processor Report", **at(g, "15:00:00", 1), reflect_in_ledger=1, reflect_in_management=1,
+        counterparty=processor.name, contract=processor.contract, processor_warehouse=unit.name,
+        warehouse=d.c.warehouse, processing_fee=1000, vat_rate=d.vat, vat_amount=200,
+        materials_used=[{"item": raw.name, "quantity": 30, "uom_doctype": "UOM", "uom": raw.uom}],
+        products=[{"item": product.name, "quantity": 25, "uom_doctype": "UOM", "uom": product.uom, "distribution_base": 1}])
+
+    customer = partner(g, "ТОВ «Замовник-давалець»", "other", customer=True, supplier=True)
+    given = frappe._dict(name=g.insert("Item", item_name="Давальницький віск", item_type="stock", stock_uom=raw.uom,
+        vat_rate=d.vat).name, uom=raw.uom)
+    g.post("Purchase Receipt", **at(g, "11:30:00", 1), operation_kind="processing_receipt", counterparty=customer.name,
+        contract=customer.contract, supplier_number="ДЕМО-ДАВ-1", supplier_date=str(add_days(d.today, -1)),
+        warehouse=d.c.warehouse, department=d.c.department, **common, inventory=[{**line(given, 50, 40), "stock_owner": "own"}])
+    g.post("Toller Report", **at(g, "16:00:00", 1), reflect_in_ledger=1, reflect_in_management=1,
+        counterparty=customer.name, contract=customer.contract, warehouse=d.c.warehouse,
+        service_item=frappe.db.get_value("Item", {"item_type": "service"}, "name"), processing_fee=1500, vat_rate=d.vat,
+        vat_amount=300, business_line=d.business_line,
+        materials_used=[{"item": given.name, "quantity": 35, "uom_doctype": "UOM", "uom": given.uom}],
+        products=[{"item": product.name, "quantity": 30, "uom_doctype": "UOM", "uom": product.uom}])
 
 
 def consignment_and_processing(g):

@@ -11,7 +11,8 @@ from beeone_app.sales.doctype.sales_shipment.sales_shipment_registry import save
 
 DOCTYPE = "Sales Shipment"
 COMMISSION = "commission_transfer"
-CONTRACT_KIND = {"sale": "with_customer", COMMISSION: "with_commission_agent"}
+PROCESSING = "processing_transfer"
+CONTRACT_KIND = {"sale": "with_customer", COMMISSION: "with_commission_agent", PROCESSING: "other"}
 KIND_SETTING = {COMMISSION: "use_commission_out", "processing_transfer": "use_production"}
 KIND_TITLE = {"sale": "Продаж", COMMISSION: "Передача на комісію", "processing_transfer": "Передача в переробку"}
 
@@ -66,6 +67,11 @@ def _check_operation_kind(doc):
 
 
 def _check_counterparty(doc):
+    if doc.get("operation_kind") == PROCESSING:
+        values = frappe.db.get_value("Counterparty", doc.counterparty, ["is_group"], as_dict=True)
+        if values and values.is_group:
+            frappe.throw(_("Не можна вибрати групу „{0}“").format(doc.counterparty), frappe.ValidationError)
+        return
     flag = "is_commission_agent" if doc.get("operation_kind") == COMMISSION else "is_customer"
     values = frappe.db.get_value("Counterparty", doc.counterparty, ["is_group", flag], as_dict=True)
     if values and values.is_group:

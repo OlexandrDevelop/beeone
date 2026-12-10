@@ -27,6 +27,7 @@
   "payment_terms",
   "customer_order",
   "warehouse",
+  "processor_warehouse",
   "department",
   "price_type",
   "currency",
@@ -138,6 +139,14 @@
    "label": "Warehouse",
    "options": "Business Unit",
    "reqd": 1
+  },
+  {
+   "fieldname": "processor_warehouse",
+   "fieldtype": "Link",
+   "label": "Processor Warehouse",
+   "options": "Business Unit",
+   "depends_on": "eval:doc.operation_kind=='processing_transfer'",
+   "mandatory_depends_on": "eval:doc.operation_kind=='processing_transfer'"
   },
   {
    "fieldname": "department",

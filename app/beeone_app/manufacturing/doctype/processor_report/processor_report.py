@@ -193,9 +193,11 @@ class ProcessorReport(BeeOneDocument):
 
     def check_warehouses(self):
         """«Склад {с} належить іншій організації»."""
+        from beeone_app.manufacturing.doctype.processor_report.processor_report_form import unit_organization
+
         for field in ("warehouse", "processor_warehouse"):
             unit = self.get(field)
-            owner = frappe.db.get_value("Business Unit", unit, "organization") if unit else None
+            owner = unit_organization(unit)
             if owner and owner != self.organization:
                 frappe.throw(_("Склад {0} належить іншій організації").format(frappe.bold(unit)))
 

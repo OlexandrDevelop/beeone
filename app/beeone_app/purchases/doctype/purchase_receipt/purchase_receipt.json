@@ -78,7 +78,7 @@
    "fieldname": "operation_kind",
    "fieldtype": "Select",
    "label": "Operation Kind",
-   "options": "from_supplier\ncommission_receipt",
+   "options": "from_supplier\ncommission_receipt\nprocessing_receipt",
    "default": "from_supplier",
    "reqd": 1,
    "in_standard_filter": 1
