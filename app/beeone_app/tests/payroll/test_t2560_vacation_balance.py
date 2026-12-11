@@ -23,7 +23,8 @@ def _all_days(employee, start, end):
 class TestVacationBalance(BeeOneTestCase):
     def _balance(self, on_date, start=date(2026, 1, 1), opening=Decimal(0), per_year=24, annual=(), not_counted=(), compensated=()):
         def vacations(employee, kinds, first, last):
-            source = annual if kinds == [vb.ANNUAL] else not_counted
+            # T-2829: the unpaid vacations by agreement are asked separately (15 days a working year count)
+            source = annual if kinds == [vb.ANNUAL] else not_counted if tuple(kinds) == vb.NOT_COUNTED else ()
             return [frappe._dict(date_from=a, date_to=b) for a, b in source]
 
         with mock.patch(f"{M}.days_per_year", return_value=per_year), \
@@ -43,7 +44,7 @@ class TestVacationBalance(BeeOneTestCase):
         result = self._balance(date(2026, 12, 31), annual=[(date(2026, 6, 1), date(2026, 6, 14))], compensated=[3.5])
         self.assertEqual((result["used"], result["compensated"], result["balance"]), (14.0, 3.5, 6.5))
 
-    def test_unpaid_and_childcare_days_are_not_days_of_the_working_year(self):
+    def test_childcare_days_are_not_days_of_the_working_year(self):
         result = self._balance(date(2026, 12, 31), not_counted=[(date(2026, 3, 1), date(2026, 3, 31))])
         self.assertEqual(result["earned"], round(24 * 334 / 365, 2))
 

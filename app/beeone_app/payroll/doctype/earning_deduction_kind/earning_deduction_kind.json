@@ -13,6 +13,8 @@
   "is_taxable",
   "in_ssc_base",
   "min_wage_excluded",
+  "average_excluded",
+  "bonus_period",
   "tax",
   "income_expense_item",
   "payee",
@@ -78,6 +80,22 @@
    "fieldname": "min_wage_excluded",
    "fieldtype": "Check",
    "label": "Excluded From Minimum Wage Top-up"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.earning_class=='accrual'",
+   "description": "T-2829: ПКМУ № 100, п. 3 — разові виплати (матеріальна допомога, разові премії тощо)",
+   "fieldname": "average_excluded",
+   "fieldtype": "Check",
+   "label": "Excluded From Average Earnings"
+  },
+  {
+   "depends_on": "eval:doc.earning_class=='accrual'",
+   "description": "T-2829: ПКМУ № 100, п. 4 — премія за квартал, півріччя чи рік розподіляється на місяці періоду, за який нарахована",
+   "fieldname": "bonus_period",
+   "fieldtype": "Select",
+   "label": "Bonus Period",
+   "options": "\nquarter\nhalf_year\nyear"
   },
   {
    "fieldname": "tax",

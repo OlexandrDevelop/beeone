@@ -11,7 +11,7 @@ from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
-from frappe.utils import getdate
+from frappe.utils import add_years, getdate
 
 from beeone_app.payroll import absences
 
@@ -20,7 +20,11 @@ YEAR_DAYS = Decimal(365)
 HUNDREDTH = Decimal("0.01")
 ANNUAL = "annual_main"
 # the days of these vacations are not days of the working year for the annual vacation (ЗУ «Про відпустки», ст. 9)
-NOT_COUNTED = ("unpaid", "childcare")
+NOT_COUNTED = ("childcare",)
+# T-2829: an unpaid vacation by agreement (ст. 26, also the one of the martial law) counts up to 15 days a working year;
+# the unpaid vacation of ст. 25 (`unpaid_statutory`) counts whole
+UNPAID_BY_AGREEMENT = "unpaid"
+UNPAID_COUNTED_DAYS = 15
 COMPENSATION, SEVERANCE = "vacation_comp", "severance_pay"
 
 
@@ -56,8 +60,33 @@ def _vacations(employee, kinds, start, end):
 
 def _days(rows, start, end):
     return sum(
-        (min(getdate(r.date_to), end) - max(getdate(r.date_from), start)).days + 1 for r in rows
+        max((min(getdate(r.date_to), end) - max(getdate(r.date_from), start)).days + 1, 0) for r in rows
     )
+
+
+def _hire_date(employee):
+    from beeone_app.payroll.employee_history import history
+
+    first = next((getdate(r["period"]) for r in history(employee) if r["is_working"]), None)
+    hire = frappe.db.get_value("Employee", employee, "hire_date")
+    return first or (getdate(hire) if hire else None)
+
+
+def unpaid_not_counted(employee, start, on_date):
+    """Days of the unpaid vacations by agreement (ст. 26) over 15 in each working year (from the hire date) within the dates
+    (ЗУ «Про відпустки», ст. 9)."""
+    rows = _vacations(employee, [UNPAID_BY_AGREEMENT], getdate("1900-01-01"), on_date)
+    if not rows:
+        return 0
+    year_start = _hire_date(employee) or start
+    excess = 0
+    while year_start <= on_date:
+        year_end = add_years(year_start, 1) - timedelta(days=1)
+        whole = _days(rows, year_start, min(year_end, on_date))
+        within = _days(rows, max(year_start, start), min(year_end, on_date)) if year_end >= start else 0
+        excess += min(within, max(whole - UNPAID_COUNTED_DAYS, 0))
+        year_start = add_years(year_start, 1)
+    return excess
 
 
 def balance(employee, on_date, exclude_dismissal=None):
@@ -71,6 +100,7 @@ def balance(employee, on_date, exclude_dismissal=None):
         return result
     worked = len(absences.employment_days(employee, start, on_date))
     worked -= _days(_vacations(employee, NOT_COUNTED, start, on_date), start, on_date)
+    worked -= unpaid_not_counted(employee, start, on_date)
     earned = opening + (Decimal(per_year) * Decimal(max(worked, 0)) / YEAR_DAYS)
     used = _days(_vacations(employee, [ANNUAL], start, on_date), start, on_date)
     filters = {"docstatus": 1, "operation_kind": "dismissal"}

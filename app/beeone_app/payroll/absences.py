@@ -23,12 +23,32 @@ CENT = Decimal("0.01")
 
 PAID_VACATIONS = ("annual_main", "annual_additional", "study")
 # the days of these vacations keep no pay: they are not days of the calculation period (А4)
-UNPAID_VACATIONS = ("unpaid", "maternity", "childcare")
+UNPAID_VACATIONS = ("unpaid", "unpaid_statutory", "maternity", "childcare")
 VACATION_PAY = "vacation_pay"
 SICK_EMPLOYER, SICK_FUND, MATERNITY = "sick_pay", "sick_pay_fund", "maternity_pay"
 BENEFITS = (SICK_EMPLOYER, SICK_FUND, MATERNITY)
+# T-2829: never in the average of a vacation, whatever the flag of the kind (ПКМУ № 100, п. 3)
+AVERAGE_EXCLUDED = BENEFITS + ("vacation_comp", "severance_pay")
+BONUS_MONTHS = {"quarter": 3, "half_year": 6, "year": 12}
 EMPLOYER_DAYS = 5
+# T-2829: the employer pays the first 5 days only of an illness or an injury not at work (Закон № 1105-XIV); a work injury,
+# the care of a sick child or family member and a quarantine are paid by the fund from the first day
+EMPLOYER_KINDS = ("illness", "injury")
+# the percent of these kinds depends on the insured years (лікарняний.md, «Види»)
+SERVICE_KINDS = ("illness", "injury", "child_care", "family_care", "quarantine")
 NO_DATA = "Немає нарахувань у BeeOne"
+# T-2829 (лікарняний.md, «Ознаки видів і проводки»): the employer's days of a sick leave are other operating expenses, not
+# the pay of labour (Інструкція № 291) — Дт 949 for the benefit and its ЄСВ, unless the row names its account (1С «Способ
+# отражения» of the migrated rows)
+EMPLOYER_SICK_ACCOUNT = "949"
+
+
+def expense_account(row):
+    """The expense account of an accrual row: the one of the row, else 949 for the employer's days of a sick leave."""
+    account = row.get("expense_account")
+    if not account and row.get("earning_kind") == SICK_EMPLOYER:
+        account = EMPLOYER_SICK_ACCOUNT
+    return account
 
 MARK_VACATION, MARK_SICK, MARK_TRIP = "vacation", "sick", "business_trip"
 
@@ -150,18 +170,125 @@ def schedule_days(employee, days):
 
 
 def _month_earnings(organization, employee, month, sick):
-    """Pay of the month (А3): the posted accruals; benefits excluded; a sick leave counts only the ЄСВ base kinds."""
-    conditions = "and k.in_ssc_base = 1" if sick else ""
+    """Pay of the month (А3): the posted accruals. A sick leave counts the ЄСВ base kinds without the benefits (Порядок
+    № 1266, п. 3); a vacation and a business trip (Порядок № 100, п. 3–4) leave out the benefits, the compensation, the
+    severance pay and the kinds «Не враховувати в середньому»; the bonuses of a period come by `_bonus_shares`."""
+    if sick:
+        conditions, excluded = "and k.in_ssc_base = 1", BENEFITS
+    else:
+        conditions = "and coalesce(k.average_excluded, 0) = 0 and coalesce(k.bonus_period, '') = ''"
+        excluded = AVERAGE_EXCLUDED
     row = frappe.db.sql(
         f"""select coalesce(sum(i.amount), 0), count(*)
         from `tabPayroll Accrual Item` i
         join `tabPayroll Accrual` a on a.name = i.parent and i.parenttype = 'Payroll Accrual'
         join `tabEarning Deduction Kind` k on k.name = i.earning_kind
         where a.docstatus = 1 and a.organization = %(organization)s and i.employee = %(employee)s
-          and a.pay_period = %(month)s and k.earning_class = 'accrual' and i.earning_kind not in %(benefits)s {conditions}""",
-        {"organization": organization, "employee": employee, "month": month, "benefits": BENEFITS + ("vacation_comp", "severance_pay")},
+          and a.pay_period = %(month)s and k.earning_class = 'accrual' and i.earning_kind not in %(excluded)s {conditions}""",
+        {"organization": organization, "employee": employee, "month": month, "excluded": excluded},
     )
     return _dec(row[0][0]), bool(row[0][1])
+
+
+def bonus_months(pay_period, period):
+    """First days of the months a bonus of the period («quarter», «half_year», «year») accrued in the month is for (T-2829,
+    Порядок № 100, п. 4): the block of the calendar that ends with the month, else the block before it."""
+    size = BONUS_MONTHS[period]
+    month = get_first_day(getdate(pay_period))
+    last = month if month.month % size == 0 else add_months(month, -((month.month % size) or size))
+    return [add_months(last, -shift) for shift in range(size - 1, -1, -1)]
+
+
+def _bonuses(organization, employee, first, last):
+    """(pay month, amount, bonus_period) of the posted bonuses of a period accrued within the months."""
+    return frappe.db.sql(
+        """select a.pay_period, sum(i.amount), k.bonus_period
+        from `tabPayroll Accrual Item` i
+        join `tabPayroll Accrual` a on a.name = i.parent and i.parenttype = 'Payroll Accrual'
+        join `tabEarning Deduction Kind` k on k.name = i.earning_kind
+        where a.docstatus = 1 and a.organization = %(organization)s and i.employee = %(employee)s
+          and a.pay_period between %(first)s and %(last)s and k.earning_class = 'accrual'
+          and coalesce(k.average_excluded, 0) = 0 and coalesce(k.bonus_period, '') != ''
+          and i.earning_kind not in %(excluded)s
+        group by a.pay_period, k.bonus_period""",
+        {"organization": organization, "employee": employee, "first": first, "last": last, "excluded": AVERAGE_EXCLUDED},
+    )
+
+
+def _bonus_shares(organization, employee, months):
+    """{month: amount} of the bonuses of a quarter, half-year or year accrued in the months: each month of the period the
+    bonus is for gets its 1/3, 1/6, 1/12 (the months outside the calculation period get nothing)."""
+    shares = {}
+    if not months:
+        return shares
+    for pay_period, amount, period in _bonuses(organization, employee, months[0], months[-1]):
+        if period not in BONUS_MONTHS:
+            continue
+        size = BONUS_MONTHS[period]
+        share = _cents(_dec(amount) / size)
+        for index, month in enumerate(bonus_months(pay_period, period)):
+            part = _dec(amount) - share * (size - 1) if index == size - 1 else share  # the cents of rounding in the last
+            shares[month] = shares.get(month, Decimal(0)) + part
+    return shares
+
+
+# ---------------------------------------------------------------- А6а: the vacation pay of the days of a later month
+
+
+def accrual_month(doc):
+    """The month the whole vacation pay is accrued in (T-2829): of the document date, not later than of the start — the pay is
+    paid 3 days before the vacation (ст. 115 КЗпП), PIT and military levy are withheld then (ПКУ 168.1.2)."""
+    start = getdate(doc.date_from)
+    posted = getdate(doc.posting_date) if doc.get("posting_date") else start
+    return get_first_day(min(posted, start))
+
+
+def _vacation_months():
+    return frappe.db.table_exists(VACATION) and frappe.db.has_column(VACATION, "accrual_month")
+
+
+def accrued_vacation_pay(organization, employee, month, exclude=None):
+    """Vacation pay of the posted Payroll Accruals of the month (the document `exclude` left out)."""
+    values = {"organization": organization, "employee": employee, "month": get_first_day(getdate(month)), "kind": VACATION_PAY}
+    condition = ""
+    if exclude:
+        condition, values["exclude"] = "and a.name != %(exclude)s", exclude
+    return _dec(frappe.db.sql(
+        f"""select coalesce(sum(i.amount), 0) from `tabPayroll Accrual Item` i
+        join `tabPayroll Accrual` a on a.name = i.parent and i.parenttype = 'Payroll Accrual'
+        where a.docstatus = 1 and a.organization = %(organization)s and i.employee = %(employee)s
+          and a.pay_period = %(month)s and i.earning_kind = %(kind)s {condition}""",
+        values,
+    )[0][0])
+
+
+def vacation_shift(organization, employee, month, accrued=None, exclude=None):
+    """ЄСВ base and the average of a month take the vacation pay by the months of the days (Інструкція № 449, розд. IV, п. 3):
+    (deferred, carried) — the vacation pay accrued in the month for the days of later months, not more than the vacation pay
+    accrued in the month (`accrued`, by default the posted one), and the pay of the days of the month accrued earlier
+    (counted once its accrual is posted). Vacations posted before T-2829 (no accrual month) are accrued by months."""
+    if not _vacation_months():
+        return Decimal(0), Decimal(0)
+    month = get_first_day(getdate(month))
+    rows = frappe.db.sql(
+        """select d.accrual_month, r.month, sum(r.amount)
+        from `tabVacation` d join `tabAbsence Month Amount` r on r.parent = d.name and r.parenttype = 'Vacation'
+        where d.docstatus = 1 and d.organization = %(organization)s and d.employee = %(employee)s
+          and d.accrual_month is not null and r.month != d.accrual_month
+          and (d.accrual_month = %(month)s or r.month = %(month)s)
+        group by d.accrual_month, r.month""",
+        {"organization": organization, "employee": employee, "month": month},
+    )
+    deferred = carried = Decimal(0)
+    for accrued_in, days_in, amount in rows:
+        if getdate(accrued_in) == month:
+            deferred += _dec(amount)
+        elif getdate(days_in) == month and accrued_vacation_pay(organization, employee, accrued_in, exclude) > 0:
+            carried += _dec(amount)
+    if deferred:
+        accrued = accrued_vacation_pay(organization, employee, month, exclude) if accrued is None else _dec(accrued)
+        deferred = min(deferred, max(accrued, Decimal(0)))
+    return deferred, carried
 
 
 def _max_base(month):
@@ -204,7 +331,15 @@ def earnings_rows(doc, sick=False, trip=False):
             days = len(schedule_days(doc.employee, sorted(d for d in working if d not in absent))) if found else 0
         else:
             days = len(working - unpaid_days(doc.employee, month, last)) if found else 0
+        if found:
+            deferred, carried = vacation_shift(doc.organization, doc.employee, month)
+            earnings += carried - deferred
         rows.append({"month": month, "earnings": earnings, "days": days, "is_manual": 0, "note": None if found else _(NO_DATA)})
+    if not sick:
+        shares = _bonus_shares(doc.organization, doc.employee, [r["month"] for r in rows])
+        for row in rows:
+            if not row["is_manual"] and row["days"]:
+                row["earnings"] += shares.get(row["month"], Decimal(0))
     for row in rows:
         counted = row["earnings"]
         if sick:
@@ -269,9 +404,11 @@ def calculate_vacation(doc):
     doc.set("distribution", [])
     if doc.vacation_kind not in PAID_VACATIONS:
         doc.set("earnings", [])
+        doc.accrual_month = None
         doc.period_from = doc.period_to = None
         doc.total_earnings = doc.total_days = doc.average_daily = doc.amount = 0
         return
+    doc.accrual_month = accrual_month(doc)
     average = apply_average(doc)
     total = _cents(average * len(days))
     doc.amount = float(total)
@@ -301,7 +438,7 @@ def calculate_trip(doc):
 
 def sick_percent(kind, years):
     """Percent of the average pay (лікарняний.md, «Види»): 100 for a work injury and maternity, else by the insured years."""
-    if kind in ("work_injury", "maternity"):
+    if kind not in SERVICE_KINDS:
         return Decimal(100)
     years = _dec(years)
     if years < 3:
@@ -325,10 +462,10 @@ def calculate_sick(doc):
     privileged = insurance.eligible(doc)
     days = list(days_between(doc.date_from, doc.date_to))
     doc.days = len(days)
-    if doc.get("care_for_chornobyl_child") and (doc.sick_kind != "illness" or not privileged
+    if doc.get("care_for_chornobyl_child") and (doc.sick_kind not in ("illness", "child_care") or not privileged
                                                or doc.sick_benefit_category != "chornobyl_child_care"):
         frappe.throw(_("The Chornobyl child benefit applies only to care for an affected child under 14"))
-    employer = [] if doc.sick_kind == "maternity" or doc.get("care_for_chornobyl_child") else days[:EMPLOYER_DAYS]
+    employer = days[:EMPLOYER_DAYS] if doc.sick_kind in EMPLOYER_KINDS and not doc.get("care_for_chornobyl_child") else []
     fund = days[len(employer):]
     doc.employer_days, doc.fund_days = len(employer), len(fund)
     percent = Decimal(100) if privileged else sick_percent(doc.sick_kind, int(_dec(doc.insurance_years)))
@@ -405,6 +542,8 @@ def check_posting(doc):
 def check_not_accrued(doc):
     """Cancel: the amounts of the document are not in a posted Payroll Accrual of its months yet."""
     months = sorted({getdate(r.month) for r in doc.get("distribution") or []})
+    if doc.get("accrual_month") and months:
+        months = [get_first_day(getdate(doc.accrual_month))]  # T-2829: the whole vacation pay is in one month
     kinds = sorted({r.earning_kind for r in doc.get("distribution") or []})
     if not months:
         return
@@ -434,10 +573,12 @@ def accrual_rows(organization, employee, pay_period):
     for doctype in (VACATION, SICK, TRIP):
         if not frappe.db.table_exists(doctype):
             continue
+        # T-2829: a vacation is accrued whole in its accrual month (А6а); the ones posted before it — by months
+        month_of = "coalesce(d.accrual_month, r.month)" if doctype == VACATION and _vacation_months() else "r.month"
         rows = frappe.db.sql(
             f"""select r.earning_kind, sum(r.days), sum(r.amount)
             from `tab{doctype}` d join `tabAbsence Month Amount` r on r.parent = d.name and r.parenttype = %s
-            where d.docstatus = 1 and d.organization = %s and d.employee = %s and r.month = %s
+            where d.docstatus = 1 and d.organization = %s and d.employee = %s and {month_of} = %s
             group by r.earning_kind""",
             (doctype, organization, employee, month),
         )

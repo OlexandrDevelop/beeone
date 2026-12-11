@@ -26,6 +26,20 @@ def _movable_holidays():
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _martial_law_periods():
+    """Periods of the martial law [(from, to or None)] from the reference table the administrator updates (T-2829)."""
+    path = Path(frappe.get_app_path("beeone_app", "payroll", "data", "martial_law.json"))
+    rows = json.loads(path.read_text(encoding="utf-8")).get("periods") or []
+    return [(getdate(row["from"]), getdate(row["to"]) if row.get("to") else None) for row in rows]
+
+
+def martial_law_on(day):
+    """True on a day of the martial law: ст. 73 КЗпП (holidays) and the shortened pre-holiday day do not apply
+    (Закон № 2136-IX, ст. 6 ч. 6)."""
+    day = getdate(day)
+    return any(start <= day and (end is None or day <= end) for start, end in _martial_law_periods())
+
+
 class WorkSchedule(BeeOneCatalog):
     """Work Schedule directory entry."""
 
@@ -60,7 +74,8 @@ class WorkSchedule(BeeOneCatalog):
 
     @frappe.whitelist()
     def fill_holidays(self, year):
-        """«Заповнити святкові дні»: state holidays of the year (art. 73) and shortened pre-holiday days (art. 53)."""
+        """«Заповнити святкові дні»: state holidays of the year (art. 73) and shortened pre-holiday days (art. 53); none on
+        the days of the martial law (T-2829: the norm of hours is not lowered)."""
         year = int(year)
         taken = {getdate(row.exception_date) for row in self.exceptions or []}
         holidays = [date(year, month, day) for month, day in FIXED_HOLIDAYS]
@@ -70,6 +85,10 @@ class WorkSchedule(BeeOneCatalog):
             holidays += [getdate(value) for value in movable.values()]
         else:
             message = _("Немає рухомих свят на {0}").format(year)
+        skipped = [day for day in holidays if martial_law_on(day)]
+        if skipped:
+            holidays = [day for day in holidays if day not in skipped]
+            message = _("Воєнний стан: святкові й передсвяткові дні не встановлюються (Закон № 2136-IX, ст. 6)")
         added = []
         for day in sorted(holidays):
             if day not in taken:
@@ -77,7 +96,7 @@ class WorkSchedule(BeeOneCatalog):
         taken |= {day for day, _hours, _reason in added}
         for day in sorted(holidays):
             before = day - timedelta(days=1)
-            if before.year != year or before in taken:
+            if before.year != year or before in taken or martial_law_on(before):
                 continue
             normal = self._normal_hours(before)
             if normal > 1:

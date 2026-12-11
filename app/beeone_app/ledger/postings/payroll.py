@@ -9,7 +9,8 @@ The payment of salary is posted by the money documents (ВКО-5, СР-4); the p
 - ЗП-1 Дт expense «Оплата праці» Кт 661 (employee) for every accrual row. The account of the expense is РО(доходи і витрати,
   стаття рядка): the installed default maps the item «Оплата праці» to 23. The benefits paid by the Pension Fund
   (sick_pay_fund, maternity_pay) go Дт 377 Кт 661 (T-2559), К of 377 = `pfu_counterparty` of the organization (T-2596).
-  The reimbursement of the fund is НР-9 Дт 311 Кт 377 (money_bank.py).
+  The reimbursement of the fund is НР-9 Дт 311 Кт 377 (money_bank.py). T-2829: the employer's days of a sick leave
+  (sick_pay) and their ЄСВ go Дт 949, unless the row names its account.
 - ЗП-2 / ЗП-3 withholding of PIT (641) and military levy (642): the deduction whose kind has the tax «pit» / «military_levy».
 - ЗП-4 other withholdings: Дт 661 Кт 685 (К = payee of the withholding).
 - ЗП-1 / ЗП-5 post the part of the vacation pay and its ESC that РЕЗ-6 does not write off against 471 (vacation_reserve.py).
@@ -32,9 +33,12 @@ PIT, MILITARY_LEVY = "pit", "military_levy"
 
 
 def _expense(doc, row, predefined: str) -> tuple[str, dict]:
+    from beeone_app.payroll.absences import expense_account
+
     item = c.field(row, "income_expense_item") or c.predefined_item(predefined)
-    # «Рахунок витрат» рядка — як «Способ отражения» працівника в 1С (T-2720)
-    account = c.field(row, "expense_account") or account_for("income_expense", doc.organization, obj=item).account
+    # «Рахунок витрат» рядка — як «Способ отражения» працівника в 1С (T-2720); дні лікарняного роботодавця — 949 (T-2829)
+    account = expense_account({"expense_account": c.field(row, "expense_account"), "earning_kind": c.field(row, "earning_kind")}) \
+        or account_for("income_expense", doc.organization, obj=item).account
     department = c.field(row, "department") or doc.get("department")
     return account, c.lenient(account, income_expense_item=item, department=department)
 
@@ -50,7 +54,8 @@ def _uncovered(ctx: PostingContext):
     return c.d(c.field(ctx.row, "amount")) - reserve_cover(ctx)
 
 
-# the benefits paid by the Pension Fund: Дт 377 (the claim to ПФУ) instead of an expense (лікарняний.md)
+# the benefits paid by the Pension Fund: Дт 377 (the claim to ПФУ) instead of an expense (лікарняний.md; T-2829: 377, not 378,
+# and Кт 661, not 663 — the decision and the parity with 1С are in лікарняний.md, «Ознаки видів і проводки»)
 FUND_KINDS = ("sick_pay_fund", "maternity_pay")
 FUND_ACCOUNT = "377"
 

@@ -29,7 +29,7 @@ class SickLeave(BeeOneDocument):
 
     def validate(self):
         check_header(self)
-        if self.sick_kind in ("illness", "injury") and (self.insurance_years or 0) < 0:
+        if self.sick_kind in absences.SERVICE_KINDS and (self.insurance_years or 0) < 0:
             frappe.throw(_("Вкажіть страховий стаж"))
         # every save calculates again; the rows of the period entered by hand are kept
         absences.calculate_sick(self)
@@ -50,7 +50,7 @@ class SickLeave(BeeOneDocument):
         super()._check_before_post()
 
     def on_submit(self):
-        # «Заява-розрахунок ПФУ» (T-2576): the fund pays the days from the 6th; the accountant then marks filed / paid
+        # «Заява-розрахунок ПФУ» (T-2576): the fund pays its days (T-2829: from the 1st for a work injury, care, quarantine)
         self.db_set("pfu_status", "to_file" if (self.fund_days or 0) > 0 else "not_needed", update_modified=False)
 
     def _check_before_unpost(self):

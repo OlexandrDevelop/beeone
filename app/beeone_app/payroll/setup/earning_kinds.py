@@ -103,6 +103,9 @@ MIN_WAGE_EXCLUDED = (
     "min_wage_topup",
 )
 
+# T-2829: accruals left out of the average pay of a vacation (ПКМУ № 100, п. 3: benefits, compensation, severance pay)
+AVERAGE_EXCLUDED = ("sick_pay", "sick_pay_fund", "maternity_pay", "vacation_comp", "severance_pay")
+
 
 def _item(predefined_id):
     name = frappe.db.get_value("Income Expense Item", {"predefined_id": predefined_id}, "name")
@@ -138,6 +141,7 @@ def ensure_predefined_kinds():
                 "is_taxable": 1 if earning_class == "accrual" and code not in NOT_TAXABLE else 0,
                 "in_ssc_base": 1 if earning_class == "accrual" and code not in NOT_IN_SSC_BASE else 0,
                 "min_wage_excluded": 1 if code in MIN_WAGE_EXCLUDED else 0,
+                "average_excluded": 1 if code in AVERAGE_EXCLUDED else 0,
                 "income_expense_item": _item(item) if item else None,
                 "tax": tax,
                 "rates": [dict(row) for row in rates],

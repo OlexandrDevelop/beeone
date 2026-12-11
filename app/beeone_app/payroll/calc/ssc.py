@@ -80,6 +80,19 @@ def worked_whole_month_on_main(employee, year, month):
     return all(r.is_working and r.employment_type == "main" for r in covering)
 
 
+def vacation_ssc_shift(doc, employee, period):
+    """T-2829 (нарахування-зарплати.md, А7): the vacation pay is in the ЄСВ base of the months of its days — minus the pay
+    accrued in this month for the days of later months, plus the pay of the days of this month accrued earlier."""
+    from beeone_app.payroll.absences import VACATION_PAY, accrued_vacation_pay, vacation_shift
+
+    exclude = None if doc.is_new() else doc.name
+    in_document = sum((Decimal(str(r.get("amount") or 0)) for r in doc.get("accruals") or []
+                       if r.get("employee") == employee and r.get("earning_kind") == VACATION_PAY), Decimal(0))
+    accrued = accrued_vacation_pay(doc.organization, employee, period, exclude) + in_document
+    deferred, carried = vacation_shift(doc.organization, employee, period, accrued=accrued, exclude=exclude)
+    return carried - deferred
+
+
 def calc_ssc(doc, employee, kind=KIND):
     """{"base_amount", "rate_percent", "amount", "effective_base_month"} for the document, or None without base rows.
 
@@ -92,7 +105,7 @@ def calc_ssc(doc, employee, kind=KIND):
     posted = posted_month_totals(
         doc.organization, employee, period, exclude_document=None if doc.is_new() else doc.name
     )
-    effective = posted["ssc_base"] + base
+    effective = posted["ssc_base"] + base + vacation_ssc_shift(doc, employee, period)
     if rates["min_base"] and worked_whole_month_on_main(employee, period.year, period.month):
         effective = max(effective, rates["min_base"])
     if rates["max_base"]:

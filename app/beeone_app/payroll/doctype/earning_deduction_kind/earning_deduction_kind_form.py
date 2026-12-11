@@ -46,6 +46,8 @@ def change_class(doc, row=None):
     doc.is_taxable = taxable
     doc.in_ssc_base = taxable
     doc.min_wage_excluded = 0
+    doc.average_excluded = 0
+    doc.bonus_period = None
     doc.tax = None
     if earning_class == "deduction":
         doc.income_expense_item = None

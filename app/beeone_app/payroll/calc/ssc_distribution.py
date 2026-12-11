@@ -13,10 +13,13 @@ from decimal import Decimal
 
 import frappe
 
+from beeone_app.payroll.absences import expense_account
 from beeone_app.payroll.calc.pit import money
 from beeone_app.payroll.calc.ssc import KIND, employee_rates
 
 ANALYTICS = ("department", "business_line", "income_expense_item", "production_order")
+# T-2829: the ЄСВ of the employer's sick days goes with them to 949 (лікарняний.md)
+ACCOUNT = "expense_account"
 
 
 def _combinations(doc, employee):
@@ -30,7 +33,7 @@ def _combinations(doc, employee):
             kinds[row.earning_kind] = frappe.db.get_value("Earning Deduction Kind", row.earning_kind, "in_ssc_base")
         if not kinds[row.earning_kind]:
             continue
-        key = tuple(row.get(field) for field in ANALYTICS)
+        key = tuple(row.get(field) for field in ANALYTICS) + (expense_account(row),)
         combos[key] = combos.get(key, Decimal(0)) + Decimal(str(row.get("amount") or 0))
     return combos
 
@@ -66,6 +69,8 @@ def distribute_ssc(doc, employee, ssc_amount, effective_base, kind=KIND):
         for field, value in zip(ANALYTICS, key):
             if field != "production_order" or has_order:
                 values[field] = value
+        if key[-1]:
+            values[ACCOUNT] = key[-1]
         rows.append(doc.append("contributions", values))
     return rows
 
