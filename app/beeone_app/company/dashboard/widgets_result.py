@@ -215,6 +215,16 @@ def period_end(period: str, on_date: date) -> date:
     return date(on_date.year, 12, 31)
 
 
+# T-2801: the cash gap forecast looks at least this many days ahead, whatever the period of the dashboard
+FORECAST_MIN_DAYS = 30
+
+
+def forecast_end(period: str, on_date: date) -> date:
+    """End of the cash gap forecast: the end of the dashboard period, but not earlier than `on_date` + 30 days (the
+    default horizon of the report «Платіжний календар»)."""
+    return max(period_end(period, on_date), on_date + timedelta(days=FORECAST_MIN_DAYS))
+
+
 def _cash_balance(organizations: list[str], on_date: date) -> Decimal:
     from beeone_app.company.dashboard import widgets_money
 
@@ -248,12 +258,14 @@ def compute_cash_gaps(params: dict) -> dict | None:
     """The gaps of the forecast up to the end of the period: the register plan plus the automatic sources (salary, taxes,
     loans, rent, recurring payments) — the same layer as the report «Платіжний календар». A gap is an unbroken run of days
     with a negative balance; `first_gap_date` is the first of them. Red."""
-    if not is_enabled("plan_payment_in_orders") or not _can_read(CALENDAR_REGISTER):
+    # T-2801: the forecast does not need «Планувати оплату в замовленнях» — salary, taxes, recurring payments and the
+    # debts are planned without it (the report «Платіжний календар» is always in the menu)
+    if not _can_read(CALENDAR_REGISTER):
         return None
     from beeone_app.money.cash_forecast import summary
 
     today = dashboard_params.current_date()
-    end = period_end((params or {}).get("period") or "month", today)
+    end = forecast_end((params or {}).get("period") or "month", today)
     organizations = dashboard_params.resolve_organizations(params)
     result = summary.analysis(organizations, today, end)
     if not result["has_flows"]:

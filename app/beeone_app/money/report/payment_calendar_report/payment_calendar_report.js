@@ -4,13 +4,12 @@ const TONE_COLORS = { red: "#a50e0e", orange: "#e65100" };
 
 frappe.query_reports["Payment Calendar Report"] = {
     formatter(value, row, column, data, default_formatter) {
-        let html = default_formatter(value, row, column, data);
+        // T-2801: the tree of the table indents the levels itself; an own padding pushed the label (a block of the
+        // default formatter) onto a second line under the toggle, above the amounts of the row
+        const html = default_formatter(value, row, column, data);
         const tone = data && data.tones && data.tones[column.fieldname];
-        if (data && data.indent && column.fieldname === "label") {
-            html = `<span style="padding-left: ${data.indent * 16}px">${html}</span>`;
-        }
         if (tone && TONE_COLORS[tone]) {
-            html = `<span style="color: ${TONE_COLORS[tone]}">${html}</span>`;
+            return `<div style="color: ${TONE_COLORS[tone]}">${html}</div>`;
         }
         return html;
     },
@@ -38,6 +37,33 @@ frappe.query_reports["Payment Calendar Report"] = {
         );
     },
 };
+
+// T-2801: the calendar looks ahead — today … today + 30 days by default (get_default_filters), in the accounting currency. The filters come from the
+// report JSON and are put on these settings later; the period defaults are added to them then, so the shell does not
+// fill the empty period with «from the start of the month to today» (beeone_report_defaults.js).
+const PCR_DEFAULT_DAYS = 30;
+(function (settings) {
+    let filters;
+    Object.defineProperty(settings, "filters", {
+        configurable: true,
+        enumerable: true,
+        get: () => filters,
+        set(value) {
+            filters = (value || []).map((df) => {
+                if (df.fieldname === "period_from") return { ...df, default: frappe.datetime.get_today() };
+                if (df.fieldname === "period_to") {
+                    return { ...df, default: frappe.datetime.add_days(frappe.datetime.get_today(), PCR_DEFAULT_DAYS) };
+                }
+                if (df.fieldname === "currency" && !df.default) {
+                    // the summary shows the currency of the report: an empty one gave «$»
+                    const currency = (frappe.boot.beeone_settings || {}).accounting_currency;
+                    return currency ? { ...df, default: currency } : df;
+                }
+                return df;
+            });
+        },
+    });
+})(frappe.query_reports["Payment Calendar Report"]);
 
 function export_file(report, file_type) {
     open_url_post(frappe.request.url, { cmd: PCR + "export_file", filters: JSON.stringify(report.get_values()), file_type });

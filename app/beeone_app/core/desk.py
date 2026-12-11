@@ -254,7 +254,8 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
     ("finance_treasury", "Гроші та Розрахунки", "finance_treasury", [
         ("Банк і Каса", [
             ("Клієнт-Банк", "bank_exchange"),
-            ("Платіжний календар", "Payment Calendar"),
+            ("Регулярні платежі", "Recurring Payment"),
+            ("Налаштування прогнозу", "Cash Forecast Settings"),
             ("Банківські виписки (Витрати)", "Bank Payment"),
             ("Банківські виписки (Надходження)", "Bank Receipt"),
             ("Прибуткові касові ордери (ПКО)", "Cash Receipt"),
@@ -266,6 +267,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Взаємозалік та коригування", "Debt Offset"),
         ]),
         ("Звіти", [
+            ("Платіжний календар", "Payment Calendar Report"),
             ("Рух коштів", "Cash Flow Report"),
             ("Дебіторська заборгованість", "Customer Settlements Report"),
             ("Кредиторська заборгованість", "Supplier Settlements Report"),

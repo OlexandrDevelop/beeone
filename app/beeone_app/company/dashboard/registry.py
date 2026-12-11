@@ -50,7 +50,7 @@ register_widget("sales_trend", "sales", "Динаміка продажів", "П
 register_widget("orders", "sales", "Замовлення покупців", "Замовлення покупців", None, "Customer Order", widgets_sales.compute_orders)
 register_widget("stock", "stock_result", "Запаси", "Запаси на складах", "default_warehouse", "Залишки запасів", widgets_result.compute_stock)
 register_widget("income_expense", "stock_result", "Дохід-витрати", "Управлінський регістр", "use_cash_basis_reporting", None, widgets_result.compute_income_expense)
-register_widget("cash_gaps", "stock_result", "Касові розриви", "Платіжний календар", "plan_payment_in_orders", None, widgets_result.compute_cash_gaps)
+register_widget("cash_gaps", "stock_result", "Касові розриви", "Платіжний календар", None, None, widgets_result.compute_cash_gaps)
 
 # Indicators (columns): id -> (title, format)
 SUM_FORMAT = "# ##0,00"

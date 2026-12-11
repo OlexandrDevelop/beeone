@@ -88,7 +88,7 @@ def _report_link(widget_id: str, params: dict) -> dict:
     elif widget_id in ("receivables", "payables"):
         end = today
     elif widget_id == "cash_gaps":
-        start, end = today, widgets_result.period_end(params.get("period") or "month", today)
+        start, end = today, widgets_result.forecast_end(params.get("period") or "month", today)
     filters = _filters(report, params, start, end)
     if widget_id in ("sales", "sales_trend"):
         filters["show_vat"] = 0  # the revenue of the widget is without VAT

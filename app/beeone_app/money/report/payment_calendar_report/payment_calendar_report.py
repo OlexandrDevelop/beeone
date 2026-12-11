@@ -292,7 +292,41 @@ def _bucket(row, periods, period_from, today, include_overdue):
     return None
 
 
-def _level_label(level, key):
+def _presentations(plan):
+    """T-2801: {level: {key: label}} for the counterparties (their names, not codes) and the planning documents (their
+    presentation «вид № від дата») of the plan rows; one query per DocType."""
+    from frappe.beeone.presentation import document_titles
+
+    counterparties = {row.get("counterparty") for row in plan if row.get("counterparty")}
+    names = {}
+    if counterparties:
+        names = dict(
+            frappe.get_all(
+                "Counterparty",
+                filters={"name": ["in", list(counterparties)]},
+                fields=["name", "counterparty_name"],
+                as_list=True,
+            )
+        )
+    pairs = {(row.get("planning_document_type"), row.get("planning_document")) for row in plan if row.get("planning_document")}
+    titles = document_titles(pairs)
+    # a planning document without a number (Recurring Payment: hash name) is shown by its title
+    for doctype in {d for d, _n in pairs if d and frappe.db.exists("DocType", d)}:
+        meta = frappe.get_meta(doctype)
+        if meta.has_field("number") or not meta.title_field or not meta.has_field(meta.title_field):
+            continue
+        wanted = [n for d, n in pairs if d == doctype]
+        for name, title in frappe.get_all(doctype, filters={"name": ["in", wanted]}, fields=["name", meta.title_field], as_list=True):
+            if title:
+                titles[(doctype, name)] = f"{_(doctype)} «{title}»"
+    documents = {name: titles.get((doctype, name), name) for doctype, name in pairs}
+    return {"counterparty": {k: v or k for k, v in names.items()}, "planning_document": documents}
+
+
+def _level_label(level, key, presentations=None):
+    known = (presentations or {}).get(level) or {}
+    if key in known:
+        return known[key]
     if level == "direction":
         return _(DIRECTION_LABELS[key])
     if level == "cash_flow_item":
@@ -302,7 +336,7 @@ def _level_label(level, key):
             return _(SOURCE_LABELS[key[len(PSEUDO_PREFIX) :]])
         return _label_of("Cash Flow Item", key, "title") or _(NO_ITEM)
     if level == "counterparty":
-        return _label_of("Counterparty", key, "name") or _(NO_COUNTERPARTY)
+        return _label_of("Counterparty", key, "counterparty_name") or _(NO_COUNTERPARTY)
     return key
 
 
@@ -310,7 +344,9 @@ def _overdue_execute(filters, organizations, convert):
     """«Прострочені платежі»: documents with a positive overdue rest; no period columns."""
     today = getdate(nowdate())
     documents = {}
-    for row in _plan_rows(filters, organizations):
+    plan = _plan_rows(filters, organizations)
+    presentations = _presentations(plan)
+    for row in plan:
         if row["payment_date"] >= today or row["amount"] <= 0:
             continue
         node = documents.setdefault(
@@ -330,7 +366,7 @@ def _overdue_execute(filters, organizations, convert):
         node = documents[document]
         rows.append(
             {
-                "label": document,
+                "label": _level_label("planning_document", document, presentations),
                 "indent": 0,
                 "row_type": "document",
                 "planning_document": document,
@@ -536,7 +572,7 @@ def report_rows(filters=None, user_settings=None):
                 children, values = build(child, depth + 1, keys)
                 extra = {}
             total = add(total, values)
-            label = _level_label(level, key)
+            label = _level_label(level, key, presentations)
             rows.append(
                 {
                     "label": label,
@@ -550,13 +586,14 @@ def report_rows(filters=None, user_settings=None):
             rows.extend(children)
         return rows, total
 
+    presentations = _presentations(plan)
     rows = build(tree, 0, {})[0] if tree else []
 
     for key in sorted(overpayments, key=lambda k: tuple(x or "" for x in k)):
         direction, item, counterparty, document = key
         rows.append(
             {
-                "label": f"{_(OVERPAYMENT_LABEL)}: {document}",
+                "label": f"{_(OVERPAYMENT_LABEL)}: {_level_label('planning_document', document, presentations)}",
                 "indent": 0,
                 "row_type": "overpayment",
                 "direction": direction,
