@@ -96,7 +96,7 @@ test("KOM-05 Налаштування обліку: увімкнення/вим�
 	});
 	await test.step("налаштування змінює лише Адміністратор: менеджер з продажу отримує відмову", async () => {
 		await with_settings(admin, { use_item_variants: 0 }, async () => {
-			const manager = await S.user_with_roles(admin, `e2e-set-${tag.toLowerCase()}@beeone_app.test`, ["Менеджер з продажу"]);
+			const manager = await S.user_with_roles(admin, `e2e-set-${tag.toLowerCase()}@beeone-app.test`, ["Менеджер з продажу"]);
 			const res = await manager.update("BeeOne Settings", "BeeOne Settings", { use_item_variants: 1 }).catch((e) => e.status);
 			expect(res, "зміна налаштувань обліку не-адміністратором").toBe(403);
 			expect((await admin.get_doc("BeeOne Settings", "BeeOne Settings")).use_item_variants, "налаштування не змінено").toBe(0);
@@ -373,10 +373,10 @@ test.describe("KOM-07", () => {
 
 	test("KOM-07 Користувачі й основні значення: новий користувач, основна організація/склад/каса підставляються в документи", async ({ page, desk, api, admin, tag }) => {
 		const r = await refs(admin);
-		const mail = `e2e-usr-${tag.toLowerCase()}@beeone_app.test`;
+		const mail = `e2e-usr-${tag.toLowerCase()}@beeone-app.test`;
 		const boxes = await admin.list("Cash Box", { filters: { title: DATA.cash_box }, fields: ["name"] });
 		const account = await admin.exists("Bank Account", { title: DATA.bank_account });
-		const mine = await admin.get_doc("User Default", "e2e@beeone_app.test").catch(() => null);
+		const mine = await admin.get_doc("User Default", "e2e@beeone-app.test").catch(() => null);
 
 		await test.step("новий користувач: запис основних значень створюється разом із ним; організація — єдина організація бази, питати про перезаповнення цін — так", async () => {
 			await admin.insert({ doctype: "User", email: mail, first_name: "Користувач", last_name: tag, enabled: 1, user_type: "System User", language: "uk", send_welcome_email: 0, roles: [{ role: "Менеджер з продажу" }] });
@@ -402,7 +402,7 @@ test.describe("KOM-07", () => {
 			const cash_box = await M.make_cash_box(admin, tag);
 			const warehouse = (await admin.insert({ doctype: "Business Unit", title: `Склад ${tag}`, unit_type: "warehouse" })).name;
 			try {
-				await admin.update("User Default", "e2e@beeone_app.test", { organization: r.organization, warehouse, department: r.department, cash_box: cash_box.name });
+				await admin.update("User Default", "e2e@beeone-app.test", { organization: r.organization, warehouse, department: r.department, cash_box: cash_box.name });
 				await page.reload();
 				await desk.open();
 				await desk.new_doc("Customer Order");
@@ -415,7 +415,7 @@ test.describe("KOM-07", () => {
 				await desk.new_doc("Cash Receipt");
 				expect.soft(await desk.value("cash_box"), "нове надходження в касу: основна каса").toBe(cash_box.name);
 			} finally {
-				await admin.update("User Default", "e2e@beeone_app.test", original || { warehouse: null, department: null, cash_box: null });
+				await admin.update("User Default", "e2e@beeone-app.test", original || { warehouse: null, department: null, cash_box: null });
 				await admin.delete("Business Unit", warehouse).catch(() => {});
 			}
 		});

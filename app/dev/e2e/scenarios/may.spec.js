@@ -130,7 +130,7 @@ test("MAY-01 Прийняття до обліку: актив із запасі�
 			expect.soft(again ?? "(проведено без помилки)", "BUG MAY-01-2: «Актив … вже прийнято до обліку»").toMatch(/вже прийнято до обліку/);
 			const second = await api.insert({ doctype: "Fixed Asset", title: `Верстат-2 ${tag}`, asset_group: "machinery", depreciation_method: "straight_line", useful_life_months: 12 });
 			// the test user has «Керівник» (it adds «Negative Stock Poster», docs/продажі/видаткова-накладна.md:652): the control of the stock is checked by an accountant
-			const accountant = await S.user_with_roles(admin, `e2e-may-${tag.toLowerCase()}@beeone_app.test`, ["Бухгалтер-обліковець"]);
+			const accountant = await S.user_with_roles(admin, `e2e-may-${tag.toLowerCase()}@beeone-app.test`, ["Бухгалтер-обліковець"]);
 			const too_much = await F.refused(accountant.submit({ doctype: "Asset Acquisition", operation_kind: "from_inventory", organization: d.org.name, department: d.r.department, warehouse: d.r.warehouse, assets: [acquisition_row(d, { asset: second.name, qty: 5 })] }));
 			// BUG MAY-01-3: прийняття 5 шт. при залишку запасу 0 проводиться без помилки (запас йде в мінус) — docs/тестування/дефекти/MAY-01-3.md
 			expect.soft(too_much ?? "(проведено без помилки)", "BUG MAY-01-3: «Недостатньо запасу …»").toMatch(/Недостатньо запасу/);

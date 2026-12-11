@@ -139,7 +139,7 @@ test("GRO-02 Видаток з каси постачальнику: розшиф
 	});
 	await test.step("контроль: виплата понад залишок каси (50) не проводиться — «Недостатньо коштів у касі»", async () => {
 		// право проводити з від'ємними залишками грошей — лише роль «Керівник» (регістр-грошові-кошти.md, «Контроль»): касир його не має
-		const cashier = await S.user_with_roles(admin, `e2e-cash-${tag.toLowerCase()}@beeone_app.test`, ["Касир"]);
+		const cashier = await S.user_with_roles(admin, `e2e-cash-${tag.toLowerCase()}@beeone-app.test`, ["Касир"]);
 		const over = {
 			doctype: "Cash Payment", posting_date: today(), organization: m.organization, currency: "UAH", operation_kind: "supplier_payment", cash_box: cash_box.name,
 			counterparty: supplier.counterparty.name, cash_flow_item: m.cfi_payment, document_amount: 60, issued_to: supplier.counterparty.counterparty_name,
@@ -284,7 +284,7 @@ test("GRO-05 Списання з рахунку: оплата постачаль
 		expect(await M.cash_balance(api, account.name, "bank")).toBe(650);
 	});
 	await test.step("контроль: списання понад залишок рахунку не проводиться — «Недостатньо коштів на рахунку»", async () => {
-		const accountant = await S.user_with_roles(admin, `e2e-bank-${tag.toLowerCase()}@beeone_app.test`, ["Бухгалтер-обліковець"]);
+		const accountant = await S.user_with_roles(admin, `e2e-bank-${tag.toLowerCase()}@beeone-app.test`, ["Бухгалтер-обліковець"]);
 		await expect(
 			accountant.submit({ doctype: "Bank Payment", ...head, operation_kind: "other", document_amount: 700, payment_purpose: "Комісія банку", income_expense_item: m.bank_services, business_line: m.business_line })
 		).rejects.toThrow(/Недостатньо коштів/);
@@ -327,7 +327,7 @@ test("GRO-06 Переміщення коштів: каса→банк, банк�
 	});
 	await test.step("контроль: переміщення понад залишок джерела не проводиться — «Недостатньо коштів»", async () => {
 		// BUG GRO-06-1: переміщення з рахунку без коштів проводиться (залишок рахунку стає від'ємним) — docs/тестування/дефекти/GRO-06-1.md
-		const accountant = await S.user_with_roles(admin, `e2e-move-${tag.toLowerCase()}@beeone_app.test`, ["Бухгалтер-обліковець"]);
+		const accountant = await S.user_with_roles(admin, `e2e-move-${tag.toLowerCase()}@beeone-app.test`, ["Бухгалтер-обліковець"]);
 		const empty = { kind: "bank", name: (await M.make_bank_account(admin, `${tag}-В`)).name };
 		const target = { kind: "cash", name: (await M.make_cash_box(admin, `${tag}-В`)).name };
 		const result = await accountant.submit(transfer_doc(m, cfi.name, empty, target, 10)).then((d) => d.name, (e) => e.message);
@@ -685,7 +685,7 @@ test("GRO-11 Заявка на витрачання коштів: погодже
 			await command("Погодити", "approve");
 			await expect.poll(() => state(req.name), { message: "стан заявки" }).toBe("approved");
 			const doc = await api.get_doc("Payment Request", req.name);
-			expect(doc).toMatchObject({ docstatus: 1, approved_by: "e2e@beeone_app.test" });
+			expect(doc).toMatchObject({ docstatus: 1, approved_by: "e2e@beeone-app.test" });
 			expect(await moves(api, "Payment Calendar", req.name, ["payment_date", "amount", "direction", "planning_document"])).toEqual([
 				{ payment_date: today(), amount: 600, direction: "payment", planning_document: req.name },
 			]);

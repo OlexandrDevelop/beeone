@@ -359,7 +359,7 @@ test("KNT-05 Досьє контрагента: борг, продажі, зам
 });
 
 test("KNT-06 Групи доступу контрагентів: менеджер бачить лише своїх", async ({ page, desk, api, admin, tag }) => {
-	const mail = `e2e-acc-${tag.toLowerCase()}@beeone_app.test`;
+	const mail = `e2e-acc-${tag.toLowerCase()}@beeone-app.test`;
 	const mine = await admin.insert({ doctype: "Counterparty Access Group", access_group_name: `Київ ${tag}` });
 	const other = await admin.insert({ doctype: "Counterparty Access Group", access_group_name: `Львів ${tag}` });
 	const own = await make_counterparty(api, `${tag}-своя`, { access_group: mine.name });

@@ -11,7 +11,7 @@ const sum = (rows, f = "amount") => Math.round(rows.reduce((t, x) => t + Number(
 test("ROZ-01 Роздріб: зміна, чек, повернення по чеку, внесення/видача, звіт про роздрібні продажі", async ({ page, desk, api, admin, tag }) => {
 	// BUG ROZ-01-1: відкриття зміни падає: «'super' object has no attribute 'validate'» (POS Shift.validate) — docs/тестування/дефекти/ROZ-01-1.md
 	await O.with_options(admin, { use_retail: 1 }, async () => {
-		const me = DATA && "e2e@beeone_app.test";
+		const me = DATA && "e2e@beeone-app.test";
 		const x = await O.make_retail(admin, tag, me);
 		const { r, register, store, customer, contract, vat0 } = x;
 		const item = await make_item(api, tag, { vat_rate: vat0 });

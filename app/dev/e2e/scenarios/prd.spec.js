@@ -319,7 +319,7 @@ test.describe("PRD-06 від'ємний залишок", () => {
 			await test.step("від'ємні залишки дозволено: користувач без права «Проведення з від'ємними залишками» — заборонено", async () => {
 				// docs/компанія/константи.md:402 — дозволено користувачам з правом, решті заборонено;
 				// менеджер з продажу права не має (docs/продажі/видаткова-накладна.md:652 — право в ролі «Керівник»)
-				const manager = await S.user_with_roles(admin, `manager-${tag.toLowerCase()}@beeone_app.test`, ["Менеджер з продажу"]);
+				const manager = await S.user_with_roles(admin, `manager-${tag.toLowerCase()}@beeone-app.test`, ["Менеджер з продажу"]);
 				const own = await S.make_shipment(manager, sale, [{ qty: 5, price: 100 }]);
 				const error = await manager.call("frappe.client.submit", { doc: own }).then(() => null, (e) => e.message);
 				expect(error, "проведення менеджером без права").toContain(text);

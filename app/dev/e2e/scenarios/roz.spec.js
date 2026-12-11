@@ -28,7 +28,7 @@ function ean13(seed) {
 async function make_cash_desk(api, admin, tag) {
 	const r = await D.refs(api);
 	const m = await M.money_refs(api);
-	const email = `pos305-${tag.toLowerCase()}@beeone_app.test`;
+	const email = `pos305-${tag.toLowerCase()}@beeone-app.test`;
 	await A.make_user(admin, email, ["Касир"]);
 	const price_type = await admin.insert({ doctype: "Price Type", title: `Роздрібна ${tag}`, for_sale: 1, amount_includes_vat: 1, currency: "UAH" });
 	const store = await api.insert({ doctype: "Business Unit", title: `Магазин ${tag}`, unit_type: "retail_store", retail_point_kind: "automated",
