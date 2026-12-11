@@ -1,0 +1,139 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-11 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "received_at",
+  "channel",
+  "form",
+  "meta_connection",
+  "result",
+  "lead",
+  "reason",
+  "external_id",
+  "ip_address",
+  "origin",
+  "raw_data"
+ ],
+ "fields": [
+  {
+   "fieldname": "received_at",
+   "fieldtype": "Datetime",
+   "label": "Received At",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "label": "Channel",
+   "options": "form\nwebhook\nmeta",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "form",
+   "fieldtype": "Link",
+   "label": "Capture Form",
+   "options": "Lead Capture Form",
+   "read_only": 1
+  },
+  {
+   "fieldname": "meta_connection",
+   "fieldtype": "Link",
+   "label": "Meta Connection",
+   "options": "Meta Lead Ads Settings",
+   "read_only": 1
+  },
+  {
+   "fieldname": "result",
+   "fieldtype": "Select",
+   "label": "Result",
+   "options": "created\nappended\nrejected",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "lead",
+   "fieldtype": "Link",
+   "label": "Lead",
+   "options": "Lead",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "Reason",
+   "length": 250,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "external_id",
+   "fieldtype": "Data",
+   "label": "External ID",
+   "length": 100,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "ip_address",
+   "fieldtype": "Data",
+   "label": "IP Address",
+   "length": 64,
+   "read_only": 1
+  },
+  {
+   "fieldname": "origin",
+   "fieldtype": "Data",
+   "label": "Origin",
+   "length": 250,
+   "read_only": 1
+  },
+  {
+   "fieldname": "raw_data",
+   "fieldtype": "Code",
+   "label": "Raw Data",
+   "options": "JSON",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "modified": "2026-12-11 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "CRM",
+ "name": "Lead Capture Log",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Адміністратор"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Керівник"
+  }
+ ],
+ "states": [],
+ "autoname": "ЖЗ-.YYYY.-.#####",
+ "naming_rule": "Expression (old style)",
+ "search_fields": "reason",
+ "sort_field": "received_at",
+ "sort_order": "DESC",
+ "in_create": 1
+}

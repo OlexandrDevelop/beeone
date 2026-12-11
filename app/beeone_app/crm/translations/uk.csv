@@ -255,3 +255,89 @@ Leads Amount,Сума лідів
 Lost at Stage,Втрачено на етапі
 Passed Further,Пройшли далі
 Won Amount,Сума виграних
+Lead Capture Form,Форма заявок
+Lead Capture Log,Журнал прийому заявок
+Meta Lead Ads Settings,Підключення Facebook / Instagram Lead Ads
+Lead Capture Assignee,Відповідальний форми
+Lead Capture Field Map,Відповідність полів заявки
+Access,Доступ
+Allowed Domains,Дозволені домени (по одному в рядку)
+App Secret,Секрет застосунку Meta
+Assignees,Працівники для розподілу по черзі
+Callback URL,Адреса вебхука для Meta
+Capture Channel,Канал надходження
+Capture Form,Форма заявок
+Contact Within Hours,Зв'язатися протягом (годин)
+Distribution,Розподіл заявок
+Embed Code,Код для вставки на сайт
+Endpoint,Адреса прийому
+Existing Client,Наявний клієнт
+Field Mapping,Відповідність полів
+Graph API Version,Версія Graph API
+HTML Form Code,Лише HTML-форма (POST)
+Incoming Field,Поле у запиті
+Landing Page,Сторінка заявки
+Last Assigned,Останній призначений
+Lead Field,Поле ліда
+Meta Connection,Підключення Meta
+Meta Form Field Mapping,Відповідність полів форми Meta
+Origin,Звідки прийшов
+Page Access Token,Токен доступу сторінки
+Page ID,Ідентифікатор сторінки
+Raw Data,Отримані дані
+Referrer,Звідки перейшов
+Script Code,Код <script> для вставки
+Thanks Text,Текст подяки
+Token,Ключ форми
+UTM Campaign,UTM: кампанія
+UTM Content,UTM: оголошення
+UTM Medium,UTM: канал
+UTM Source,UTM: джерело
+UTM Term,UTM: ключове слово
+Verify Token,Токен перевірки
+Webhook Field Mapping,Відповідність полів вебхука
+Employee,Співробітник
+External ID,Зовнішній ідентифікатор
+IP Address,IP-адреса
+Is Active,Діє
+Mode,Режим
+Reason,Причина
+Received At,Отримано
+New Key,Новий ключ
+Intake Log,Журнал прийому
+Send Test Lead,Надіслати тестову заявку
+The old code stops working at once. Continue?,Старий код одразу перестане працювати. Продовжити?
+Lead {0}: {1},Лід {0}: {1}
+Not taken: {0},Не прийнято: {0}
+name,Ім'я,Lead Capture Field Map
+phone,Телефон,Lead Capture Field Map
+email,E-mail,Lead Capture Field Map
+comment,Коментар,Lead Capture Field Map
+company,Компанія,Lead Capture Field Map
+interest,Потреба,Lead Capture Field Map
+utm_source,UTM: джерело,Lead Capture Field Map
+utm_medium,UTM: канал,Lead Capture Field Map
+utm_campaign,UTM: кампанія,Lead Capture Field Map
+utm_term,UTM: ключове слово,Lead Capture Field Map
+utm_content,UTM: оголошення,Lead Capture Field Map
+page_url,Адреса сторінки,Lead Capture Field Map
+referrer,Звідки перейшов,Lead Capture Field Map
+single,Один відповідальний,Lead Capture Form
+round_robin,По черзі між кількома,Lead Capture Form
+single,Один відповідальний,Meta Lead Ads Settings
+round_robin,По черзі між кількома,Meta Lead Ads Settings
+emulator,Емулятор,Meta Lead Ads Settings
+live,Бойовий,Meta Lead Ads Settings
+form,Форма на сайті,Lead Capture Log
+webhook,Вебхук,Lead Capture Log
+meta,Facebook / Instagram,Lead Capture Log
+created,Створено лід,Lead Capture Log
+appended,Додано до ліда,Lead Capture Log
+rejected,Відхилено,Lead Capture Log
+form,Форма на сайті,Lead
+webhook,Вебхук,Lead
+meta,Facebook / Instagram,Lead
+Вкажіть телефон або e-mail,Вкажіть телефон або e-mail
+Graph API: {0},Graph API: {0}
+Для режиму «live» заповніть: {0},Для режиму «live» заповніть: {0}
+Тіло запиту не є JSON,Тіло запиту не є JSON

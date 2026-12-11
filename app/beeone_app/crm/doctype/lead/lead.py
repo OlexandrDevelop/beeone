@@ -321,7 +321,7 @@ class Lead(BeeOneCatalog):
 
     def warn_duplicates(self):
         """A1: similar leads by phone / e-mail / name — a warning only, never blocks."""
-        if not self.is_new():
+        if not self.is_new() or self.flags.get("skip_duplicate_warning"):
             return
         phone, email = self._contact_values()
         found = set()
@@ -414,18 +414,21 @@ class Lead(BeeOneCatalog):
             "select `counterparty`, `status` from `tabLead` where `name` = %s for update", self.name)
         if not row:
             frappe.throw(_("Лід не знайдено"), frappe.DoesNotExistError)
-        if row[0][0]:
+        existing = row[0][0]
+        if existing and row[0][1] == "converted":
             self.reload()
-            return row[0][0]
+            return existing
         if row[0][1] == "lost":
             frappe.throw(_("Втрачений лід не можна перетворити на контрагента"))
         self.reload()
         self.check_conversion_possible()
         frappe.db.savepoint(SAVEPOINT)
         try:
-            counterparty = self._create_counterparty()
-            contact = self._create_contact_person(counterparty)
-            self._copy_contact_info(counterparty, contact)
+            # T-2795: a lead of an existing client (taken by the automatic intake) already points to its counterparty
+            counterparty = existing or self._create_counterparty()
+            if not existing:
+                contact = self._create_contact_person(counterparty)
+                self._copy_contact_info(counterparty, contact)
             self._link_events_and_tasks(counterparty)
             self._finish_conversion(counterparty)
         except Exception:
