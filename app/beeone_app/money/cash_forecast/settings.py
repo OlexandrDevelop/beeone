@@ -1,6 +1,7 @@
 """Settings of the automatic forecast (doctype Cash Forecast Settings, docs/гроші/регулярний-платіж.md)."""
 
 import frappe
+from frappe.utils import cint
 
 DOCTYPE = "Cash Forecast Settings"
 DEFAULTS = {
@@ -24,10 +25,13 @@ DEFAULTS = {
 
 
 def get_settings():
-    """The stored values over the defaults (a single doctype that was never saved has no rows)."""
+    """The stored values over the defaults (a single doctype that was never saved has no rows).
+
+    Singles are stored as text, so the Check/Int fields (those with an int default) are cast back to int:
+    otherwise "0" is truthy and a day "5" never equals a date's day."""
     values = frappe._dict(DEFAULTS)
     if frappe.db.exists("DocType", DOCTYPE):
         for key, value in (frappe.db.get_singles_dict(DOCTYPE) or {}).items():
             if key in DEFAULTS and value not in (None, ""):
-                values[key] = value
+                values[key] = cint(value) if isinstance(DEFAULTS[key], int) else value
     return values
