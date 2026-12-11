@@ -43,9 +43,11 @@ FORMS = {"full": (("001", "08"), ("002", "07")), "small": (("011", "07"),), "mic
 # 25: «інша поточна дебіторська заборгованість» 1155, «інші оборотні активи» 1190, «інші поточні зобов'язання» 1690 …),
 # so every total of the form is the sum of its lines; (line, sign) — the withdrawn capital is subtracted as the unpaid
 _OTHER_NONCURRENT = {c: "1090" for c in ("1015", "1035", "1040", "1045", "1050", "1060", "1065")}
+# Ф1-м: the long-term receivables 1035 go with the long-term financial investments 1030, the line of the form (T-2814)
+_SMALL_NONCURRENT = {**_OTHER_NONCURRENT, "1035": "1030"}
 _OTHER_LIABILITIES = {c: "1690" for c in ("1605", "1635", "1640", "1645", "1650", "1660", "1670")}
 FOLDS = {
-    "small": {**_OTHER_NONCURRENT, "1115": "1190", "1180": "1190", **{c: "1155" for c in ("1120", "1130", "1140", "1145")},
+    "small": {**_SMALL_NONCURRENT, "1115": "1190", "1180": "1190", **{c: "1155" for c in ("1120", "1130", "1140", "1145")},
               "1405": "1410", "1430": "1425", "1435": "1415", **_OTHER_LIABILITIES},
     "micro": {**_OTHER_NONCURRENT, **{c: "1090" for c in ("1000", "1005", "1020", "1030")}, "1110": "1100",
               **{c: "1190" for c in ("1115", "1160", "1170", "1180", "1200")},

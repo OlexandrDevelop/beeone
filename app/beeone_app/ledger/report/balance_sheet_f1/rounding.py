@@ -6,7 +6,9 @@
 «тис. грн»: every line is divided by 1000 and rounded separately to a whole number (half up); the lines that only
 add up other lines (1000, 1010, 1095, 1195, 1300, 1495, 1595, 1695, 1900 ...) are computed from the rounded
 components. The rounding difference 1300 − 1900 is moved to 1190 or 1690, to the one with the larger amount
-(1690 on a tie). «грн»: kopecks are kept, nothing is rounded or adjusted.
+(1690 on a tie). The difference is the one of the rounding only: when the exact amounts already differ (1300 ≠ 1900 to the
+kopeck) nothing is moved, so the form shows the difference and the check «Актив не дорівнює пасиву» names it (T-2814).
+«грн»: kopecks are kept, nothing is rounded or adjusted.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -21,6 +23,7 @@ LIABILITY_TOTAL = "1900"
 ASSET_LINE = "1190"
 LIABILITY_LINE = "1690"
 MAX_ADJUSTMENT = 5
+EXACT_TOLERANCE = Decimal("0.005")
 
 
 def round_amount(value, unit) -> Decimal:
@@ -68,6 +71,11 @@ def adjust_difference(parsed, rounded, values):
     return _compute(parsed, rounded, overrides)
 
 
+def is_exact_balanced(raw) -> bool:
+    """1300 = 1900 before the rounding, to the kopeck."""
+    return abs(Decimal(raw[ASSET_TOTAL]) - Decimal(raw[LIABILITY_TOTAL])) < EXACT_TOLERANCE
+
+
 def round_column(lines, raw, unit) -> dict[str, Decimal]:
     """Values of one column in the unit; ``raw`` is ``{code: exact amount}``, ``lines`` the catalog."""
     parsed = {str(line[0]): parse_formula(line[2]) for line in lines}
@@ -75,7 +83,7 @@ def round_column(lines, raw, unit) -> dict[str, Decimal]:
     if unit == UAH:
         return {code: Decimal(raw[code]).quantize(Decimal("0.01"), ROUND_HALF_UP) for code in parsed}
     values = _compute(parsed, rounded, {})
-    if ASSET_TOTAL in parsed and LIABILITY_TOTAL in parsed:
+    if ASSET_TOTAL in parsed and LIABILITY_TOTAL in parsed and is_exact_balanced(raw):
         values = adjust_difference(parsed, rounded, values)
     return values
 

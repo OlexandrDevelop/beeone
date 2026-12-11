@@ -21,14 +21,26 @@ from beeone_app.ledger.queries import entry_balances
 
 ZERO = Decimal(0)
 
-# Kinds of subconto along which the expanded balance is taken, by the account code prefix (longest prefix wins)
+# Kinds of subconto along which the expanded balance is taken, by the account code prefix (the first match wins).
+# ``account`` is the subaccount itself: 643 / 644 are shown by the side of the balance of each of 6431…6443 (T-2814)
+ACCOUNT = "account"
 _EXPAND_KINDS = (
     ("372", ("employee",)),
+    ("643", (ACCOUNT,)),
+    ("644", (ACCOUNT,)),
     ("64", ("tax_kind",)),
     ("66", ("employee",)),
 )
 _DEFAULT_KINDS = ("counterparty", "contract")
 TAX_KIND = "tax_kind"
+
+# The advances lie on 36x / 63x together with the debt (T-2717): the expanded balance of a counterparty and contract is split
+# into the debt and the advance by the balance of the type «Аванс» of the settlements register (T-2814). (prefix of the
+# settlements account, register, the account of the advances of the old scheme, the side of the advance: -1 credit, 1 debit)
+_SETTLEMENTS = (
+    ("36", "Customer Settlements", "681", -1),
+    ("63", "Supplier Settlements", "371", 1),
+)
 
 # 79 + classes 7 and 9 except 91 (the unclosed financial result of the year)
 _RESULT_PREFIXES = ("79", "7", "9")
@@ -101,6 +113,8 @@ def _kinds_for(account):
 
 def _expansion_key(row, kinds):
     """The balance of a row is taken along ``kinds``; without them — along the first subconto of the account."""
+    if kinds == (ACCOUNT,):
+        return ((ACCOUNT, row["account"]),)
     by_kind = {}
     for kind, sub in zip(row["types"], row["subs"]):
         if kind and kind not in by_kind:
@@ -118,9 +132,11 @@ class _Balances:
     """Balances of one organization on one day; the rows are read once."""
 
     def __init__(self, organization, on_date, accounts):
+        self.organization, self.on_date = organization, on_date
         self.all_accounts = accounts or []
         self.rows = entry_balances(organization, accounts, on_date) if accounts else []
         self._cache = {}
+        self._advances = {}
 
     def _rows_of(self, code):
         return [r for r in self.rows if r["account"].startswith(code)]
@@ -129,22 +145,71 @@ class _Balances:
         """Debit minus credit of the account with its subaccounts, as one number."""
         return sum((_d(r["amount"]) for r in self._rows_of(code)), ZERO)
 
+    def groups(self, code, tax=None) -> dict:
+        """{expansion key: balance Дт − Кт} of the account with its subaccounts."""
+        groups = {}
+        for row in self._rows_of(code):
+            if tax is not None and not any(kind == TAX_KIND and sub == tax for kind, sub in zip(row["types"], row["subs"])):
+                continue
+            key = _expansion_key(row, _kinds_for(row["account"]))
+            groups[key] = groups.get(key, ZERO) + _d(row["amount"])
+        return groups
+
     def expanded(self, code, tax=None):
-        """(sum of debit balances, sum of credit balances) over the expansion keys of the account."""
+        """(sum of debit balances, sum of credit balances) over the expansion keys of the account.
+
+        On 36x / 63x a key gives both sides when the settlements register has an advance of the counterparty and contract
+        besides the debt (НП(С)БО 10, 11: the receivables and the advances received are not offset), see ``_split``.
+        """
         cache_key = (code, tax)
         if cache_key not in self._cache:
-            groups = {}
-            for row in self._rows_of(code):
-                if tax is not None and not any(
-                    kind == TAX_KIND and sub == tax for kind, sub in zip(row["types"], row["subs"])
-                ):
-                    continue
-                key = _expansion_key(row, _kinds_for(row["account"]))
-                groups[key] = groups.get(key, ZERO) + _d(row["amount"])
-            debit = sum((v for v in groups.values() if v > 0), ZERO)
-            credit = sum((-v for v in groups.values() if v < 0), ZERO)
+            debit = credit = ZERO
+            settlements = next((s for s in _SETTLEMENTS if code.startswith(s[0])), None)
+            for key, amount in self.groups(code, tax).items():
+                if settlements:
+                    key_debit, key_credit = self._split(key, amount, settlements)
+                else:
+                    key_debit, key_credit = max(amount, ZERO), max(-amount, ZERO)
+                debit += key_debit
+                credit += key_credit
             self._cache[cache_key] = (debit, credit)
         return self._cache[cache_key]
+
+    def _split(self, key, amount, settlements):
+        """(debit, credit) of the balance ``amount`` (Дт − Кт) of one counterparty and contract on 36x / 63x.
+
+        The advance is the balance of the type «Аванс» of the register less the advance already on 681 / 371 for the same
+        key; the side of the advance takes at least it, the other side the rest, so debit − credit stays ``amount``.
+        """
+        _prefix, register, advance_account, side = settlements
+        parts = dict(key)
+        pair = (parts.get("counterparty") or "", parts.get("contract") or "")
+        advance = self.register_advances(register).get(pair, ZERO)
+        if advance > 0:
+            on_advance_account = self.groups(advance_account).get(key, ZERO) * side
+            advance = max(advance - max(on_advance_account, ZERO), ZERO)
+        if side < 0:
+            credit = max(advance, -amount, ZERO)
+            return amount + credit, credit
+        debit = max(advance, amount, ZERO)
+        return debit, debit - amount
+
+    def register_advances(self, register) -> dict:
+        """{(counterparty, contract): the balance of the advances} of the settlements register at the end of the day."""
+        if register not in self._advances:
+            rows = frappe.db.sql(
+                f"""select counterparty, contract, direction, amount from `tab{register}`
+                    where organization = %s and posting_date <= %s and settlement_type = 'advance'""",
+                (self.organization, self.on_date),
+                as_dict=True,
+            )
+            advances = {}
+            for row in rows:
+                pair = (row.counterparty or "", row.contract or "")
+                sign = -1 if row.direction == "expense" else 1
+                advances[pair] = advances.get(pair, ZERO) + sign * abs(_d(row.amount))
+            self._advances[register] = advances
+        return self._advances[register]
 
     def unclosed_result(self) -> Decimal:
         total = ZERO
