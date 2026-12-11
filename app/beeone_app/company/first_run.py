@@ -494,6 +494,11 @@ def demo_before_delete():
 				names = tagged(DEMO_TAG, field.options)
 				if names:
 					frappe.db.set_value(owner, {fieldname: ["in", names]}, fieldname, None, update_modified=False)
+	# T-2809: демоджерела видаляються раніше за контрагентів, а контрагент відвідувача (конвертація ліда) теж може
+	# посилатися на демоджерело. Знімаються лише посилання на позначені джерела; LeadSource.on_trash не послаблюється.
+	sources = tagged(DEMO_TAG, "Lead Source")
+	if sources and frappe.get_meta("Counterparty").has_field("lead_source"):
+		frappe.db.set_value("Counterparty", {"lead_source": ["in", sources]}, "lead_source", None, update_modified=False)
 	# Історія стадій не є документом-реєстратором: прибираємо її до видалення демолідів.
 	leads = tagged(DEMO_TAG, "Lead")
 	if leads:
