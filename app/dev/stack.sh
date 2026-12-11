@@ -482,6 +482,9 @@ cmd_use() {
   else
     log "bench migrate"
     bench_sh 'bench --site "$SITE_NAME" migrate'
+    # no "bench watch" in the stack (HF_WATCH): build the assets of the new code once
+    log "bench build --app beeone_app"
+    bench_sh 'bench build --app beeone_app' || log "WARNING: bench build failed, the assets may be stale (see above)" >&2
   fi
   fexec bash -c "echo '$fp' > '$STAMP'"
   log "now using $wt ($(( SECONDS - t0 ))s)"

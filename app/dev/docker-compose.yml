@@ -41,6 +41,7 @@ services:
       # Persistent stack only (dev/stack.sh start); empty for "up <name>" stacks.
       HF_PERSISTENT: ${HF_PERSISTENT:-}
       HF_INITIAL_SRC: ${HF_INITIAL_SRC:-}
+      HF_WATCH: ${HF_WATCH:-}
       # Shared download caches (external volumes, kept by "down -v").
       UV_CACHE_DIR: /shared-cache/uv
       UV_LINK_MODE: copy

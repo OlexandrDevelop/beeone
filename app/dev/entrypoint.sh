@@ -36,13 +36,17 @@ bench set-config -g redis_socketio redis://redis-queue:6379
 bench set-config -g developer_mode 1
 bench set-config -g socketio_port "$SOCKETIO_PORT"
 
+# "bench watch" (esbuild --watch) costs ~1-1.3 GB RAM per stack and tests/e2e do not need it: it is started only with
+# HF_WATCH=1. Assets are built once below (and by "dev/stack.sh use").
 cat > Procfile <<'PROC'
 web: bench serve --port 8000
 socketio: node apps/frappe/socketio.js
-watch: bench watch
 schedule: bench schedule
 worker: bench worker 1>> logs/worker.log 2>> logs/worker.error.log
 PROC
+if [ "${HF_WATCH:-}" = "1" ]; then
+  echo 'watch: bench watch' >> Procfile
+fi
 
 # 4. Mount beeone_app app editable: pip install -e
 if [ -n "${HF_PERSISTENT:-}" ]; then
@@ -88,5 +92,6 @@ if [ ! -d "sites/$SITE_NAME" ]; then
 fi
 bench --site "$SITE_NAME" migrate
 
-bench build --app beeone_app || true
+# Without watch the desk e2e runs on these assets: a failed build must be visible (stderr), but must not stop the stack.
+bench build --app beeone_app || echo "WARNING: bench build --app beeone_app failed (exit $?): the assets may be stale or missing" >&2
 exec bench start
