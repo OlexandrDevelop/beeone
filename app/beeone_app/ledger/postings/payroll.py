@@ -15,6 +15,8 @@ The payment of salary is posted by the money documents (ВКО-5, СР-4); the p
 - ЗП-1 / ЗП-5 post the part of the vacation pay and its ESC that РЕЗ-6 does not write off against 471 (vacation_reserve.py).
 - ЗП-5 employer's contribution: Дт expense «Відрахування на соціальні заходи» Кт 651 (ПЗ = the tax of the kind).
 - ЗП-6 «Нарахування лише в бухобліку» (T-2721, як «Начисления проводки» 1С): Дт expense Кт 661; рядки не входять у розрахунок.
+- Storno (T-2815): a negative row of a recalculation (accrual, PIT, military levy, other withholding, ЄСВ) is posted by red
+  storno — the same Дт / Кт as the positive row with a minus (as 1С); the part of it that gives back 471 is РЕЗ-6.
 """
 
 import frappe
@@ -53,7 +55,7 @@ FUND_KINDS = ("sick_pay_fund", "maternity_pay")
 FUND_ACCOUNT = "377"
 
 
-@rule("ЗП-1", ACCRUAL, source="table:accruals", when=lambda ctx: bool(ctx.row) and _uncovered(ctx) > 0)
+@rule("ЗП-1", ACCRUAL, source="table:accruals", when=lambda ctx: bool(ctx.row) and _uncovered(ctx) != 0)
 def rule_zp_1(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
     if c.field(row, "earning_kind") in FUND_KINDS:
@@ -75,7 +77,7 @@ def rule_zp_1(ctx: PostingContext) -> list[dict]:
 
 def _deduction(code: str | None):
     def when(ctx: PostingContext) -> bool:
-        if not ctx.row or c.d(c.field(ctx.row, "amount")) <= 0:
+        if not ctx.row or c.d(c.field(ctx.row, "amount")) == 0:
             return False
         tax_code = _tax_code(ctx.row)[1]
         return tax_code == code if code else tax_code not in (PIT, MILITARY_LEVY)
@@ -145,7 +147,7 @@ def rule_zp_6(ctx: PostingContext) -> list[dict]:
     ]
 
 
-@rule("ЗП-5", ACCRUAL, source="table:contributions", when=lambda ctx: bool(ctx.row) and _uncovered(ctx) > 0)
+@rule("ЗП-5", ACCRUAL, source="table:contributions", when=lambda ctx: bool(ctx.row) and _uncovered(ctx) != 0)
 def rule_zp_5(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
     account, subconto = _expense(doc, row, "social_contributions")

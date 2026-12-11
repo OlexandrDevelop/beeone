@@ -12,6 +12,11 @@ docs/зарплата/нарахування-зарплати.md, docs/зарп�
   vacation pay is the share of a contribution row (kind «ssc» — the employer's, not «Відпустка») of the same employee and
   analytics that the vacation pay has in the accruals of that employee and analytics (T-2532).
   ЗП-1 / ЗП-5 post only what exceeds the balance (`reserve_cover` is subtracted from their amount).
+  Storno (T-2815): a negative «Відпустка» row of a recalculation gives back the use of 471 of the same pay period, by red
+  storno Дт 471 Кт 661 / Кт 651 with a minus. The vacation pay of the employee in the period after the storno keeps what 471
+  covers: the storno part is max(0, used − (vacation pay before + storno)), at most the storno row; the part over the
+  reserve is reversed by ЗП-1 first. The ЄСВ storno of the vacation pay gives back the same share of its vacation part,
+  at most the ЄСВ the other accruals of the period wrote off against 471.
 - РЕЗ-7 Vacation Reserve Inventory, `delta` > 0: Дт expense (СДВ = `vacation_expense_item` of the settings) Кт 471.
 - РЕЗ-8 `delta` < 0: Дт 471 Кт 719 (СДВ = `reserve_release_item`) on |`delta`|.
 """
@@ -66,13 +71,104 @@ def _vacation_contributions(doc) -> list:
     return out
 
 
+def _period_accruals(doc) -> list[str]:
+    """The other posted accruals of the organization for the pay period of the document."""
+    if not doc.get("pay_period"):
+        return []
+    filters = {"organization": doc.organization, "pay_period": doc.pay_period, "docstatus": 1}
+    if doc.get("name"):
+        filters["name"] = ["!=", doc.name]
+    return frappe.get_all(ACCRUAL, filters=filters, pluck="name")
+
+
+def _reserve_used(names: list[str], employees: set) -> tuple[dict, Decimal]:
+    """({employee: vacation pay written off against 471}, ЄСВ written off against 471) by РЕЗ-6 of the accruals `names`."""
+    used, ssc = {}, Decimal(0)
+    if not names:
+        return used, ssc
+    slots = [f"subconto_cr_{i}" for i in (1, 2, 3)]
+    for entry in frappe.get_all(
+        provisions.LEDGER_ENTRY,
+        filters={"registrar_type": ACCRUAL, "registrar": ["in", names], "rule_code": "РЕЗ-6", "account_dr": RESERVE_ACCOUNT},
+        fields=["account_cr", "amount", *slots],
+        limit_page_length=0,
+    ):
+        amount = c.d(entry.amount)
+        if entry.account_cr == "651":
+            ssc += amount
+            continue
+        employee = next((entry.get(slot) for slot in slots if entry.get(slot) in employees), None)
+        if employee:
+            used[employee] = used.get(employee, Decimal(0)) + amount
+    return used, ssc
+
+
+def _vacation_before(names: list[str], employees: set) -> dict:
+    """{employee: vacation pay of the accruals `names`}."""
+    result = {}
+    if not names:
+        return result
+    for row in frappe.get_all(
+        "Payroll Accrual Item",
+        filters={"parenttype": ACCRUAL, "parent": ["in", names], "earning_kind": VACATION_KIND, "employee": ["in", list(employees)]},
+        fields=["employee", "amount"],
+        limit_page_length=0,
+    ):
+        result[row.employee] = result.get(row.employee, Decimal(0)) + c.d(row.amount)
+    return result
+
+
+def _storno(doc) -> dict:
+    """{(table, idx of the row): the negative part of a storno row that gives back the use of 471} (T-2815)."""
+    storno = [r for r in doc.get(ACCRUALS) or [] if c.field(r, "earning_kind") == VACATION_KIND and c.d(c.field(r, "amount")) < 0]
+    if not storno:
+        return {}
+    employees = {c.field(r, "employee") for r in storno}
+    names = _period_accruals(doc)
+    used, ssc_used = _reserve_used(names, employees)
+    before = _vacation_before(names, employees)
+    total = {}
+    for row in storno:
+        employee = c.field(row, "employee")
+        total[employee] = total.get(employee, Decimal(0)) + c.d(c.field(row, "amount"))
+    # what 471 gives back by employee: the use over the vacation pay left after the storno
+    left = {e: min(-total[e], max(used.get(e, Decimal(0)) - max(before.get(e, Decimal(0)) + total[e], Decimal(0)), Decimal(0))) for e in total}
+    result, share, vacation = {}, {}, {}
+    for row in storno:
+        employee, amount = c.field(row, "employee"), c.d(c.field(row, "amount"))
+        part = min(-amount, left[employee])
+        left[employee] -= part
+        if part > 0:
+            result[(ACCRUALS, c.field(row, "idx"))] = -part
+        vacation[_key(row)] = vacation.get(_key(row), Decimal(0)) + amount
+        share[_key(row)] = share.get(_key(row), Decimal(0)) + part
+    # the ЄСВ of the storno: its vacation part (the share of the vacation storno in the negative accruals of the same employee
+    # and analytics) × the share of the vacation storno given back to 471
+    negative = {}
+    for row in doc.get(ACCRUALS) or []:
+        amount = c.d(c.field(row, "amount"))
+        if amount < 0:
+            negative[_key(row)] = negative.get(_key(row), Decimal(0)) + amount
+    ssc_left = max(ssc_used, Decimal(0))
+    for row in doc.get(CONTRIBUTIONS) or []:
+        key, amount = _key(row), c.d(c.field(row, "amount"))
+        if amount >= 0 or not share.get(key):
+            continue
+        vacation_part = -amount * min(vacation[key] / negative[key], Decimal(1))
+        part = min(provisions.money(vacation_part * share[key] / -vacation[key]), ssc_left)
+        if part > 0:
+            result[(CONTRIBUTIONS, c.field(row, "idx"))] = -part
+            ssc_left -= part
+    return result
+
+
 def _allocation(doc) -> dict:
-    """{(table, idx of the row): the part of the row covered by 471}."""
+    """{(table, idx of the row): the part of the row covered by 471}; negative for a storno row (T-2815)."""
     if not _creates_reserve(doc):
         return {}
+    result = _storno(doc)
     exclude = (ACCRUAL, doc.name) if doc.get("name") else None
     left = max(Decimal(str(provisions.reserve_credit_balance(doc.organization, RESERVE_ACCOUNT, doc.posting_date, exclude))), Decimal(0))
-    result = {}
     rows = [(ACCRUALS, row, c.d(c.field(row, "amount"))) for row in _vacation_rows(doc, ACCRUALS)]
     rows += [(CONTRIBUTIONS, row, amount) for row, amount in _vacation_contributions(doc)]
     for table, row, amount in rows:
