@@ -5411,3 +5411,5 @@ Credit Period,Період податкового кредиту
 The month of the VAT return that takes the credit: from the month of the registration in ERPN up to 365 days from the date of the tax invoice,"Місяць декларації з ПДВ, до якої включається кредит: від місяця реєстрації в ЄРПН до 365 днів від дати складання ПН"
 "Lines 20.1 and 20.2 ({0}) exceed line 20 ({1}): enter the sum of art. 200¹.3 or reduce the refund","Рядки 20.1 і 20.2 ({0}) перевищують рядок 20 ({1}): введіть суму за п. 200¹.3 або зменшіть відшкодування"
 Додаток Д3: вкажіть основний банківський рахунок (IBAN) організації {0},Додаток Д3: вкажіть основний банківський рахунок (IBAN) організації {0}
+Previous Lock Date,Попередня дата заборони
+retained_earnings_not_netted,Не згорнуто 441 і 442

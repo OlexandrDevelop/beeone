@@ -57,22 +57,32 @@ def money(value) -> str:
 # ---------------------------------------------------------------- the checks
 
 
+# the states of a ledger closing that close the month: all the steps are done (with or without warnings)
+CLOSED_STATES = ("done", "warning")
+
+
 def _previous_month_check(organization, month):
-    """(1) the previous month, if the ledger was kept in it, is closed by a posted closing document."""
+    """(1) the previous month, if the ledger was kept in it, is closed by a posted closing document whose steps are all
+    done: a closing with an error or outdated (a step «Не виконано») does not close the month."""
     from beeone_app.ledger.policy import ledger_enabled_on
 
     previous = add_months(month, -1)
     # the start month of the ledger has no previous month with the ledger
     if not ledger_enabled_on(organization, get_last_day(previous)):
         return None
-    if frappe.db.exists(CLOSING, {"organization": organization, "period": previous, "docstatus": 1}):
+    if frappe.db.exists(
+        CLOSING, {"organization": organization, "period": previous, "docstatus": 1, "closing_state": ["in", CLOSED_STATES]}
+    ):
         return None
     return _("Спершу закрийте {0}").format(month_label(previous))
 
 
 def _management_closing_check(organization, month):
-    """(2) the management month closing of the month and the organization is posted."""
-    if frappe.db.exists(MONTH_CLOSING, {"organization": organization, "period_month": month, "docstatus": 1}):
+    """(2) the management month closing of the month and the organization is posted and «Закрито» (all the enabled steps
+    done): a closing with a failed step has not counted the cost."""
+    if frappe.db.exists(
+        MONTH_CLOSING, {"organization": organization, "period_month": month, "docstatus": 1, "closing_state": "closed"}
+    ):
         return None
     return _("Не виконано закриття місяця (управлінське) за {0}: собівартість не розрахована").format(
         month_label(month)
@@ -87,28 +97,6 @@ def _auxiliary_balance_check(organization, last_day):
     if not flt(total, 2):
         return None
     return _("Сальдо допоміжного рахунку 000: {0}. Перевірте введення залишків").format(money(total))
-
-
-def _posted_documents(doctype, organization, first_day, last_day):
-    """The posted documents of the month that reflect in the ledger: a document with «Відображати в бухобліку» off (the
-    management only documents of 1С, series «УО») writes no entries by design."""
-    meta = frappe.get_meta(doctype)
-    if not (meta.has_field("organization") and meta.has_field("posting_date")):
-        return []
-    filters = {
-        "organization": organization,
-        "docstatus": 1,
-        "posting_date": ["between", [first_day, last_day]],
-    }
-    if meta.has_field("reflect_in_ledger"):
-        filters["reflect_in_ledger"] = 1
-    return frappe.get_all(
-        doctype,
-        filters=filters,
-        pluck="name",
-        order_by=None,
-        ignore_permissions=True,
-    )
 
 
 def _registrars(register, doctype, names):
@@ -131,30 +119,14 @@ def _registrars(register, doctype, names):
 
 
 def documents_without_entries(organization, first_day, last_day) -> int:
-    """(4) the number of documents of the month with movements of the management registers and no entries.
+    """(4) the number of the posted documents of the month that reflect in the ledger and have no entries.
 
-    Only the document types that have posting rules are checked: the others never write entries.
+    The same documents as the express check «no_entries»: the document types with posting rules or declared movements of
+    the ledger; a document without management movements (a bank receipt of the ledger only) counts as well.
     """
-    from frappe.beeone.registers import meta
+    from beeone_app.ledger.express_check import no_entries
 
-    from beeone_app.ledger import postings
-
-    ruled = {rule.doctype for rule in postings._RULES}
-    declared = {doctype for doctype, registers in meta.movement_doctypes().items() if LEDGER_ENTRY in registers}
-    count = 0
-    for doctype, registers in meta.movement_doctypes().items():
-        management = [register for register in registers if register != LEDGER_ENTRY]
-        if not management or doctype not in ruled | declared:
-            continue
-        names = _posted_documents(doctype, organization, first_day, last_day)
-        if not names:
-            continue
-        with_movements = set()
-        for register in management:
-            with_movements |= _registrars(register, doctype, names)
-        if with_movements:
-            count += len(with_movements - _registrars(LEDGER_ENTRY, doctype, list(with_movements)))
-    return count
+    return len(no_entries(organization, first_day, last_day))
 
 
 def _subconto_text(kind, value) -> str:

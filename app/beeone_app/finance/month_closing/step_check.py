@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_months, get_last_day, getdate
 
-from beeone_app.finance.month_closing import DOCTYPE, StepResult, d
+from beeone_app.finance.month_closing import DOCTYPE, StepResult, d, months_label
 
 
 def _drafts(doc) -> list[dict]:
@@ -57,19 +57,36 @@ def _missing_rates(doc) -> list[str]:
     return missing
 
 
-def _previous_not_closed(doc) -> str | None:
+def _previous_not_closed(doc) -> tuple[str, str | None] | None:
+    """The previous month of the organization is not «Закрито»: (message, its closing or None).
+
+    The months are closed in order once the closings of the organization have started: a month before the first closing
+    is not checked, a missing closing of the previous month is an error as well as one that is not finished.
+    """
+    previous_month = getdate(add_months(getdate(doc.period_month), -1))
     previous = frappe.db.get_value(
         DOCTYPE,
         {
             "organization": doc.organization,
-            "period_month": add_months(getdate(doc.period_month), -1),
+            "period_month": previous_month,
             "docstatus": ["!=", 2],
             "name": ["!=", doc.name or ""],
         },
-        ["name", "closing_state"],
+        ["name", "closing_state", "docstatus"],
         as_dict=True,
+        order_by="docstatus desc",
     )
-    return previous.name if previous and previous.closing_state != "closed" else None
+    if previous:
+        if previous.docstatus == 1 and previous.closing_state == "closed":
+            return None
+        return _("Закриття попереднього місяця не завершено"), previous.name
+    started = frappe.db.exists(
+        DOCTYPE,
+        {"organization": doc.organization, "period_month": ["<", previous_month], "docstatus": 1, "name": ["!=", doc.name or ""]},
+    )
+    if not started:
+        return None
+    return _("Не виконано закриття попереднього місяця ({0})").format(months_label(previous_month)), None
 
 
 def collect(doc) -> list[dict]:
@@ -87,14 +104,11 @@ def collect(doc) -> list[dict]:
         issues.append({"severity": "error", "message": _("Не задано облікову політику на {0}").format(doc.period_month)})
     previous = _previous_not_closed(doc)
     if previous:
-        issues.append(
-            {
-                "severity": "error",
-                "document_type": DOCTYPE,
-                "document": previous,
-                "message": _("Закриття попереднього місяця не завершено"),
-            }
-        )
+        message, closing = previous
+        issue = {"severity": "error", "message": message}
+        if closing:
+            issue |= {"document_type": DOCTYPE, "document": closing}
+        issues.append(issue)
     return issues
 
 

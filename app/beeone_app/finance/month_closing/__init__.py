@@ -5,8 +5,8 @@
 
 The registrar of every movement is the Month Closing document. Each step marks its movements so that cancelling a step
 deletes only its own: in the registers with a line number the numbers of a step are the range
-`(index * LINE_STEP, (index + 1) * LINE_STEP]`; the accounting register «Управлінський» has no line number, so its
-entries start with the code of the rule (`УП-ЗМ-n`) and the code names the step.
+`(index * LINE_STEP, (index + 1) * LINE_STEP]` by the index in `LINE_ORDER`; the accounting register «Управлінський» has no
+line number, so its entries start with the code of the rule (`УП-ЗМ-n`) and the code names the step.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -15,7 +15,10 @@ import frappe
 from frappe.beeone.registers.record_set import RecordSet, register_write
 
 DOCTYPE = "Month Closing"
-STEPS = ("check", "cost", "exchange_differences", "depreciation", "distribution", "financial_result", "lock")
+# the order of the run: the depreciation is accrued before the cost (its expenses of production are in the month)
+STEPS = ("check", "depreciation", "cost", "exchange_differences", "distribution", "financial_result", "lock")
+# the order that numbers the movements of the steps (LINE_STEP ranges): fixed, the movements already written keep it
+LINE_ORDER = ("check", "cost", "exchange_differences", "depreciation", "distribution", "financial_result", "lock")
 MANDATORY = ("check", "cost", "financial_result")
 # a step may be switched off only when no enabled step needs it
 NEEDED_BY = {
@@ -68,7 +71,7 @@ def money(value) -> float:
 
 
 def line_range(step) -> tuple[int, int]:
-    index = STEPS.index(step)
+    index = LINE_ORDER.index(step)
     return index * LINE_STEP + 1, (index + 1) * LINE_STEP
 
 

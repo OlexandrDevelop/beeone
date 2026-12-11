@@ -44,6 +44,11 @@ def fill_steps(doc) -> None:
     from beeone_app.company.settings import get_setting
 
     if len(doc.get("steps") or []) == len(STEPS):
+        # a closing filled before the order of the steps changed (depreciation before the cost) shows them in the run order
+        rows = sorted(doc.get("steps"), key=lambda row: STEPS.index(row.step) if row.step in STEPS else len(STEPS))
+        for number, row in enumerate(rows, start=1):
+            row.idx = number
+        doc.set("steps", rows)
         return
     off = {"depreciation": not get_setting("use_fixed_assets"), "exchange_differences": not get_setting("use_multi_currency")}
     doc.set("steps", [])

@@ -3,9 +3,10 @@
 
 """Period closing step К5 «Закриття рахунку 79» (BUH-117, docs/бухоблік/закриття-періоду.md, «К5»).
 
-At the end of the closing period of the financial result the balance of each of 791, 792, 793 goes to retained earnings /
-uncovered losses: credit balance (profit) — Дт 79х Кт 441, debit balance (loss) — Дт 442 Кт 79х. 441 and 442 are not netted;
-the use of profit (443) and the profit tax (Дт 981 Кт 641) are manual operations.
+At the end of the closing period of the financial result the netted balance of 79 goes to retained earnings / uncovered
+losses by one entry (Інструкція 291): the subaccounts 791, 792, 793 are first netted into the one whose balance has the sign
+of the total (Дт 79х Кт 79у), then profit — Дт 79х Кт 441, loss — Дт 442 Кт 79х. So one closing never credits 441 and
+debits 442 at once. The use of profit (443) and the profit tax (Дт 981 Кт 641) are manual operations.
 """
 
 from decimal import Decimal
@@ -48,31 +49,40 @@ def is_needed(doc) -> bool:
     return step5_needed(_result_closing_period(doc.organization, doc.period), doc.period)
 
 
+def _entry(account_dr, account_cr, amount, content) -> dict:
+    return {"account_dr": account_dr, "account_cr": account_cr, "amount": amount, "content": content, "rule_code": RULE_CODE}
+
+
 def build_entries(doc) -> list[dict]:
-    """One entry per subaccount of 79 with a non-zero balance at the end of the month; the balance of each is taken separately."""
+    """The subaccounts of 79 netted into one, then one entry of the total balance of 79 to 441 or 442."""
     balances = dict.fromkeys(ACCOUNTS, Decimal(0))
     for row in entry_balances(doc.organization, list(ACCOUNTS), _last_day(doc)):
         if row["account"] in balances:
             balances[row["account"]] += _d(row["amount"])
+    # balance is signed in the debit direction: credit (profit) is negative
+    total = sum(balances.values(), Decimal(0))
+    if not total:
+        # the subaccounts net to zero: they are closed against each other, nothing goes to 44
+        total_sign = 0
+    else:
+        total_sign = 1 if total > 0 else -1
+    # the subaccount that collects the balance: the largest one with the sign of the total (791 when they net to zero)
+    same_sign = [account for account in ACCOUNTS if balances[account] * total_sign > 0]
+    collector = max(same_sign, key=lambda account: abs(balances[account])) if same_sign else ACCOUNTS[0]
     entries = []
     for account in ACCOUNTS:
         balance = balances[account]
-        if not balance:
+        if account == collector or not balance:
             continue
-        # balance is signed in the debit direction: credit (profit) is negative
-        if balance < 0:
-            account_dr, account_cr = account, PROFIT_ACCOUNT
+        # a debit balance of the subaccount moves to the debit of the collector, a credit one to its credit
+        if balance > 0:
+            entries.append(_entry(collector, account, balance, f"Згортання сальдо рахунку {account}"))
         else:
-            account_dr, account_cr = LOSS_ACCOUNT, account
-        entries.append(
-            {
-                "account_dr": account_dr,
-                "account_cr": account_cr,
-                "amount": abs(balance),
-                "content": f"Закриття рахунку {account}",
-                "rule_code": RULE_CODE,
-            }
-        )
+            entries.append(_entry(account, collector, -balance, f"Згортання сальдо рахунку {account}"))
+    if total < 0:
+        entries.append(_entry(collector, PROFIT_ACCOUNT, -total, "Закриття рахунку 79"))
+    elif total > 0:
+        entries.append(_entry(LOSS_ACCOUNT, collector, total, "Закриття рахунку 79"))
     return entries
 
 
@@ -108,7 +118,7 @@ def _kept_entries(doc) -> list[dict]:
 
 
 def run_k5(doc) -> StepResult:
-    """Close 791, 792, 793 on 441/442 at the end of the closing period; otherwise the step is «skipped» without entries.
+    """Close 79 on 441 or 442 at the end of the closing period; otherwise the step is «skipped» without entries.
 
     The entries of К5 are replaced, those of the other steps stay (the balances include the entries of К4 of the document).
     """

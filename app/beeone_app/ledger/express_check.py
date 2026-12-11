@@ -303,6 +303,8 @@ def _account_name(code):
 
 def _closings(organization, months):
     """{first day of the month: closing_state} of the posted closings of the months."""
+    if not months:
+        return {}
     rows = frappe.get_all(
         CLOSING,
         filters={"organization": organization, "docstatus": 1, "period": ["in", months]},
@@ -334,14 +336,29 @@ def closing_not_done(organization, date_from, date_to):
     return problems
 
 
+RESULT_ACCOUNTS = "79"
+PROFIT_ACCOUNT, LOSS_ACCOUNT = "441", "442"
+
+
+def _result_closed(organization, month) -> bool:
+    """The month ends the closing period of the financial result: К5 has closed 79 in it."""
+    from beeone_app.ledger.doctype.ledger_period_closing.ledger_period_closing_form import (
+        _result_closing_period,
+        step5_needed,
+    )
+
+    return step5_needed(_result_closing_period(organization, month), month)
+
+
 @check("classes_not_closed", GROUP_CLOSING, SEVERITY_ERROR)
 def classes_not_closed(organization, date_from, date_to):
-    """After the closing of the month there is a balance on the accounts of classes 7 and 9 (except 91)."""
+    """After the closing of the month there is a balance on the accounts of classes 7 and 9 (91 included: К3 closes it);
+    79 is checked in the months that end the closing period of the financial result (К5)."""
     from frappe.utils import get_last_day
 
     from beeone_app.ledger.queries import balance
 
-    accounts = _leaf_accounts(lambda code: code.startswith(CLASSES_TO_CLOSE) and not code.startswith("91"))
+    accounts = _leaf_accounts(lambda code: code.startswith(CLASSES_TO_CLOSE))
     if not accounts:
         return []
     months = _month_starts(date_from, date_to)
@@ -350,14 +367,45 @@ def classes_not_closed(organization, date_from, date_to):
     problems = []
     for month in months:
         last_day = getdate(get_last_day(month))
-        for row in sorted(balance(organization, list(accounts), last_day), key=lambda r: accounts[r["account"]]):
+        checked = accounts
+        if not _result_closed(organization, month):
+            checked = {name: code for name, code in accounts.items() if not code.startswith(RESULT_ACCOUNTS)}
+        if not checked:
+            continue
+        for row in sorted(balance(organization, list(checked), last_day), key=lambda r: checked[r["account"]]):
             if not flt(row["amount"], 2):
                 continue
-            code = accounts[row["account"]]
+            code = checked[row["account"]]
             message = _("Рахунок {0}: після закриття {1} залишилось сальдо {2}").format(
                 code, _month_label(month), money(row["amount"])
             )
             problems.append(_problem(message, "Ledger Account", row["account"], last_day))
+    return problems
+
+
+@check("retained_earnings_not_netted", GROUP_CLOSING, SEVERITY_WARNING)
+def retained_earnings_not_netted(organization, date_from, date_to):
+    """After the closing of December 441 (profit) and 442 (loss) both have a balance: they are netted at the end of the year."""
+    from frappe.utils import get_last_day
+
+    from beeone_app.ledger.queries import balance
+
+    months = [month for month in _month_starts(date_from, date_to) if month.month == 12]
+    closed = _closings(organization, months)
+    problems = []
+    for month in months:
+        if month not in closed:
+            continue
+        last_day = getdate(get_last_day(month))
+        totals = dict.fromkeys((PROFIT_ACCOUNT, LOSS_ACCOUNT), 0)
+        for row in balance(organization, list(totals), last_day):
+            totals[row["account"]] = totals.get(row["account"], 0) + row["amount"]
+        profit, loss = -flt(totals[PROFIT_ACCOUNT], 2), flt(totals[LOSS_ACCOUNT], 2)
+        if profit and loss:
+            message = _("Після закриття {0} рахунки 441 ({1}) і 442 ({2}) не згорнуто").format(
+                month.year, money(profit), money(loss)
+            )
+            problems.append(_problem(message, "Ledger Account", PROFIT_ACCOUNT, last_day))
     return problems
 
 
@@ -438,36 +486,47 @@ def provisions_missing(organization, date_from, date_to):
 
 @check("cash_limit", GROUP_CASH, SEVERITY_ERROR)
 def cash_limit(organization, date_from, date_to):
-    """A negative balance of 30x, 31x at the end of a day of the period (days with movements)."""
+    """A negative balance of a cash box or a bank account (the first subconto of 30x, 31x) at the end of a day of the period
+    (days with movements): a surplus of one cash box does not cover the shortage of another."""
     from frappe.utils import add_days
 
+    from beeone_app.ledger.closing.step_k0 import _subconto_text
     from beeone_app.ledger.queries import balance
 
     accounts = _leaf_accounts(lambda code: code.startswith(CASH_PREFIXES))
     if not accounts:
         return []
     start, end = getdate(date_from), getdate(date_to)
-    running = {}
-    for row in balance(organization, list(accounts), add_days(start, -1)):
-        running[row["account"]] = running.get(row["account"], 0) + row["amount"]
+    running, kinds = {}, {}
+    for row in balance(organization, list(accounts), add_days(start, -1), levels=(1,)):
+        key = (row["account"], row["levels"][0] or "")
+        running[key] = running.get(key, 0) + row["amount"]
     deltas = {}
-    for side, sign in (("account_dr", 1), ("account_cr", -1)):
+    for side, sign in (("dr", 1), ("cr", -1)):
         for entry in frappe.get_all(
             LEDGER_ENTRY,
-            filters={"organization": organization, "posting_date": ["between", [start, end]], side: ["in", list(accounts)]},
-            fields=[side, "posting_date", "amount"],
+            filters={
+                "organization": organization, "posting_date": ["between", [start, end]], f"account_{side}": ["in", list(accounts)],
+            },
+            fields=[f"account_{side}", f"subconto_{side}_1", f"subconto_{side}_kind_1", "posting_date", "amount"],
             order_by=None,
             limit_page_length=0,
             ignore_permissions=True,
         ):
-            key = (getdate(entry.posting_date), entry[side])
-            deltas[key] = deltas.get(key, 0) + sign * flt(entry.amount)
+            key = (entry[f"account_{side}"], entry[f"subconto_{side}_1"] or "")
+            kinds.setdefault(key, entry[f"subconto_{side}_kind_1"])
+            day_key = (getdate(entry.posting_date), *key)
+            deltas[day_key] = deltas.get(day_key, 0) + sign * flt(entry.amount)
     problems = []
-    for day, account in sorted(deltas, key=lambda k: (k[0], accounts[k[1]])):
-        running[account] = running.get(account, 0) + deltas[(day, account)]
-        if flt(running[account], 2) < 0:
+    for day, account, value in sorted(deltas, key=lambda k: (k[0], accounts[k[1]], k[2])):
+        key = (account, value)
+        running[key] = running.get(key, 0) + deltas[(day, account, value)]
+        if flt(running[key], 2) < 0:
+            where = accounts[account]
+            if value:
+                where = f"{where} ({_subconto_text(kinds.get(key), value)})"
             message = _("Рахунок {0}: від'ємне сальдо {1} на кінець {2}").format(
-                accounts[account], money(running[account]), day.strftime("%d.%m.%Y")
+                where, money(running[key]), day.strftime("%d.%m.%Y")
             )
             problems.append(_problem(message, "Ledger Account", account, day))
     return problems

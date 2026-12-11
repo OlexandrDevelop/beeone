@@ -178,8 +178,8 @@ class TestMonthClosingPosting(BeeOneTestCase):
         self.assertEqual(str(lock), "2026-06-30")
         closing.reload()
         closing.cancel()
-        lock = frappe.db.get_value("Period Lock", {"organization": shipment.organization}, "lock_date")
-        self.assertEqual(str(lock), "2026-05-31")
+        # T-2819: the organization had no lock before the closing — the cancel does not lock May, the lock goes away
+        self.assertFalse(frappe.db.exists("Period Lock", {"organization": shipment.organization}))
 
     def test_exchange_differences_revalue_the_foreign_cash_and_write_the_gain(self):
         from datetime import date, datetime, timedelta

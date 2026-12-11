@@ -3,8 +3,9 @@
 
 """Period closing step К4 «Закриття доходів і витрат» (BUH-116, docs/бухоблік/закриття-періоду.md, «К4»).
 
-The accounts of classes 7 and 9 (except 91, closed by К3) are closed for the month to 791 / 792 / 793. The turnover of the
-month is read per (account, subconto); a debit balance goes Дт 79х Кт account, a credit one Дт account Кт 79х (so an
+The accounts 70–74 and 90–98 of the chart (79 is the result itself; 91 is closed by К3) are closed for the month to
+791 / 792 / 793 by the prefix of the code, so the subaccounts of the user (9491, 7191…) are closed as well. The turnover of
+the month is read per (account, subconto); a debit balance goes Дт 79х Кт account, a credit one Дт account Кт 79х (so an
 opposite balance is closed symmetrically). The subconto of the closed account is carried into the entry, 79х has none.
 """
 
@@ -23,19 +24,30 @@ OPERATING, FINANCIAL, OTHER = "791", "792", "793"
 CENT = Decimal("0.01")
 SLOTS = (1, 2, 3)
 
-# account -> the result account it is closed to; 91 and 23 are not closed here (К3)
-TARGETS = {
-    **dict.fromkeys(("701", "702", "703", "704"), OPERATING),
-    **dict.fromkeys(("901", "902", "903", "943"), OPERATING),
-    **dict.fromkeys(("92", "93", "942", "944", "945", "947", "948", "949"), OPERATING),
-    **dict.fromkeys(("711", "712", "714", "715", "716", "719"), OPERATING),
-    # 73 with its subaccounts (T-2557): asked together, every subaccount is closed by its own entry
-    **dict.fromkeys(("73", "731", "732", "733"), FINANCIAL),
-    **dict.fromkeys(("951", "952"), FINANCIAL),
-    **dict.fromkeys(("742", "744", "746"), OTHER),
-    **dict.fromkeys(("972", "974", "976", "977"), OTHER),
-    "981": OPERATING,
+# the first two digits of the code -> the result account (Інструкція 291: 70, 71, 90, 92–94, 98 — операційна діяльність;
+# 72, 73, 95, 96 — фінансові операції; 74, 97 — інша діяльність); 79 and 91 are not closed here
+PREFIXES = {
+    **dict.fromkeys(("70", "71", "90", "92", "93", "94", "98"), OPERATING),
+    **dict.fromkeys(("72", "73", "95", "96"), FINANCIAL),
+    **dict.fromkeys(("74", "97"), OTHER),
 }
+
+
+def target_of(code: str) -> str | None:
+    """The result account the account is closed to; None for an account К4 does not close."""
+    return PREFIXES.get(str(code or "")[:2])
+
+
+def closed_accounts() -> dict:
+    """{account: result account} of all the accounts of the chart under the prefixes of К4, the subaccounts of any level
+    included (a group account has no entries of its own, a deleted one may still have a turnover)."""
+    rows = frappe.get_all("Ledger Account", fields=["name", "code"], order_by="code asc", ignore_permissions=True)
+    targets = {}
+    for row in rows:
+        target = target_of(row.code or row.name)
+        if target:
+            targets[row.name] = target
+    return targets
 
 
 class StepResult(NamedTuple):
@@ -121,14 +133,17 @@ def build_entries(doc) -> list[dict]:
     first_day = getdate(get_first_day(getdate(doc.period)))
     last_day = getdate(get_last_day(first_day))
     kinds_cache: dict = {}
+    targets = closed_accounts()
     entries = []
+    if not targets:
+        return entries
     for row in sorted(
-        turnover(doc.organization, list(TARGETS), first_day, last_day, levels=SLOTS),
+        turnover(doc.organization, list(targets), first_day, last_day, levels=SLOTS),
         key=lambda r: (r["account"], r["levels"]),
     ):
         account = row["account"]
         balance = (_d(row["debit"]) - _d(row["credit"])).quantize(CENT, rounding=ROUND_HALF_UP)
-        if not balance or account not in TARGETS:
+        if not balance or account not in targets:
             continue
         subconto = _subconto(account, row["levels"], kinds_cache)
         entry = {
@@ -137,9 +152,9 @@ def build_entries(doc) -> list[dict]:
             "rule_code": RULE_CODE,
         }
         if balance > 0:
-            entry |= {"account_dr": TARGETS[account], "account_cr": account, "subconto_cr": subconto}
+            entry |= {"account_dr": targets[account], "account_cr": account, "subconto_cr": subconto}
         else:
-            entry |= {"account_dr": account, "account_cr": TARGETS[account], "subconto_dr": subconto}
+            entry |= {"account_dr": account, "account_cr": targets[account], "subconto_dr": subconto}
         entries.append(entry)
     return entries
 

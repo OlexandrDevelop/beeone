@@ -4,9 +4,12 @@
 """Period closing step К3 «Розподіл виробничих витрат» (BUH-115, docs/бухоблік/закриття-періоду.md, «К3»).
 
 (1) The debit balance of 91 goes to 23 between the nomenclature groups with an output in the month, in proportion to
-the direct costs of the month (the debit turnover of 23 by group without the entries of К3); (2) the balance of 23 of the
-service groups with the income 703 in the month is closed to 903; (3) the balance of 23 of the production groups without
-output stays as work in progress.
+the direct costs of the month (the debit turnover of 23 by group without the entries of К3); the share of a group goes on
+to the cost of its output (Дт 26 Кт 23, by the products of the output of the month) and the part of the products sold goes
+to the cost of sales (Дт 90х Кт 26, НП(С)БО 16 п. 11); (2) the overhead that is not allocated (no output, no base, a credit
+balance) is the cost of sales of the month: Дт 901 / 903 Кт 91 (НП(С)БО 16 п. 16), so 91 has no balance after the step;
+(3) the balance of 23 of the service groups with the income 703 in the month is closed to 903; (4) the balance of 23 of
+the production groups without output stays as work in progress.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -21,7 +24,9 @@ from beeone_app.ledger.entry_writer import write_entries
 
 RULE_CODE = "К3"
 OVERHEAD, PRODUCTION, FINISHED, COST_OF_SERVICES, SERVICE_INCOME = "91", "23", "26", "903", "703"
+COST_OF_PRODUCTS, COST_OF_SALES = "901", "90"
 GROUP, ITEM, DEPARTMENT = "item_category", "income_expense_item", "department"
+PRODUCT, WAREHOUSE, BATCH = "item", "warehouse", "batch"
 CENT = Decimal("0.01")
 SLOTS = (1, 2, 3)
 
@@ -99,8 +104,9 @@ def _split(total: Decimal, bases: list[tuple]) -> list[tuple]:
     return shares
 
 
-def _allocation_entries(doc, first_day, last_day, messages) -> tuple[list[dict], set]:
-    """(1) 91 -> 23 between the groups with an output in the month; also returns those groups."""
+def _allocation_entries(doc, first_day, last_day, messages) -> tuple[list[dict], set, list[tuple]]:
+    """(1) 91 -> 23 between the groups with an output in the month; also returns those groups and the balances of 91 that
+    are not allocated [((СДВ, П), balance)]."""
     # (СДВ; П) of 91 and the groups of 23 in the order of the chart's slots
     overhead = _balances(doc, OVERHEAD, (ITEM, DEPARTMENT), last_day)
     group_slot = _slot(PRODUCTION, GROUP)
@@ -117,21 +123,20 @@ def _allocation_entries(doc, first_day, last_day, messages) -> tuple[list[dict],
         if key[0] in released and amount > 0
     }
     bases = sorted(direct.items())
-    entries = []
+    entries, unallocated = [], []
     for (item, department), balance in sorted(overhead.items(), key=lambda pair: tuple(str(v) for v in pair[0])):
         if not balance:
             continue
         if balance < 0:
             messages.append(
-                _("Кредитове сальдо рахунку 91 ({0}): розподіл не виконано").format(f"{-balance:.2f}".replace(".", ","))
-            )
-            continue
-        if not bases:
-            messages.append(
-                _("Немає випуску продукції або бази розподілу: сальдо рахунку 91 ({0}) не розподілено").format(
-                    f"{balance:.2f}".replace(".", ",")
+                _("Кредитове сальдо рахунку 91 ({0}) не розподілено: зменшує собівартість реалізації").format(
+                    f"{-balance:.2f}".replace(".", ",")
                 )
             )
+            unallocated.append(((item, department), balance))
+            continue
+        if not bases:
+            unallocated.append(((item, department), balance))
             continue
         for group, share in _split(balance, bases):
             entries.append(
@@ -145,7 +150,196 @@ def _allocation_entries(doc, first_day, last_day, messages) -> tuple[list[dict],
                     "rule_code": RULE_CODE,
                 }
             )
-    return entries, released
+    return entries, released, unallocated
+
+
+def _has_services(doc, first_day, last_day) -> bool:
+    """The month has an income from works and services (703) or a cost of them (903)."""
+    for account, side in ((SERVICE_INCOME, "cr"), (COST_OF_SERVICES, "dr")):
+        found = frappe.db.sql(
+            f"""select 1 from `tabLedger Entry` where organization = %(org)s and account_{side} = %(acc)s
+            and posting_date between %(first)s and %(last)s and {_own_k3(doc)} limit 1""",
+            {**_params(doc, first_day, last_day), "acc": account},
+        )
+        if found:
+            return True
+    return False
+
+
+def _unallocated_entries(doc, first_day, last_day, unallocated) -> list[dict]:
+    """(2) The overhead that is not allocated is the cost of sales of the month (НП(С)БО 16 п. 16): Дт 903 Кт 91 when the
+    month has works or services, else Дт 901 Кт 91; a credit balance the other way round."""
+    if not unallocated:
+        return []
+    cost_account = COST_OF_SERVICES if _has_services(doc, first_day, last_day) else COST_OF_PRODUCTS
+    entries = []
+    for (item, department), balance in unallocated:
+        overhead_side = {ITEM: item, DEPARTMENT: department}
+        entry = {
+            "amount": abs(balance),
+            "content": "Нерозподілені постійні загальновиробничі витрати",
+            "rule_code": RULE_CODE,
+        }
+        if balance > 0:
+            entry |= {"account_dr": cost_account, "account_cr": OVERHEAD, "subconto_cr": overhead_side}
+        else:
+            entry |= {"account_dr": OVERHEAD, "account_cr": cost_account, "subconto_dr": overhead_side}
+        entries.append(entry)
+    return entries
+
+
+def _output_rows(doc, first_day, last_day) -> dict:
+    """{group: [((product, warehouse, batch), amount)]} of the output of the month: Дт 26 Кт 23, К3 of this document left out."""
+    group_slot = _slot(PRODUCTION, GROUP)
+    product_slots = [_slot(FINISHED, kind) for kind in (PRODUCT, WAREHOUSE, BATCH)]
+    columns = ", ".join(f"subconto_dr_{slot}" for slot in product_slots)
+    rows = frappe.db.sql(
+        f"""select subconto_cr_{group_slot}, {columns}, sum(amount) from `tabLedger Entry`
+        where organization = %(org)s and account_dr = %(fin)s and account_cr = %(prod)s
+        and posting_date between %(first)s and %(last)s and {_own_k3(doc)}
+        group by subconto_cr_{group_slot}, {columns}""",
+        {**_params(doc, first_day, last_day), "fin": FINISHED, "prod": PRODUCTION},
+    )
+    result: dict = {}
+    for row in rows:
+        amount = _d(row[-1])
+        if row[0] and amount > 0:
+            result.setdefault(row[0], []).append((tuple(row[1:-1]), amount))
+    return {group: sorted(items, key=lambda pair: tuple(str(v) for v in pair[0])) for group, items in result.items()}
+
+
+def _output_entries(doc, first_day, last_day, allocation) -> tuple[list[dict], dict]:
+    """(1) The overhead given to a group goes on to the products of its output in proportion to their output cost:
+    Дт 26 (product) Кт 23 (group; СДВ; П). Returns the entries and {(product, warehouse, batch): amount}."""
+    outputs = _output_rows(doc, first_day, last_day)
+    entries, given = [], {}
+    for allocated in allocation:
+        group = allocated["subconto_dr"][GROUP]
+        if group not in outputs:
+            continue
+        for key, share in _split(allocated["amount"], outputs[group]):
+            if not share:
+                continue
+            given[key] = given.get(key, Decimal(0)) + share
+            entries.append(
+                {
+                    "account_dr": FINISHED,
+                    "account_cr": PRODUCTION,
+                    "amount": share,
+                    "subconto_dr": _product_subconto(key),
+                    "subconto_cr": dict(allocated["subconto_dr"]),
+                    "content": "Загальновиробничі витрати у собівартості випуску",
+                    "rule_code": RULE_CODE,
+                }
+            )
+    return entries, given
+
+
+def _product_subconto(key) -> dict:
+    return {kind: value for kind, value in zip((PRODUCT, WAREHOUSE, BATCH), key) if value}
+
+
+def _earlier_overhead(doc, last_day) -> dict:
+    """{(product, warehouse, batch): amount} of the overhead on 26 left by the К3 of the earlier closings."""
+    slots = [_slot(FINISHED, kind) for kind in (PRODUCT, WAREHOUSE, BATCH)]
+    result: dict = {}
+    for side, sign in (("dr", 1), ("cr", -1)):
+        columns = ", ".join(f"subconto_{side}_{slot}" for slot in slots)
+        rows = frappe.db.sql(
+            f"""select {columns}, sum(amount) from `tabLedger Entry`
+            where organization = %(org)s and account_{side} = %(fin)s and rule_code = %(rule)s
+            and posting_date <= %(last)s and {_own_k3(doc)} group by {columns}""",
+            {**_params(doc, None, last_day), "fin": FINISHED},
+        )
+        for row in rows:
+            key = tuple(row[:-1])
+            result[key] = result.get(key, Decimal(0)) + sign * _d(row[-1])
+    return {key: amount for key, amount in result.items() if amount}
+
+
+def _sold_share(doc, product, first_day, last_day) -> tuple[Decimal, list[tuple]]:
+    """The share of the product sold in the month (sold / (opening + received), at most 1) and the sales rows
+    [((account, subconto), quantity)] of the month: Дт 90х Кт 26 less the returns Дт 26 Кт 90х."""
+    product_slot = _slot(FINISHED, PRODUCT)
+    values = {**_params(doc, first_day, last_day), "fin": FINISHED, "product": product, "sale": f"{COST_OF_SALES}%"}
+    fields = ", ".join(
+        f"subconto_{{side}}_kind_{slot}, subconto_{{side}}_doctype_{slot}, subconto_{{side}}_{slot}" for slot in SLOTS
+    )
+    sales: dict = {}
+    for side, other, sign in (("dr", "cr", 1), ("cr", "dr", -1)):
+        # the sale credits 26 and debits 90х; a return the other way round
+        rows = frappe.db.sql(
+            f"""select account_{side}, {fields.format(side=side)}, sum(qty_{other}) from `tabLedger Entry`
+            where organization = %(org)s and account_{other} = %(fin)s and subconto_{other}_{product_slot} = %(product)s
+            and account_{side} like %(sale)s and posting_date between %(first)s and %(last)s and {_own_k3(doc)}
+            group by account_{side}, {fields.format(side=side)}""",
+            values,
+        )
+        for row in rows:
+            key = (row[0], tuple(row[1:-1]))
+            sales[key] = sales.get(key, Decimal(0)) + sign * _d(row[-1])
+    sales = {key: qty for key, qty in sales.items() if qty > 0}
+    sold = sum(sales.values(), Decimal(0))
+    if not sold:
+        return Decimal(0), []
+    # the quantity the month could sell: the opening balance and the receipts of the month (not the returns from sales)
+    available = frappe.db.sql(
+        f"""select coalesce(sum(case when account_dr = %(fin)s and account_cr != %(fin)s
+                and (posting_date < %(first)s or account_cr not like %(sale)s) then qty_dr else 0 end), 0)
+            - coalesce(sum(case when account_cr = %(fin)s and account_dr != %(fin)s and posting_date < %(first)s
+                then qty_cr else 0 end), 0)
+        from `tabLedger Entry` where organization = %(org)s and posting_date <= %(last)s and {_own_k3(doc)}
+        and ((account_dr = %(fin)s and subconto_dr_{product_slot} = %(product)s)
+            or (account_cr = %(fin)s and subconto_cr_{product_slot} = %(product)s))""",
+        values,
+    )[0][0]
+    available = _d(available)
+    share = Decimal(1) if available <= sold else sold / available
+    return share, sorted(sales.items(), key=lambda pair: (pair[0][0], tuple(str(v) for v in pair[0][1])))
+
+
+def _sales_subconto(raw) -> dict:
+    subconto = {}
+    for index in range(0, len(raw), 3):
+        kind, doctype, value = raw[index : index + 3]
+        if not kind or not value:
+            continue
+        subconto[kind] = (doctype, value) if frappe.get_cached_value("Subconto Kind", kind, "is_dynamic") else value
+    return subconto
+
+
+def _sale_entries(doc, first_day, last_day, given) -> list[dict]:
+    """(1) The overhead on 26 (of this and the earlier closings) of the products sold in the month goes to the cost of
+    sales: Дт 90х (the subconto of the sale) Кт 26 (product), by the sold share of the product."""
+    pool = _earlier_overhead(doc, last_day)
+    for key, amount in given.items():
+        pool[key] = pool.get(key, Decimal(0)) + amount
+    shares: dict = {}
+    entries = []
+    for key, amount in sorted(pool.items(), key=lambda pair: tuple(str(v) for v in pair[0])):
+        if amount <= 0 or not key[0]:
+            continue
+        if key[0] not in shares:
+            shares[key[0]] = _sold_share(doc, key[0], first_day, last_day)
+        share, sales = shares[key[0]]
+        written = (amount * share).quantize(CENT, rounding=ROUND_HALF_UP)
+        if not written or not sales:
+            continue
+        for (account, raw), part in _split(written, sales):
+            if not part:
+                continue
+            entries.append(
+                {
+                    "account_dr": account,
+                    "account_cr": FINISHED,
+                    "amount": part,
+                    "subconto_dr": _sales_subconto(raw),
+                    "subconto_cr": _product_subconto(key),
+                    "content": "Загальновиробничі витрати у собівартості реалізації",
+                    "rule_code": RULE_CODE,
+                }
+            )
+    return entries
 
 
 def _service_entries(doc, first_day, last_day, released) -> list[dict]:
@@ -182,7 +376,11 @@ def build_entries(doc) -> tuple[list[dict], list]:
     last_day = getdate(get_last_day(getdate(doc.period)))
     first_day = getdate(get_first_day(getdate(doc.period)))
     messages: list = []
-    entries, released = _allocation_entries(doc, first_day, last_day, messages)
+    entries, released, unallocated = _allocation_entries(doc, first_day, last_day, messages)
+    output, given = _output_entries(doc, first_day, last_day, entries)
+    entries += output
+    entries += _sale_entries(doc, first_day, last_day, given)
+    entries += _unallocated_entries(doc, first_day, last_day, unallocated)
     entries += _service_entries(doc, first_day, last_day, released)
     return entries, messages
 
