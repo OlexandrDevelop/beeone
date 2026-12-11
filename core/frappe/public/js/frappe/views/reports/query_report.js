@@ -1274,7 +1274,10 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 			const bar = $scroll[0].offsetHeight - $scroll[0].clientHeight;
 			height = Math.min(room, last.offsetTop + last.offsetHeight + bar + 1);
 		}
-		const css = { height: height + "px", "max-height": room + "px" };
+		// the library hides the scroll bar of a body its rows fitted in (Style.setBodyStyle): the body made lower here,
+		// a smaller window, would cut its last rows without one (T-2810). The height above leaves no scroll bar to rows
+		// that fit.
+		const css = { height: height + "px", "max-height": room + "px", "overflow-y": "" };
 		// the library gave the body the width of the window at the first render: a window made larger (maximized)
 		// would keep the columns past it hidden. The rows are as wide as their columns.
 		const wrapper = this.datatable && this.datatable.datatableWrapper;
@@ -1342,16 +1345,35 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		this.page.wrapper.addClass("bo-report-page");
 		this.bo_render_bands();
 		this.bo_fit_height();
-		// a group opened or closed changes the number of rows in view
-		const refit = () => setTimeout(() => this.bo_fit_height(), 50);
-		this.$report.off("click.bo-fit").on("click.bo-fit", ".dt-tree-node__toggle", refit);
-		this.$report_footer && this.$report_footer.off("click.bo-fit").on("click.bo-fit", "button", refit);
+		// Every change of the rows in view goes through the body renderer, which puts the rows into the body anew: a
+		// group opened or closed (its toggle, the keyboard), the level buttons, «Розгорнути / Згорнути все», sorting.
+		// The body is fitted to the rows then, before the frame is painted (T-2810: «Згорнути все» and «Розгорнути
+		// все» left the height of the collapsed tree, and the rows scrolled in a box half the window high).
+		const body = this.datatable && this.datatable.bodyScrollable;
+		if (body && window.MutationObserver && this.bo_body !== body) {
+			this.bo_body = body;
+			if (this.bo_body_observer) this.bo_body_observer.disconnect();
+			let frame = 0;
+			this.bo_body_observer = new MutationObserver(() => {
+				if (frame) return;
+				frame = requestAnimationFrame(() => {
+					frame = 0;
+					if (body.isConnected) this.bo_fit_height();
+				});
+			});
+			this.bo_body_observer.observe(body, { childList: true });
+		}
 		if (!this.bo_resize) {
-			// the page settles after the render (filters, messages, the window size): fit again when it does
+			// the page settles after the render: the window size, the filters, the summary, the chart and the messages
+			// over the table (a report draws its own band there later, payment_calendar_report.js) move the table
 			this.bo_resize = frappe.utils.debounce(() => this.bo_fit_height(), 100);
 			$(window).on("resize", this.bo_resize);
-			const area = this.$report.closest(".bo-win-body")[0];
-			if (area && window.ResizeObserver) new ResizeObserver(this.bo_resize).observe(area);
+			if (window.ResizeObserver) {
+				const observer = new ResizeObserver(this.bo_resize);
+				const area = this.$report.closest(".bo-win-body")[0];
+				const page_body = this.page.main.closest(".page-body")[0];
+				[area, page_body, this.page.main[0]].forEach((el) => el && observer.observe(el));
+			}
 		}
 		setTimeout(() => this.bo_fit_height(), 300);
 	}
@@ -2752,7 +2774,6 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		this.$tree_footer.on("click", "[data-bo-level]", (e) => {
 			this.$tree_footer.find("#tree-level").val(cint(e.currentTarget.dataset.boLevel) + 1);
 			this.set_tree_level();
-			setTimeout(() => this.bo_fit_height(), 50);
 		});
 	}
 
