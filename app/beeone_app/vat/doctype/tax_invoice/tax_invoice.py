@@ -539,13 +539,19 @@ class TaxInvoice(BeeOneDocument):
 
     def operation_class(self, row):
         """`vat_operation_class` of the row by its rate: the main rate, another rate, the zero rate, exempt or
-        not an object. The export zero rate is not told from the other one: the invoice has no sign of an export."""
+        not an object. The zero rate of a supply to a non-resident buyer is the export (ПКУ ст. 195.1.1: the goods leave
+        the customs territory by the export customs declaration, form line 2.1); any other zero rate is «zero_other»
+        (form line 3)."""
         kind, percent = vat_kind_and_percent(row.vat_rate)
         if kind in ("exempt", "not_object"):
             return kind
         if percent <= 0:
-            return "zero_other"
+            return "zero_export" if self.is_export() else "zero_other"
         return "taxable_main" if percent == 20 else "taxable_other"
+
+    def is_export(self):
+        """The buyer is a non-resident (Counterparty.is_nonresident): the supply is an export."""
+        return bool(self.counterparty and frappe.db.get_value("Counterparty", self.counterparty, "is_nonresident"))
 
     def liabilities_movements(self):
         """One receipt per (VAT rate, operation class) with the base in hryvnias and the VAT of the rows; the

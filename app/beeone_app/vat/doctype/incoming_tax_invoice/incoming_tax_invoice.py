@@ -61,12 +61,14 @@ class IncomingTaxInvoice(BeeOneDocument):
     def validate(self):
         self.fill_from_declaration()
         self.set_posting_date()
+        self.set_credit_period()
         self.calculate_totals()
         self.check_organization_is_vat_payer()
         self.check_adjustment_source()
         self.check_conditional_mandatory()
         self.check_supplier_tin()
         self.check_erpn_registration()
+        self.check_credit_period()
         self.check_supplier_invoice_unique()
         self.check_credit_share()
         self.check_exchange_rate()
@@ -84,6 +86,30 @@ class IncomingTaxInvoice(BeeOneDocument):
         before = None if self.is_new() else self.get_doc_before_save()
         if before is None or str(before.get("erpn_reg_date") or "")[:10] != str(self.erpn_reg_date)[:10]:
             self.posting_date = getdate(self.erpn_reg_date)
+
+    def set_credit_period(self):
+        """A2: the credit goes to the month of the registration in ERPN unless the user chose a later month (ПКУ ст. 198.6:
+        the right to the credit lasts 365 days from the date of the tax invoice); the period is the first day of it."""
+        if self.get("credit_period"):
+            self.credit_period = get_first_day(self.credit_period)
+        elif self.get("erpn_reg_date"):
+            self.credit_period = get_first_day(self.erpn_reg_date)
+
+    def check_credit_period(self):
+        """The chosen period is not before the month of the registration and starts within the 365 days from the date of
+        the tax invoice (a tax invoice without the right to the credit has no term)."""
+        if not (self.get("credit_period") and self.get("erpn_reg_date")) or _history():
+            return
+        period = getdate(self.credit_period)
+        if period < get_first_day(self.erpn_reg_date):
+            frappe.throw(_("Період податкового кредиту {0} не може бути раніше місяця реєстрації в ЄРПН ({1})").format(
+                period, get_first_day(self.erpn_reg_date)))
+        if self.credit_kind == "none":
+            return
+        deadline = self.credit_deadline()
+        if deadline and period > getdate(deadline):
+            frappe.throw(_("Строк права на податковий кредит за ПН від {0} минув {1}: оберіть період не пізніше "
+                           "цього строку").format(self.supplier_invoice_date or self.erpn_reg_date, deadline))
 
     def calculate_totals(self):
         """`total_base` = Σ base, `total_vat` = Σ vat_amount, `total_amount` = `total_base + total_vat` (signed for an adjustment)."""
@@ -162,15 +188,16 @@ class IncomingTaxInvoice(BeeOneDocument):
         # an edit in place moves the credit: neither the old nor the new period may be filed
         before = self.get_doc_before_save()
         if before is not None and before.docstatus == 1 and before.get("erpn_reg_date"):
-            self.check_period_not_filed(before.erpn_reg_date, before.organization)
-        self.check_period_not_filed(self.erpn_reg_date, self.organization)
+            self.check_period_not_filed(before.get("credit_period") or before.erpn_reg_date, before.organization)
+        self.check_period_not_filed(self.tax_period_start(), self.organization)
 
     def _check_before_unpost(self):
         super()._check_before_unpost()
-        self.check_period_not_filed(self.erpn_reg_date, self.organization)
+        self.check_period_not_filed(self.tax_period_start(), self.organization)
 
     def check_period_not_filed(self, reg_date, organization):
-        """The credit period (the month of `erpn_reg_date`) is closed by a filed VAT return (docs: «Подано»)."""
+        """The credit period (`credit_period`, else the month of `erpn_reg_date`) is closed by a filed VAT return (docs:
+        «Подано»)."""
         if not reg_date:
             return
         start = get_first_day(reg_date)
@@ -213,7 +240,8 @@ class IncomingTaxInvoice(BeeOneDocument):
         return {VAT_CREDIT: self.credit_movements(), VAT_FIRST_EVENT: self.first_event_movements()}
 
     def credit_movements(self):
-        """Per row: base, the credit VAT and the VAT without the right, in the month of `erpn_reg_date` (A2).
+        """Per row: base, the credit VAT and the VAT without the right, in the credit period (A2: the month of
+        `erpn_reg_date` or a later one chosen within 365 days).
         Full: credit = VAT; pro rata: VAT × share / 100; none: credit 0. Signs of an adjustment are kept."""
         period = self.tax_period_start()
         rows = []
@@ -398,24 +426,23 @@ class IncomingTaxInvoice(BeeOneDocument):
             frappe.throw(_("За документом „{0}“ вже отримано ПН на всю суму").format(self.purchase_document))
 
     def tax_period_start(self):
-        """A2: the tax period of the credit is the month of `erpn_reg_date`, not of the invoice date."""
+        """A2: the tax period of the credit is the chosen credit period, else the month of `erpn_reg_date`, not of the
+        invoice date."""
+        if self.get("credit_period"):
+            return get_first_day(self.credit_period)
         return get_first_day(self.erpn_reg_date)
 
     def credit_deadline(self):
-        """A2: the last day of the right to the credit: `erpn_reg_date` + the Tax Parameter `credit_period_days`
-        valid on that date (a global value, not hard-coded); None when the parameter is not set."""
-        rows = frappe.get_all(
-            "Tax Parameter",
-            filters={"parameter": "credit_period_days", "valid_from": ["<=", str(self.erpn_reg_date)]},
-            or_filters=[["organization", "is", "not set"]],
-            fields=["value", "organization"],
-            order_by="valid_from desc, creation desc",
-            limit=5,
-        )
-        for row in rows:
-            if not row.organization and row.value:
-                return add_days(getdate(self.erpn_reg_date), int(row.value))
-        return None
+        """A2: the last day of the right to the credit (ПКУ ст. 198.6): the date of the tax invoice (`supplier_invoice_date`,
+        of an import — the date of the customs declaration) + the Tax Parameter `credit_period_days` valid on that date
+        (of the organization, else the common one; not hard-coded); None when the parameter is not set."""
+        from beeone_app.company.tax_parameters import tax_parameter
+
+        start = self.get("supplier_invoice_date") or self.get("erpn_reg_date")
+        if not start:
+            return None
+        days = tax_parameter("credit_period_days", self.organization, getdate(start))
+        return add_days(getdate(start), int(flt(days))) if days else None
 
     def check_conditional_mandatory(self):
         """The platform does not enforce `mandatory_depends_on` on the server, so the conditions are checked here."""

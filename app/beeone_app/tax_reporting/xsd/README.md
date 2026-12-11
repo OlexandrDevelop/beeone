@@ -61,3 +61,17 @@ Unmodified bytes (the upper-case `.XSD` renamed to `.xsd`), the latest version o
 | S0401212.xsd | № 1-ціни (пром) (місячна), from 2025 (наказ Держстату від 28.03.2024 № 66) | СКЗ 1.34.0.0 (627351.zip) | d2e4ef7e73fcf01cf0226ed6e709caf94c7f04b3ca35c66822a016a4c923d918 |
 
 1.34.9.0 is an update package without `common_types.xsd`: these schemas include the one of 1.34.0.0 kept here.
+
+## T-2818 — the VAT return of an individual entrepreneur (F02)
+
+Unmodified bytes from the same СКЗ **1.34.0.0** package (627351.zip, SHA-256 `5fc5704640880ef8933734aa01f327b8e7d1c4f4bc693077cedb90a0870befe1`,
+downloaded 2026-12-11 through https://web.archive.org/web/20261127000000id_/https://tax.gov.ua/data/files/627351.zip),
+folder `xsd` of the NSIS installer (7-Zip). The J0… files of the same forms kept here are byte-identical to that package.
+`spr/spr_doc.xml` of the package lists no current Д1 of F02 (F02005 has no version from 01.10.2024), so there is none.
+
+| File | Form | SHA-256 |
+|---|---|---|
+| F0200126.xsd | Декларація з ПДВ (фізична особа) | 8f2475eb3bcd34a0ed229395b34588dc9a0f0e75032da80b2a7ceb888ce79967 |
+| F0215226.xsd | Д2 (фізична особа) | a3ed55636f50ad8448520cdfc6a1a9748c4cc03a6e954f0b4a1483e77a9be862 |
+| F0217026.xsd | Уточнюючий розрахунок з ПДВ (фізична особа) | 903be17c386cd4491226840168ae8b324c945ab3f925231f801e671b34d4b49a |
+| F0299826.xsd | Д3 заява про повернення бюджетного відшкодування (фізична особа) | c3049af7804f4938595744afb67663f85846cbe813fa5ec49b79e2da9df2b07b |

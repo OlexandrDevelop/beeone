@@ -25,11 +25,22 @@ BLANKS = {"vat_return": "vat_return", "profit_return": "profit_return", "ep_llc"
           "stat_services_trade": "stat_services_trade", "stat_ict": "stat_ict"}
 FIN_FORMS = {"full": ["fin_f1", "fin_f2"], "small": ["fin_small"], "micro": ["fin_micro"]}
 
-# the lines of the VAT return of BeeOne -> the fields of the declaration (наказ МФУ № 21 у редакції № 400 від 09.08.2024)
+# the lines of the VAT return of BeeOne -> the fields of the declaration (наказ МФУ № 21 у редакції № 400 від 09.08.2024):
+# 2.1 the export at 0 %, 2.2 the exempt export, 3 the other 0 %, 4.x the compensating liabilities (art. 198.5 / 199.1),
+# 5 / 5.1 the supplies outside the scope with the exempt ones in 5.1, 10.x the credit by rate, 11.x the import by customs
+# declarations, 14 the adjustments of the credit, 19.1-21 by art. 200.1 / 200¹.3 (report/vat_return LINE_TITLES)
 VAT_FIELDS = {"R11GA": ["1"], "R11GB": ["6.1"], "R12GA": ["3.7"], "R12GB": ["6.7"], "R13GA": ["3.14"], "R13GB": ["6.14"],
-              "R21GA": ["2"], "R50GA": ["4", "5"], "R51GA": ["4"], "R90GB": ["10.1"], "R101GB": ["13"],
-              "R140GB": ["15"], "R160GB": ["19"], "R161GB": ["19"], "R170GB": ["16.1"], "R180GB": ["20"],
-              "R190GB": ["18"], "R200GB": ["21"], "R210GB": ["22"]}
+              "R21GA": ["F2.1A"], "R22GA": ["F2.2A"], "R30GA": ["F3A"],
+              "R41GA": ["F4.1A"], "R41GB": ["F4.1B"], "R42GA": ["F4.2A"], "R42GB": ["F4.2B"], "R43GA": ["F4.3A"],
+              "R43GB": ["F4.3B"], "R50GA": ["4", "5"], "R51GA": ["4"], "R90GB": ["10.1"],
+              "R101GA": ["F10.1A"], "R101GB": ["F10.1B"], "R102GA": ["F10.2A"], "R102GB": ["F10.2B"],
+              "R103GA": ["F10.3A"], "R103GB": ["F10.3B"], "R104GA": ["F10.4A"],
+              "R111GA": ["F11.1A"], "R111GB": ["F11.1B"], "R112GA": ["F11.2A"], "R112GB": ["F11.2B"],
+              "R113GA": ["F11.3A"], "R113GB": ["F11.3B"], "R114GA": ["F11.4A"],
+              "R140GA": ["F14A"], "R140GB": ["F14B", "15"], "R160GB": ["19"], "R161GB": ["19"], "R170GB": ["16.1"],
+              "R180GB": ["20"], "R190GB": ["18"], "R191G3": ["F19.1G3"], "R191GB": ["F19.1"], "R200GB": ["F20"],
+              "R201GB": ["F20.1"], "R202GB": ["F20.2"], "R2021GB": ["21"], "R2022GB": ["F20.2.2"],
+              "R203GB": ["F20.3"], "R210GB": ["22"]}
 # Ф4: the columns of the form (3 зареєстрований … 10 разом) of the table «Ф4» of the report
 EQUITY_COLUMNS = {"registered": 3, "revaluation": 4, "additional": 5, "reserve": 6, "retained": 7, "unpaid": 8,
                   "withdrawn": 9, "total": 10}

@@ -18,8 +18,10 @@ from beeone_app.tests.factories.tax_reporting import make_reporting_setting
 from beeone_app.tests.factories.vat import make_tax_invoice
 
 HEAD = ("ВЛАДИСЛАВ ЧОРНОБАЙ", "3474613973")
-LINES = {"1": 4254108.92, "6.1": 850821.79, "10.1": 850822, "13": 893890.77, "16": 893890.77, "19": 79567,
-         "16.1": 973458, "18": 122636, "22": 122636}
+# the credit of 20 % is line 10.1 of the form (F10.1A / F10.1B); without the sum of art. 200¹.3 the whole negative value
+# is over it (19.1) and is carried forward (21)
+LINES = {"1": 4254108.92, "6.1": 850821.79, "10.1": 850822, "F10.1A": 4469453.85, "F10.1B": 893890.77,
+         "13": 893890.77, "16": 893890.77, "19": 79567, "16.1": 973458, "18": 122636, "F19.1": 122636, "22": 122636}
 
 
 def _person(organization, kind):
@@ -86,7 +88,9 @@ class TestXmlVatReturn(BeeOneTestCase):
                     "R161GB": "79567", "R170GB": "973458", "R190GB": "122636", "R191GB": "122636",
                     "R210GB": "122636", "HD1": "1", "HD2": "1", "HBOS": HEAD[0], "HKBOS": HEAD[1]}
         self.assertEqual({k: body.get(k) for k in expected}, expected)
-        self.assertEqual(body["R101GA"], "1591022")  # the base of table 2.1
+        # the base of 10.1 is the base of the credit at 20 % of the report, not the base of all rates of table 2.1
+        self.assertEqual(body["R101GA"], "4469454")
+        self.assertNotIn("R200GB", body)
         self.assertNotIn("R180GB", body)
         # Д1 table 1.1: only the tax invoice not registered in ЄРПН
         self.assertEqual(d1["T111RXXXXG2"], {1: "431019326554"})
@@ -124,7 +128,7 @@ class TestXmlVatReturn(BeeOneTestCase):
         _name, _x, head, body = files[0]
         self.assertNotIn("LINKED_DOCS", head)
         self.assertNotIn("HD1", body)
-        self.assertNotIn("R101GA", body)
+        self.assertEqual(body["R101GA"], "4469454")
         self.assertEqual(body["R210GB"], "122636")
 
     def test_a_new_original_is_marked_hzn(self):
@@ -133,10 +137,11 @@ class TestXmlVatReturn(BeeOneTestCase):
         self.assertEqual(body["HZN"], "1")
         self.assertNotIn("HZ", body)
 
-    def test_a_correcting_report_is_refused(self):
+    def test_a_correcting_report_needs_the_filed_declaration(self):
+        # the correction is the уточнюючий розрахунок J0217026 (test_vat_return_audit): it corrects a filed declaration
         with self.assertRaises(xml_export.XmlExportError) as caught:
             self._files(self._report(report_type="correcting"))
-        self.assertIn("J0217026", str(caught.exception))
+        self.assertIn("немає поданої декларації", str(caught.exception))
 
     def test_a_wrong_date_of_a_tax_invoice_names_it(self):
         rows = [{"section": "purchase", "tin": "436324109139", "invoice_number": "1452", "invoice_date": "0206-05-07",

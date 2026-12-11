@@ -1,12 +1,11 @@
 """VAT Return report: structure (ZVT-010) and formulas of sections I-III (ZVT-024).
 
 The `vat_return` view of Regulated Report per docs/звітність/декларація-пдв.md.
-Lines 1-21 are summed from the VAT Liabilities and VAT Credit registers by
-`tax_period`; control ratios VAT-1..VAT-7 (ZVT-025) are `run_controls`; appendices D1/D5
-are built by `build_appendices` (ZVT-026); the XML package is `integrations/vat_package.py`; signing and
-submission belong to other tasks. Line numbers are internal; the mapping to the
-official form and the form code/XSD version come from the XML schema registry
-(docs/звітність/xml-формати.md), never from this module.
+Lines 1-22 are summed from the VAT Liabilities and VAT Credit registers by
+`tax_period`; control ratios VAT-1..VAT-10 (ZVT-025) are `run_controls`; appendix D1 (its adjustments are rows of D1)
+is built by `build_appendices` (ZVT-026); the XML is `xml_forms/vat_return.py`; signing and
+submission belong to other tasks. Line numbers are internal; the lines «F…» are the lines of the official form
+(наказ МФУ № 21 у ред. № 400) BeeOne fills beside them, `blanks.values.VAT_FIELDS` maps both to the XSD.
 """
 
 from copy import deepcopy
@@ -65,9 +64,10 @@ SECTIONS = [
     {"id": "II", "label": "Section II. Tax credit", "rows": []},
     {"id": "III", "label": "Section III. Total", "rows": []},
 ]
+# the adjustments are rows of D1 (tables 1.2 / 2.2 of J0200526): the official Д5 (J0215726) is the pro rata share, not
+# a list of adjustments, so the report has no appendix of its own named D5
 APPENDICES = [
     {"id": "D1", "label": "Appendix D1. Breakdown by counterparties", "rows": []},
-    {"id": "D5", "label": "Appendix D5. Adjustments", "rows": []},
 ]
 
 
@@ -98,13 +98,28 @@ def get_templates(variant="with_appendices"):
 
 PRECISION = 2  # kopecks, no rounding to whole hryvnias (docs: «Показники форми»)
 RATE_SYSTEM = "simplified_3"  # single tax group 3: the only quarterly payers
-MANUAL_ROWS = ("15", "21")  # lines entered by hand in the Regulated Report
+# lines entered by hand in the Regulated Report: 15 the credit adjustment, 21 the refund to the bank account (form line
+# 20.2.1), F20.2.2 the refund against other payments, F20.1 the sum against the VAT debt, F19.1G3 the sum of art. 200¹.3
+# (the registration sum of СЕА ПДВ on the day of filing)
+REGISTRATION_SUM = "F19.1G3"
+MANUAL_ROWS = ("15", "21", "F20.1", "F20.2.2", REGISTRATION_SUM)
 UNUSABLE_STATUSES = ("outdated", "rejected")
 
 # standard rate (percent) -> (base line, VAT line)
 RATE_LINES = {20: ("1", "6.1"), 14: ("3.14", "6.14"), 7: ("3.7", "6.7")}
 NOT_TAXED_LINES = {"exempt": "4", "not_object": "5"}
 ZERO_CLASSES = ("zero_export", "zero_other")
+# the lines of the official form (наказ МФУ № 21 у ред. № 400) that BeeOne fills beside its own numbering: «F» + the
+# line of the form + the column (A the base, B the VAT); `blanks.values.VAT_FIELDS` maps them to the XSD
+EXPORT_ZERO, EXPORT_EXEMPT, OTHER_ZERO = "F2.1A", "F2.2A", "F3A"
+# the rate (percent) -> the form line of the credit by rate: 10.x domestic, 11.x import by a customs declaration; 4.x the
+# liabilities of art. 198.5 / 199.1 that compensate the credit without the right to it
+CREDIT_FORM_LINES = {"domestic": {20: "F10.1", 7: "F10.2", 14: "F10.3", 0: "F10.4"},
+                     "import": {20: "F11.1", 7: "F11.2", 14: "F11.3", 0: "F11.4"}}
+COMPENSATING_LINES = {20: "F4.1", 7: "F4.2", 14: "F4.3"}
+CREDIT_ADJUSTMENT_LINE = "F14"
+D1_CREDIT_LINES = ("F10.1B", "F10.2B", "F10.3B", "F14B")  # the credit lines of the form marked «Д1»
+IMPORT_KIND, ADJUSTMENT_KIND = "import", "adjustment"  # Incoming Tax Invoice.operation_kind
 
 LINE_TITLES = {
     "1": "Supplies at 20 %, base",
@@ -117,7 +132,32 @@ LINE_TITLES = {
     "6.1": "VAT at 20 %",
     "6.7": "VAT at 7 %",
     "6.14": "VAT at 14 %",
+    "F2.1A": "Export at 0 %, base (form line 2.1)",
+    "F2.2A": "Exempt export, base (form line 2.2)",
+    "F3A": "Other supplies at 0 %, base (form line 3)",
+    "F4.1A": "Compensating liabilities art. 198.5 / 199 at 20 %, base (form line 4.1)",
+    "F4.1B": "Compensating liabilities art. 198.5 / 199 at 20 %, VAT (form line 4.1)",
+    "F4.2A": "Compensating liabilities art. 198.5 / 199 at 7 %, base (form line 4.2)",
+    "F4.2B": "Compensating liabilities art. 198.5 / 199 at 7 %, VAT (form line 4.2)",
+    "F4.3A": "Compensating liabilities art. 198.5 / 199 at 14 %, base (form line 4.3)",
+    "F4.3B": "Compensating liabilities art. 198.5 / 199 at 14 %, VAT (form line 4.3)",
     "10.1": "Total tax liabilities",
+    "F10.1A": "Purchases at 20 %, base (form line 10.1)",
+    "F10.1B": "Purchases at 20 %, VAT (form line 10.1)",
+    "F10.2A": "Purchases at 7 %, base (form line 10.2)",
+    "F10.2B": "Purchases at 7 %, VAT (form line 10.2)",
+    "F10.3A": "Purchases at 14 %, base (form line 10.3)",
+    "F10.3B": "Purchases at 14 %, VAT (form line 10.3)",
+    "F10.4A": "Purchases at 0 % or without VAT, base (form line 10.4)",
+    "F11.1A": "Import at 20 % by customs declarations, base (form line 11.1)",
+    "F11.1B": "Import at 20 % by customs declarations, VAT (form line 11.1)",
+    "F11.2A": "Import at 7 % by customs declarations, base (form line 11.2)",
+    "F11.2B": "Import at 7 % by customs declarations, VAT (form line 11.2)",
+    "F11.3A": "Import at 14 % by customs declarations, base (form line 11.3)",
+    "F11.3B": "Import at 14 % by customs declarations, VAT (form line 11.3)",
+    "F11.4A": "Import without VAT, base (form line 11.4)",
+    "F14A": "Credit adjustments by received adjustment calculations, base (form line 14)",
+    "F14B": "Credit adjustments by received adjustment calculations, VAT (form line 14)",
     "13": "Tax credit by registered tax invoices",
     "15": "Credit adjustment by apportionment (art. 198/199)",
     "16": "Total tax credit",
@@ -125,15 +165,24 @@ LINE_TITLES = {
     "16.1": "Total tax credit with the negative value of the previous period",
     "18": "Negative value (refund / carry-forward)",
     "19": "Negative value of the previous period",
+    "F19.1G3": "Sum of art. 200¹.3 on the day of filing (registration sum)",
+    "F19.1": "Negative value over the sum of art. 200¹.3 (form line 19.1)",
+    "F20": "Negative value within the sum of art. 200¹.3 (form line 20)",
+    "F20.1": "Against the VAT debt (form line 20.1)",
+    "F20.2": "Budget refund (form line 20.2)",
+    "F20.2.2": "Refund against other payments to the budget (form line 20.2.2)",
+    "F20.3": "Within the sum, carried to the next period (form line 20.3)",
     "20": "Payable after the previous-period balance",
-    "21": "Claimed for refund / carry-forward",
+    "21": "Refund to the bank account (form line 20.2.1)",
     "22": "Negative value carried to the next period",
 }
 
 SECTION_LINES = (
-    ("I", ("1", "2", "3", "3.7", "3.14", "4", "5", "6.1", "6.7", "6.14", "10.1")),
-    ("II", ("13", "15", "16", "19", "16.1")),
-    ("III", ("17", "18", "20", "21", "22")),
+    ("I", ("1", "2", "3", "3.7", "3.14", "4", "5", "6.1", "6.7", "6.14", "F2.1A", "F2.2A", "F3A", "F4.1A", "F4.1B",
+           "F4.2A", "F4.2B", "F4.3A", "F4.3B", "10.1")),
+    ("II", ("F10.1A", "F10.1B", "F10.2A", "F10.2B", "F10.3A", "F10.3B", "F10.4A", "F11.1A", "F11.1B", "F11.2A",
+            "F11.2B", "F11.3A", "F11.3B", "F11.4A", "F14A", "F14B", "13", "15", "16", "19", "16.1")),
+    ("III", ("17", "18", "20", "F19.1G3", "F19.1", "F20", "F20.1", "F20.2", "21", "F20.2.2", "F20.3", "22")),
 )
 
 
@@ -183,14 +232,20 @@ def _rate_percent(rate_name, cache):
     return cache[rate_name]
 
 
+def _nonresident(counterparty, cache):
+    if counterparty not in cache:
+        cache[counterparty] = bool(counterparty and frappe.db.get_value("Counterparty", counterparty, "is_nonresident"))
+    return cache[counterparty]
+
+
 def _liabilities(organization, date_from, date_to):
     rows = frappe.get_all(
         "VAT Liabilities",
         filters={"organization": organization, "tax_period": ["between", [date_from, date_to]]},
-        fields=["vat_rate", "operation_class", "tax_document_type", "base", "vat_amount", "registered"],
+        fields=["vat_rate", "operation_class", "tax_document_type", "base", "vat_amount", "registered", "counterparty"],
         limit_page_length=0,
     )
-    rates = {}
+    rates, nonresidents = {}, {}
     totals = {}
 
     def add(line, key, value):
@@ -207,12 +262,19 @@ def _liabilities(organization, date_from, date_to):
         ):
             continue
         klass = row.operation_class
+        # the export (form line 2): the zero rate of an export, or a supply to a non-resident buyer (the goods leave
+        # the customs territory by its customs declaration)
+        export = klass == "zero_export" or _nonresident(row.counterparty, nonresidents)
+        if klass == "exempt" and export:
+            add(EXPORT_EXEMPT, "base", row.base)
+            continue
         if klass in NOT_TAXED_LINES:
             add(NOT_TAXED_LINES[klass], "base", row.base)
             continue
         percent = _rate_percent(row.vat_rate, rates) if row.vat_rate else 0
         if klass in ZERO_CLASSES or percent == 0:
             add("2", "base", row.base)
+            add(EXPORT_ZERO if export else OTHER_ZERO, "base", row.base)
             add("6.0", "vat_amount", row.vat_amount)
             continue
         lines = RATE_LINES.get(int(percent))
@@ -223,20 +285,66 @@ def _liabilities(organization, date_from, date_to):
     return totals
 
 
-def _credit(organization, date_from, date_to):
-    """Σ credit_vat of registered tax invoices: «Повний» + «Пропорційно» share."""
+def credit_rows(organization, date_from, date_to):
+    """The VAT Credit lines of the period by registered tax invoices (and customs declarations), every kind of the
+    credit: the whole VAT of a line (`vat` = credit + without the right) is the credit of the form (lines 10, 11, 14),
+    the part without the right goes to the compensating liabilities of line 4 (art. 198.5 / 199.1). `kind` is the
+    operation kind of the incoming tax invoice («import» — the customs declaration, «adjustment» — a received
+    adjustment calculation)."""
     rows = frappe.get_all(
         "VAT Credit",
         filters={
             "organization": organization,
             "tax_period": ["between", [date_from, date_to]],
-            "credit_kind": ["in", ["full", "pro_rata"]],
             "erpn_reg_number": ["!=", ""],
         },
-        fields=["credit_vat"],
+        fields=["name", "counterparty", "tax_document", "erpn_reg_number", "supplier_invoice_date", "vat_rate",
+                "credit_kind", "base", "credit_vat", "non_credit_vat"],
+        order_by="tax_period, counterparty, erpn_reg_number, name",
         limit_page_length=0,
     )
-    return sum(flt(r.credit_vat) for r in rows)
+    names = list({r.tax_document for r in rows if r.tax_document})
+    kinds = {}
+    if names:
+        kinds = {d.name: d.operation_kind for d in frappe.get_all(
+            "Incoming Tax Invoice", filters={"name": ["in", names]}, fields=["name", "operation_kind"],
+            limit_page_length=0)}
+    rates = {}
+    for row in rows:
+        row.vat = _money(flt(row.credit_vat) + flt(row.non_credit_vat))
+        row.percent = int(_rate_percent(row.vat_rate, rates)) if row.vat_rate else 0
+        kind = kinds.get(row.tax_document) or "invoice"
+        row.kind = ADJUSTMENT_KIND if kind == ADJUSTMENT_KIND or row.vat < 0 else kind
+    return rows
+
+
+def _credit(organization, date_from, date_to):
+    """{form line: amount} of section II and of line 4: the credit by rate (10.x), the import (11.x), the received
+    adjustments (14) and the compensating liabilities by rate (4.x)."""
+    totals = {}
+
+    def add(line, value):
+        totals[line] = totals.get(line, 0.0) + flt(value)
+
+    for row in credit_rows(organization, date_from, date_to):
+        if row.kind == ADJUSTMENT_KIND:
+            add(CREDIT_ADJUSTMENT_LINE + "A", row.base)
+            add(CREDIT_ADJUSTMENT_LINE + "B", row.vat)
+        else:
+            lines = CREDIT_FORM_LINES[IMPORT_KIND if row.kind == IMPORT_KIND else "domestic"]
+            line = lines.get(row.percent)
+            if line is None:
+                frappe.throw(_("VAT rate {0} % has no line in the VAT return").format(row.percent))
+            add(line + "A", row.base)
+            if row.percent:
+                add(line + "B", row.vat)
+        non_credit = flt(row.non_credit_vat)
+        if non_credit and row.percent in COMPENSATING_LINES:
+            # the base of the part without the right to the credit: the base of the line in the share of that part
+            share = non_credit / row.vat if row.vat else 0.0
+            add(COMPENSATING_LINES[row.percent] + "A", flt(row.base) * share)
+            add(COMPENSATING_LINES[row.percent] + "B", non_credit)
+    return totals
 
 
 def _current_report(filters):
@@ -260,7 +368,7 @@ def _current_report(filters):
 
 
 def _manual_rows(filters):
-    """Manual lines 15 / 21 of the current Regulated Report; a line counts only with a documented source."""
+    """Manual lines of the current Regulated Report (MANUAL_ROWS); a line counts only with a documented source."""
     name = _current_report(filters)
     reports = [frappe._dict(name=name)] if name else []
     if not reports:
@@ -299,7 +407,7 @@ def _previous_negative(filters):
 
 
 def calculate(filters):
-    """Internal lines 1-21 as {line: {"base": .., "vat_amount": ..}} for the organization and period."""
+    """Internal lines as {line: {"base": .., "vat_amount": ..}} for the organization and period."""
     filters = frappe._dict(filters)
     if not filters.get("organization"):
         frappe.throw(_("Organization is required"))
@@ -307,6 +415,7 @@ def calculate(filters):
     check_organization(filters.organization, filters.get("periodicity") or "month", date_to)
 
     totals = _liabilities(filters.organization, date_from, date_to)
+    credit = _credit(filters.organization, date_from, date_to)
     manual = _manual_rows(filters)
     lines = {}
 
@@ -327,16 +436,31 @@ def calculate(filters):
     put("6.1", vat=get("6.1", "vat_amount"))
     put("6.7", vat=get("6.7", "vat_amount"))
     put("6.14", vat=get("6.14", "vat_amount"))
+    for line in (EXPORT_ZERO, EXPORT_EXEMPT, OTHER_ZERO):
+        put(line, base=get(line, "base"))
+    compensating = 0.0
+    for line in COMPENSATING_LINES.values():
+        put(line + "A", base=credit.get(line + "A", 0.0))
+        put(line + "B", vat=credit.get(line + "B", 0.0))
+        compensating += credit.get(line + "B", 0.0)
     # the totals of the settlement with the budget are whole hryvnias, as the user's declarations filed from 1С
-    # (base and VAT of a rate keep the kopecks)
-    liabilities = _uah(sum(v["vat_amount"] for v in totals.values()))
+    # (base and VAT of a rate keep the kopecks); line 9 of the form adds the compensating liabilities of line 4
+    register = sum(v["vat_amount"] for v in totals.values())
+    liabilities = _uah(register + compensating)
     put("10.1", vat=liabilities)
-    lines["10.1"]["exact"] = _money(sum(v["vat_amount"] for v in totals.values()))  # VAT-1 compares the kopecks
+    lines["10.1"]["exact"] = _money(register)  # VAT-1 compares the kopecks of the register with appendix D1
 
-    credit = _money(_credit(filters.organization, date_from, date_to))
+    for kind in ("domestic", "import"):
+        for percent, line in CREDIT_FORM_LINES[kind].items():
+            put(line + "A", base=credit.get(line + "A", 0.0))
+            if percent:
+                put(line + "B", vat=credit.get(line + "B", 0.0))
+    put(CREDIT_ADJUSTMENT_LINE + "A", base=credit.get(CREDIT_ADJUSTMENT_LINE + "A", 0.0))
+    put(CREDIT_ADJUSTMENT_LINE + "B", vat=credit.get(CREDIT_ADJUSTMENT_LINE + "B", 0.0))
+    registered = _money(sum(v for k, v in credit.items() if k.endswith("B") and not k.startswith("F4.")))
     adjustment = manual.get("15", 0.0)
-    total_credit = _money(credit + adjustment)
-    put("13", vat=credit)
+    total_credit = _money(registered + adjustment)
+    put("13", vat=registered)
     put("15", vat=adjustment)
     put("16", vat=total_credit)
 
@@ -346,14 +470,30 @@ def calculate(filters):
     credit_all = _uah(total_credit + previous)
     payable = max(liabilities - credit_all, 0.0)
     negative = max(credit_all - liabilities, 0.0)
-    refund = _money(manual.get("21", 0.0))
     put("19", vat=previous)
     put("16.1", vat=credit_all)
     put("17", vat=payable)
     put("18", vat=negative)
     put("20", vat=payable)
-    put("21", vat=refund)
-    put("22", vat=max(_money(negative - refund), 0.0))
+    # lines 19.1-21 of the form (art. 200.1, 200¹.3): only the part of the negative value within the sum of art. 200¹.3
+    # on the day of filing (entered by hand from СЕА ПДВ) can go against the debt or be refunded; without that sum the
+    # whole negative value is over it and is carried to the next period
+    limit = manual.get(REGISTRATION_SUM)
+    over = negative if limit is None else max(negative - _uah(max(limit, 0.0)), 0.0)
+    within = _money(negative - over)
+    debt = _uah(manual.get("F20.1", 0.0))
+    refund_account = _uah(manual.get("21", 0.0))
+    refund_other = _uah(manual.get("F20.2.2", 0.0))
+    refund = refund_account + refund_other
+    put(REGISTRATION_SUM, vat=limit)
+    put("F19.1", vat=over)
+    put("F20", vat=within)
+    put("F20.1", vat=debt)
+    put("F20.2", vat=refund)
+    put("21", vat=refund_account)
+    put("F20.2.2", vat=refund_other)
+    put("F20.3", vat=max(_money(within - debt - refund), 0.0))
+    put("22", vat=_money(over + lines["F20.3"]["vat_amount"]))
     return lines
 
 
@@ -399,7 +539,7 @@ DEFAULT_PREVIEW = "sections_only"
 
 CHECK_TEXTS = {
     "VAT-1": "The sum of appendix D1 by liabilities equals line 10.1",
-    "VAT-2": "The sum of appendix D1 by credit equals line 16",
+    "VAT-2": "The sum of appendix D1 by credit equals lines 10 and 14 of the form",
     "VAT-3": "No appendix row without a TIN",
     "VAT-4": "Lines 17 and 18 are not both non-zero",
     "VAT-5": "Turnovers of accounts 643 and 644 equal the registers for the period",
@@ -407,7 +547,8 @@ CHECK_TEXTS = {
     "VAT-7": "The period does not overlap another return",
     "IDENTITY": "Line 17 - line 18 = line 10.1 - line 16.1",
     "QUARTER": "The sum of three months by the register equals the quarter result",
-    "MANUAL": "Manual adjustments (lines 15, 21) have a documented source",
+    "MANUAL": "Manual lines have a documented source",
+    "VAT-10": "The sums against the debt and to refund do not exceed line 20 of the form",
 }
 CHECK_LEVEL = {"VAT-5": WARNING, "VAT-6": WARNING, "MANUAL": WARNING}
 
@@ -452,15 +593,17 @@ def _row_ref(row):
 
 
 def _appendix_checks(lines, rows):
-    """VAT-1 (liabilities of D1 = 10.1), VAT-2 (credit of D1 = 16), VAT-3 (TIN of every appendix row)."""
+    """VAT-1 (liabilities of D1 = 10.1), VAT-2 (credit of D1 = the credit lines of the form marked «Д1»: 10.1-10.3 and
+    14; the import of line 11 is not in D1), VAT-3 (TIN of every appendix row)."""
     supply = _money(sum(flt(r.get("vat")) for r in rows
                         if r["appendix_code"] == "D1" and r.get("section") == "supply"))
     purchase = _money(sum(flt(r.get("vat")) for r in rows
                           if r["appendix_code"] == "D1" and r.get("section") == "purchase"))
-    liabilities, credit = lines["10.1"].get("exact", lines["10.1"]["vat_amount"]), lines["16"]["vat_amount"]
+    liabilities = lines["10.1"].get("exact", lines["10.1"]["vat_amount"])
+    credit = _money(sum(lines[code]["vat_amount"] or 0.0 for code in D1_CREDIT_LINES))
     vat1 = [(_("Appendix D1 liabilities {0} differ from line 10.1 {1}").format(supply, liabilities), "10.1")] \
         if supply != liabilities else []
-    vat2 = [(_("Appendix D1 credit {0} differs from line 16 {1}").format(purchase, credit), "16")] \
+    vat2 = [(_("Appendix D1 credit {0} differs from lines 10 and 14 of the form {1}").format(purchase, credit), "13")] \
         if purchase != credit else []
     vat3 = []
     for row in rows:
@@ -483,6 +626,18 @@ def _identity_checks(lines):
         identity = [(_("Line 17 - line 18 = {0}, line 10.1 - line 16 = {1}").format(
             _money(v["17"] - v["18"]), _money(v["10.1"] - v["16.1"])), "17")]
     return [_check("VAT-4", vat4), _check("IDENTITY", identity)]
+
+
+def _refund_check(lines):
+    """VAT-10: lines 20.1 and 20.2 together are not more than line 20 (the negative value within the sum of art. 200¹.3
+    on the day of filing)."""
+    within = lines["F20"]["vat_amount"] or 0.0
+    claimed = _money((lines["F20.1"]["vat_amount"] or 0.0) + (lines["F20.2"]["vat_amount"] or 0.0))
+    problems = []
+    if claimed > within:
+        message = _("Lines 20.1 and 20.2 ({0}) exceed line 20 ({1}): enter the sum of art. 200¹.3 or reduce the refund")
+        problems = [(message.format(claimed, within), "F20.2")]
+    return [_check("VAT-10", problems)]
 
 
 def _quarter_check(filters, lines, date_from):
@@ -559,7 +714,7 @@ def _overlap_check(filters, date_from, date_to, current):
 
 
 def _manual_audit(report, lines):
-    """Audit of the manual adjustments: every manual line (15, 21) must carry a documented source."""
+    """Audit of the manual lines (MANUAL_ROWS): every one must carry a documented source."""
     if not report:
         return []
     rows = frappe.get_all(
@@ -587,6 +742,7 @@ def run_controls(filters):
     if report and filters.get("variant") != DEFAULT_PREVIEW:
         checks += _appendix_checks(lines, _appendix_rows(report))
     checks += _identity_checks(lines)
+    checks += _refund_check(lines)
     checks += _ledger_check(filters.organization, date_from, date_to)
     checks += _unregistered_check(filters.organization, date_from, date_to)
     checks += _overlap_check(filters, date_from, date_to, report)
@@ -629,19 +785,22 @@ def _appendix_row(section, counterparty, tins, non_payers, **data):
 
 
 def appendix_rows(filters, non_payers=()):
-    """Rows of D1 (every liability and credit line of the period by counterparty) and D5 (adjustments only).
+    """Rows of D1: every liability and credit line of the period by counterparty; an adjustment is a row of D1 with
+    `adjustment` 1 (tables 1.2 / 2.2 of J0200526).
 
-    The same register lines as lines 10.1 / 13 of `calculate`: an unregistered decrease by an adjustment and a
-    credit without a registered tax invoice are left out, so VAT-1 / VAT-2 hold. `non_payers` are the counterparties
-    flagged as non-payers by the caller. Nothing is dropped: one row per register line, signed amounts.
-    Returns (rows, adjustment_rows); each row has `appendix_code`, `line_no`, `source`, `source_type` and the
-    data keys of `_appendix_rows` plus `counterparty`, `invoice_number`, `invoice_date`, `base`.
+    The same register lines as lines 10.1 / 10.x / 14 of `calculate`: an unregistered decrease by an adjustment and a
+    credit without a registered tax invoice are left out, the import by a customs declaration (line 11) too, so
+    VAT-1 / VAT-2 hold; the credit of a row is the whole VAT of the tax invoice (the part without the right is line 4).
+    `non_payers` are the counterparties flagged as non-payers by the caller. One row per register line, signed amounts.
+    Returns (rows, []): the second list stays for the callers of the former internal D5 and is always empty; each row
+    has `appendix_code`, `line_no`, `source`, `source_type` and the data keys of `_appendix_rows` plus `counterparty`,
+    `invoice_number`, `invoice_date`, `base`.
     """
     filters = frappe._dict(filters)
     date_from, date_to = get_period(filters)
     non_payers = set(non_payers or ())
     tins = {}
-    d1, d5 = [], []
+    d1 = []
 
     liabilities = frappe.get_all(
         "VAT Liabilities",
@@ -662,45 +821,28 @@ def appendix_rows(filters, non_payers=()):
                              source=row.tax_document or row.name,
                              source_type=row.tax_document_type or "VAT Liabilities")
         d1.append(item)
-        if adjustment:
-            d5.append(dict(item))
 
-    credit = frappe.get_all(
-        "VAT Credit",
-        filters={"organization": filters.organization, "tax_period": ["between", [date_from, date_to]],
-                 "credit_kind": ["in", ["full", "pro_rata"]], "erpn_reg_number": ["!=", ""]},
-        fields=["name", "counterparty", "tax_document", "erpn_reg_number", "supplier_invoice_date",
-                "base", "credit_vat"],
-        order_by="tax_period, counterparty, erpn_reg_number, name",
-        limit_page_length=0,
-    )
-    for row in credit:
+    for row in credit_rows(filters.organization, date_from, date_to):
+        if row.kind == IMPORT_KIND:
+            continue  # line 11 of the form: the customs declarations are not in D1
         item = _appendix_row("purchase", row.counterparty, tins, non_payers, invoice_number=row.erpn_reg_number,
                              invoice_date=str(row.supplier_invoice_date or ""), base=_money(row.base),
-                             vat=_money(row.credit_vat), adjustment=int(flt(row.credit_vat) < 0),
+                             vat=row.vat, adjustment=int(row.kind == ADJUSTMENT_KIND),
                              source=row.tax_document or row.name, source_type="VAT Credit")
         d1.append(item)
-        if item["adjustment"]:
-            d5.append(dict(item))
 
-    for code, rows in (("D1", d1), ("D5", d5)):
-        for number, item in enumerate(rows, 1):
-            item.update(appendix_code=code, line_no=number)
-    return d1, d5
+    for number, item in enumerate(d1, 1):
+        item.update(appendix_code="D1", line_no=number)
+    return d1, []
 
 
 def build_appendices(filters, non_payers=()):
-    """{"D1": rows, "D5": rows} by the inclusion conditions of docs: D1 when it has rows, D5 only with adjustments.
+    """{"D1": rows} by the inclusion conditions of docs: D1 when it has rows.
 
     A row without a TIN (9-12 digits) and without the non-payer flag blocks the build."""
-    d1, d5 = appendix_rows(filters, non_payers)
+    d1, _none = appendix_rows(filters, non_payers)
     for row in d1:
         if row["non_payer"] or TIN_PATTERN.match(row["tin"]):
             continue
         frappe.throw(_(MISSING_TIN_TEXT).format("D1", row["source"] or "#{}".format(row["line_no"])))
-    result = {}
-    if d1:
-        result["D1"] = d1
-    if d5:
-        result["D5"] = d5
-    return result
+    return {"D1": d1} if d1 else {}

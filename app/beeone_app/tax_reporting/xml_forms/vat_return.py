@@ -10,10 +10,16 @@
   adjustments of the credit; by the rows of the appendix D1 of the report (fill.py → vat_return.appendix_rows);
 - Д2 — J0215226 «Довідка про суму від'ємного значення…, яка зараховується до складу податкового кредиту наступного
   періоду»: line 21 of the declaration (R210GB) spread over the suppliers of table 2.1, the largest credit first (as the
-  declarations 1С filed for the organization).
+  declarations 1С filed for the organization);
+- Д3 — J0299826 «Заява про повернення суми бюджетного відшкодування»: when line 20.2 is filled — the period, the sum of
+  line 20.2.1 and the account of the organization (its main bank account).
 
-Д3 (J0299826 заява про бюджетне відшкодування), Д4 (J0299326 пільги), Д5 (J0215726 частка використання) and Д6
-(J0215826) are not made: BeeOne keeps no data of them (a refund, a privilege, a pro rata share are entered by hand).
+A correction of a filed declaration is the уточнюючий розрахунок J0217026: every line in three columns — as filed (the
+newest filed declaration of the period, «4»), as corrected (this report) and the difference («6»). An individual
+entrepreneur files the same forms with C_DOC F02 (F0200126, F0215226, F0299826, F0217026); the register of the forms of
+ДПС (СКЗ 1.34, spr_doc.xml) has no Д1 of F02 in this edition, so its package has no Д1.
+
+Д4 (J0299326 пільги), Д5 (J0215726 частка використання) and Д6 (J0215826) are not made: BeeOne keeps no data of them.
 The values come from the report (its rows by the map of the blank, `blanks.values.VAT_FIELDS`, its appendix rows by
 the blank module); nothing is recomputed. The amounts of the declaration and of the «Усього» lines are whole hryvnias
 (DGdecimal0), the rows of the tables keep the kopecks (Decimal2Column) — the builder formats both by the XSD.
@@ -30,67 +36,70 @@ from beeone_app.tax_reporting.blanks.forms import vat_return as blank
 from beeone_app.tax_reporting.xml_export import Document, XmlExportError
 from beeone_app.tax_reporting.xml_forms import amount
 
-C_DOC, VERSION = "J02", "26"
-MAIN, D1, D2 = "001", "005", "152"
+C_DOC, C_DOC_PERSON, VERSION = "J02", "F02", "26"
+MAIN, D1, D2, D3, CORRECTING = "001", "005", "152", "998", "170"
 # the VAT columns of a table by the rate of a row: tables 1.1 / 1.2 / 2.1 (G7 G8 G9) and 2.2 (G5 G6 G7)
 RATE_COLUMNS = {"basic": "G7", "r7": "G8", "r14": "G9"}
 CREDIT_ADJUSTMENT_COLUMNS = {"basic": "G5", "r7": "G6", "r14": "G7"}
 REGISTERED = "registered"
 FIRST_YEAR = 1981  # the least year of YearColumn of ДПС
+FILED = ("sent", "accepted")  # the states of a declaration a correction corrects
+# the fields of the declaration without the columns «as filed» / «difference» in J0217026
+SINGLE_FIELDS = ("R191G3",)
 
 
 def documents(doc) -> list[Document]:
-    """The declaration first, then Д1 (when the report has its rows) and Д2 (when line 21 carries a negative value), and Д3 (when line 20.2 > 0)."""
-    if (doc.report_type or "original") == "correcting":
-        raise XmlExportError(_("Уточнення декларації з ПДВ подається уточнюючим розрахунком (J0217026): він ще не формується"))
-    if frappe.db.get_value("Organization", doc.organization, "legal_entity_kind") not in (None, "", "legal_entity"):
-        raise XmlExportError(_("Декларація з ПДВ фізичної особи (F02) ще не формується в XML"))
+    """The declaration (or the уточнюючий розрахунок) first, then Д1 (when the report has its rows), Д2 (when line 21
+    carries a negative value) and Д3 (when line 20.2 is filled)."""
+    person = frappe.db.get_value("Organization", doc.organization, "legal_entity_kind") not in (None, "",
+                                                                                                  "legal_entity")
+    c_doc = C_DOC_PERSON if person else C_DOC
+    correcting = (doc.report_type or "original") == "correcting"
     # the day of filling: of a filed report — its filing (the tax invoices registered later stay in table 1.1)
-    fill = getdate(doc.get("filed_on") or nowdate())
-    org = _organization(doc)
+    fill = getdate(doc.get("filed_on") or doc.flags.get("xml_fill_date") or nowdate())
+    org = _organization(doc, person)
     signers = _signers(doc.organization)
     lines = {r.row_code: flt(r.value) for r in doc.get("rows") or []}
     rows = blank._invoices(doc)
-    appendix_1 = _appendix_1(rows, fill) if rows else None
+    # the register of the forms of ДПС has no Д1 of an individual entrepreneur (F02 005) in this edition
+    appendix_1 = _appendix_1(rows, fill) if rows and not person else None
     appendix_2 = _appendix_2(doc, lines, appendix_1) if appendix_1 else None
+    appendix_3 = _appendix_3(doc, lines)
 
-    # Check if D3 should be included (line 20.2 / R202GB > 0)
-    return_sum = flt(lines.get("20.2", 0))
-    appendix_3 = _appendix_3(doc, org) if return_sum > 0 else None
-
-    body = {**_choice(doc, ("HZ", "HZN")), **_period(doc), "HNAME": org["HNAME"], "HTIN": org["HTIN"],
-            "HNPDV": org["HNPDV"], "HLOC": org["HLOC"], "HTEL": org["HTEL"], "HEMAIL": org["HEMAIL"],
-            "HSTI": org["HSTI"]}
-    body.update(_declaration_lines(lines))
-    if appendix_1:
-        # line 10.1 column A: the base of the credit of the period is the total of table 2.1 of Д1
-        body["R101GA"] = appendix_1.get("R021G6")
-    body.update({"HD1": bool(appendix_1), "HD2": bool(appendix_2), "HD3": bool(appendix_3), "HFILL": fill, **signers})
-    out = [Document(C_DOC, MAIN, VERSION, body, title=_("Декларація з ПДВ"))]
-    for sub, data, title in ((D1, appendix_1, _("Додаток Д1")), (D2, appendix_2, _("Додаток Д2"))):
+    head = {"HNAME": org["HNAME"], "HTIN": org["HTIN"], "HNPDV": org["HNPDV"], "HLOC": org["HLOC"],
+            "HTEL": org["HTEL"], "HEMAIL": org["HEMAIL"], "HSTI": org["HSTI"]}
+    marks = {"HD1": bool(appendix_1), "HD2": bool(appendix_2), "HD3": bool(appendix_3), "HFILL": fill, **signers}
+    declaration = _declaration_lines(lines)
+    if correcting:
+        filed = _filed_lines(doc)
+        body = {"HZY": fill.year, "HZM": fill.month, "HZYP": _period(doc)["HZY"], "HZMP": _period(doc)["HZM"],
+                **head, **_correction(declaration, _declaration_lines(filed)), **marks}
+        out = [Document(c_doc, CORRECTING, VERSION, body, title=_("Уточнюючий розрахунок з ПДВ"))]
+    else:
+        body = {**_choice(doc, ("HZ", "HZN")), **_period(doc), **head, **declaration, **marks}
+        out = [Document(c_doc, MAIN, VERSION, body, title=_("Декларація з ПДВ"))]
+    for sub, data, title in ((D1, appendix_1, _("Додаток Д1")), (D2, appendix_2, _("Додаток Д2")),
+                             (D3, appendix_3, _("Додаток Д3"))):
         if data:
-            head = {**_choice(doc, ("HZ", "HZN", "HZU")), **_period(doc), "HNAME": org["HNAME"], "HTIN": org["HTIN"],
-                    "HNPDV": org["HNPDV"]}
-            out.append(Document(C_DOC, sub, VERSION, {**head, **data, "HFILL": fill, **signers}, title=title))
-    if appendix_3:
-        head = {**_choice(doc, ("HZ", "HZN", "HZU")), **_period(doc), "HNAME": org["HNAME"], "HTIN": org["HTIN"],
-                "HNPDV": org["HNPDV"]}
-        out.append(Document(C_DOC, "998", VERSION, {**head, **appendix_3, "HFILL": fill, **signers},
-                           title=_("Додаток Д3")))
+            top = {**_choice(doc, ("HZ", "HZN", "HZU")), **_period(doc), "HNAME": org["HNAME"], "HTIN": org["HTIN"],
+                   "HNPDV": org["HNPDV"]}
+            out.append(Document(c_doc, sub, VERSION, {**top, **data, "HFILL": fill, **signers}, title=title))
     return out
 
 
 # ---------------------------------------------------------------- the head and the declaration
 
 
-def _organization(doc):
+def _organization(doc, person=False):
     org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp",
                                                                   "vat_number", "legal_address", "phone", "email"],
                               as_dict=True) or {}
     office = frappe.db.get_value("Reporting Setting", {"organization": doc.organization, "disabled": 0},
                                  "tax_office_name")
+    # an individual entrepreneur is named by the РНОКПП (DGHTINF), a legal entity by the ЄДРПОУ (DGHTINJ)
+    tin = (org.get("rnokpp") or org.get("edrpou")) if person else (org.get("edrpou") or org.get("rnokpp"))
     return {"HNAME": org.get("full_name") or org.get("title") or doc.organization,
-            "HTIN": org.get("edrpou") or org.get("rnokpp"), "HNPDV": org.get("vat_number"),
+            "HTIN": tin, "HNPDV": org.get("vat_number"),
             "HLOC": org.get("legal_address"), "HTEL": org.get("phone"), "HEMAIL": org.get("email"),
             "HSTI": office or doc.get("tax_office_code")}
 
@@ -112,10 +121,38 @@ def _period(doc):
 
 
 def _declaration_lines(lines):
-    """The R… elements of the declaration from the lines of the report (the map of the blank); 19.1 is line 19 — the
-    whole negative value goes on (no registration sum limit is kept), as 1С fills it."""
-    out = {field: amount(sum(lines.get(code, 0.0) for code in codes)) for field, codes in values.VAT_FIELDS.items()}
-    out["R191GB"] = out.get("R190GB")
+    """The R… elements of the declaration from the lines of the report (the map of the blank); 19.1 is the part of the
+    negative value over the sum of art. 200¹.3 (the report keeps both)."""
+    return {field: amount(sum(lines.get(code, 0.0) for code in codes)) for field, codes in values.VAT_FIELDS.items()}
+
+
+def _filed_lines(doc):
+    """The lines of the newest filed declaration of the period (the original, a new original or a correction) that the
+    correction corrects."""
+    filed = frappe.get_all(
+        "Regulated Report",
+        filters={"organization": doc.organization, "report_kind": doc.report_kind, "period_from": doc.period_from,
+                 "period_to": doc.period_to, "status": ["in", list(FILED)], "name": ["!=", doc.name or ""]},
+        fields=["name"], order_by="creation desc", limit=1)
+    if not filed:
+        raise XmlExportError(_("Уточнюючий розрахунок: за період {0} — {1} немає поданої декларації з ПДВ").format(
+            doc.period_from, doc.period_to))
+    return {r.row_code: flt(r.value) for r in frappe.get_all(
+        "Regulated Report Row", filters={"parent": filed[0].name, "parenttype": "Regulated Report"},
+        fields=["row_code", "value"], limit_page_length=0)}
+
+
+def _correction(corrected, filed):
+    """J0217026: every field as filed («…4»), as corrected and the difference («…6»)."""
+    out = {}
+    for field, value in corrected.items():
+        if field in SINGLE_FIELDS:
+            out[field] = value
+            continue
+        before = filed.get(field)
+        out[f"{field}4"] = before
+        out[field] = value
+        out[f"{field}6"] = amount(flt(value) - flt(before))
     return out
 
 
@@ -303,7 +340,23 @@ def _appendix_2(doc, lines, appendix_1):
     return out
 
 
-def _appendix_3(doc, org):
-    """Appendix D3 (Application for budget refund): bank account for the refund."""
-    bank_account = frappe.db.get_value("Organization", doc.organization, "main_bank_account") or ""
-    return {"R0305G1S": bank_account} if bank_account else {}
+def _appendix_3(doc, lines):
+    """Д3 — the application for the budget refund (line 20.2): the period, the sum of line 20.2.1 to the account of the
+    payer (the main bank account of the organization). The refund against other payments (20.2.2) needs the codes of the
+    budget classification of those payments, which BeeOne does not keep: such a refund is not made in XML."""
+    refund = amount(sum(lines.get(code, 0.0) for code in values.VAT_FIELDS["R202GB"]))
+    if not refund:
+        return None
+    if amount(sum(lines.get(code, 0.0) for code in values.VAT_FIELDS["R2022GB"])):
+        raise XmlExportError(_("Рядок 20.2.2 (зарахування бюджетного відшкодування в рахунок інших платежів): коди "
+                               "платежів додатка Д3 не ведуться в BeeOne, заява формується лише на рахунок платника"))
+    account = frappe.db.get_value("Organization", doc.organization, "main_bank_account")
+    bank = frappe.db.get_value("Bank Account", account, ["iban", "bank"], as_dict=True) if account else None
+    if not (bank and bank.iban):
+        raise XmlExportError(_("Додаток Д3: вкажіть основний банківський рахунок (IBAN) організації {0}").format(
+            doc.organization))
+    end = getdate(doc.period_to)
+    return {"R0303G2": end.month, "R0303G3": end.year,
+            "R0304G2": amount(sum(lines.get(code, 0.0) for code in values.VAT_FIELDS["R2021GB"])),
+            "R0305G1S": bank.iban.replace(" ", ""),
+            "R0305G3S": (frappe.db.get_value("Bank", bank.bank, "title") if bank.bank else None) or None}
