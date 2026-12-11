@@ -1,7 +1,8 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Posting rules of the subsystem «майно»: ПОМ-1…ПОМ-3, СМ-1…СМ-3 (T-2267). НА-1 is registered by the Depreciation module.
+"""Posting rules of the subsystem «майно»: ПОМ-1…ПОМ-4, СМ-1…СМ-7 (T-2267, T-2816). НА-1 is registered by the Depreciation
+module. This is the only place of these rules (T-2816 removed the second set of beeone_app/assets/asset_movements.py).
 
 Source of truth: docs/бухоблік/проводки-документів.md («Таблиця „документ → проводки“ › майно»).
 The account of an asset is given by its asset group (docs: 104 by default, 112 for МНМА, 127 for НМА), the account of the
@@ -9,8 +10,12 @@ wear by the same group.
 
 - Asset Acquisition: ПОМ-1 from stock (Дт asset Кт stock, cost of the register «Запаси»), ПОМ-2 from capital investments
   (Кт 152 / 153 / 154), ПОМ-3 surplus (Кт 719, fair value), ПОМ-4 the wear of «100 % при введенні» at commissioning (T-2722).
-- Asset Disposal: СМ-1 wear, СМ-2 the residual value written off (976), СМ-3 the residual value of a sold asset (972),
-  СМ-4 the surplus of the revaluation of the asset moved to retained earnings (BUH-225).
+- Asset Disposal (T-2816): СМ-6 «Дознос при вибутті» (the depreciation of the month of the disposal and the second half
+  of «50 % + 50 %») to the expense account of the depreciation parameters, СМ-1 the whole wear (Дт 131 / 132 / 133 Кт the
+  asset account), СМ-2 the residual value of a liquidation / free transfer (976) or of a shortage (947), СМ-3 a sale:
+  the residual value to «утримувані для продажу» (286) and from it to the cost of the sale (943; the income 712 is ВН-7
+  of the shipment), СМ-4 the surplus of the revaluation of the asset moved to retained earnings (BUH-225), СМ-7 the
+  compensation of a shortage by the culprit (Дт 375 Кт 716, as СЗ-3 of the stock).
 """
 
 from decimal import Decimal
@@ -134,7 +139,40 @@ def _residual(row):
     return c.d(c.field(row, "residual_value")) or max(c.d(c.field(row, "cost")) - _wear(row), c.d(0))
 
 
-@rule("СМ-1", DISPOSAL, source="table:assets", when=lambda ctx: bool(ctx.row) and bool(c.field(ctx.row, "asset")))
+def _asset_of_row(ctx: PostingContext) -> bool:
+    return bool(ctx.row) and bool(c.field(ctx.row, "asset"))
+
+
+def _when_sm_6(ctx: PostingContext) -> bool:
+    # «100 % при введенні»: the wear is written by the acceptance (ПОМ-4), as НА-1 skips it
+    return (_asset_of_row(ctx) and c.d(c.field(ctx.row, "final_depreciation")) > 0
+        and frappe.db.get_value("Fixed Asset", c.field(ctx.row, "asset"), "depreciation_method") != ONCE_100)
+
+
+@rule("СМ-6", DISPOSAL, source="table:assets", when=_when_sm_6)
+def rule_sm_6(ctx: PostingContext) -> list[dict]:
+    """Дт рахунок витрат статті параметрів амортизації (СДВ, П) Кт 131 / 132 / 133 (НА): «Дознос при вибутті»."""
+    from beeone_app.assets.asset_movements import _depreciation_item
+
+    doc, row = ctx.doc, ctx.row
+    asset, amount = c.field(row, "asset"), c.d(c.field(row, "final_depreciation"))
+    wear = asset_accounts(asset)[1]
+    if not wear:
+        return []
+    item = _depreciation_item(doc, asset)
+    dr = c.expense_account(doc, item)
+    entries = [{
+        "dr": dr, "dr_subconto": c.lenient(dr, income_expense_item=item, department=c.field(row, "department")),
+        "cr": wear, "cr_subconto": build(wear, fixed_asset=asset),
+        "amount": amount, "content": "Дознос при вибутті",
+    }]
+    if frappe.db.exists("Ledger Account", OFF_BALANCE_DEPRECIATION):
+        entries.append({"dr": OFF_BALANCE_DEPRECIATION, "dr_subconto": c.lenient(OFF_BALANCE_DEPRECIATION, fixed_asset=asset),
+            "amount": amount, "content": "Амортизаційні відрахування"})
+    return entries
+
+
+@rule("СМ-1", DISPOSAL, source="table:assets", when=_asset_of_row)
 def rule_sm_1(ctx: PostingContext) -> list[dict]:
     row = ctx.row
     asset, wear = c.field(row, "asset"), _wear(row)
@@ -153,7 +191,13 @@ def rule_sm_1(ctx: PostingContext) -> list[dict]:
     ]
 
 
-def _residual_entry(ctx: PostingContext, dr: str, content: str) -> list[dict]:
+WRITE_OFF_ACCOUNT = "976"
+SHORTAGE_ACCOUNT = "947"
+HELD_FOR_SALE_ACCOUNT = "286"
+COST_OF_SALE_ACCOUNT = "943"
+
+
+def _residual_entry(ctx: PostingContext, dr: str, dr_subconto: dict, content: str) -> list[dict]:
     row = ctx.row
     asset, residual = c.field(row, "asset"), _residual(row)
     if residual <= 0:
@@ -162,7 +206,7 @@ def _residual_entry(ctx: PostingContext, dr: str, content: str) -> list[dict]:
     return [
         {
             "dr": dr,
-            "dr_subconto": build(dr, fixed_asset=asset),
+            "dr_subconto": dr_subconto,
             "cr": cost_account,
             "cr_subconto": build(cost_account, fixed_asset=asset),
             "amount": residual,
@@ -171,14 +215,35 @@ def _residual_entry(ctx: PostingContext, dr: str, content: str) -> list[dict]:
     ]
 
 
-@rule("СМ-2", DISPOSAL, source="table:assets", when=lambda ctx: c.kind(ctx.doc) != "sale" and bool(ctx.row) and bool(c.field(ctx.row, "asset")))
+@rule("СМ-2", DISPOSAL, source="table:assets", when=lambda ctx: c.kind(ctx.doc) != "sale" and _asset_of_row(ctx))
 def rule_sm_2(ctx: PostingContext) -> list[dict]:
-    return _residual_entry(ctx, "976", "Списання залишкової вартості")
+    """Ліквідація, безоплатна передача — Дт 976 (НА); нестача — Дт 947 (СДВ = стаття документа), T-2816."""
+    doc, asset = ctx.doc, c.field(ctx.row, "asset")
+    if c.kind(doc) == "shortage":
+        item = doc.get("income_expense_item") or c.predefined_item("shortage")
+        return _residual_entry(ctx, SHORTAGE_ACCOUNT, c.lenient(SHORTAGE_ACCOUNT, income_expense_item=item), "Нестача необоротних активів")
+    return _residual_entry(ctx, WRITE_OFF_ACCOUNT, c.lenient(WRITE_OFF_ACCOUNT, fixed_asset=asset), "Списання залишкової вартості")
 
 
-@rule("СМ-3", DISPOSAL, source="table:assets", when=lambda ctx: c.kind(ctx.doc) == "sale" and bool(ctx.row) and bool(c.field(ctx.row, "asset")))
+@rule("СМ-3", DISPOSAL, source="table:assets", when=lambda ctx: c.kind(ctx.doc) == "sale" and _asset_of_row(ctx))
 def rule_sm_3(ctx: PostingContext) -> list[dict]:
-    return _residual_entry(ctx, "972", "Собівартість реалізованих необоротних активів")
+    """Продаж (П(С)БО 27, T-2816): Дт 286 Кт рахунок НА — залишкова вартість; Дт 943 Кт 286 — собівартість реалізації.
+    Дохід Дт 36 Кт 712 і ПДВ пише видаткова накладна (ВН-7, ВН-8)."""
+    doc, row = ctx.doc, ctx.row
+    asset = c.field(row, "asset")
+    transfer = _residual_entry(ctx, HELD_FOR_SALE_ACCOUNT, c.lenient(HELD_FOR_SALE_ACCOUNT, fixed_asset=asset),
+        "Переведення до необоротних активів, утримуваних для продажу")
+    if not transfer:
+        return []
+    item = doc.get("income_expense_item") or c.predefined_item("cost_of_assets_sold")
+    return transfer + [{
+        "dr": COST_OF_SALE_ACCOUNT,
+        "dr_subconto": c.lenient(COST_OF_SALE_ACCOUNT, income_expense_item=item),
+        "cr": HELD_FOR_SALE_ACCOUNT,
+        "cr_subconto": c.lenient(HELD_FOR_SALE_ACCOUNT, fixed_asset=asset),
+        "amount": transfer[0]["amount"],
+        "content": "Собівартість реалізованих необоротних активів",
+    }]
 
 
 def surplus_balance(doc, asset) -> Decimal:
@@ -214,5 +279,27 @@ def rule_sm_4(ctx: PostingContext) -> list[dict]:
             "cr_subconto": {},
             "amount": balance,
             "content": "Перенесення дооцінки вибулого активу в нерозподілений прибуток",
+        }
+    ]
+
+
+def _when_sm_7(ctx: PostingContext) -> bool:
+    doc = ctx.doc
+    return c.kind(doc) == "shortage" and bool(doc.get("culprit")) and c.d(doc.get("compensation_amount")) > 0
+
+
+@rule("СМ-7", DISPOSAL, when=_when_sm_7)
+def rule_sm_7(ctx: PostingContext) -> list[dict]:
+    """Нестача з винною особою: Дт 375 Кт 716 (К = контрагент фізичної особи) на суму відшкодування (як СЗ-3)."""
+    doc = ctx.doc
+    counterparty = frappe.db.get_value("Individual", doc.culprit, "counterparty")
+    return [
+        {
+            "dr": "375",
+            "dr_subconto": build("375", counterparty=counterparty),
+            "cr": "716",
+            "cr_subconto": build("716", counterparty=counterparty),
+            "amount": c.d(doc.compensation_amount),
+            "content": "Відшкодування нестачі необоротних активів винною особою",
         }
     ]

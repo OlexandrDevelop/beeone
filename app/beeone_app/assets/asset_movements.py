@@ -4,13 +4,13 @@
 """Movements of the asset documents: Asset Acquisition, Asset Transfer, Asset Disposal (MAI-005, MAI-007, MAI-008).
 
 Source of truth: docs/майно/прийняття-до-обліку.md, переміщення-майна.md, списання-майна.md («Рухи по регістрах»), the
-management entries УП-ПОМ-1…4 and УП-СМ-1, 2 of docs/фінанси/регістр-управлінський.md and the accounting rules ПОМ-1…3,
-СМ-1…3 of docs/бухоблік/проводки-документів.md. Asset Count writes no register (docs/майно/інвентаризація-майна.md).
+management entries УП-ПОМ-1…4 and УП-СМ-1, 2 of docs/фінанси/регістр-управлінський.md. Asset Count writes no register
+(docs/майно/інвентаризація-майна.md).
 
 A receipt of the register has a positive resource, an expense a negative one (the stock expense is a negative resource,
 T-2264). «Asset Depreciation Params» is a periodic information register without a registrar: the acquisition writes its
-records directly and removes them on unposting. The accounting entries are written by the ledger engine from the rules
-registered at the bottom of this module.
+records directly and removes them on unposting. The accounting entries (ПОМ-1…4, СМ-1…6 of
+docs/бухоблік/проводки-документів.md) are defined in one place, beeone_app/ledger/postings/assets.py (T-2816).
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -364,6 +364,129 @@ def check_no_later_documents(doc):
 # ---------------------------------------------------------------- disposal
 
 
+def disposal_values(doc, asset) -> dict:
+    """«Майно» of the row from the register at the moment of the document (without its own records, T-2816):
+    department, person, cost, accumulated depreciation, qty, «Дознос при вибутті» (А2) and the residual value."""
+    department, responsible = current_dimensions(doc, asset)
+    cost, before, qty = _balance(doc, doc.organization, asset, department, responsible)
+    final = final_depreciation(doc, asset, cost, before) if qty > 0 else ZERO
+    return {"department": department, "responsible": responsible, "cost": cost, "depreciation_before": before,
+        "qty": qty, "final_depreciation": final, "residual_value": cost - before - final}
+
+
+def final_depreciation(doc, asset, cost, before) -> Decimal:
+    """А2 «Дознос при вибутті»: the depreciation of the month of the disposal, unless the accrual of that month already
+    holds the asset (it is in `before` then), and for «50 % + 50 %» the second half (cost − liquidation) / 2. The amount
+    never exceeds cost − before."""
+    from beeone_app.assets.doctype.depreciation import depreciation
+
+    month = first_of_month(doc.posting_date)
+    params = depreciation.parameters(doc.organization, asset, month)
+    amount = ZERO
+    if not _accrued_in_month(doc, asset, month):
+        values = depreciation.asset_row(doc.organization, asset, month, exclude_disposal=doc.name)
+        amount = money(values["amount"]) if values else ZERO
+    if params.get("depreciation_method") == "once_50_50":
+        amount += money((cost - money(params.get("liquidation_value"))) / 2)
+    return max(min(amount, cost - before), ZERO)
+
+
+def _accrued_in_month(doc, asset, month) -> bool:
+    return bool(frappe.db.sql(
+        """select 1 from "tabDepreciation Row" r join "tabDepreciation" d on d.name = r.parent
+        where d.docstatus = 1 and d.organization = %s and d.period_month = %s and r.asset = %s and r.amount > 0 limit 1""",
+        (doc.organization, month, asset),
+    ))
+
+
+def fill_disposal_rows(doc):
+    """«Майно»: department, cost, depreciation, «Дознос при вибутті» and the residual value are calculated from the
+    register on the date of the document (read-only columns; a row of an asset that is not in the organization keeps
+    zeros, the posting refuses it)."""
+    if not doc.get("organization") or not doc.get("posting_date"):
+        return
+    for row in rows_of(doc):
+        if not row.get("asset"):
+            continue
+        values = disposal_values(doc, row.asset)
+        if values["qty"] <= 0:
+            row.update({"cost": 0, "depreciation_before": 0, "final_depreciation": 0, "residual_value": 0})
+            continue
+        row.update({
+            "department": values["department"] or row.get("department"),
+            "cost": float(values["cost"]),
+            "depreciation_before": float(values["depreciation_before"]),
+            "final_depreciation": float(values["final_depreciation"]),
+            "residual_value": float(values["residual_value"]),
+        })
+
+
+def check_disposal_rows(doc):
+    """On saving: the asset is filled and does not repeat; 0 ≤ «Дознос» ≤ cost − depreciation; residual ≥ 0; the culprit
+    of a shortage (the compensation Дт 375 Кт 716, as for the stock, T-2816)."""
+    seen = set()
+    for no, row in enumerate(rows_of(doc), 1):
+        if not row.get("asset"):
+            frappe.throw(_("Не заповнено поле „{0}“").format(_("Майно")), frappe.ValidationError)
+        if row.asset in seen:
+            frappe.throw(_("Актив „{0}“ вже є в документі").format(row.asset), frappe.ValidationError)
+        seen.add(row.asset)
+        cost, before, final = money(row.get("cost")), money(row.get("depreciation_before")), money(row.get("final_depreciation"))
+        if final < ZERO or final > cost - before:
+            frappe.throw(_("Дознос перевищує залишкову вартість у рядку {0}").format(no), frappe.ValidationError)
+        if money(row.get("residual_value")) < ZERO:
+            frappe.throw(_("Залишкова вартість у рядку {0} не може бути від’ємною").format(no), frappe.ValidationError)
+    if doc.get("culprit") and doc.get("operation_kind") != "shortage":
+        frappe.throw(_("Винну особу можна вказати лише для нестачі"), frappe.ValidationError)
+
+
+def check_disposal_on_post(doc):
+    """«Перевірки при записі і проведенні» of docs/майно/списання-майна.md checked at the posting (T-2816)."""
+    rows = rows_of(doc)
+    if not rows:
+        frappe.throw(_("Не заповнено майно"), frappe.ValidationError)
+    if doc.get("culprit"):
+        if money(doc.get("compensation_amount")) <= ZERO:
+            frappe.throw(_("Вкажіть суму відшкодування"), frappe.ValidationError)
+        if not frappe.db.get_value("Individual", doc.culprit, "counterparty"):
+            title = frappe.db.get_value("Individual", doc.culprit, "full_name") or doc.culprit
+            frappe.throw(_("У фізичної особи „{0}“ не вказано контрагента").format(title), frappe.ValidationError)
+    moment = (getdate(doc.posting_date), str(doc.get("posting_time") or "00:00:00"))
+    for row in rows:
+        title = frappe.db.get_value("Fixed Asset", row.asset, "title") or row.asset
+        values = disposal_values(doc, row.asset)
+        if values["qty"] <= 0:
+            frappe.throw(_("Актив „{0}“ не числиться в організації").format(title), frappe.ValidationError)
+        if _later_depreciation(doc, row.asset, moment):
+            frappe.throw(_("За активом „{0}“ нараховано амортизацію за пізніший період").format(title), frappe.ValidationError)
+        if _later_movement(doc, row.asset, moment):
+            frappe.throw(_("Актив „{0}“ має пізніші документи").format(title), frappe.ValidationError)
+        for field in ("cost", "depreciation_before", "final_depreciation", "residual_value"):
+            if money(row.get(field)) != money(values[field]):
+                frappe.throw(_("Дані активу „{0}“ змінилися, оновіть рядок").format(title), frappe.ValidationError)
+        if row.get("department") and values["department"] and row.department != values["department"]:
+            frappe.throw(_("Місцезнаходження активу „{0}“ змінилося").format(title), frappe.ValidationError)
+
+
+def _later_depreciation(doc, asset, moment) -> bool:
+    """A posted accrual of the asset for a month after the disposal, or one of its month dated after the disposal."""
+    return bool(frappe.db.sql(
+        """select 1 from "tabDepreciation Row" r join "tabDepreciation" d on d.name = r.parent
+        where d.docstatus = 1 and d.organization = %s and r.asset = %s and r.amount > 0
+            and (d.period_month > %s or (d.posting_date, d.posting_time) > (%s, %s)) limit 1""",
+        (doc.organization, asset, first_of_month(doc.posting_date), *moment),
+    ))
+
+
+def _later_movement(doc, asset, moment) -> bool:
+    return bool(frappe.db.sql(
+        """select 1 from "tabAsset Balance"
+        where organization = %s and asset = %s and (posting_date, posting_time) > (%s, %s)
+            and not (registrar_type = %s and registrar = %s) limit 1""",
+        (doc.organization, asset, *moment, doc.doctype, doc.name or ""),
+    ))
+
+
 def disposal_movements(doc) -> dict:
     balance, expense = [], {}
     rows = rows_of(doc)
@@ -380,7 +503,7 @@ def disposal_movements(doc) -> dict:
             balance.append(_asset_row(doc, no, row.asset, department, responsible, ZERO, final, 0, "receipt"))
         balance.append(_asset_row(doc, no, row.asset, department, responsible, money(row.cost), before + final, 1, "expense"))
         department_cost = row.get("department") or department
-        for item, amount in ((_residual_item(doc), money(row.get("residual_value"))), (_depreciation_item(), final)):
+        for item, amount in ((_residual_item(doc), money(row.get("residual_value"))), (_depreciation_item(doc, row.asset), final)):
             if amount > 0:
                 key = (department_cost, item, doc.get("business_line") or _business_line())
                 expense[key] = expense.get(key, ZERO) + amount
@@ -399,7 +522,14 @@ def _residual_item(doc):
     return frappe.db.get_value("Income Expense Item", {"predefined_id": predefined}, "name")
 
 
-def _depreciation_item():
+def _depreciation_item(doc=None, asset=None):
+    """The expense item of «Дознос при вибутті»: the item of the depreciation parameters of the asset, else «Амортизація»."""
+    if doc is not None and asset:
+        from beeone_app.assets.doctype.depreciation.depreciation import parameters
+
+        item = parameters(doc.organization, asset, first_of_month(doc.posting_date)).get("income_expense_item")
+        if item:
+            return item
     return frappe.db.get_value("Income Expense Item", {"predefined_id": "depreciation"}, "name")
 
 
@@ -423,91 +553,3 @@ def _disposal_management(doc, rows) -> list[dict]:
                 debit_values=(_residual_item(doc), doc.get("business_line") or _business_line(), department),
                 credit_values=(row.asset,), quantity_credit=quantity))
     return result
-
-
-# ---------------------------------------------------------------- accounting rules ПОМ-1…3, СМ-1…3
-
-
-def _group_account(asset) -> str:
-    from beeone_app.ledger.postings.opening_balances import ASSET_ACCOUNTS, DEFAULT_ASSET_GROUP
-
-    group = frappe.db.get_value("Fixed Asset", asset, "asset_group") or DEFAULT_ASSET_GROUP
-    return ASSET_ACCOUNTS.get(group, ASSET_ACCOUNTS[DEFAULT_ASSET_GROUP])
-
-
-def _investment_account(asset) -> str:
-    group = frappe.db.get_value("Fixed Asset", asset, "asset_group")
-    return {"low_value": "153", "intangible": "154"}.get(group, "152")
-
-
-def register_rules():
-    from beeone_app.ledger.postings import rule
-    from beeone_app.ledger.postings.subconto import build
-    from beeone_app.ledger.resolver import account_for
-
-    def kind(value):
-        return lambda ctx: ctx.doc.get("operation_kind") == value and flt(ctx.row.get("cost")) != 0
-
-    @rule("ПОМ-1", ACQUISITION, source="table:assets", when=kind(FROM_INVENTORY))
-    def stock_to_asset(ctx):
-        """Дт рахунок групи НА (НА) Кт РО(запаси, Н, С) (Н; С), the cost of the row."""
-        doc, row = ctx.doc, ctx.row
-        debit = _group_account(row.asset)[0]
-        credit = account_for("stock", doc.organization, obj=row.item, warehouse=doc.warehouse).account
-        qty = flt(row.get("qty")) * _stock_factor(row.item, row.get("uom"))
-        return [{"dr": debit, "cr": credit, "dr_subconto": build(debit, fixed_asset=row.asset),
-            "cr_subconto": build(credit, item=row.item, warehouse=doc.warehouse), "amount": float(money(row.cost)),
-            "qty_cr": qty, "content": "Введення в експлуатацію із запасів"}]
-
-    @rule("ПОМ-2", ACQUISITION, source="table:assets", when=kind(FROM_INVESTMENTS))
-    def investments_to_asset(ctx):
-        """Дт рахунок групи НА (НА) Кт 152 / 153 / 154 (НА), the cost of the row."""
-        row = ctx.row
-        debit, credit = _group_account(row.asset)[0], _investment_account(row.asset)
-        return [{"dr": debit, "cr": credit, "dr_subconto": build(debit, fixed_asset=row.asset),
-            "cr_subconto": build(credit, fixed_asset=row.asset), "amount": float(money(row.cost)),
-            "content": "Введення в експлуатацію"}]
-
-    @rule("ПОМ-3", ACQUISITION, source="table:assets", when=kind(SURPLUS))
-    def surplus_to_asset(ctx):
-        """Дт рахунок групи НА (НА) Кт 719 (СДВ = surplus_income), the fair value of the row."""
-        row = ctx.row
-        debit = _group_account(row.asset)[0]
-        item = frappe.db.get_value("Income Expense Item", {"predefined_id": "surplus_income"}, "name")
-        return [{"dr": debit, "cr": "719", "dr_subconto": build(debit, fixed_asset=row.asset),
-            "cr_subconto": build("719", income_expense_item=item), "amount": float(money(row.cost)),
-            "content": "Лишок майна за інвентаризацією"}]
-
-    @rule("СМ-1", DISPOSAL, source="table:assets",
-        when=lambda ctx: money(ctx.row.get("depreciation_before")) + money(ctx.row.get("final_depreciation")) > ZERO)
-    def depreciation_written_off(ctx):
-        """Дт 131 / 132 / 133 (НА) Кт рахунок групи НА (НА), the accumulated depreciation."""
-        row = ctx.row
-        credit, debit = _group_account(row.asset)
-        debit = debit or "131"
-        amount = money(row.get("depreciation_before")) + money(row.get("final_depreciation"))
-        return [{"dr": debit, "cr": credit, "dr_subconto": build(debit, fixed_asset=row.asset),
-            "cr_subconto": build(credit, fixed_asset=row.asset), "amount": float(amount), "content": "Списання зносу"}]
-
-    @rule("СМ-2", DISPOSAL, source="table:assets",
-        when=lambda ctx: ctx.doc.get("operation_kind") != "sale" and money(ctx.row.get("residual_value")) > ZERO)
-    def residual_written_off(ctx):
-        """Дт 976 (НА) Кт рахунок групи НА (НА), the residual value."""
-        row = ctx.row
-        credit = _group_account(row.asset)[0]
-        return [{"dr": "976", "cr": credit, "dr_subconto": build("976", fixed_asset=row.asset),
-            "cr_subconto": build(credit, fixed_asset=row.asset), "amount": float(money(row.residual_value)),
-            "content": "Списання залишкової вартості"}]
-
-    @rule("СМ-3", DISPOSAL, source="table:assets",
-        when=lambda ctx: ctx.doc.get("operation_kind") == "sale" and money(ctx.row.get("residual_value")) > ZERO)
-    def residual_sold(ctx):
-        """Дт 972 (НА) Кт рахунок групи НА (НА), the residual value of the sold asset."""
-        row = ctx.row
-        credit = _group_account(row.asset)[0]
-        return [{"dr": "972", "cr": credit, "dr_subconto": build("972", fixed_asset=row.asset),
-            "cr_subconto": build(credit, fixed_asset=row.asset), "amount": float(money(row.residual_value)),
-            "content": "Собівартість реалізованих необоротних активів"}]
-
-
-register_rules()

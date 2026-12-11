@@ -82,11 +82,42 @@ class TestAssetDisposalPostings(AssetCase):
         self.assertEntry(result["СМ-2"], "976", "104", 600, dr__fixed_asset=self.machine, cr__fixed_asset=self.machine)
         self.assertNotIn("СМ-3", result)
 
-    def test_sm_3_residual_of_a_sold_asset_to_972(self):
+    def test_sm_3_sale_through_286_to_943(self):
+        """T-2816 (П(С)БО 27): Дт 286 Кт 104 — залишкова вартість, Дт 943 Кт 286 — собівартість реалізації; не 972."""
+        result = [e for e in entries(self._doc("sale")) if e["rule_code"] == "СМ-3"]
+        self.assertEqual([(e["account_dr"], e["account_cr"], e["amount"]) for e in result], [("286", "104", 600), ("943", "286", 600)])
+        self.assertEqual(result[0]["subconto_dr"]["fixed_asset"], self.machine)
+        self.assertEqual(result[1]["subconto_cr"]["fixed_asset"], self.machine)
         result = by_code(entries(self._doc("sale")))
-        self.assertEntry(result["СМ-3"], "972", "104", 600, dr__fixed_asset=self.machine)
         self.assertNotIn("СМ-2", result)
         self.assertEntry(result["СМ-1"], "131", "104", 400)
+
+    def test_sm_2_shortage_to_947(self):
+        """T-2816: нестача ОЗ — Дт 947, не 976; без винної особи немає СМ-7."""
+        result = by_code(entries(self._doc("shortage")))
+        self.assertEntry(result["СМ-2"], "947", "104", 600)
+        self.assertNotIn("СМ-7", result)
+        self.assertEntry(by_code(entries(self._doc("free_transfer")))["СМ-2"], "976", "104", 600)
+
+    def test_sm_7_shortage_compensated_by_culprit(self):
+        """T-2816: відшкодування нестачі ОЗ винною особою — Дт 375 Кт 716 (К = контрагент фізичної особи), як СЗ-3."""
+        from beeone_app.tests.factories.payroll import make_individual
+
+        individual = make_individual()
+        frappe.db.set_value("Individual", individual.name, "counterparty", self.customer)
+        doc = self._doc("shortage")
+        doc.update(culprit=individual.name, compensation_amount=750)
+        self.assertEntry(by_code(entries(doc))["СМ-7"], "375", "716", 750, dr__counterparty=self.customer, cr__counterparty=self.customer)
+        doc.operation_kind = "write_off"
+        self.assertNotIn("СМ-7", by_code(entries(doc)))
+
+    def test_sm_6_final_depreciation_to_the_expense_account(self):
+        """T-2816: «Дознос при вибутті» — Дт рахунок витрат статті амортизації Кт 131, не 976; СМ-1 списує весь знос."""
+        result = by_code(entries(self._doc("write_off")))
+        entry = result["СМ-6"]
+        self.assertEqual((entry["account_cr"], entry["amount"]), ("131", 100))
+        self.assertFalse(entry["account_dr"].startswith("97"), entry["account_dr"])
+        self.assertEqual(entry["subconto_cr"]["fixed_asset"], self.machine)
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc("write_off"))

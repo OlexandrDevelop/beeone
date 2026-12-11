@@ -165,17 +165,22 @@ class TestAssetDocumentsMovements(BeeOneTestCase):
             doc.submit()
 
     def test_disposal(self):
-        _acquisition, asset = self._acquire()
+        # T-2816: the row is calculated from the register; «50 % + 50 %» — the second half (1000 − 10) / 2 at the disposal
+        _acquisition, asset = self._acquire(depreciation_method="once_50_50")
         doc = _new("Asset Disposal", organization=self.org, operation_kind="write_off", reason="Знос", income_expense_item=self.expense,
-            business_line=self.line, assets=[{"asset": asset, "department": self.dep_a, "cost": 1000,
-            "depreciation_before": 100, "final_depreciation": 50, "residual_value": 850}])
+            business_line=self.line, assets=[{"asset": asset}])
+        row = doc.assets[0]
+        self.assertEqual((row.department, row.cost, row.depreciation_before, row.final_depreciation, row.residual_value),
+            (self.dep_a, 1000, 100, 495, 405))
         doc.submit()
         rows = _rows("Asset Balance", doc, ["cost", "depreciation", "qty", "direction"])
         self.assertEqual(sorted((r.direction, r.cost, r.depreciation, r.qty) for r in rows),
-            sorted([("receipt", 0, 50, 0), ("expense", -1000, -150, -1)]))
+            sorted([("receipt", 0, 495, 0), ("expense", -1000, -595, -1)]))
         self.assertEqual(balance("Asset Balance", organization=self.org, asset=asset)["qty"], 0)
         income = _rows("Income Expense", doc, ["expense", "income_expense_item"])
-        self.assertEqual(sorted(r.expense for r in income), [50, 850])
+        # the residual (405, the item of the document) and the second half (495, the item of the depreciation parameters —
+        # the same item here) are one expense of the department
+        self.assertEqual([(r.expense, r.income_expense_item) for r in income], [(900, self.expense)])
         self.assertEqual(frappe.db.get_value("Fixed Asset", asset, "asset_state"), "disposed")
         doc.cancel()
         self.assertEqual(_rows("Asset Balance", doc, ["cost"]), [])

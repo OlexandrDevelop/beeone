@@ -3,7 +3,9 @@
 
 """Controller for the Asset Disposal document, «Списання майна» (MAI-008): structure, numbering, rights.
 
-Header and row behavior and the checks are not implemented here; the movements are in beeone_app/assets/asset_movements.py.
+T-2816: the rows are calculated from the register «Майно» on the date of the document and checked on saving and posting
+(docs/майно/списання-майна.md); the movements and the checks are in beeone_app/assets/asset_movements.py, the accounting
+entries СМ-1…СМ-7 in beeone_app/ledger/postings/assets.py.
 """
 
 from beeone_app.assets import asset_movements as movements
@@ -26,8 +28,23 @@ class AssetDisposal(BeeOneDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
+    def validate(self):
+        if self.get("operation_kind") != "shortage":
+            self.culprit = None
+        if not self.get("culprit"):
+            self.compensation_amount = 0
+        movements.fill_disposal_rows(self)
+        movements.check_disposal_rows(self)
+
     def before_submit(self):
         ensure_movement_registers()
+        movements.check_disposal_on_post(self)
+
+    def before_update_after_submit(self):
+        """Editing a posted document in place (П17) is a repost: the rows are calculated and checked again."""
+        movements.fill_disposal_rows(self)
+        movements.check_disposal_rows(self)
+        movements.check_disposal_on_post(self)
 
     def make_movements(self):
         return movements.disposal_movements(self)

@@ -83,6 +83,7 @@ class Depreciation(BeeOneDocument):
     def before_cancel(self):
         self._check_period_open()
         self._check_next_month()
+        self._check_no_later_disposal()
 
     def before_update_after_submit(self):
         """Editing a posted document in place (П17) is a repost of the same checks."""
@@ -108,9 +109,10 @@ class Depreciation(BeeOneDocument):
         }
 
     def check_balances(self):
-        """Control of «Майно»: depreciation ≤ cost for every asset of the document."""
+        """Control of «Майно»: depreciation ≤ cost for every asset of the document, on the date of the accrual (T-2816: a
+        later disposal closes the asset, the totals of the whole register would not hold the cost any more)."""
         for asset in sorted({row.asset for row in self.get(TABLE) or [] if money(row.amount) > ZERO}):
-            cost, accumulated = register_totals(self.organization, asset)
+            cost, accumulated = register_totals(self.organization, asset, self.posting_date)
             if accumulated > cost:
                 frappe.throw(
                     _("Накопичений знос активу „{0}“ перевищує первісну вартість").format(asset),
@@ -316,6 +318,12 @@ class Depreciation(BeeOneDocument):
 
     def _check_row_on_post(self, row):
         n = row.idx
+        disposal = disposal_in_month(self.organization, row.asset, self.period_month, self.posting_date, self.get("posting_time"))
+        if disposal:
+            frappe.throw(
+                _("Актив „{0}“ списано документом {1}: амортизацію за місяць вибуття нараховує списання").format(row.asset, disposal),
+                frappe.ValidationError,
+            )
         cost, accumulated = asset_balance(self.organization, row.asset, self.period_month)
         if money(row.cost) != cost or money(row.accumulated_before) != accumulated:
             frappe.throw(_("Дані активу „{0}“ змінилися, оновіть рядок").format(row.asset), frappe.ValidationError)
@@ -346,6 +354,21 @@ class Depreciation(BeeOneDocument):
                 _("Спочатку скасуйте нарахування за {0}").format(getdate(later[0][1]).strftime("%m.%Y")),
                 frappe.ValidationError,
             )
+
+    def _check_no_later_disposal(self):
+        """T-2816: the disposal took the accumulated depreciation of the register with this accrual in it."""
+        assets = sorted({row.asset for row in self.get(TABLE) or [] if row.asset})
+        if not assets:
+            return
+        found = frappe.db.sql(
+            """select d.name from "tabAsset Disposal Item" i join "tabAsset Disposal" d on d.name = i.parent
+            where d.docstatus = 1 and d.organization = %s and i.asset in %s
+                and (d.posting_date, d.posting_time) >= (%s, %s)
+            order by d.posting_date limit 1""",
+            (self.organization, tuple(assets), getdate(self.posting_date), self.get("posting_time") or "00:00:00"),
+        )
+        if found:
+            frappe.throw(_("Спочатку скасуйте списання майна {0}").format(found[0][0]), frappe.ValidationError)
 
 
 def money(value) -> Decimal:
@@ -430,14 +453,16 @@ def calculate_amount(
 # ---------------------------------------------------------------- register and parameters at the beginning of the month
 
 
-def register_totals(organization, asset) -> tuple[Decimal, Decimal]:
-    """(cost, accumulated depreciation) of the register «Майно» for the asset on the whole register."""
+def register_totals(organization, asset, on_date=None) -> tuple[Decimal, Decimal]:
+    """(cost, accumulated depreciation) of the register «Майно» for the asset up to the end of `on_date` (the whole
+    register without it)."""
+    date_condition = " and posting_date <= %s" if on_date else ""
     row = frappe.db.sql(
-        """select
+        f"""select
             coalesce(sum(cost), 0),
             coalesce(sum(depreciation), 0)
-        from "tabAsset Balance" where organization = %s and asset = %s""",
-        (organization, asset),
+        from "tabAsset Balance" where organization = %s and asset = %s{date_condition}""",
+        (organization, asset, *((getdate(on_date),) if on_date else ())),
     )[0]
     return money(row[0]), money(row[1])
 
@@ -493,14 +518,28 @@ def commissioning_date(organization, asset, before):
     return getdate(found) if found else None
 
 
-def disposed_before(organization, asset, before) -> bool:
+def disposed_before(organization, asset, before, exclude=None) -> bool:
     return bool(
         frappe.db.sql(
             """select 1 from "tabAsset Disposal Item" i join "tabAsset Disposal" d on d.name = i.parent
-            where d.docstatus = 1 and d.organization = %s and i.asset = %s and d.posting_date < %s limit 1""",
-            (organization, asset, before),
+            where d.docstatus = 1 and d.organization = %s and i.asset = %s and d.posting_date < %s and d.name <> %s
+            limit 1""",
+            (organization, asset, before, exclude or ""),
         )
     )
+
+
+def disposal_in_month(organization, asset, period_month, until_date, until_time=None):
+    """The posted disposal of the asset in the month `period_month` (or before it) made up to the moment `until_*`: its
+    «Дознос при вибутті» holds the depreciation of the month of the disposal (T-2816), the accrual skips the asset."""
+    found = frappe.db.sql(
+        """select d.name from "tabAsset Disposal Item" i join "tabAsset Disposal" d on d.name = i.parent
+        where d.docstatus = 1 and d.organization = %s and i.asset = %s and d.posting_date < %s
+            and (d.posting_date, d.posting_time) <= (%s, %s)
+        order by d.posting_date limit 1""",
+        (organization, asset, add_months(month_start(period_month), 1), getdate(until_date), until_time or "23:59:59"),
+    )
+    return found[0][0] if found else None
 
 
 def parameters(organization, asset, period_month) -> dict:
@@ -548,9 +587,11 @@ def produced_before(organization, asset, period_month) -> Decimal:
 # ---------------------------------------------------------------- А1 and the row for one asset
 
 
-def asset_row(organization, asset, period_month, production_volume=0, check=True) -> dict | None:
+def asset_row(organization, asset, period_month, production_volume=0, check=True, exclude_disposal=None) -> dict | None:
     """The values of a row of the table «Майно» for the asset and the month, from the register at the beginning of
-    the month. With `check` the asset must pass А1, otherwise None is returned."""
+    the month. With `check` the asset must pass А1, otherwise None is returned: an asset disposed of in the month or
+    before it is not accrued (T-2816: the depreciation of the month of the disposal is in «Дознос при вибутті» of the
+    disposal; `exclude_disposal` — the disposal that asks for the amount of its month)."""
     period_month = month_start(period_month)
     commissioned = commissioning_date(organization, asset, period_month)
     cost, accumulated = asset_balance(organization, asset, period_month)
@@ -559,7 +600,9 @@ def asset_row(organization, asset, period_month, production_volume=0, check=True
     liquidation = money(params.get("liquidation_value"))
 
     if check:
-        if not commissioned or commissioned >= period_month or disposed_before(organization, asset, period_month):
+        if not commissioned or commissioned >= period_month or disposed_before(
+            organization, asset, add_months(period_month, 1), exclude_disposal
+        ):
             return None
         if method in (None, "", "none") or cost <= 0 or cost - accumulated <= liquidation:
             return None
