@@ -8,14 +8,15 @@ import frappe
 CUSTOMER_KINDS = ("with_customer", "with_commission_agent")
 SUPPLIER_KINDS = ("with_supplier", "with_consignor")
 
-# purpose "income_expense" rows written by install_default_mappings:
-# predefined_id -> (account, expense element or None for income items)
+# purpose "income_expense" of the predefined items: the built-in default of default_account / default_element (T-2813)
+# and the rows install_default_mappings writes; predefined_id -> (account, expense element or None for income items)
 DEFAULT_INCOME_MAPPINGS = {
     "exchange_gain": "714",
     "other_income": "719",
-    "charity_aid": "719",
+    # T-2813: благодійна допомога — інші доходи 746 (рядок 2241 Ф2), списана кредиторка — 717 (Інструкція № 291)
+    "charity_aid": "746",
     "surplus_income": "719",
-    "payable_write_off_income": "719",
+    "payable_write_off_income": "717",
     "commission_income": "703",
 }
 DEFAULT_EXPENSE_MAPPINGS = {
@@ -32,10 +33,11 @@ DEFAULT_EXPENSE_MAPPINGS = {
     "loan_interest": ("951", "other"),
     "bad_debt": ("944", "other"),
     "exchange_loss": ("945", "other"),
-    "materials": ("23", "materials"),
-    "payroll": ("23", "labour"),
-    "social_contributions": ("23", "social"),
-    "depreciation": ("91", "depreciation"),
+    # T-2813: one rule with `payroll_expense` and the expense items — 92; production documents post to 23 themselves
+    "materials": ("92", "materials"),
+    "payroll": ("92", "labour"),
+    "social_contributions": ("92", "social"),
+    "depreciation": ("92", "depreciation"),
 }
 
 
@@ -59,6 +61,15 @@ def _item_group(item):
     if _value(item, "Item", "replenishment_method", ("production",)) == "production":
         return "production"
     return "stock"
+
+
+def default_element(purpose, item=None):
+    """The built-in expense element: that of a predefined expense item, else «other»."""
+    if purpose == "income_expense" and item and item not in ("income", "expense"):
+        predefined = _value(item, "Income Expense Item", "predefined_id")
+        if predefined in DEFAULT_EXPENSE_MAPPINGS:
+            return DEFAULT_EXPENSE_MAPPINGS[predefined][1]
+    return "other"
 
 
 def default_account(purpose, *, item=None, warehouse=None, contract=None, currency=False, sign=None):
@@ -91,6 +102,13 @@ def default_account(purpose, *, item=None, warehouse=None, contract=None, curren
                 return "685"
         raise ValueError(f"No default account for {purpose}, contract kind {kind!r}, sign {sign!r}")
     if purpose == "income_expense":
+        # a predefined item has its own built-in account (T-2813: the tables above are the defaults, not only the rows
+        # install_default_mappings writes); any other item — 719 for income, 92 for expenses
+        predefined = None if item in ("income", "expense") else _value(item, "Income Expense Item", "predefined_id")
+        if predefined in DEFAULT_INCOME_MAPPINGS:
+            return DEFAULT_INCOME_MAPPINGS[predefined]
+        if predefined in DEFAULT_EXPENSE_MAPPINGS:
+            return DEFAULT_EXPENSE_MAPPINGS[predefined][0]
         return "719" if _value(item, "Income Expense Item", "item_kind", ("income", "expense")) == "income" else "92"
     if purpose == "payroll_expense":
         return "92"

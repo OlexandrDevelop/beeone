@@ -411,10 +411,14 @@ def recipient_account(counterparty, contract=None):
     return accounts[0] if len(accounts) == 1 else None
 
 
-def tax_recipient(tax):
+def tax_recipient(tax, organization=None):
     """The Treasury single account (art. 35¹ of the Tax Code) of the tax: an open account with the Treasury bank code
-    whose title names the tax or its budget code, else the only such account. Returns (counterparty, account)."""
-    tax_name, budget_code = frappe.db.get_value("Tax Kind", tax, ["tax_name", "budget_code"])
+    whose title names the tax or its budget code (of the organization kind, T-2813), else the only such account.
+    Returns (counterparty, account)."""
+    from beeone_app.ledger.data.tax_kinds import budget_code as tax_budget_code
+
+    tax_name = frappe.db.get_value("Tax Kind", tax, "tax_name")
+    budget_code = tax_budget_code(tax, organization)
     accounts = frappe.get_all(
         "Bank Account",
         filters={"owner_type": "counterparty", "is_closed": 0, "deletion_mark": 0, "iban": ("like", TREASURY_IBAN)},
@@ -509,7 +513,7 @@ def _tax_order(organization, bank_account, row):
     if not tax:
         frappe.throw(_(MESSAGE_NO_TAX))
     name = frappe.db.get_value("Tax Kind", tax, "tax_name") or tax
-    counterparty, account = tax_recipient(tax)
+    counterparty, account = tax_recipient(tax, organization)
     if not account:
         frappe.throw(_(MESSAGE_NO_TAX_ACCOUNT).format(name))
     doc = _new_order("tax_payment", organization, bank_account, row["to_pay"])

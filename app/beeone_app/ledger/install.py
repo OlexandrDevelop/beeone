@@ -227,16 +227,22 @@ def install_accounts_class56():
 def install_subaccounts():
     """Create the subaccounts of the second order as in 1C (T-2557); the parent account becomes a group.
 
-    A subaccount takes the subconto and the quantity accounting of its parent. The entries the parent already has are
+    A subaccount takes the subconto and the quantity accounting of its parent, except the quantity subaccounts 1122/1322
+    (item and warehouse, T-2813). The entries the parent already has are
     moved by `beeone_app.ledger.subaccounts.move_entries` (the patch t2557); new entries go to the subaccounts.
     """
-    from beeone_app.ledger.data.accounts_subaccounts import SUBACCOUNTS, parent_of
+    from beeone_app.ledger.data.accounts_subaccounts import QUANTITY_SUBACCOUNTS, SUBACCOUNTS, parent_of
 
     for code, account_name, kind, currency in SUBACCOUNTS:
         parent = parent_of(code)
         if frappe.db.exists("Ledger Account", code) or not frappe.db.exists("Ledger Account", parent):
             continue
         source = frappe.get_doc("Ledger Account", parent)
+        quantity = source.quantity_accounting
+        subconto = [{"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only} for r in source.subconto]
+        if code in QUANTITY_SUBACCOUNTS:
+            quantity = 1
+            subconto = [{"subconto_kind": k, "turnover_only": 0} for k in QUANTITY_SUBACCOUNTS[code]]
         doc = frappe.get_doc(
             {
                 "doctype": "Ledger Account",
@@ -245,11 +251,11 @@ def install_subaccounts():
                 "account_kind": kind,
                 "parent_account": parent,
                 "currency_accounting": currency,
-                "quantity_accounting": source.quantity_accounting,
+                "quantity_accounting": quantity,
                 "off_balance": source.off_balance,
                 "is_predefined": 1,
                 "description": account_name,
-                "subconto": [{"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only} for r in source.subconto],
+                "subconto": subconto,
             }
         )
         doc.flags.ignore_links = True

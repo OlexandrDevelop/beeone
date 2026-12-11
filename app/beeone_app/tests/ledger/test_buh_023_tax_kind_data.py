@@ -15,7 +15,7 @@ from beeone_app.tests.base import BeeOneTestCase
 EXPECTED = {
     "vat": ("Податок на додану вартість", "6412", "14010100"),  # субрахунки 641 (T-2557)
     "income_tax": ("Податок на прибуток", "6413", "11021000"),
-    "pit": ("Податок на доходи фізичних осіб", "6411", ""),
+    "pit": ("Податок на доходи фізичних осіб", "6411", "11010100"),  # T-2813
     "military_levy": ("Військовий збір", "642", ""),
     "ssc": ("Єдиний соціальний внесок", "651", ""),
     "single_tax": ("Єдиний податок", "6414", "18050400"),
@@ -79,7 +79,8 @@ class TestBuh023TaxKindData(BeeOneTestCase):
         self.assertEqual(self._row("vat").budget_code, "14010100")
         self.assertEqual(self._row("income_tax").budget_code, "11021000")
         self.assertEqual(self._row("single_tax").budget_code, "18050400")
-        for code in ("pit", "military_levy", "ssc"):
+        self.assertEqual(self._row("pit").budget_code, "11010100")
+        for code in ("military_levy", "ssc"):
             self.assertFalse(self._row(code).budget_code, code)
 
     def test_no_separate_legal_entity_single_tax(self):
@@ -109,11 +110,11 @@ class TestBuh023TaxKindData(BeeOneTestCase):
         self.assertEqual(len(self._predefined()), 6)
 
         frappe.db.set_value("Tax Kind", "pit", "tax_name", "ПДФО")
-        frappe.db.set_value("Tax Kind", "pit", "budget_code", "11010100")
+        frappe.db.set_value("Tax Kind", "pit", "budget_code", "11010400")
         _install()
         self.assertEqual(frappe.db.count("Tax Kind"), before)
         self.assertEqual(frappe.db.get_value("Tax Kind", "pit", "tax_name"), "ПДФО")
-        self.assertEqual(frappe.db.get_value("Tax Kind", "pit", "budget_code"), "11010100")
+        self.assertEqual(frappe.db.get_value("Tax Kind", "pit", "budget_code"), "11010400")
 
     def test_translations_in_ledger_uk_csv(self):
         path = Path(__file__).resolve().parent.parent.parent / "ledger" / "translations" / "uk.csv"

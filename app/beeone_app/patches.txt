@@ -74,3 +74,4 @@ beeone_app.patches.t2779_contract_credit_lines
 beeone_app.patches.t2784_number_format
 beeone_app.patches.t2788_delivery_fields
 beeone_app.patches.t2806_standard_lead_stages
+beeone_app.patches.t2813_chart_of_accounts

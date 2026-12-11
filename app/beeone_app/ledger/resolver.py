@@ -7,7 +7,7 @@ from collections import namedtuple
 
 import frappe
 
-from beeone_app.ledger.data.default_accounts import default_account
+from beeone_app.ledger.data.default_accounts import default_account, default_element
 
 AccountResult = namedtuple("AccountResult", ["account", "expense_element"])
 
@@ -100,7 +100,7 @@ def account_for(purpose, organization, obj=None, warehouse=None, *, contract=Non
     else:
         result = AccountResult(
             default_account(purpose, item=obj, warehouse=warehouse, contract=lookup_obj, currency=currency, sign=sign),
-            "other",
+            default_element(purpose, obj),
         )
     cache[key] = result
     return result
