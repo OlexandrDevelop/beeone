@@ -88,6 +88,9 @@ class Individual(BeeOneCatalog):
         from beeone_app.payroll.sick_insurance import validate_individual
 
         validate_individual(self)
+        from beeone_app.payroll.calc.pit import validate_psp_applications
+
+        validate_psp_applications(self)
         self._check_required()
         self._normalize_documents()
         self._check_tax_id()

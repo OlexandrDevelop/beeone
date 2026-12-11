@@ -5,7 +5,8 @@
 
 Source: docs/зарплата/нарахування-зарплати.md (Алгоритми › А7). The contribution is counted by the cumulative total of
 the month from the effective base: min(max_base, max(base_month, min_base)); min_base applies only to an employee of
-the main place who worked the whole month and is not on a civil contract. ssc_month = round(base × rate / 100, 2);
+the main place who worked the whole month (T-2830: a dismissal on the last day keeps it, a vacation without pay does
+not) and is not on a civil contract. ssc_month = round(base × rate / 100, 2);
 the row gets ssc_month minus what is already posted.
 """
 
@@ -63,8 +64,12 @@ def document_ssc_base(doc, employee):
 
 
 def worked_whole_month_on_main(employee, year, month):
-    """True when the Employee History shows the employee working on the first and the last day of the month,
-    with employment_type main on every record that covers the month."""
+    """True when the minimum base applies (T-2830, А7): the Employee History shows the employee working on the first
+    and the last day of the month with employment_type main on every record that covers the month, and the month has no
+    day of a vacation without pay (unpaid, maternity, childcare). The dismissal on the last day of the month keeps the
+    month whole: the day of the dismissal is a working day (КЗпП ст. 47). A sick leave keeps the minimum base."""
+    from beeone_app.payroll.absences import UNPAID_VACATIONS, _posted
+
     first = date(year, month, 1)
     last = date(year, month, calendar.monthrange(year, month)[1])
     records = frappe.get_all(
@@ -76,8 +81,13 @@ def worked_whole_month_on_main(employee, year, month):
     before = [r for r in records if frappe.utils.getdate(r.period) <= first]
     if not before or not before[-1].is_working:
         return False
-    covering = before[-1:] + [r for r in records if frappe.utils.getdate(r.period) > first]
-    return all(r.is_working and r.employment_type == "main" for r in covering)
+    covering = before[-1:] + [
+        r for r in records
+        if frappe.utils.getdate(r.period) > first and (r.is_working or frappe.utils.getdate(r.period) < last)
+    ]
+    if not all(r.is_working and r.employment_type == "main" for r in covering):
+        return False
+    return not any(v.vacation_kind in UNPAID_VACATIONS for v in _posted("Vacation", employee, first, last))
 
 
 def vacation_ssc_shift(doc, employee, period):

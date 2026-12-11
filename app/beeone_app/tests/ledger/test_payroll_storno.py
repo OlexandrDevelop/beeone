@@ -131,10 +131,7 @@ class PayrollLedgerCase(BeeOneTestCase):
             "accruals": rows,
         })
         recalc_deductions(doc)
-        # А5 gives the PIT / military levy row of a storno document the negative base of the document, the field allows
-        # base ≥ 0 only (docs/зарплата/нарахування-зарплати.md, «Утримання» › «База»): the base is not posted, the amount is
-        for row in doc.deductions:
-            row.base_amount = max(row.base_amount or 0, 0)
+        # T-2830 (F-403): the PIT / military levy rows of a storno document keep the negative base of the document (А5)
         doc.insert(ignore_permissions=True)
         doc.submit()
         return doc
@@ -167,6 +164,9 @@ class TestRecalculationDownReconciles(PayrollLedgerCase):
         self.assertTrue(storno.deductions and storno.contributions)
         for row in list(storno.deductions) + list(storno.contributions):
             self.assertLess(row.amount, 0, row.earning_kind)
+        # F-403: the PIT and military levy rows are posted with the negative base of the document (-5000)
+        bases = {r.earning_kind: Decimal(str(r.base_amount)) for r in storno.deductions}
+        self.assertEqual((bases[pit], bases[levy]), (Decimal("-5000"), Decimal("-5000")))
         self.assertIn("ЗП-1", [e.rule_code for e in self.ledger([storno.name])])
 
         names = [first.name, storno.name]

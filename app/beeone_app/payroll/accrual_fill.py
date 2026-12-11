@@ -80,6 +80,8 @@ def _plan_date(doc, employee):
 
 # the methods whose rows are split by the periods of the planned rate inside the month (1C: «Оклад» per period)
 SPLIT_METHODS = ("salary", "hourly")
+# T-2830: the kinds of pay for the worked time that are indexed (docs/зарплата/індексація.md, «Нарахування»)
+INDEXED_METHODS = ("salary", "hourly", "piecework")
 
 
 def _plan_records(employee, on_date):
@@ -184,27 +186,29 @@ def _calculate(doc, rows):
 
 
 def _indexation_rows(doc, rows):
-    """Індексація (docs/зарплата/індексація.md): a row of the kind with the method «Індексація» for every employee with an
-    «Оклад» row, when the indexation of the month is above zero and the employee has no row of the kind yet."""
+    """Індексація (docs/зарплата/індексація.md): a row of the kind with the method «Індексація» for every employee with a
+    row of pay for the worked time (T-2830: «Оклад», «Погодинна», «Відрядна»), when the indexation of the month is above
+    zero and the employee has no row of the kind yet."""
     kind = frappe.db.get_value(KIND, {"calc_method": "indexation", "earning_class": "accrual"}, "name")
     if not kind or not doc.get("pay_period"):
         return []
     from beeone_app.payroll.calc.indexation import calc_indexation
     from beeone_app.payroll.calc.salary import calc_salary
 
-    salary_kinds = set(frappe.get_all(KIND, filters={"calc_method": "salary"}, pluck="name"))
+    pay_kinds = set(frappe.get_all(KIND, filters={"calc_method": ("in", INDEXED_METHODS), "earning_class": "accrual"},
+                                   pluck="name"))
     have = {r["employee"] for r in rows if r.get("earning_kind") == kind}
     added = []
-    for employee in sorted({r["employee"] for r in rows if r.get("earning_kind") in salary_kinds} - have):
-        salary_rows = [r for r in rows if r["employee"] == employee and r.get("earning_kind") in salary_kinds]
-        amount = sum(flt(r.get("amount")) for r in salary_rows)
+    for employee in sorted({r["employee"] for r in rows if r.get("earning_kind") in pay_kinds} - have):
+        pay_rows = [r for r in rows if r["employee"] == employee and r.get("earning_kind") in pay_kinds]
+        amount = sum(flt(r.get("amount")) for r in pay_rows)
         if amount <= 0:
             continue
-        time = calc_salary(employee, salary_rows[0].get("rate"), doc.pay_period, doc.get("organization"))
+        time = calc_salary(employee, 0, doc.pay_period, doc.get("organization"))
         result = calc_indexation(employee, doc.pay_period, doc.get("organization"), amount, time["worked"], time["norm"])
         if result["amount"] <= 0:
             continue
-        first = salary_rows[0]
+        first = pay_rows[0]
         added.append({"employee": employee, "earning_kind": kind, "qty": 0, "rate": result["percent"],
                       "amount": result["amount"], "department": first.get("department"),
                       "business_line": first.get("business_line"),

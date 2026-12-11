@@ -17,6 +17,7 @@
   "tax_id_refusal",
   "social_benefit",
   "benefit_category",
+  "psp_applications",
   "military_section",
   "military_status",
   "military_rank",
@@ -198,6 +199,13 @@
    "fieldtype": "Data",
    "label": "Benefit Category",
    "length": 100
+  },
+  {
+   "fieldname": "psp_applications",
+   "fieldtype": "Table",
+   "label": "PSP Applications",
+   "options": "Individual PSP Application",
+   "permlevel": 2
   },
   {
    "fieldname": "counterparty",

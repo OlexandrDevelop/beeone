@@ -733,3 +733,14 @@ Ticked by BeeOne: its payroll (SSC) and HR data show 6 or more insured months in
 Months with posted SSC of the employee; months without payroll in BeeOne count by the HR history,Місяці з проведеним ЄСВ співробітника; місяці без зарплати в BeeOne — за кадровою історією
 BeeOne data show {0} insured months in the last 12 months. Verify against the insured persons registry (service at previous employers) and tick the confirmation,За даними BeeOne страховий стаж за останні 12 місяців — {0} міс. Перевірте за реєстром застрахованих осіб (стаж на попередніх місцях роботи) і поставте позначку
 dismissed on {0},звільнено з {0}
+PSP Applications,Заяви на податкову соціальну пільгу
+Individual PSP Application,Заява фізичної особи на податкову соціальну пільгу
+PSP Category,Підстава ПСП
+PSP Children,Кількість дітей для ПСП
+PSP Valid From,ПСП діє з
+PSP Valid To,ПСП діє до
+base,"100 % (ПКУ 169.1.1)"
+children,"100 % на кожну дитину, двоє і більше дітей (ПКУ 169.1.2)"
+increased,"150 % (ПКУ 169.1.3)"
+children_increased,"150 % на кожну дитину: одинока мати (батько), дитина з інвалідністю (ПКУ 169.1.3 «а», «б»)"
+maximum,"200 % (ПКУ 169.1.4)"

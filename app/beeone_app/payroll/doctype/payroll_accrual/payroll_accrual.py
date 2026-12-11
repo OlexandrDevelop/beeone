@@ -212,13 +212,14 @@ class PayrollAccrual(BeeOneDocument):
 
     def _check_social_benefit(self):
         """The social benefit is applied only at the main place of work of the organization."""
+        from beeone_app.payroll.calc.pit import psp_application
         from beeone_app.payroll.employee_history import state_on
 
         if not self.pay_period:
             return
         for employee in self._accrual_employees():
             individual, title = frappe.db.get_value("Employee", employee, ["individual", "title"]) or (None, None)
-            if not frappe.db.get_value("Individual", individual, "social_benefit"):
+            if not psp_application(individual, self.pay_period):  # T-2830: the application of the month
                 continue
             state = state_on(employee, month_end(self.pay_period))
             if not state or state.get("employment_type") != "main":
@@ -425,6 +426,8 @@ class PayrollAccrual(BeeOneDocument):
 
     def _check_row_amounts(self):
         """Signs and rights of qty, rate and amount of the table «Нарахування» (ZAR-050)."""
+        from beeone_app.payroll.calc.min_wage import is_auto_storno
+
         flt = frappe.utils.flt
         can_edit = EDIT_RIGHT in frappe.get_roles()
         old = {}
@@ -444,7 +447,7 @@ class PayrollAccrual(BeeOneDocument):
             amount = flt(row.amount, 2)
             if not amount:
                 frappe.throw(_("Нульова сума в рядку {0}").format(n), frappe.ValidationError)
-            if amount < 0 and not can_edit:
+            if amount < 0 and not can_edit and not is_auto_storno(self, row):
                 frappe.throw(_("Від'ємна сума в рядку {0}").format(n), frappe.ValidationError)
             if row.name in old and flt(old[row.name], 2) != amount:
                 method = frappe.db.get_value("Earning Deduction Kind", row.earning_kind, "calc_method")
@@ -495,7 +498,9 @@ class PayrollAccrual(BeeOneDocument):
                     frappe.ValidationError,
                 )
             seen.add((row.employee, row.earning_kind, row.get("writ_of_execution")))
-            if flt(row.base_amount) < 0 or not 0 <= flt(row.rate_percent) <= 100:
+            # T-2830 (F-403): a negative base is the storno of a recalculation down, only with a negative amount
+            storno = flt(row.base_amount) < 0 and flt(row.amount) < 0
+            if (flt(row.base_amount) < 0 and not storno) or not 0 <= flt(row.rate_percent) <= 100:
                 frappe.throw(_("База/ставка поза діапазоном (рядок {0})").format(n), frappe.ValidationError)
             if (
                 kind

@@ -90,9 +90,18 @@ def topup(doc, employee, kinds=None):
     )
     month_topup = max(Decimal(0), month["minimum"] - compared - posted["min_wage_base"])
     amount = _money(month_topup - posted["min_wage_topup"])
-    if amount <= 0:
+    if not amount:
         return None
+    # T-2830: a negative amount is the storno of the top-up of earlier documents of the month (the month reached the minimum)
     return {"qty": float(month["worked"]), "amount": float(amount)}
+
+
+def is_auto_storno(doc, row):
+    """True when the row is the automatic storno of the top-up (T-2830): it equals what ``topup`` gives now."""
+    if row.get("earning_kind") != KIND or row.get("is_manual") or Decimal(str(row.get("amount") or 0)) >= 0:
+        return False
+    values = topup(doc, row.employee)
+    return bool(values) and _money(values["amount"]) == _money(row.amount)
 
 
 def rebuild(doc):
@@ -120,8 +129,8 @@ def rebuild(doc):
             "employee": employee,
             "earning_kind": KIND,
             "qty": values["qty"],
-            # Fixed-method kind: its rate is its full amount, as the special-hour rows.
-            "rate": values["amount"],
+            # Fixed-method kind: its rate is its full amount, as the special-hour rows (the storno keeps rate ≥ 0).
+            "rate": abs(values["amount"]),
             "amount": values["amount"],
             "department": source.get("department"),
             "business_line": source.get("business_line"),

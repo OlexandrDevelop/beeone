@@ -28,6 +28,10 @@ SEED_VALUES = {
     "ep3_rate_vat": 3,
 }
 
+SSC_MAX_BASIS = "Закон про ЄСВ ст. 1 (максимальна база — 20 мінзарплат = 172 940 грн)"
+# T-2830: the seed of 15 minimum wages before 2025; a record with this value and comment is corrected by the patch
+SSC_MAX_BASIS_OLD = "Закон про ЄСВ ст. 1 (максимальна база — 15 мінзарплат = 129 705 грн)"
+
 # Other 2026 initial values: docs/звітність/регістр-параметри-податків.md (Початкові значення на 2026 рік).
 # (parameter, value, basis). The single tax rates and income limits are above and in the accounting policy.
 # deadline_days is not seeded: its values are per report kind (report_kinds.py), the register only overrides them.
@@ -36,7 +40,7 @@ GENERAL_SEED_RECORDS = [
     ("min_wage", 8647, "Закон про Держбюджет-2026"),
     ("living_wage", 3328, "Закон про Держбюджет-2026"),
     ("ssc_rate", 22, "Закон про ЄСВ ст. 8"),
-    ("ssc_max_multiplier", 15, "Закон про ЄСВ ст. 1 (максимальна база — 15 мінзарплат = 129 705 грн)"),
+    ("ssc_max_multiplier", 20, SSC_MAX_BASIS),
     ("pit_rate", 18, "ПКУ ст. 167.1"),
     ("military_levy_rate", 5, "ПКУ п. 161 підр. 1 розд. XX"),
     ("military_levy_ep12_share", 10, "ПКУ підр. 1 розд. XX (ЄП 1–2 груп, 864,70 грн/міс)"),
@@ -57,6 +61,16 @@ GENERAL_SEED_RECORDS = [
     ("vat_return_quarterly_limit", 0, "ПКУ ст. 202.2 (поріг не застосовується: період визначає система оподаткування)"),
     ("profit_return_quarterly_threshold", 40000000, "ПКУ ст. 137.4"),
     ("profit_diff_income_threshold", 40000000, "ПКУ ст. 134.1.1"),
+]
+
+# T-2830: 2025 values the payroll of 2025 is recalculated with (PSP 1 514 грн, income limit 4 240 грн; ЄСВ max 160 000 грн)
+SEED_DATE_2025 = "2025-01-01"
+SEED_RECORDS_2025 = [
+    ("min_wage", 8000, "Закон про Держбюджет-2025"),
+    ("living_wage", 3028, "Закон про Держбюджет-2025"),
+    ("ssc_max_multiplier", 20, "Закон про ЄСВ ст. 1 (максимальна база — 20 мінзарплат = 160 000 грн)"),
+    ("psp_share", 50, "ПКУ ст. 169.1.1 (1 514 грн)"),
+    ("psp_income_multiplier", 1.4, "ПКУ ст. 169.4.1 (граничний дохід 3 028 × 1,4 = 4 239,20 → 4 240 грн)"),
 ]
 
 RATE_PARAMETERS = {"simplified_1": "ep1_rate", "simplified_2": "ep2_rate"}
@@ -90,19 +104,23 @@ def seed_single_tax_parameters():
     seed_general_tax_parameters()
 
 
-def seed_general_tax_parameters():
-    """Create the other 2026 records of the docs table; idempotent, never overwrites an existing record."""
+def seed_general_tax_parameters(records=None, seed_date=None):
+    """Create the other 2026 records of the docs table and the 2025 records (T-2830); idempotent, never overwrites an
+    existing record."""
     if not frappe.db or not frappe.db.exists("DocType", "Tax Parameter"):
         return
-    for parameter, value, basis in GENERAL_SEED_RECORDS:
-        per_group = sum(1 for r in GENERAL_SEED_RECORDS if r[0] == parameter) > 1
+    if records is None:
+        seed_general_tax_parameters(SEED_RECORDS_2025, SEED_DATE_2025)
+        records, seed_date = GENERAL_SEED_RECORDS, SEED_DATE
+    for parameter, value, basis in records:
+        per_group = sum(1 for r in records if r[0] == parameter) > 1
         existing = frappe.get_all(
             "Tax Parameter",
-            filters={"parameter": parameter, "valid_from": SEED_DATE, "organization": ["is", "not set"]},
+            filters={"parameter": parameter, "valid_from": seed_date, "organization": ["is", "not set"]},
             pluck="comment",
         )
         if per_group:
-            own = {r[2] for r in GENERAL_SEED_RECORDS if r[0] == parameter}
+            own = {r[2] for r in records if r[0] == parameter}
             # skip if this group record exists or a record of the date entered by the user stands there
             if basis in existing or any(c not in own for c in existing):
                 continue
@@ -112,7 +130,7 @@ def seed_general_tax_parameters():
             {
                 "doctype": "Tax Parameter",
                 "parameter": parameter,
-                "valid_from": SEED_DATE,
+                "valid_from": seed_date,
                 "value": value,
                 "comment": basis,
             }
