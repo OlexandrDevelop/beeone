@@ -54,7 +54,7 @@ function ar_entries(doc, account, side, other) {
 	return frappe
 		.call({
 			method: "frappe.client.get_list",
-			args: { doctype: "Ledger Entry", fields: ["sum(amount) as total"], filters, limit_page_length: 1 },
+			args: { doctype: "Ledger Entry", fields: [{ SUM: "amount", as: "total" }], filters, limit_page_length: 1 },
 		})
 		.then((r) => flt(((r.message || [])[0] || {}).total));
 }

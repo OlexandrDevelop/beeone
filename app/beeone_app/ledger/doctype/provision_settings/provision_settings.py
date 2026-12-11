@@ -158,7 +158,8 @@ class ProvisionSettings(BeeOneCatalog):
                 "settlement_document_type": row.settlement_document_type,
                 "settlement_document": row.settlement_document,
             },
-            fields=["sum(amount) as total"],
+            fields=[{"SUM": "amount", "as": "total"}],
+            order_by="",
         )
         return Decimal(str(total[0].total or 0)) if total else Decimal("0")
 

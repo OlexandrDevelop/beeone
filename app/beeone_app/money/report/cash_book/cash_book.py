@@ -100,7 +100,8 @@ def last_printed_sheet(organization, cash_box, currency, year):
     rows = frappe.get_all(
         "Cash Book Sheet Log",
         filters={"organization": organization, "cash_box": cash_box, "currency": currency, "year": year},
-        fields=["max(sheet) as last"],
+        fields=[{"MAX": "sheet", "as": "last"}],
+        order_by="",
     )
     return int(rows[0].last or 0) if rows else 0
 

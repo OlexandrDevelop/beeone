@@ -162,7 +162,8 @@ def _payout_day(organization, period_start):
     return frappe.db.get_value(
         "Payroll Statement",
         {"organization": organization, "posting_date": ("between", [period_start, get_last_day(add_months(period_start, 1))])},
-        "max(posting_date)",
+        "posting_date",
+        order_by="posting_date desc",
     ) if frappe.db.exists("DocType", "Payroll Statement") else None
 
 
@@ -200,7 +201,8 @@ def _stored_deadline(organization, charge_kind, period_start):
             "tax_period": getdate(period_start),
             "payment_deadline": ("is", "set"),
         },
-        "max(payment_deadline)",
+        "payment_deadline",
+        order_by="payment_deadline desc",
     )
 
 

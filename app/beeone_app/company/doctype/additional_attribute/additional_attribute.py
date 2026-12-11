@@ -188,7 +188,7 @@ def get_attributes_counts(names=None):
     rows = frappe.get_all(
         "Additional Attribute Item",
         filters=filters,
-        fields=["parent", "count(name) as cnt"],
+        fields=["parent", {"COUNT": "name", "as": "cnt"}],
         group_by="parent",
         limit_page_length=0,
     )

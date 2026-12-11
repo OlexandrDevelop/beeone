@@ -35,7 +35,7 @@ frappe.listview_settings["Access Profile"] = {
 			method: "frappe.client.get_list",
 			args: {
 				doctype: "Access Group",
-				fields: ["profile", "count(name) as groups_count"],
+				fields: ["profile", { COUNT: "name", as: "groups_count" }],
 				group_by: "profile",
 				limit_page_length: 0,
 			},
