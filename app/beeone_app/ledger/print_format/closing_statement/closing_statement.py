@@ -16,7 +16,7 @@ from frappe.desk.search import get_link_title
 from beeone_app.company.currency_rates import get_rate
 from beeone_app.ledger.chart import LEDGER_ENTRY
 from beeone_app.ledger.closing import STEP_CODES, STEPS
-from beeone_app.ledger.closing.step_k2 import ACCOUNTS as K2_ACCOUNTS, _format_rate
+from beeone_app.ledger.closing.step_k2 import _format_rate, is_revalued
 from beeone_app.ledger.queries import entry_balances
 
 SLOTS = (1, 2, 3)
@@ -107,8 +107,8 @@ def _subs(row, side):
 
 
 def _revalued(account):
-    """An account of К2 or its subaccount (3722, 6852 …, T-2557)."""
-    return bool(account) and (account in K2_ACCOUNTS or account[:-1] in K2_ACCOUNTS)
+    """An account of К2 or its subaccount (3722, 6852 …, T-2557, T-2817)."""
+    return bool(account) and is_revalued(account)
 
 
 def _k2_details(doc, rows):

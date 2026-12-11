@@ -260,8 +260,13 @@ def vat_unmatched(organization, date_from, date_to):
 
 @check("advances_offset", GROUP_SETTLEMENTS, SEVERITY_WARNING)
 def advances_offset(organization, date_from, date_to):
-    """A debit and a credit balance of one counterparty and contract at once: 36x and 681, or 63x and 371."""
-    accounts = _leaf_accounts(lambda code: code.startswith(("36", "37", "63", "681")))
+    """A debt and an advance of one counterparty and contract at once, not offset.
+
+    Since T-2717 the advances lie on the settlements accounts together with the debt (as in 1C): the balance of a settlement
+    document on 36x on the debit is a debt of the customer, on the credit an advance received; on 63x the other way round.
+    The advances of the old accounts 681 (received) and 371 (given) count too (T-2817).
+    """
+    accounts = _leaf_accounts(lambda code: code.startswith(("36", "63", "371", "681")))
     if not accounts:
         return []
     by_pair = {}
@@ -269,25 +274,26 @@ def advances_offset(organization, date_from, date_to):
         if not flt(amount, 2) or not key[1]:
             continue
         code = accounts[key[0]]
-        side = by_pair.setdefault((key[1], key[2]), {})
-        side[code] = side.get(code, 0) + amount
+        customer = code.startswith(("36", "681"))
+        # (debit balances, credit balances, account) of the customers and of the suppliers
+        side = by_pair.setdefault((key[1], key[2]), {True: [0, 0, None], False: [0, 0, None]})[customer]
+        side[0 if amount > 0 else 1] += abs(amount)
+        if code.startswith(("36", "63")):
+            side[2] = side[2] or key[0]
     problems = []
-    for (counterparty, contract), codes in sorted(by_pair.items()):
-        # 36x debit with 681 credit (advance received); 371 debit with 63x credit (advance given)
-        receivable = sum(v for c, v in codes.items() if c.startswith("36") and v > 0)
-        received = -codes.get("681", 0) if codes.get("681", 0) < 0 else 0
-        given = codes.get("371", 0) if codes.get("371", 0) > 0 else 0
-        payable = -sum(v for c, v in codes.items() if c.startswith("63") and v < 0)
-        for debit, credit, debit_text, credit_text, account in (
-            (receivable, received, "36x", "681", "681"),
-            (given, payable, "371", "63x", "371"),
-        ):
+    for (counterparty, contract), sides in sorted(by_pair.items()):
+        # the customers: debt on the debit, advance received on the credit; the suppliers: the other way round
+        for customer, (debit, credit, account) in sorted(sides.items(), reverse=True):
             if not (flt(debit, 2) > 0 and flt(credit, 2) > 0):
                 continue
-            message = _("Контрагент {0}, договір {1}: одночасно дебетове сальдо {2} ({3}) і кредитове {4} ({5}); залікуйте аванс").format(
-                counterparty, contract or "—", money(debit), debit_text, money(credit), credit_text
+            debt, advance = (debit, credit) if customer else (credit, debit)
+            name = account or _account_name("681" if customer else "371")
+            code = accounts.get(name, name)
+            text = _("одержаний аванс") if customer else _("виданий аванс")
+            message = _("Контрагент {0}, договір {1}: на рахунку {2} одночасно борг {3} і {4} {5}; залікуйте аванс").format(
+                counterparty, contract or "—", code, money(debt), text, money(advance)
             )
-            problems.append(_problem(message, "Ledger Account", _account_name(account), date_to))
+            problems.append(_problem(message, "Ledger Account", name, date_to))
     return problems
 
 

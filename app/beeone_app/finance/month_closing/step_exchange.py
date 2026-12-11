@@ -29,11 +29,14 @@ def _rate(currency, day):
 
 
 def _positions(doc, register, columns, where="") -> list:
-    """[(dimension values, amount_currency, amount)] of the balances at the end of the month, not zero in currency."""
+    """[(dimension values, amount_currency, amount)] of the balances at the end of the month, not zero in currency or in hryvnia.
+
+    A position paid in full in the currency with a hryvnia remainder is revalued to zero: its remainder is a difference (T-2817).
+    """
     rows = frappe.db.sql(
         f"""select {', '.join(columns)}, sum(amount_currency), sum(amount) from `tab{register}`
         where organization = %(organization)s and posting_date <= %(end)s {where}
-        group by {', '.join(columns)} having sum(amount_currency) != 0""",
+        group by {', '.join(columns)} having sum(amount_currency) != 0 or sum(amount) != 0""",
         {"organization": doc.organization, "end": get_last_day(doc.period_month)},
     )
     return [(dict(zip(columns, row[:-2])), d(row[-2]), d(row[-1])) for row in rows]

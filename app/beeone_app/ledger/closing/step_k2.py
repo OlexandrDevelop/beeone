@@ -4,7 +4,13 @@
 """Period closing step К2 «Курсові різниці» (BUH-114, docs/бухоблік/закриття-періоду.md, «К2»).
 
 The monetary currency balances at the end of the month are revalued at the rate of the last day of the month; the difference
-goes to 714/945 (operating) or 744/974 (loans and borrowings 502, 506, 602).
+goes to 714/945 (operating) or 744/974 (loans and borrowings, classes 50 and 60).
+
+The accounts are the currency accounts of the chart (flag «валютний») of the monetary classes, the subaccounts of the user
+included (T-2817). The advances are not monetary (НП(С)БО 21 п. 8): 371 and 681 are not revalued, and on the settlements 36x /
+63x, where the advances lie together with the debt as in 1C (T-2717), only the debt part is: a balance of a settlement
+document with the currency on the advance side (credit for the customers, debit for the suppliers) is an advance, as the
+type «Аванс» of the settlement registers.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -19,10 +25,14 @@ from beeone_app.ledger.entry_writer import write_entries
 from beeone_app.ledger.queries import entry_balances
 
 RULE_CODE = "К2"
-# the monetary accounts of the step; the advances 371 and 681 are not monetary and are not revalued
-OPERATING_ACCOUNTS = ("302", "312", "334", "362", "632", "372", "377", "685")
-LOAN_ACCOUNTS = ("502", "506", "602")
-ACCOUNTS = OPERATING_ACCOUNTS + LOAN_ACCOUNTS
+# the synthetic accounts of the monetary items; their currency accounts and subaccounts are revalued
+MONETARY_CLASSES = ("30", "31", "33", "36", "37", "50", "60", "63", "68")
+# the advances given and received are not monetary and are not revalued
+ADVANCE_ACCOUNTS = ("371", "681")
+# loans and borrowings: the non-operating differences
+LOAN_CLASSES = ("50", "60")
+# the settlements with the customers (debt on the debit) and the suppliers (debt on the credit) keep the advances too
+CUSTOMER_CLASS, SUPPLIER_CLASS = "36", "63"
 GAIN, LOSS = "714", "945"
 LOAN_GAIN, LOAN_LOSS = "744", "974"
 CENT = Decimal("0.01")
@@ -44,17 +54,35 @@ def _last_day(doc):
     return getdate(get_last_day(getdate(doc.period)))
 
 
-def _currency_accounts() -> list[str]:
-    """Accounts of the step that keep the currency accounting in the chart (377 is not one in the standard chart).
+def is_revalued(code) -> bool:
+    """The account code belongs to a monetary class and is not an advance account (subaccounts by the code prefix)."""
+    code = code or ""
+    return code.startswith(MONETARY_CLASSES) and not code.startswith(ADVANCE_ACCOUNTS)
 
-    A subaccount of an account of the step is one too (3722, 6852 …, T-2557); a group has no entries of its own.
+
+def _currency_accounts() -> list[str]:
+    """Accounts of the step: the currency accounts of the chart of the monetary classes (377 is not one in the standard chart).
+
+    A subaccount of the user at any level is one too (3722, 36211 …, T-2557); a group has no entries of its own.
     """
     rows = frappe.get_all(
         "Ledger Account",
         filters={"currency_accounting": 1, "is_group": 0},
-        fields=["name", "parent_account"],
+        fields=["name", "code"],
     )
-    return sorted(r.name for r in rows if r.name in ACCOUNTS or r.parent_account in ACCOUNTS)
+    return sorted(r.name for r in rows if is_revalued(r.code or r.name))
+
+
+def _is_advance(code, currency_amount) -> bool:
+    """A balance of 36x on the credit or of 63x on the debit in the currency: an advance received / given, not revalued.
+
+    A balance without the currency (a paid position with a hryvnia remainder) is monetary and is closed.
+    """
+    if code.startswith(CUSTOMER_CLASS):
+        return currency_amount < 0
+    if code.startswith(SUPPLIER_CLASS):
+        return currency_amount > 0
+    return False
 
 
 def _format_rate(rate) -> str:
@@ -95,10 +123,14 @@ def build_entries(doc) -> list[dict]:
     """The entries of К2 for the closing document: one per (account, subconto, currency) with a non-zero difference."""
     last_day = _last_day(doc)
     accounts = _currency_accounts()
+    codes = dict(frappe.get_all("Ledger Account", filters={"name": ["in", accounts]}, fields=["name", "code"], as_list=True))
     entries = []
     for row in entry_balances(doc.organization, accounts, last_day):
         currency = row.get("currency")
         if not currency:
+            continue
+        code = codes.get(row["account"]) or row["account"]
+        if _is_advance(code, _d(row["currency_amount"])):
             continue
         slice_ = require_rate(currency, last_day)
         new_value = (_d(row["currency_amount"]) * _d(slice_["rate"]) / (_d(slice_["multiplicity"]) or 1)).quantize(
@@ -108,7 +140,7 @@ def build_entries(doc) -> list[dict]:
         difference = new_value - _d(row["amount"])
         if not difference:
             continue
-        loan = row["account"] in LOAN_ACCOUNTS
+        loan = code.startswith(LOAN_CLASSES)
         gain, loss = (LOAN_GAIN, LOAN_LOSS) if loan else (GAIN, LOSS)
         subconto = _subconto(row["types"], row["subs"])
         entry = {
