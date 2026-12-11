@@ -9,6 +9,10 @@ the document that credits the stock account is posted again with the same accoun
 adjustment (negative — a storno). The cost of the output of production (ВР-2, ВР-4) is corrected the same way (Дт stock Кт 23).
 АВР-4 is not in the list: the act posts nothing, the cost of works is closed by К3.
 
+With the policy «партіями при проведенні» the step first restores the sequence of the ledger batches of the month
+(`beeone_app.ledger.batch_sequence`, T-2822): a document posted back-dated changes the batches of the later ones, their entries
+are posted again in the order of the moment.
+
 The adjustment row has no field that names the corrected document and has the moment of the closing; the corrected
 movement is the one of the same position in `adjusted_expenses` of the closing (the cost counted again).
 """
@@ -18,7 +22,7 @@ from typing import NamedTuple
 
 import frappe
 from frappe.beeone.registers.posting import _timedelta
-from frappe.utils import get_first_day, getdate
+from frappe.utils import get_first_day, get_last_day, getdate
 
 from beeone_app.ledger.chart import LEDGER_ENTRY
 from beeone_app.ledger.entry_writer import write_entries
@@ -44,8 +48,9 @@ ADJUSTED_RULES = frozenset(
 # the amount of these rules is the difference of values, not the cost of the row: the rule gets the final cost in
 # `ctx.extra["final_cost"]` and the adjustment in `ctx.extra["adjustment"]` and gives the amount itself
 OWN_AMOUNT_RULES = frozenset(("ПвП-2",))
-# вартість з партій бухобліку при проведенні (політика ledger_cost_on_posting): продаж, списання
-BATCH_RULES = frozenset(("ВН-4", "СЗ-1", "СЗ-2"))
+# вартість з партій бухобліку при проведенні (політика ledger_cost_on_posting): продаж, списання, повернення від покупця
+# (ПП-4 — за собівартістю відвантаження з партій, T-2822)
+BATCH_RULES = frozenset(("ВН-4", "СЗ-1", "СЗ-2", "ПП-4"))
 DIMENSIONS = ("organization", "warehouse", "item", "item_variant", "batch", "customer_order", "production_order")
 
 
@@ -242,7 +247,13 @@ def run_k1(doc) -> StepResult:
     The entries of К1 are replaced, those of the other steps stay. No adjustments — 0 entries, state «done»; an adjustment
     whose document is not found gives the state «warning».
     """
+    from beeone_app.ledger import batch_sequence
+
+    first_day = getdate(get_first_day(getdate(doc.period)))
+    restored = batch_sequence.restore(doc.organization, first_day, get_last_day(first_day))
     entries, messages = build_entries(doc)
     write_entries(doc, _kept_entries(doc) + entries)
     state = "warning" if messages else "done"
+    if restored:
+        messages.append(f"Відновлено послідовність партій бухобліку: перепроведено документів — {restored}")
     return StepResult(state, messages, len(entries), sum((_d(entry["amount"]) for entry in entries), Decimal(0)))

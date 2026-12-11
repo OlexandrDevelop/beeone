@@ -225,7 +225,8 @@ def ledger_batch_cost(ctx, account) -> Decimal:
 
 def stock_credit(ctx, dr: str, dr_subconto: dict, content: str, *, both_quantities: bool = False, batches: bool = False) -> list[dict]:
     """Дт ``dr`` Кт РО(запаси, Н, С) on the cost and quantity of the expense movement (А6). ``batches``: з політикою
-    «Собівартість у бухобліку — партіями при проведенні» вартість — з партій рахунку запасів (як 1С)."""
+    «Собівартість у бухобліку — партіями при проведенні» вартість — з партій рахунку запасів (як 1С). A zero cost gives the
+    quantity alone."""
     doc, row = ctx.doc, ctx.row
     item, warehouse = field(row, "item"), field(row, "warehouse") or doc.get("warehouse")
     cost = abs(d(field(row, "amount"))).quantize(Decimal("0.01"))
@@ -236,7 +237,8 @@ def stock_credit(ctx, dr: str, dr_subconto: dict, content: str, *, both_quantiti
 
         if ledger_cost_on_posting(doc):
             cost = ledger_batch_cost(ctx, cr)
-    if cost == 0:
+    # нульова вартість: кількісний рядок без суми, щоб кількість рахунку запасів збігалася з регістром (T-2822)
+    if cost == 0 and not qty:
         return []
     entry = {
         "dr": dr,
@@ -253,11 +255,14 @@ def stock_credit(ctx, dr: str, dr_subconto: dict, content: str, *, both_quantiti
 
 
 def stock_debit(ctx, cr: str, cr_subconto: dict, content: str) -> list[dict]:
-    """Дт РО(запаси, Н, С) Кт ``cr`` on the cost and quantity of the receipt movement (А6)."""
+    """Дт РО(запаси, Н, С) Кт ``cr`` on the cost and quantity of the receipt movement (А6); a zero cost gives the quantity
+    alone."""
     doc, row = ctx.doc, ctx.row
     item, warehouse = field(row, "item"), field(row, "warehouse") or doc.get("warehouse")
     cost = abs(d(field(row, "amount"))).quantize(Decimal("0.01"))
-    if cost == 0:
+    qty = float(abs(d(field(row, "qty"))))
+    # нульова вартість: кількісний рядок без суми (T-2822)
+    if cost == 0 and not qty:
         return []
     dr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
     return [
@@ -267,7 +272,7 @@ def stock_debit(ctx, cr: str, cr_subconto: dict, content: str) -> list[dict]:
             "cr": cr,
             "cr_subconto": cr_subconto,
             "amount": cost,
-            "qty_dr": float(abs(d(field(row, "qty")))),
+            "qty_dr": qty,
             "content": content,
         }
     ]

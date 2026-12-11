@@ -20,7 +20,8 @@ Rules (`operation_kind` of the document; the rules are selected by it, not by th
 - ВН-8: `sale`, row of the table «Майно», VAT payer, `vat_amount` ≠ 0: Дт 712 Кт 643 (К; ДР = ця накладна); `vat_amount`
   of the row. Content: «ПДВ з продажу необоротного активу».
 
-A zero cost skips the entry of ВН-4…ВН-6. The register movements carry only own rows, so the rows of the consignor goods
+A zero cost gives the entry of ВН-4…ВН-6 and ВН-4Б with the quantity alone (T-2822: the quantity of the stock account
+follows the register «Запаси»). The register movements carry only own rows, so the rows of the consignor goods
 (ВН-К1) never get a cost entry. The final cost is carried over by the step К1 of the period closing.
 """
 
@@ -104,7 +105,7 @@ def _cost_entry(ctx: PostingContext, dr: str, dr_subconto: dict, content: str, *
     item, warehouse = _field(row, "item"), _field(row, "warehouse") or doc.get("warehouse")
     cost = abs(_d(_field(row, "amount"))).quantize(CENT, rounding=ROUND_HALF_UP)
     qty = abs(_d(_field(row, "qty")))
-    if cost == 0:
+    if cost == 0 and qty == 0:
         return []
 
     account_cr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
@@ -190,7 +191,7 @@ def rule_vn_4b(ctx: PostingContext) -> list[dict]:
     item, warehouse = _field(row, "item"), doc.get("warehouse")
     account_cr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
     cost = _batch_costs(doc, account_cr).get(int(_field(row, "idx") or 0), Decimal(0))
-    if cost == 0:
+    if cost == 0 and _stock_qty(row) == 0:
         return []
     account_dr = account_for("cost_of_sales", doc.organization, obj=item).account
     return [{

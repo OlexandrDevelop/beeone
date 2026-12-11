@@ -14,6 +14,14 @@
 надходження в ту саму мить ідуть до документа (у 1С документи однієї миті впорядковані, прихід — раніше).
 Документи, перенесені з 1С, несуть проводки 1С, тож партії на момент нового документа — ті самі, що в 1С.
 
+Повернення від покупця (червоне сторно списання: Кт рахунку з від'ємною кількістю) відкриває партію — сам документ — з
+вартістю сторно, тобто собівартістю відвантаження (T-2822).
+
+Кт з кількістю понад партії лишає нестачу — від'ємну партію (кількість і оцінка рядка без партії). Наступне надходження
+(Дт з кількістю, повернення) спершу закриває нестачі по черзі: його партія отримує кількість за мінусом нестачі, а вартість
+— за мінусом оцінки нестачі (так само проводки закриття нестачі, які пише `beeone_app.ledger.postings.batches`), різницю
+фактичної вартості й оцінки списує проводка коригування собівартості з партією надходження (T-2822).
+
 Проводка із заповненим субконто «Партії» (`batch`, пара DocType + документ: проводки BeeOne пише
 `beeone_app.ledger.postings.batches`, історію 1С заповнює `beeone_app.patches.ledger_batch_history`) рухає саме свою партію:
 Дт — до неї, Кт — з неї; без субконто партія визначається, як описано вище.
@@ -87,10 +95,55 @@ def _batch_moment(batch, cache):
 	return cache[batch]
 
 
-def layers(organization, account, item, date, time, exclude=("", "")) -> list[list]:
-	"""Залишки партій [партія, кількість, вартість] на момент, у порядку FIFO."""
+def subconto_of(entry, side) -> dict:
+	"""Субконто сторони проводки історії як у правилах ({вид: значення або (DocType, значення)}), без «Партій»."""
+	out = {}
+	for i in SLOTS:
+		kind, value = entry.get(f"subconto_{side}_kind_{i}"), entry.get(f"subconto_{side}_{i}")
+		if not kind or not value or kind == BATCH:
+			continue
+		doctype = entry.get(f"subconto_{side}_doctype_{i}")
+		out[kind] = (doctype, value) if doctype and frappe.get_cached_value("Subconto Kind", kind, "is_dynamic") else value
+	return out
+
+
+def deficit(qty, amount, dr, dr_subconto, cr_subconto) -> frappe._dict:
+	"""Нестача (від'ємна партія): кількість і оцінка без партії, Дт і субконто рядка, що її списав."""
+	return frappe._dict(qty=qty, amount=amount, dr=dr, dr_subconto=dr_subconto or {}, cr_subconto=cr_subconto or {})
+
+
+def cover(short: list, qty) -> list[tuple]:
+	"""Надходження кількістю `qty` закриває нестачі по черзі: [(нестача, кількість, частина оцінки)]; `short` змінюється."""
+	parts, left = [], d(qty)
+	for gap in short:
+		if left <= EPS:
+			break
+		take = min(left, gap.qty)
+		estimate = gap.amount if take >= gap.qty - EPS else (gap.amount * take / gap.qty).quantize(CENT, rounding=ROUND_HALF_UP)
+		parts.append((frappe._dict(gap), take, estimate))
+		gap.qty -= take
+		gap.amount -= estimate
+		left -= take
+	short[:] = [gap for gap in short if gap.qty > EPS]
+	return parts
+
+
+def receive(queue, short, batch, qty, amount) -> list[tuple]:
+	"""Надходження в партію: спершу закриває нестачі (`cover`), решта кількості й вартість за мінусом оцінки закритих
+	нестач — до партії. Повертає закриті частини нестач."""
+	closed = cover(short, qty) if qty > EPS else []
+	layer = queue.setdefault(batch, [Decimal(0), Decimal(0)])
+	layer[0] += qty - sum((take for _gap, take, _estimate in closed), Decimal(0))
+	layer[1] += amount - sum((estimate for _gap, _take, estimate in closed), Decimal(0))
+	return closed
+
+
+def layers(organization, account, item, date, time, exclude=("", ""), deficits=None) -> list[list]:
+	"""Залишки партій [партія, кількість, вартість] на момент, у порядку FIFO; список `deficits` отримує відкриті нестачі
+	(`deficit`) у порядку виникнення."""
 	queue: OrderedDict = OrderedDict()
 	landed, moments = {}, {}
+	short = deficits if deficits is not None else []
 
 	def ordered():
 		return sorted((b for b in queue if queue[b][0] > EPS or queue[b][1] != 0), key=lambda b: _batch_moment(b, moments))
@@ -108,30 +161,32 @@ def layers(organization, account, item, date, time, exclude=("", "")) -> list[li
 		amount = d(e.amount)
 		if debit:
 			qty = d(e.qty_dr)
-			if known_dr:
-				_move(queue, known_dr, 1, e)
-				continue
-			batch, own_batch = (e.registrar_type, e.registrar), False
-			if e.registrar_type == LANDED:
+			batch, own_batch = known_dr or (e.registrar_type, e.registrar), bool(known_dr)
+			if not known_dr and e.registrar_type == LANDED:
 				receipt = _landed_batch(e.registrar, item, landed)
 				batch, own_batch = (("Purchase Receipt", receipt), True) if receipt else (batch, False)
 			if qty == 0 and not own_batch and batch not in queue:
 				live = ordered()
 				batch = live[-1] if live else batch
-			layer = queue.setdefault(batch, [Decimal(0), Decimal(0)])
-			layer[0] += qty
-			layer[1] += amount
+			receive(queue, short, batch, qty, amount)
 		elif credit:
 			qty = d(e.qty_cr)
+			if qty < 0:
+				# червоне сторно списання (повернення від покупця): партія — сам документ, вартість — сума сторно
+				receive(queue, short, known_cr or (e.registrar_type, e.registrar), -qty, -amount)
+				continue
 			if known_cr:
 				_move(queue, known_cr, -1, e)
 				continue
-			if qty <= 0:
+			if qty == 0:
 				live = ordered()
 				if live:
 					queue[live[0]][1] -= amount
 				continue
-			_take(queue, ordered(), qty)
+			_cost, rest = _take(queue, ordered(), qty)
+			if rest > EPS:
+				estimate = (amount * rest / qty).quantize(CENT, rounding=ROUND_HALF_UP)
+				short.append(deficit(rest, estimate, e.account_dr, subconto_of(e, "dr"), subconto_of(e, "cr")))
 	return [[b, *queue[b]] for b in ordered()]
 
 
@@ -169,8 +224,8 @@ def _take(queue, order, qty) -> tuple[Decimal, Decimal]:
 	return sum((cost for _batch, _qty, cost in parts), Decimal(0)), short
 
 
-def document_layers(doc, account, item) -> list[list]:
-	"""`layers` на момент документа без його проводок; кеш на документ (`doc.flags`), повертає копію."""
+def _document_state(doc, account, item):
+	"""(партії, нестачі) на момент документа без його проводок; кеш на документ (`doc.flags`)."""
 	flags = getattr(doc, "flags", None)
 	cache = flags.get("ledger_batch_layers") if flags is not None else None
 	if cache is None:
@@ -179,8 +234,20 @@ def document_layers(doc, account, item) -> list[list]:
 			flags.ledger_batch_layers = cache
 	if (account, item) not in cache:
 		date, time = _moment(doc)
-		cache[(account, item)] = layers(doc.organization, account, item, date, time, (doc.doctype, doc.name))
-	return [[batch, qty, amount] for batch, qty, amount in cache[(account, item)]]
+		short = []
+		found = layers(doc.organization, account, item, date, time, (doc.doctype, doc.name), deficits=short)
+		cache[(account, item)] = (found, short)
+	return cache[(account, item)]
+
+
+def document_layers(doc, account, item) -> list[list]:
+	"""`layers` на момент документа без його проводок; кеш на документ (`doc.flags`), повертає копію."""
+	return [[batch, qty, amount] for batch, qty, amount in _document_state(doc, account, item)[0]]
+
+
+def document_deficits(doc, account, item) -> list:
+	"""Відкриті нестачі (`deficit`) на момент документа без його проводок; повертає копію."""
+	return [frappe._dict(gap) for gap in _document_state(doc, account, item)[1]]
 
 
 def costs(doc, account, rows) -> dict:

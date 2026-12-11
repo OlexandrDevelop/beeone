@@ -16,8 +16,9 @@ Rules:
   row total with VAT, no negative amounts.
 - ПП-2: (other month) Дт 704 (НГ) Кт РО(розрахунки, Д) (К; Д; ДР), row total with VAT.
 - ПП-3: (VAT payer) Дт 643 (К; ДР = sales document) Кт РО(дохід, Н) (НГ) in the same month, Кт 704 (НГ) in another, row VAT.
-- ПП-4: (stock rows) Дт РО(запаси, Н, С) (Н; С) Кт РО(собівартість, Н) (НГ), cost of the return from the register «Запаси»,
-  quantity on the debit side.
+- ПП-4: (stock rows) red storno of ВН-4: Дт РО(собівартість, Н) (НГ) Кт РО(запаси, Н, С) (Н; С) on minus the cost of the
+  return, minus the quantity on the credit side; with the policy «партіями при проведенні» the cost is the one of the base
+  shipment. The storno opens a ledger batch — the return itself (`batches`, T-2822), the next sale writes it off.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -291,8 +292,9 @@ def rule_pp_3(ctx: PostingContext) -> list[dict]:
 def rule_pp_4(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
     qty, cost = _d(_field(row, "qty")), _d(_field(row, "amount"))
-    # only the receipt of the return: the movements of the register carry the cost estimate of А10
-    if not row or qty <= 0 or cost <= 0:
+    # only the receipt of the return: the movements of the register carry the cost estimate of А10; a zero cost keeps the
+    # quantity (T-2822)
+    if not row or qty <= 0 or cost < 0:
         return []
     item = _field(row, "item")
     warehouse = _field(row, "warehouse") or doc.get("warehouse")
