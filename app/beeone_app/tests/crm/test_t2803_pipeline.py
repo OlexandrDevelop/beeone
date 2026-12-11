@@ -61,6 +61,12 @@ class Pipeline(BeeOneTestCase):
             "state": state, "lead": lead,
         }).insert(ignore_permissions=True)
 
+    def user_with_employee(self, role):
+        user = frappe.get_doc({"doctype": "User", "email": f"{make_tag(8)}@example.com", "first_name": "P",
+                               "last_name": "Pipeline", "send_welcome_email": 0,
+                               "roles": [{"role": role}]}).insert(ignore_permissions=True)
+        return user.name, working_employee(user=user.name)
+
     def card(self, board, lead):
         return next(c for c in board["cards"] if c["name"] == lead)
 
@@ -302,17 +308,15 @@ class TestUnsorted(Pipeline):
         self.assertEqual(self.board()["counts"]["unsorted"], 1)
 
     def test_take_in_work(self):
-        me = frappe.get_doc({"doctype": "User", "email": f"p{self.tag}@example.com", "first_name": "P", "last_name": "Pipeline",
-                             "send_welcome_email": 0, "roles": [{"role": "Менеджер з продажу"}]}).insert(ignore_permissions=True)
-        mine = working_employee(user=me.name)
+        seller, seller_employee = self.user_with_employee("Менеджер з продажу")
+        head, head_employee = self.user_with_employee("Керівник")
         captured = self.captured()
-        frappe.set_user(me.name)
+        frappe.set_user(seller)
         # the sales manager sees only own leads (RLS of Lead): the request of another manager is not in the queue
         self.assertEqual(pipeline.get_unsorted(search=self.tag), [])
-        frappe.set_user("Administrator")
-        frappe.db.set_value("Employee", mine, "user", "Administrator")
+        frappe.set_user(head)
         self.assertEqual(pipeline.take_in_work(captured.name), "in_progress")
-        self.assertEqual(frappe.db.get_value("Lead", captured.name, "responsible"), mine)
+        self.assertEqual(frappe.db.get_value("Lead", captured.name, "responsible"), head_employee)
         self.assertEqual(pipeline.get_unsorted(search=self.tag), [])
 
     def test_merge_into_existing_lead(self):
@@ -341,9 +345,10 @@ class TestUnsorted(Pipeline):
 
 class TestMine(Pipeline):
     def test_mine_is_the_employee_of_the_user(self):
-        mine = working_employee(user="Administrator")
+        user, mine = self.user_with_employee("Керівник")
         own = self.lead(1, responsible=mine)
         self.lead(1)
+        frappe.set_user(user)
         board = self.board(quick="mine")
         self.assertEqual([c["name"] for c in board["cards"]], [own.name])
         self.assertEqual(board["counts"]["mine"], 1)
