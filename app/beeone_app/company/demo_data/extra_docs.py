@@ -7,7 +7,7 @@ import frappe
 from frappe.utils import add_days, add_months, get_first_day, get_last_day, getdate, nowdate
 
 # Залежні документи перед основними: порядок скасування й видалення демо
-DOCUMENTS = ["Material Allocation", "Tax Invoice Adjustment", "Payroll Deposit", "Special Wear Monthly Writeoff", "Special Wear Writeoff",
+DOCUMENTS = ["Processor Report", "Toller Report", "Material Allocation", "Tax Invoice Adjustment", "Payroll Deposit", "Special Wear Monthly Writeoff", "Special Wear Writeoff",
     "Special Wear Return", "Lease Interest Accrual", "Landed Cost", "Customs Import Declaration",
     "Incoming Tax Invoice", "Packaging Return", "Debt Offset", "Debt Adjustment", "Commission Agent Report",
     "Consignor Report", "Expense Report", "Manual Operation", "Opening Balance Entry", "Dividend Accrual",

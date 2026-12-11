@@ -74,8 +74,23 @@ def delivery():
     }
 
 
+def cash_forecast():
+    """T-2790: регулярні платежі, налаштування прогнозу й перший касовий розрив демо (звіт «Платіжний календар»)."""
+    from frappe.utils import add_days, getdate, nowdate
+
+    from beeone_app.money.cash_forecast import summary
+    from beeone_app.money.cash_forecast.settings import get_settings
+
+    org = frappe.db.get_value("Organization", {}, "name", order_by="creation desc")
+    today = getdate(nowdate())
+    sources = {key: int(get_settings().get(f"use_{key}") or 0) for key in ("salary", "taxes", "loans", "leases", "recurring")}
+    gap = summary.first_gap([org], today, add_days(today, 45)) if org else None
+    return {"recurring": frappe.db.count("Recurring Payment", {"is_active": 1}), "sources": sources,
+        "gap_days": (getdate(gap["date"]) - today).days if gap else None, "gap": gap}
+
+
 def report():
     rows = inventory()
     return {"objects": rows, "missing": [r["doctype"] for r in rows if r["status"] == "missing"],
         "empty_registers": [r["doctype"] for r in rows if r["status"] == "derived"],
-        "unavailable": [r["doctype"] for r in rows if r["status"] == "unavailable"], "delivery": delivery()}
+        "unavailable": [r["doctype"] for r in rows if r["status"] == "unavailable"], "delivery": delivery(), "cash_forecast": cash_forecast()}

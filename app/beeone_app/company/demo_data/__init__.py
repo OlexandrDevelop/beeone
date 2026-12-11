@@ -56,6 +56,8 @@ def generate(demo, seed):
     extra_docs(generator)
     from .delivery import generate as delivery
     delivery(generator)
+    from .cash_gap import generate as cash_gap
+    cash_gap(generator)
     return {"documents": generator.posted}
 
 

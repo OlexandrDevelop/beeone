@@ -5,7 +5,7 @@ from frappe.utils import nowdate
 
 DOCUMENTS = ['Stock Count', 'Stock Write-off', 'Stock Surplus', 'Customer Return', 'Supplier Return',
     'Production', 'Asset Transfer', 'Asset Modernization', 'Asset Count', 'Ledger Operation', 'Employee Certificate']
-CATALOGS = ['Lease Agreement']
+CATALOGS = ['Lease Agreement', 'Recurring Payment']  # T-2790: регулярні платежі cash_gap.py
 
 
 def generate(g):

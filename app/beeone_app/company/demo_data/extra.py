@@ -5,7 +5,7 @@
 """
 
 import frappe
-from frappe.utils import add_days, add_months, get_first_day, get_last_day, getdate, nowdate
+from frappe.utils import add_days, add_months, add_to_date, now_datetime, get_first_day, get_last_day, getdate, nowdate
 
 DOCUMENTS = []
 CATALOGS = ["Economic Activity", "Counterparty Access Group", "Mailing Opt Out", "Consumer Price Index",
@@ -66,7 +66,7 @@ def access_and_mailing(g):
         g.insert("Counterparty Access Group", access_group_name=title)
     for i, channel in enumerate(("email", "sms", "viber", "email", "email")):
         address = f"unsubscribe{i + 1}@example.com" if channel == "email" else f"+3805000{i + 1:05d}"
-        g.insert("Mailing Opt Out", channel=channel, address=address, opted_out_at=f"{nowdate()} 10:00:00",
+        g.insert("Mailing Opt Out", channel=channel, address=address, opted_out_at=add_to_date(now_datetime(), hours=-1),
             source=("unsubscribe_link", "stop_reply", "manual")[i % 3])
 
 
