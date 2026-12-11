@@ -285,7 +285,10 @@ class TestCashGaps(CashForecastCase):
         self.cash(1000)
         self.plan("ЗВ-E", 2, 100)
         totals = report.report_rows(self.filters(days=5))[4]
-        self.assertEqual([(x["label"], x["indicator"]) for x in totals], [("Перший розрив", "Green")])
+        # T-2804: one green card «Розривів немає» with the lowest balance of the period and its date
+        self.assertEqual([(x["kind"], x["value"], x["indicator"]) for x in totals], [("no_gap", 900, "Green")])
+        self.assertIn("Розривів немає", totals[0]["label"])
+        self.assertIn(add_days(self.today, 2).strftime("%d.%m.%Y"), totals[0]["label"])
         self.assertEqual(report.report_rows(self.filters(days=5, variant="Касові розриви"))[1], [])
 
     def test_overdue_plan_falls_on_the_first_day(self):

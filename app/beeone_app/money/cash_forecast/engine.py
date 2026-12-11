@@ -202,10 +202,12 @@ def finalize(register_items, organizations, today, date_to, filters, settings):
 # ---------------------------------------------------------------- cash gaps
 
 
-def analyze(opening, flows, date_from, date_to):
-    """The cash gaps by days. `flows` — {date: Σ receipts − payments}. Returns {"series": [(date, balance)], "gaps":
-    [{from, to, min_balance, min_date, shortfall}], first_gap, deepest, shortfall}. A gap is an unbroken run of days with a
-    balance below zero."""
+def analyze(opening, flows, date_from, date_to, receipts=None):
+    """The cash gaps by days. `flows` — {date: Σ receipts − payments}, `receipts` — {date: Σ receipts} (optional).
+    Returns {"series": [(date, balance)], "gaps": [{from, to, min_balance, min_date, shortfall, recovery_date,
+    recovery_amount}], first_gap, deepest, shortfall, minimum: {balance, date}}. A gap is an unbroken run of days with a
+    balance below zero; it is closed on `recovery_date` (the next day, None when the gap lasts to `date_to`) by the
+    receipts of that day (T-2804: the receipt that closes the gap, the net flow of the day without `receipts`)."""
     day, end, balance = getdate(date_from), getdate(date_to), flt(opening)
     series, gaps, current = [], [], None
     while day <= end:
@@ -223,9 +225,17 @@ def analyze(opening, flows, date_from, date_to):
         day = add_days(day, 1)
     for gap in gaps:
         gap["shortfall"] = -gap["min_balance"]
+        recovery = add_days(gap["to"], 1)
+        gap["recovery_date"] = recovery if recovery <= end else None
+        if gap["recovery_date"]:
+            gap["recovery_amount"] = round(flt((receipts if receipts is not None else flows).get(recovery, 0)), 2)
+        else:
+            gap["recovery_amount"] = None
     deepest = min(gaps, key=lambda g: g["min_balance"]) if gaps else None
+    lowest = min(series, key=lambda point: point[1]) if series else None
     return {
         "series": series,
+        "minimum": {"date": lowest[0], "balance": lowest[1]} if lowest else None,
         "gaps": gaps,
         "first_gap": gaps[0] if gaps else None,
         "deepest": deepest,

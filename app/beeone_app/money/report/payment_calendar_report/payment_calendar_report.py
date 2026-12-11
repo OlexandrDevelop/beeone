@@ -101,13 +101,19 @@ def validate_filters(filters):
 
 
 FAR_DATE = "9999-12-31"
-METRICS = ("opening", "receipt_plan", "payment_plan", "closing")
+# T-2804: the order of the rows, as in 1C: the opening on top, the receipts and the payments (the groups of the tree),
+# the closing and the lowest balance of the days of the period right after them
+METRICS = ("opening", "receipt_plan", "payment_plan", "closing", "minimum")
 METRIC_LABELS = {
-    "opening": "Початковий залишок",
+    "opening": "Залишок на початок",
     "receipt_plan": "Надходження",
-    "payment_plan": "Виплати",
-    "closing": "Кінцевий залишок",
+    "payment_plan": "Витрати",
+    "closing": "Залишок на кінець",
+    "minimum": "Мінімальний залишок у періоді",
 }
+# the rows of a balance (not a sum of plan rows): drawn as totals
+BALANCE_METRICS = ("opening", "closing", "minimum")
+DIRECTION_METRICS = {"receipt": "receipt_plan", "payment": "payment_plan"}
 DIRECTION_LABELS = {"receipt": "Надходження", "payment": "Виплата"}
 OVERPAYMENT_LABEL = "Передоплата / понад план"
 NO_ITEM = "Без статті"
@@ -145,8 +151,12 @@ def _period_label(period, periodicity):
     return period["from"].strftime("%d.%m.%Y")
 
 
+LABEL_WIDTH = 460
+
+
 def get_columns(filters=None, periods=None):
-    columns = [{"fieldname": "label", "label": _("Показник"), "fieldtype": "Data", "width": 300}]
+    # T-2804: wide enough for a document in full («Замовлення покупця 00000000092 від 01.12.2026») at the deepest level
+    columns = [{"fieldname": "label", "label": _("Показник"), "fieldtype": "Data", "width": LABEL_WIDTH}]
     filters = frappe._dict(filters or {})
     for period in periods or []:
         columns.append(
@@ -375,6 +385,7 @@ def _overdue_execute(filters, organizations, convert):
                 "payment_date": node["payment_date"],
                 "overdue_days": date_diff(today, node["payment_date"]),
                 "amount": round(convert(node["amount"]), 2),
+                "overdue_amount": round(convert(node["amount"]), 2),
                 "tones": {"label": ORANGE, "amount": ORANGE},
             }
         )
@@ -398,27 +409,50 @@ def _gap_analysis(filters, plan, opening, convert):
     days = _periods(frappe._dict(filters, periodicity="day"))
     today, period_from = getdate(nowdate()), getdate(filters.period_from)
     include_overdue = cint(filters.include_overdue)
-    flows = {}
+    flows, receipts = {}, {}
     for row in plan:
         if row["amount"] <= 0:
             continue
         found = _bucket(row, days, period_from, today, include_overdue)
         if found:
             day = days[found[0]]["from"]
-            flows[day] = flows.get(day, 0.0) + (1 if row.get("direction") == "receipt" else -1) * convert(row["amount"])
-    return engine.analyze(convert(opening), flows, period_from, getdate(filters.period_to))
+            amount = convert(row["amount"])
+            flows[day] = flows.get(day, 0.0) + (amount if row.get("direction") == "receipt" else -amount)
+            if row.get("direction") == "receipt":
+                receipts[day] = receipts.get(day, 0.0) + amount
+    return engine.analyze(convert(opening), flows, period_from, getdate(filters.period_to), receipts)
+
+
+def _day(value):
+    return getdate(value).strftime("%d.%m.%Y")
 
 
 def gap_summary(analysis, currency=None):
-    """The figures over the table (report_summary of the platform): the first gap, the deepest one, the shortfall."""
+    """The figures over the table (report_summary of the platform): the first gap, the deepest one, the shortfall, the
+    recovery after the first gap (its date and the receipt that closes it). Without a gap one green card with the lowest
+    balance of the period and its date (T-2804)."""
     first, deepest = analysis["first_gap"], analysis["deepest"]
     if not first:
-        return [{"value": _("Касових розривів немає"), "label": _("Перший розрив"), "datatype": "Data", "indicator": "Green"}]
+        lowest = analysis.get("minimum")
+        if not lowest:
+            return [{"value": _("Розривів немає"), "label": _("Перший розрив"), "datatype": "Data", "indicator": "Green", "kind": "no_gap"}]
+        return [{"value": lowest["balance"], "label": _("Розривів немає · мінімальний залишок на {0}").format(_day(lowest["date"])),
+            "datatype": "Currency", "indicator": "Green", "currency": currency, "kind": "no_gap"}]
+    if first.get("recovery_date"):
+        # the receipt of the day that closes the gap; the date is in the label
+        recovery = {"value": first["recovery_amount"], "label": _("Відновлення {0}: надходження").format(_day(first["recovery_date"])),
+            "datatype": "Currency", "indicator": "Green", "currency": currency, "kind": "recovery"}
+    else:
+        recovery = {"value": _("Не відновлюється до {0}").format(_day(analysis["series"][-1][0])), "label": _("Відновлення"),
+            "datatype": "Data", "indicator": "Red", "kind": "recovery"}
     return [
-        {"value": getdate(first["from"]).strftime("%d.%m.%Y"), "label": _("Перший розрив"), "datatype": "Data", "indicator": "Red"},
-        {"value": deepest["min_balance"], "label": _("Найглибший розрив"), "datatype": "Currency", "indicator": "Red", "currency": currency},
-        {"value": analysis["shortfall"], "label": _("Не вистачає"), "datatype": "Currency", "indicator": "Red", "currency": currency},
-        {"value": len(analysis["gaps"]), "label": _("Розривів за період"), "datatype": "Int", "indicator": "Red"},
+        {"value": _day(first["from"]), "label": _("Перший розрив"), "datatype": "Data", "indicator": "Red", "kind": "first_gap"},
+        {"value": deepest["min_balance"], "label": _("Найглибший розрив"),
+         "datatype": "Currency", "indicator": "Red", "currency": currency, "kind": "deepest"},
+        {"value": analysis["shortfall"], "label": _("Не вистачає"), "datatype": "Currency", "indicator": "Red", "currency": currency,
+         "kind": "shortfall"},
+        recovery,
+        {"value": len(analysis["gaps"]), "label": _("Розривів за період"), "datatype": "Int", "indicator": "Red", "kind": "gaps"},
     ]
 
 
@@ -444,14 +478,7 @@ def _gaps_execute(filters, plan, opening, convert):
                 "tones": {"label": RED, "min_balance": RED, "shortfall": RED},
             }
         )
-    chart = {
-        "type": "line",
-        "data": {
-            "labels": [day.strftime("%d.%m.%Y") for day, _balance in analysis["series"]],
-            "datasets": [{"name": _(METRIC_LABELS["closing"]), "values": [balance for _day, balance in analysis["series"]]}],
-        },
-    }
-    return columns, rows, _account_message(filters), chart, gap_summary(analysis, filters.currency)
+    return columns, rows, _account_message(filters), daily_chart(analysis, filters.currency), gap_summary(analysis, filters.currency)
 
 
 def _account_message(filters):
@@ -510,16 +537,20 @@ def report_rows(filters=None, user_settings=None):
         )
 
     chosen = structure.chosen_levels(get_report_structure(filters), user_settings or structure.settings_of(REPORT))
-    levels = chosen or settings["levels"]
+    # T-2804: the receipts and the payments are always the outer groups (as in 1C), the chosen levels go under them
+    levels = [level for level in (chosen or settings["levels"]) if level != variants.DIRECTION]
     periods = _periods(filters)
     columns = get_columns(filters, periods)
     today, period_from = getdate(nowdate()), getdate(filters.period_from)
     include_overdue = cint(filters.include_overdue)
     size = len(periods)
 
-    tree = {}  # nested by `levels`; the last level holds {"values", "overdue"}
+    def leaf():
+        return {"values": [0.0] * size, "overdue": 0.0}
+
+    # by direction, nested by `levels`; a leaf holds {"values", "overdue"} (the overdue part, it is in the first period)
+    trees = {direction: (leaf() if not levels else {}) for direction in DIRECTIONS}
     overpayments = {}
-    totals = {"receipt": [0.0] * size, "payment": [0.0] * size}
 
     plan = _plan_rows(filters, organizations)
     for row in plan:
@@ -534,17 +565,20 @@ def report_rows(filters=None, user_settings=None):
                     entry[index] += -amount
                     break
             continue
+        if direction not in trees:
+            continue
         found = _bucket(row, periods, period_from, today, include_overdue)
         if not found:
             continue
         index, overdue = found
-        node = tree
-        for level in levels[:-1]:
-            node = node.setdefault(row.get(level), {})
-        node = node.setdefault(row.get(levels[-1]), {"values": [0.0] * size, "overdue": 0})
+        node = trees[direction]
+        if levels:
+            for level in levels[:-1]:
+                node = node.setdefault(row.get(level), {})
+            node = node.setdefault(row.get(levels[-1]), leaf())
         node["values"][index] += amount
-        node["overdue"] = node["overdue"] or int(overdue)
-        totals.get(direction, [0.0] * size)[index] += amount
+        if overdue:
+            node["overdue"] += amount
 
     def cells(values):
         return {period["fieldname"]: round(convert(value), 2) for period, value in zip(periods, values, strict=True)}
@@ -553,41 +587,72 @@ def report_rows(filters=None, user_settings=None):
         return [x + y for x, y in zip(a, b, strict=True)]
 
     def build(node, depth, path):
-        """Rows of one level with their totals; the totals of a level are the sums of its children."""
+        """Rows of one level with their totals (values, overdue); the totals of a level are the sums of its children."""
         level = levels[depth]
-        rows, total = [], [0.0] * size
-        order = list(node)
-        if level == "direction":
-            order = [d for d in DIRECTIONS if d in node]
-        else:
-            order.sort(key=lambda x: x or "")
+        rows, total, late = [], [0.0] * size, 0.0
+        order = sorted(node, key=lambda x: x or "")
         for key in order:
             child = node[key]
             keys = {**path, level: key}
             if depth == len(levels) - 1:
-                values = child["values"]
-                extra = {"overdue": child["overdue"]}
-                children = []
+                values, overdue, children = child["values"], child["overdue"], []
             else:
-                children, values = build(child, depth + 1, keys)
-                extra = {}
+                children, values, overdue = build(child, depth + 1, keys)
             total = add(total, values)
-            label = _level_label(level, key, presentations)
+            late += overdue
             rows.append(
                 {
-                    "label": label,
-                    "indent": depth,
+                    "label": _level_label(level, key, presentations),
+                    "indent": depth + 1,
                     "row_type": "document" if level == "planning_document" else level if level != "cash_flow_item" else "item",
                     **keys,
-                    **extra,
+                    **_overdue_fields(overdue, convert),
                     **cells(values),
                 }
             )
             rows.extend(children)
-        return rows, total
+        return rows, total, late
 
     presentations = _presentations(plan)
-    rows = build(tree, 0, {})[0] if tree else []
+    start = _opening_balance(filters, organizations)
+    analysis = _gap_analysis(filters, plan, start, convert)
+
+    groups, totals = [], {}
+    for direction in DIRECTIONS:
+        if levels:
+            children, values, overdue = build(trees[direction], 0, {"direction": direction})
+        else:
+            children, values, overdue = [], trees[direction]["values"], trees[direction]["overdue"]
+        metric = DIRECTION_METRICS[direction]
+        totals[direction] = values
+        groups.append(
+            {
+                "label": _(METRIC_LABELS[metric]),
+                "indent": 0,
+                "row_type": "direction",
+                "metric": metric,
+                "direction": direction,
+                **_overdue_fields(overdue, convert),
+                **cells(values),
+            }
+        )
+        groups.extend(children)
+
+    opening, openings, closings = start, [], []
+    for index in range(size):
+        openings.append(opening)
+        opening = opening + totals["receipt"][index] - totals["payment"][index]
+        closings.append(opening)
+
+    def balance_row(metric, values):
+        return {"label": _(METRIC_LABELS[metric]), "indent": 0, "row_type": metric, "metric": metric, "is_total_row": 1, **values}
+
+    # the lowest balance of the days of a period (the gaps are by days: a gap inside a week or a month shows here)
+    lowest = {}
+    for period in periods:
+        days = [balance for day, balance in analysis["series"] if period["from"] <= day <= period["to"]]
+        lowest[period["fieldname"]] = round(min(days), 2) if days else None
+    rows = [balance_row("opening", cells(openings)), *groups, balance_row("closing", cells(closings)), balance_row("minimum", lowest)]
 
     for key in sorted(overpayments, key=lambda k: tuple(x or "" for x in k)):
         direction, item, counterparty, document = key
@@ -603,71 +668,91 @@ def report_rows(filters=None, user_settings=None):
                 **cells(overpayments[key]),
             }
         )
-
-    start = _opening_balance(filters, organizations)
-    opening, openings, closings = start, [], []
-    for index in range(size):
-        openings.append(opening)
-        opening = opening + totals["receipt"][index] - totals["payment"][index]
-        closings.append(opening)
-    bottom = {
-        "opening": openings,
-        "receipt_plan": totals["receipt"],
-        "payment_plan": totals["payment"],
-        "closing": closings,
-    }
-    for metric in METRICS:
-        rows.append(
-            {
-                "label": _(METRIC_LABELS[metric]),
-                "indent": 0,
-                "row_type": metric,
-                "metric": metric,
-                **cells(bottom[metric]),
-            }
-        )
     for row in rows:
         row_tones = tones_of(row, periods)
         if row_tones:
             row["tones"] = row_tones
-    summary = gap_summary(_gap_analysis(filters, plan, start, convert), filters.currency)
-    return columns, rows, _account_message(filters), build_chart(columns, rows), summary
+    summary = gap_summary(analysis, filters.currency)
+    return columns, rows, _report_message(filters, rows), daily_chart(analysis, filters.currency), summary
+
+
+def _overdue_fields(overdue, convert):
+    """The overdue part of a row (in the first period): the row is orange, the tooltip of the cell shows the sum."""
+    if not overdue:
+        return {}
+    return {"overdue": 1, "overdue_amount": round(convert(overdue), 2)}
+
+
+def _report_message(filters, rows):
+    """The line over the table: the account filter note and the legend of the orange colour (T-2804)."""
+    lines = [line for line in (_account_message(filters),) if line]
+    if any(row.get("overdue") for row in rows):
+        lines.append(
+            f'<span class="pcr-legend-overdue" style="color: {TONE_HEX[ORANGE]}">■</span> '
+            + _("Помаранчевим — прострочені платежі й надходження: дата оплати минула, їх сума — у першому періоді")
+        )
+    if not lines:
+        return None
+    return lines if len(lines) > 1 else lines[0]
 
 
 RED = "red"
 ORANGE = "orange"
+TONE_HEX = {RED: "#a50e0e", ORANGE: "#e65100"}
 
 
 def tones_of(row, periods):
-    """Conditional format of a row: {fieldname: tone}. A cash gap (`closing` < 0) is red, overdue payments are orange."""
+    """Conditional format of a row: {fieldname: tone}. A balance below zero (`closing`, `minimum`) is red; an overdue part
+    is orange: the label and the first period, where the overdue plan is."""
     result = {}
-    if row.get("row_type") == "closing":
+    if row.get("row_type") in ("closing", "minimum"):
         for period in periods:
             if flt(row.get(period["fieldname"])) < 0:
                 result[period["fieldname"]] = RED
     elif row.get("overdue"):
         result["label"] = ORANGE
-        for period in periods:
-            if flt(row.get(period["fieldname"])):
-                result[period["fieldname"]] = ORANGE
+        if periods:
+            result[periods[0]["fieldname"]] = ORANGE
     return result
 
 
-def build_chart(columns, rows):
-    """Line chart of `Кінцевий залишок` over the period columns."""
-    closing = next((row for row in rows if row.get("row_type") == "closing"), None)
-    period_columns = columns[1:]
-    if not closing or not period_columns:
+def daily_chart(analysis, currency=None):
+    """T-2804: the balance by days whatever the periodicity of the columns (a gap inside a week shows), compact: drawn by
+    payment_calendar_report.js (`pcr_chart`) with the zero line, the part below zero red and the marks of the first and
+    the deepest gap. `data` stays a line chart of the platform for the other consumers (dashboard, export)."""
+    series = analysis["series"]
+    if not series:
         return None
+    first, deepest = analysis["first_gap"], analysis["deepest"]
+
+    def mark(gap, day_key, kind):
+        return {"kind": kind, "date": str(gap[day_key]), "balance": dict(series).get(gap[day_key])}
+
     return {
         "type": "line",
+        "height": CHART_HEIGHT,
         "data": {
-            "labels": [column["label"] for column in period_columns],
-            "datasets": [
-                {"name": _(METRIC_LABELS["closing"]), "values": [flt(closing.get(c["fieldname"])) for c in period_columns]}
-            ],
+            "labels": [day.strftime("%d.%m.%Y") for day, _balance in series],
+            "datasets": [{"name": _("Залишок на кінець дня"), "values": [balance for _day, balance in series]}],
+        },
+        "pcr_chart": {
+            "dates": [str(day) for day, _balance in series],
+            "balances": [balance for _day, balance in series],
+            "currency": currency,
+            "marks": [mark(first, "from", "first"), mark(deepest, "min_date", "deepest")] if first else [],
+            "labels": {
+                "first": _("Перший розрив"),
+                "deepest": _("Найглибший розрив"),
+                "title": _("Залишок на кінець дня"),
+                "thousand": _("тис."),
+                "million": _("млн"),
+                "overdue": _("Прострочено"),
+            },
         },
     }
+
+
+CHART_HEIGHT = 160
 
 
 def table_model(filters):
@@ -677,14 +762,14 @@ def table_model(filters):
     model_rows = []
     for row in rows:
         row_tones = row.get("tones") or {}
-        kind = "total" if row.get("row_type") in METRICS else ("group" if not row.get("indent") else "item")
+        kind = "total" if row.get("row_type") in BALANCE_METRICS else ("group" if not row.get("indent") else "item")
         model_rows.append(
             {
                 "kind": kind,
                 "level": row.get("indent") or 0,
                 "cells": dict(row),
                 "format": {
-                    name: {"color": "#a50e0e" if tone == RED else "#e65100"} for name, tone in row_tones.items()
+                    name: {"color": TONE_HEX[tone]} for name, tone in row_tones.items()
                 },
             }
         )
@@ -857,7 +942,7 @@ def drilldown(row_key, column=None, filters=None):
     filters.periodicity = filters.periodicity or "day"
 
     metric = row_key.get("metric") or row_key.get("row_type")
-    if metric in ("opening", "closing"):
+    if metric in BALANCE_METRICS:
         return []
     direction = row_key.get("direction")
     if metric in ("receipt_plan", "payment_plan"):
