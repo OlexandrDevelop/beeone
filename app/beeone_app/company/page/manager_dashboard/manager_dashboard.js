@@ -3,7 +3,6 @@
 
 // Manager Dashboard: parameters, report variants, blocks of widget cards, page settings, export and A4 print.
 const MD = "beeone_app.company.page.manager_dashboard.manager_dashboard.";
-const MD_TONES = { red: "#a50e0e", orange: "#e65100" };
 
 frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({
@@ -23,9 +22,18 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 		return Number(v).toLocaleString("uk-UA", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 	}
 
-	function tone_style(w, name) {
-		const tone = (w.tones || {})[name];
-		return tone ? `color:${MD_TONES[tone]}` : "";
+	// bars of the revenue by the sections of the period; the tooltip is the label and the sum
+	function render_chart(rows) {
+		const chart = $("<div class='widget-chart'>");
+		const max = Math.max(...rows.map((r) => Number(r.revenue) || 0), 0);
+		rows.forEach((r) => {
+			const revenue = Number(r.revenue) || 0;
+			$("<div class='widget-bar'>")
+				.css("height", `${max > 0 ? Math.max((revenue / max) * 100, 2) : 2}%`)
+				.attr("title", `${r.label}: ${format_value(revenue)}`)
+				.appendTo(chart);
+		});
+		return chart;
 	}
 
 	// «Докладніше»: the report or list with the filters set; no link when the user may not open it
@@ -39,26 +47,25 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 	}
 
 	function render_card(w, links) {
-		const card = $("<div class='manager-dashboard-widget card'>").attr("data-widget", w.id);
+		const card = $("<div class='manager-dashboard-widget'>").attr("data-widget", w.id);
 		$("<div class='widget-title'>").text(__(w.title)).appendTo(card);
 		if (w.empty) {
-			$("<div class='widget-caption text-muted'>").text(w.empty).appendTo(card);
+			$("<div class='widget-caption'>").text(w.empty).appendTo(card);
 		} else {
-			$("<div class='widget-value' style='font-size:2em;font-weight:600'>")
-				.attr("style", `font-size:2em;font-weight:600;${tone_style(w, "value")}`)
+			$("<div class='widget-value'>")
 				.attr("data-tone", (w.tones || {}).value || "")
 				.text(format_value(w.value, COUNT_WIDGETS.includes(w.id)))
 				.appendTo(card);
 			if (w.overdue) {
 				$("<div class='widget-overdue'>")
-					.attr("style", tone_style(w, "overdue"))
+					.attr("data-tone", (w.tones || {}).overdue || "")
 					.text(`${__("з них прострочено")}: ${format_value(w.overdue)}`)
 					.appendTo(card);
 			}
 			if (w.change_percent) {
 				$("<div class='widget-change'>").text(w.change_percent).appendTo(card);
 			}
-			$("<div class='widget-caption text-muted'>").text(w.caption || "").appendTo(card);
+			$("<div class='widget-caption'>").text(w.caption || "").appendTo(card);
 		}
 		const link = links[w.id];
 		if (w.drilldown && link) {
@@ -92,7 +99,7 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 				blocks.forEach((b) => {
 					const section = $("<div class='manager-dashboard-block'>").attr("data-block", b.id).appendTo(body);
 					$("<h4>").text(__(b.title)).appendTo(section);
-					const row = $("<div class='manager-dashboard-cards' style='display:flex;flex-wrap:wrap;gap:12px'>").appendTo(section);
+					const row = $("<div class='manager-dashboard-cards'>").appendTo(section);
 					b.widgets.forEach((w) => render_card(w, links).appendTo(row));
 				});
 			});

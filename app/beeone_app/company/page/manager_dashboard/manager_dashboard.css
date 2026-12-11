@@ -1,0 +1,137 @@
+/* Manager Dashboard: the colours, border and radius come from the shell theme (--bo-*), so the light and the dark
+   theme both read; the fallbacks are the Frappe variables for the page outside the shell. */
+.manager-dashboard {
+	padding: var(--bo-s-3, 12px) 0 var(--bo-s-4, 24px);
+	color: var(--bo-text, var(--text-color));
+}
+
+.manager-dashboard-block + .manager-dashboard-block {
+	margin-top: 28px;
+}
+
+.manager-dashboard-block > h4 {
+	margin: 0 0 12px;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--bo-text, var(--heading-color));
+}
+
+.manager-dashboard-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 12px;
+}
+
+.manager-dashboard-widget {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	padding: 16px;
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: 12px;
+	background: var(--bo-surface, var(--card-bg));
+	color: var(--bo-text, var(--text-color));
+	box-shadow: var(--bo-shadow-xs, none);
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
+.manager-dashboard-widget .widget-title {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--bo-text-2, var(--text-muted));
+}
+
+.manager-dashboard-widget .widget-value {
+	font-size: 26px;
+	font-weight: 600;
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--bo-text, var(--heading-color));
+}
+
+.manager-dashboard-widget .widget-overdue,
+.manager-dashboard-widget .widget-change {
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.manager-dashboard-widget .widget-caption {
+	font-size: 12px;
+	color: var(--bo-text-2, var(--text-muted));
+}
+
+.manager-dashboard-widget .widget-more {
+	margin-top: auto;
+	padding-top: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--bo-accent-text, var(--primary));
+	text-decoration: none;
+}
+
+.manager-dashboard-widget .widget-more:hover {
+	text-decoration: underline;
+}
+
+.manager-dashboard-widget [data-tone="red"] {
+	color: var(--bo-danger-text, var(--red-600));
+}
+
+.manager-dashboard-widget [data-tone="orange"] {
+	color: var(--bo-warning-text, var(--orange-600));
+}
+
+.manager-dashboard-widget .widget-change.is-up {
+	color: var(--bo-success-text, var(--green-600));
+}
+
+.manager-dashboard-widget .widget-change.is-down {
+	color: var(--bo-danger-text, var(--red-600));
+}
+
+/* the mini chart of «Динаміка продажів»: one bar per section of the period */
+.manager-dashboard-widget .widget-chart {
+	display: flex;
+	align-items: flex-end;
+	gap: 3px;
+	height: 56px;
+	margin: 6px 0 2px;
+}
+
+.manager-dashboard-widget .widget-bar {
+	flex: 1 1 0;
+	min-width: 2px;
+	min-height: 2px;
+	border-radius: 2px 2px 0 0;
+	background: var(--bo-accent, var(--primary));
+	opacity: 0.8;
+}
+
+.manager-dashboard-widget .widget-bar:hover {
+	opacity: 1;
+}
+
+/* the check box of the parameters bar stays in one line */
+[data-page-route="manager-dashboard"] .page-form .frappe-control[data-fieldtype="Check"] {
+	flex: none;
+	white-space: nowrap;
+}
+
+[data-page-route="manager-dashboard"] .page-form .frappe-control[data-fieldtype="Check"] .checkbox label,
+[data-page-route="manager-dashboard"] .page-form .frappe-control[data-fieldtype="Check"] .label-area {
+	white-space: nowrap;
+}
+
+/* a narrow screen: the cards one under another */
+@media (max-width: 560px) {
+	.manager-dashboard-cards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.bo-win[data-bw~="lt560"] .manager-dashboard-cards {
+	grid-template-columns: minmax(0, 1fr);
+}
