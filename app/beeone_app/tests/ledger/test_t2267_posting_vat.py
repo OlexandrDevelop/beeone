@@ -95,7 +95,8 @@ class TestIncomingTaxInvoicePostings(PostingCase):
 
     def test_pdv_4_credit_share_and_no_credit(self):
         self.assertEqual(by_code(entries(self._doc("invoice", credit_kind="pro_rata", credit_share=25)))["ПДВ-4"]["amount"], 50)
-        self.assertEqual(entries(self._doc("invoice", credit_kind="none")), [])
+        # T-2821: no credit — the VAT leaves 644 for the cost (ПДВ-6), there is no ПДВ-4
+        self.assertEqual([e["rule_code"] for e in entries(self._doc("invoice", credit_kind="none"))], ["ПДВ-6"])
 
     def test_pdv_4_needs_the_registration_in_erpn(self):
         self.assertEqual(entries(self._doc("invoice", erpn_reg_number=None)), [])

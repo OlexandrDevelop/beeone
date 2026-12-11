@@ -460,22 +460,23 @@ class IncomingTaxInvoice(BeeOneDocument):
 
 
 def declaration_amounts(declaration):
-    """The base (customs value + duty) and the VAT (`vat_total`) of a Customs Import Declaration."""
+    """The base (customs value + duty + excise) and the VAT (`vat_total`) of a Customs Import Declaration."""
     rows = declaration_rows(declaration)
     return sum(base for _rate, base, _vat in rows), sum(vat for _rate, _base, vat in rows)
 
 
 def declaration_rows(declaration):
-    """(vat_rate, base, vat) per VAT rate of the declaration goods: base = Σ (customs_value + duty_amount)."""
+    """(vat_rate, base, vat) per VAT rate of the declaration goods: base = Σ (customs_value + duty_amount + excise_amount),
+    ПКУ ст. 190.1 (T-2821)."""
     totals = {}
     for row in frappe.get_all(
         "Customs Import Declaration Item",
         filters={"parent": declaration, "parenttype": CUSTOMS_DECLARATION},
-        fields=["vat_rate", "customs_value", "duty_amount", "vat_amount"],
+        fields=["vat_rate", "customs_value", "duty_amount", "excise_amount", "vat_amount"],
         order_by="idx",
     ):
         total = totals.setdefault(row.vat_rate, [0.0, 0.0])
-        total[0] += flt(row.customs_value) + flt(row.duty_amount)
+        total[0] += flt(row.customs_value) + flt(row.duty_amount) + flt(row.excise_amount)
         total[1] += flt(row.vat_amount)
     return [(rate, flt(base, 2), flt(vat, 2)) for rate, (base, vat) in totals.items()]
 

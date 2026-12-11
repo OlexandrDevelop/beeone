@@ -19,6 +19,12 @@ Rules (operation «Продаж», `operation_kind` = `sale`):
   the row total with VAT. ВН-1 and ВН-3 are not written for such a row. Content: «Виручка комітента від продажу».
 
 ВН-4…ВН-8 are other tasks (BUH-212). Equal entries are collapsed by the writer (А1, п. 4).
+
+T-2821 (ПКУ ст. 188.1, a VAT payer, `vat_taxation` «Оподатковується», not a document carried over from 1С):
+- ВН-3 is written only for a taxable shipment (`vat_taxation` not «Не оподатковується» / «Експорт»), as АВР-3 and ПП-3.
+- ВН-9: a row sold below its cost (the price of the acquisition) or given free: the VAT of the difference between the cost
+  and the amount without VAT — Дт 949 Кт 643 (К; ДР = ця накладна); the posting warns.
+- ВН-10: the cost of a row given free (the row amount is 0) is an other expense, not the cost of sales: Дт 949 Кт РО(собівартість).
 """
 
 from decimal import Decimal
@@ -198,7 +204,14 @@ def rule_vn_2(ctx: PostingContext) -> list[dict]:
 def _when_vn_3(ctx: PostingContext) -> bool:
     if not _own_row(ctx):
         return False
+    if not _taxable(ctx.doc):
+        return False
     return is_vat_payer(ctx.doc.organization, ctx.doc.posting_date) and _d(_field(ctx.row, "vat_amount")) != 0
+
+
+def _taxable(doc) -> bool:
+    """`vat_taxation` «Оподатковується» (as АВР-3, ПП-3): no VAT for «Не оподатковується» and «Експорт»."""
+    return doc.get("vat_taxation") not in ("not_taxable", "export")
 
 
 @rule("ВН-3", DOCTYPE, source="table:inventory", when=_when_vn_3)
@@ -263,3 +276,101 @@ def rule_vn_k1(ctx: PostingContext) -> list[dict]:
         entry["currency_dr"] = foreign
         entry["currency_amount_dr"] = total
     return [entry]
+
+
+# ---------------------------------------------------------------- ВН-9, ВН-10: the minimum base (T-2821)
+
+
+def _row_costs(doc, row, number: int) -> dict:
+    """{item: cost} of the stock expense of the row (a set gives its components): the ledger batches with the policy
+    «Собівартість у бухобліку — партіями при проведенні» (as ВН-4Б), else the register «Запаси» (as ВН-4)."""
+    from beeone_app.ledger.postings import sales_shipment_cost as cost
+
+    item = _field(row, "item")
+    if cost.ledger_cost_on_posting(doc):
+        account = account_for("stock", doc.organization, obj=item, warehouse=doc.get("warehouse")).account
+        value = cost._batch_costs(doc, account).get(int(_field(row, "idx") or number), Decimal(0))
+        return {item: value} if value else {}
+    flags = getattr(doc, "flags", None)
+    if flags is None:
+        flags = frappe._dict()
+    movements = flags.get("t2821_stock_rows")
+    if movements is None:
+        from beeone_app.ledger.postings.engine import _source_rows
+
+        movements = [m for m in _source_rows(doc, "register:Stock") if _d(_field(m, "qty")) < 0]
+        flags.t2821_stock_rows = movements
+    out = {}
+    for movement in movements:
+        if int(_field(movement, "line_no") or 0) == number:
+            key = _field(movement, "item")
+            out[key] = out.get(key, Decimal(0)) + abs(_d(_field(movement, "amount"))).quantize(Decimal("0.01"))
+    return out
+
+
+def _min_base_rows(ctx: PostingContext) -> bool:
+    if not _own_row(ctx) or not _field(ctx.row, "item") or not _taxable(ctx.doc):
+        return False
+    if not is_vat_payer(ctx.doc.organization, ctx.doc.posting_date):
+        return False
+    from beeone_app.ledger.postings.vat import from_1c
+
+    return not from_1c(ctx.doc)
+
+
+def _number(doc, row) -> int:
+    for number, other in enumerate(doc.get("inventory") or [], start=1):
+        if other is row:
+            return number
+    return int(_field(row, "idx") or 0)
+
+
+@rule("ВН-9", DOCTYPE, source="table:inventory", when=_min_base_rows)
+def rule_vn_9(ctx: PostingContext) -> list[dict]:
+    from beeone_app.ledger.postings import vat
+
+    doc, row = ctx.doc, ctx.row
+    cost = sum(_row_costs(doc, row, _number(doc, row)).values(), Decimal(0))
+    net = _to_base(doc, _row_total(doc, row) - _d(_field(row, "vat_amount")))
+    if cost <= 0 or net >= cost:
+        return []
+    item = _field(row, "item")
+    amount = vat.vat_of(cost - net, vat.rate_of(doc, item=item, row_rate=_field(row, "vat_rate")))
+    if not amount:
+        return []
+    if net <= 0:
+        vat.warn(doc, frappe._("Безоплатна передача {0}: ПДВ нараховано від ціни придбання {1} (ст. 188.1 ПКУ)").format(item, cost))
+    else:
+        vat.warn(doc, frappe._("{0} продано нижче ціни придбання ({1} < {2}): ПДВ нараховано від мінімальної бази "
+                               "(ст. 188.1 ПКУ)").format(item, net, cost))
+    return vat.liability_on_expenses(doc, amount, "ПДВ з мінімальної бази (ст. 188.1 ПКУ)", department=doc.get("department"))
+
+
+def _free_row(ctx: PostingContext) -> bool:
+    if not _own_row(ctx) or not _field(ctx.row, "item") or _row_total(ctx.doc, ctx.row) != 0:
+        return False
+    from beeone_app.ledger.postings.vat import from_1c
+
+    return not from_1c(ctx.doc)
+
+
+@rule("ВН-10", DOCTYPE, source="table:inventory", when=_free_row)
+def rule_vn_10(ctx: PostingContext) -> list[dict]:
+    from beeone_app.ledger.postings import vat
+
+    doc, row = ctx.doc, ctx.row
+    dr, dr_subconto = vat.other_expenses_debit(doc, doc.get("department"))
+    out = []
+    for item, cost in _row_costs(doc, row, _number(doc, row)).items():
+        if not cost:
+            continue
+        cr = account_for("cost_of_sales", doc.organization, obj=item).account
+        out.append({
+            "dr": dr,
+            "dr_subconto": dr_subconto,
+            "cr": cr,
+            "cr_subconto": build(cr, item_category=_item_category(item)),
+            "amount": cost,
+            "content": "Собівартість безоплатно переданих запасів",
+        })
+    return out

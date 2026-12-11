@@ -9,7 +9,8 @@
 - оплата — перша подія на суму, що перевищує неоплачене відвантаження угоди (залишок > 0 покриває оплату);
 - відвантаження — перша подія на суму, не покриту попередніми оплатами угоди (залишок < 0 — передоплата).
 Оплата й відвантаження в ту саму мить — спершу оплата. У залишок ідуть лише документи, що відображаються в бухобліку:
-відвантаження з ПДВ («Оподатковується»), оплати від покупця / постачальнику. Звірка з регістрами 1С перенесених
+відвантаження з ПДВ («Оподатковується»), оплати від покупця / постачальнику, а повернення від покупця / постачальнику
+(з ПДВ, угода — за документом-підставою) зменшують відвантажене (T-2821): оплата після повернення не гасить уже повернений борг. Звірка з регістрами 1С перенесених
 документів: продажі 598 / 598, закупівлі 1 517 / 1 552.
 
 Проводки (ledger/postings): відвантаження — Кт 6432 (Дт 6442) на ПДВ першої події, Кт 6431 (Дт 6441) на решту; оплата —
@@ -27,11 +28,14 @@ SIDES = {
 		"events": (("Sales Shipment", "customer_order"), ("Service Act", "customer_order")),
 		"payments": (("Bank Receipt", "Bank Receipt Payment Detail"), ("Cash Receipt", "Cash Receipt Payment Detail")),
 		"payment_kind": "customer_payment",
+		# повернення від покупця зменшує відвантажене угоди (T-2821): (документ, вид операції, підстава, її угода)
+		"returns": (("Customer Return", "from_customer", "base_shipment", "Sales Shipment", "customer_order"),),
 	},
 	"purchase": {
 		"events": (("Purchase Receipt", "supplier_order"), ("Landed Cost", None)),
 		"payments": (("Bank Payment", "Bank Payment Detail"), ("Cash Payment", "Cash Payment Detail")),
 		"payment_kind": "supplier_payment",
+		"returns": (("Supplier Return", "to_supplier", "base_receipt", "Purchase Receipt", "supplier_order"),),
 	},
 }
 SIDE_OF = {dt: side for side, s in SIDES.items() for dt, _ in (*s["events"], *s["payments"])}
@@ -78,9 +82,11 @@ def _order_condition(field, order, values):
 	return f"(`{field}` is null or `{field}` = '')"
 
 
-def balance(side, organization, contract, order, date, time, *, events_inclusive, payments_inclusive, exclude=None):
-	"""Відвантажено − оплачено (з ПДВ) за договором і угодою до моменту (у мить — за прапорцями), без документа `exclude`
-	(doctype, ім'я): номери документів різних видів можуть збігатися."""
+def balance(side, organization, contract, order, date, time, *, events_inclusive, payments_inclusive, exclude=None,
+		returns=True):
+	"""Відвантажено − повернено − оплачено (з ПДВ) за договором і угодою до моменту (у мить — за прапорцями), без документа
+	`exclude` (doctype, ім'я): номери документів різних видів можуть збігатися. `returns` = False — без повернень, як рахувала
+	перша подія документів, перенесених з 1С (їхні проводки — проводки 1С)."""
 	ex_doctype, ex_name = exclude or (None, "")
 	spec = SIDES[side]
 	op = {True: "<=", False: "<"}
@@ -99,6 +105,23 @@ def balance(side, organization, contract, order, date, time, *, events_inclusive
 			values,
 		)
 		total += d(rows[0][0])
+	for doctype, kind, base_field, base_doctype, order_field in (spec.get("returns", ()) if returns else ()):
+		if not frappe.db.table_exists(doctype):
+			continue
+		values = {"organization": organization, "contract": contract, "date": date, "time": time, "kind": kind,
+			"exclude": ex_name if doctype == ex_doctype else ""}
+		order_sql = _order_condition(order_field, order, values).replace(f"`{order_field}`", f"b.`{order_field}`")
+		rows = frappe.db.sql(
+			f"""select coalesce(sum(r.document_amount), 0) from `tab{doctype}` r
+			left join `tab{base_doctype}` b on b.name = r.`{base_field}`
+			where r.docstatus = 1 and r.reflect_in_ledger = 1 and coalesce(r.vat_taxation, 'taxable') = 'taxable'
+			and coalesce(r.operation_kind, %(kind)s) = %(kind)s
+			and r.organization = %(organization)s and r.contract = %(contract)s and r.name != %(exclude)s
+			and {order_sql}
+			and (r.posting_date < %(date)s or (r.posting_date = %(date)s and r.posting_time {op[events_inclusive]} %(time)s))""",
+			values,
+		)
+		total -= d(rows[0][0])
 	for doctype, table in spec["payments"]:
 		values = {"organization": organization, "contract": contract, "date": date, "time": time,
 			"exclude": ex_name if doctype == ex_doctype else "", "kind": spec["payment_kind"]}
@@ -112,6 +135,13 @@ def balance(side, organization, contract, order, date, time, *, events_inclusive
 		)
 		total -= d(rows[0][0])
 	return total
+
+
+def _with_returns(doc) -> bool:
+	"""Повернення входять у залишок угоди для документів BeeOne; документ, перенесений з 1С, зберігає свої проводки (T-2821)."""
+	from beeone_app.ledger.postings.vat import from_1c
+
+	return not from_1c(doc)
 
 
 def payment_first_vat(doc) -> Decimal:
@@ -129,7 +159,7 @@ def payment_first_vat(doc) -> Decimal:
 		key = (row.get("contract"), deal(row.get("contract"), row.get("order")))
 		if key not in used:
 			used[key] = balance(side, doc.organization, key[0], key[1], date, time, events_inclusive=False,
-				payments_inclusive=False, exclude=(doc.doctype, doc.name))
+				payments_inclusive=False, exclude=(doc.doctype, doc.name), returns=_with_returns(doc))
 		debt = max(used[key], Decimal(0))
 		covered = min(pay, debt)
 		used[key] -= pay
@@ -154,7 +184,7 @@ def event_first_vat(doc, vat_total=None) -> Decimal:
 	date, time = _moment(doc)
 	order = deal(doc.get("contract"), doc.get(order_field) if order_field else None)
 	prepaid = -balance(side, doc.organization, doc.get("contract"), order, date, time,
-		events_inclusive=False, payments_inclusive=True, exclude=(doc.doctype, doc.name))
+		events_inclusive=False, payments_inclusive=True, exclude=(doc.doctype, doc.name), returns=_with_returns(doc))
 	covered = min(amount, max(prepaid, Decimal(0)))
 	return (vat * (amount - covered) / amount).quantize(CENT)
 

@@ -286,3 +286,7 @@ stock_transfer_note,Накладна на переміщення
 pick_list,Лист відбору
 warehouse_receipt_order,Прибутковий ордер
 Number,Номер
+Compensating VAT Liability,Компенсуюче податкове зобов'язання
+Compensating VAT Rate,Ставка ПДВ компенсуючого зобов'язання
+"Accrue the compensating VAT liability (Tax Code art. 198.5, 189.9): Dr 949 Cr 643","Нарахувати компенсуюче податкове зобов'язання (ст. 198.5, 189.9 ПКУ): Дт 949 Кт 643"
+"Empty: the VAT rate of the item, else the default rate","Не заповнено: ставка номенклатури, інакше типова ставка"

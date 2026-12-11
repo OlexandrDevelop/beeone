@@ -64,11 +64,11 @@ class CustomsImportDeclaration(BeeOneDocument):
         }
 
     def stock_rows(self):
-        """A2: the duty of the row is a receipt of the cost without quantity on the item and the warehouse of the row; the
+        """A2: the duty of the row (with the excise and the customs fees, T-2821) is a receipt of the cost without quantity on the item and the warehouse of the row; the
         sold part is moved to the cost of sales by the cost recalculation (ДВ-1), as for the landed costs."""
         rows = []
         for no, row in enumerate(self.get("goods") or [], start=1):
-            amount = _dec(row.get("duty_amount"))
+            amount = cost_of(row)
             if not amount or not row.get("item"):
                 continue
             rows.append({"organization": self.organization, "warehouse": row.get("warehouse"), "item": row.item,
@@ -83,12 +83,13 @@ class CustomsImportDeclaration(BeeOneDocument):
         return frappe.db.get_value("Purchase Receipt Item", {"parent": receipt, "item": row.item}, "batch") or None
 
     def totals(self):
+        """(the cost part — duty, excise, customs fees; the VAT) of the declaration: the debt to the customs."""
         goods = self.get("goods") or []
-        return (sum((_dec(r.get("duty_amount")) for r in goods), Decimal(0)),
+        return (sum((cost_of(r) for r in goods), Decimal(0)),
             sum((_dec(r.get("vat_amount")) for r in goods), Decimal(0)))
 
     def settlement_rows(self):
-        """The debt to the customs: duty_total + vat_total, the settlement document is this declaration."""
+        """The debt to the customs: duty_total + excise_total + fee_total + vat_total, the settlement document is this declaration."""
         duty, vat = self.totals()
         amount = duty + vat
         if amount <= 0:
@@ -112,7 +113,7 @@ class CustomsImportDeclaration(BeeOneDocument):
         credit = (self.customs, self.customs_contract)
         rows = []
         for row in self.get("goods") or []:
-            amount = float(_dec(row.get("duty_amount")))
+            amount = float(cost_of(row))
             if amount and row.get("item"):
                 rows.append(_entry(self, chart, INVENTORY_ACCOUNT, SUPPLIER_ACCOUNT, amount, "Мито за митною декларацією",
                     debit_values=(row.get("warehouse"), row.item, self.row_batch(row)), credit_values=credit))
@@ -162,6 +163,8 @@ class CustomsImportDeclaration(BeeOneDocument):
                 frappe.throw(f"Рядок {number}: ставка мита має бути від 0 до 100")
             if _dec(row.get("duty_amount")) < 0:
                 frappe.throw(f"Рядок {number}: мито не може бути від'ємним")
+            if _dec(row.get("excise_amount")) < 0 or _dec(row.get("fee_amount")) < 0:
+                frappe.throw(f"Рядок {number}: акциз і митні збори не можуть бути від'ємними")
             if _dec(row.get("vat_amount")) < 0:
                 frappe.throw(f"Рядок {number}: ПДВ не може бути від'ємним")
 
@@ -209,3 +212,8 @@ def ensure_movement_registers():
 
 def on_doctype_update():
     ensure_movement_registers()
+
+
+def cost_of(row) -> Decimal:
+    """The part of the row in the cost of the goods: the duty, the excise and the customs fees (T-2821)."""
+    return _dec(row.get("duty_amount")) + _dec(row.get("excise_amount")) + _dec(row.get("fee_amount"))

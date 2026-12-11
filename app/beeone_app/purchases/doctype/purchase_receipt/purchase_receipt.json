@@ -32,6 +32,7 @@
   "exchange_multiplicity",
   "amount_includes_vat",
   "vat_taxation",
+  "vat_in_cost",
   "register_supplier_prices",
   "incoming_tax_invoice",
   "responsible",
@@ -190,6 +191,13 @@
    "options": "taxable\nnot_taxable\nexport",
    "default": "taxable",
    "reqd": 1
+  },
+  {
+   "fieldname": "vat_in_cost",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "VAT In Cost",
+   "description": "The purchase is for operations exempt or not taxable by VAT (Tax Code art. 198.5): the VAT is a part of the cost, not a tax credit"
   },
   {
    "fieldname": "register_supplier_prices",

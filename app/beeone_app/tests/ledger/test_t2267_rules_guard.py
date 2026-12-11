@@ -112,8 +112,10 @@ class TestPostingRulesGuard(BeeOneTestCase):
 
 class TestEveryRuleHasATest(BeeOneTestCase):
     def test_every_registered_rule_is_named_in_a_posting_test(self):
-        """AC3: each rule has a per-document test (the files test_t2267_posting_*.py name its code)."""
+        """AC3: each rule has a per-document test (the files test_t2267_posting_*.py, and the posting tests of the later tasks
+        test_t*_postings.py, name its code)."""
         folder = Path(__file__).parent
-        text = "".join(path.read_text(encoding="utf-8") for path in sorted(folder.glob("test_t2267_posting_*.py")))
+        files = sorted({*folder.glob("test_t2267_posting_*.py"), *folder.glob("test_t*_postings.py")})
+        text = "".join(path.read_text(encoding="utf-8") for path in files)
         missing = sorted(code for code in registered_codes() if f'"{code}"' not in text)
         self.assertEqual(missing, [], "rules without a posting test")

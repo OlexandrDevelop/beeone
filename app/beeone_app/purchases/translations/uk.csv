@@ -157,3 +157,11 @@ Received Qty,"Отримано, кількість"
 "Received, %","Отримано, %"
 Remaining To Receive,Залишилось отримати
 Number,Номер
+Excise Amount,Акциз
+Excise Total,Акциз всього
+Customs Fees Amount,Митні збори
+Customs Fees Total,Митні збори всього
+Excise tax paid at import: a part of the cost and of the VAT base,"Акцизний податок, сплачений при імпорті: входить у вартість і в базу ПДВ"
+Customs fees: a part of the cost,Митні збори: входять у вартість
+VAT In Cost,ПДВ у вартість
+"The purchase is for operations exempt or not taxable by VAT (Tax Code art. 198.5): the VAT is a part of the cost, not a tax credit","Придбання для операцій, звільнених від ПДВ або не оподатковуваних (ст. 198.5 ПКУ): ПДВ входить у вартість, а не в податковий кредит"

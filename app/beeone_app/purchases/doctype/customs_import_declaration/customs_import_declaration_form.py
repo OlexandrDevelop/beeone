@@ -50,9 +50,10 @@ def count_duty(row):
 
 
 def count_vat(row):
-    """`vat_amount = round((customs_value + duty_amount) × p / 100, 2)`, p — the percent of the VAT rate of the row."""
+    """`vat_amount = round((customs_value + duty_amount + excise_amount) × p / 100, 2)`, p — the percent of the VAT rate of the
+    row (ПКУ ст. 190.1: the excise of the import is in the base; the customs fees are not)."""
     percent = pricing._vat_rate(row)
-    base = _dec(_get(row, "customs_value")) + _dec(_get(row, "duty_amount"))
+    base = _dec(_get(row, "customs_value")) + _dec(_get(row, "duty_amount")) + _dec(_get(row, "excise_amount"))
     _set(row, "vat_amount", float(_round2(base * percent / HUNDRED)))
 
 
@@ -64,6 +65,8 @@ def recount_row(row):
 def recalc_totals(doc):
     rows = _rows(doc)
     _set(doc, "duty_total", float(sum((_dec(_get(row, "duty_amount")) for row in rows), Decimal(0))))
+    _set(doc, "excise_total", float(sum((_dec(_get(row, "excise_amount")) for row in rows), Decimal(0))))
+    _set(doc, "fee_total", float(sum((_dec(_get(row, "fee_amount")) for row in rows), Decimal(0))))
     _set(doc, "vat_total", float(sum((_dec(_get(row, "vat_amount")) for row in rows), Decimal(0))))
 
 
@@ -246,6 +249,19 @@ def on_change_duty_amount(doc, row=None):
     """A manual duty (the amount of the declaration) recounts the VAT."""
     if row is not None:
         count_vat(row)
+    recalc_totals(doc)
+
+
+@on_change(DOCTYPE, "goods.excise_amount")
+def on_change_excise_amount(doc, row=None):
+    """The excise of the import is in the VAT base (T-2821)."""
+    if row is not None:
+        count_vat(row)
+    recalc_totals(doc)
+
+
+@on_change(DOCTYPE, "goods.fee_amount")
+def on_change_fee_amount(doc, row=None):
     recalc_totals(doc)
 
 

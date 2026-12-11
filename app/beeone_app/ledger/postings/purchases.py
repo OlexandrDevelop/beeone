@@ -8,7 +8,9 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 - Purchase Receipt: ПН-1 stock Дт / settlements Кт (net of VAT for a payer); ПН-2 expense rows (ТЧ «Витрати», not in the DocType
   yet: the rule waits for the table); ПН-3 Дт 644 Кт settlements; ПН-4 advance offset; ПН-5 off-balance 024; ПН-6 off-balance 022;
   ПН-7 fixed assets rows (ТЧ «Майно», the same).
-- Landed Cost: ДВ-1 allocation rows, ДВ-2 VAT, ДВ-3 advance offset.
+- Landed Cost: ДВ-1 allocation rows (without VAT for a payer, with VAT for a non-payer — T-2821), ДВ-2 VAT, ДВ-3 advance
+  offset.
+- «ПДВ у вартість» (`vat_in_cost`, T-2821): ПН-1, ПН-2, ПН-7 take the rows with VAT and ПН-3 is not written.
 - Supplier Return: ПвП-1 cost of the return; ПвП-2 is written only by the step К1 (the difference between the price of the
   return and its final cost); ПвП-3 VAT.
 - Consignor Report: ЗКт-1 off-balance 024 written off, ЗКт-2 commission, ЗКт-3 VAT of the commission.
@@ -45,10 +47,20 @@ def _net(row) -> Decimal:
     return total - c.d(c.field(row, "vat_amount"))
 
 
+def _vat_in_cost(doc) -> bool:
+    """«ПДВ у вартість» (T-2821): the purchase is for the operations exempt / not taxable by VAT (ПКУ ст. 198.5), the VAT of
+    the rows is a part of the cost, not a credit. A document carried over from 1С keeps its entries."""
+    if not doc.get("vat_in_cost"):
+        return False
+    from beeone_app.ledger.postings.vat import from_1c
+
+    return not from_1c(doc)
+
+
 def _row_amount(ctx: PostingContext, row) -> Decimal:
-    """The amount of a debit row: without VAT for a payer, with VAT for a non-payer (А7)."""
+    """The amount of a debit row: without VAT for a payer, with VAT for a non-payer or a purchase with the VAT in the cost (А7)."""
     total = c.d(c.field(row, "total")) or c.d(c.field(row, "amount")) + c.d(c.field(row, "vat_amount"))
-    return _net(row) if c.payer(ctx.doc) else total
+    return _net(row) if c.payer(ctx.doc) and not _vat_in_cost(ctx.doc) else total
 
 
 def _settlements_credit(ctx: PostingContext, amount_doc: Decimal, entry: dict, content: str, *, document=None) -> dict:
@@ -144,7 +156,7 @@ def rule_pn_2(ctx: PostingContext) -> list[dict]:
 
 
 def _when_vat(ctx: PostingContext) -> bool:
-    return _supplier(ctx) and c.payer(ctx.doc) and _vat_total(ctx.doc) != 0
+    return _supplier(ctx) and c.payer(ctx.doc) and _vat_total(ctx.doc) != 0 and not _vat_in_cost(ctx.doc)
 
 
 def _vat_credit_entries(ctx: PostingContext, vat, content: str) -> list[dict]:
@@ -246,12 +258,38 @@ def _receipt_warehouse(row) -> str | None:
     return frappe.db.get_value(RECEIPT, receipt, "warehouse") if receipt else None
 
 
+def _landed_share(doc, row, allocated: Decimal) -> Decimal:
+    """The amount of the allocation row in the stock (T-2821): the allocation spreads `document_amount`, which has the VAT
+    in it when «ціна включає ПДВ» (docs/закупівлі/додаткові-витрати.md, А13). A payer takes the share without VAT (the VAT is
+    ДВ-2), a non-payer — with VAT (there is no ДВ-2, the VAT is a part of the cost, А7). The last row takes the rounding
+    difference so that the rows sum to the amount. A document carried over from 1С keeps the allocated amount."""
+    vat = c.d(doc.get("vat_amount"))
+    document_amount = c.d(doc.get("document_amount"))
+    from beeone_app.ledger.postings.vat import from_1c
+
+    if not vat or document_amount <= 0 or from_1c(doc):
+        return allocated
+    net = document_amount - (vat if doc.get("amount_includes_vat") else Decimal(0))
+    wanted = net if c.payer(doc) else net + vat
+    if wanted == document_amount:
+        return allocated
+    rows = [r for r in doc.get("allocation") or [] if c.field(r, "item") and c.d(c.field(r, "allocated_amount")) > 0]
+    shares = [(c.d(c.field(r, "allocated_amount")) * wanted / document_amount).quantize(Decimal("0.01")) for r in rows]
+    if rows and sum((c.d(c.field(r, "allocated_amount")) for r in rows), Decimal(0)) == document_amount:
+        shares[-1] += wanted - sum(shares, Decimal(0))
+    for r, share in zip(rows, shares):
+        if r is row or (c.field(r, "idx") and c.field(r, "idx") == c.field(row, "idx")):
+            return share
+    return (allocated * wanted / document_amount).quantize(Decimal("0.01"))
+
+
 @rule("ДВ-1", LANDED, source="table:allocation")
 def rule_dv_1(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
     item, amount = c.field(row, "item"), c.d(c.field(row, "allocated_amount"))
     if not item or amount <= 0:
         return []
+    amount = _landed_share(doc, row, amount)
     warehouse = _receipt_warehouse(row)
     dr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
     entry = {"dr": dr, "dr_subconto": build(dr, item=item, warehouse=warehouse)}

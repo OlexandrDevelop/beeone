@@ -23,6 +23,8 @@
   "department",
   "expense_item",
   "expense_account",
+  "compensating_vat",
+  "compensating_vat_rate",
   "business_line",
   "stock_count",
   "culprit",
@@ -103,6 +105,21 @@
    "label": "Expense Account",
    "options": "Ledger Account",
    "description": "Як «Счет затрат» 1С: рахунок дебету витрат; порожній — за «Рахунками обліку» статті"
+  },
+  {
+   "fieldname": "compensating_vat",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Compensating VAT Liability",
+   "description": "Accrue the compensating VAT liability (Tax Code art. 198.5, 189.9): Dr 949 Cr 643"
+  },
+  {
+   "fieldname": "compensating_vat_rate",
+   "fieldtype": "Link",
+   "options": "VAT Rate",
+   "label": "Compensating VAT Rate",
+   "depends_on": "eval:doc.compensating_vat",
+   "description": "Empty: the VAT rate of the item, else the default rate"
   },
   {
    "fieldname": "business_line",

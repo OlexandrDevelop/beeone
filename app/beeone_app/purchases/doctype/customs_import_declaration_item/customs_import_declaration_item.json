@@ -14,6 +14,8 @@
   "customs_value",
   "duty_rate",
   "duty_amount",
+  "excise_amount",
+  "fee_amount",
   "vat_rate",
   "vat_amount"
  ],
@@ -76,6 +78,18 @@
    "label": "Duty Amount",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "excise_amount",
+   "fieldtype": "Currency",
+   "label": "Excise Amount",
+   "description": "Excise tax paid at import: a part of the cost and of the VAT base"
+  },
+  {
+   "fieldname": "fee_amount",
+   "fieldtype": "Currency",
+   "label": "Customs Fees Amount",
+   "description": "Customs fees: a part of the cost"
   },
   {
    "fieldname": "vat_rate",

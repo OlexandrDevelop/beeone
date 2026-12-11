@@ -10,6 +10,9 @@ Source of truth: docs/бухоблік/проводки-документів.md 
   department — Дт expense (or 23 without an expense item) Кт stock. The cost is the expense of the register «Запаси» (А6).
 - Stock Surplus: ОЗ-1 Дт stock Кт 719 (СДВ = `income_item`), amount of the row.
 - Stock Write-off: СЗ-1 shortage Дт 947; СЗ-2 spoilage / to expenses Дт expense of the item; СЗ-3 compensation by the culprit.
+- Compensating VAT liability (T-2821, ПКУ ст. 198.5): a write-off (СЗ-4) or a transfer to a department (ПЗ-3) marked
+  «Нараховувати компенсуюче ПЗ» (`compensating_vat`) of a VAT payer: Дт 949 Кт 643 on the cost of the movement × the rate
+  (the rate of the document, else of the item). The liability waits on 643 for the tax invoice «на себе».
 """
 
 import frappe
@@ -115,3 +118,35 @@ def rule_sz_3(ctx: PostingContext) -> list[dict]:
             "content": "Відшкодування нестачі винною особою",
         }
     ]
+
+
+# ---------------------------------------------------------------- compensating VAT liability (T-2821)
+
+
+def _compensating(ctx: PostingContext) -> list[dict]:
+    from beeone_app.ledger.postings import vat
+
+    doc, row = ctx.doc, ctx.row
+    item = c.field(row, "item")
+    cost = abs(c.d(c.field(row, "amount")))
+    amount = vat.vat_of(cost, vat.rate_of(doc, item=item))
+    return vat.liability_on_expenses(doc, amount, "Компенсуюче податкове зобов'язання (ст. 198.5 ПКУ)", department=doc.get("department"))
+
+
+def _when_compensating(kinds):
+    def when(ctx: PostingContext) -> bool:
+        from beeone_app.ledger.postings.vat import compensating_applies
+
+        return c.kind(ctx.doc) in kinds and c.is_stock_expense(ctx.row) and compensating_applies(ctx.doc)
+
+    return when
+
+
+@rule("СЗ-4", WRITE_OFF, source="register:Stock", when=_when_compensating(("shortage", "spoilage", "to_expenses")))
+def rule_sz_4(ctx: PostingContext) -> list[dict]:
+    return _compensating(ctx)
+
+
+@rule("ПЗ-3", TRANSFER, source="register:Stock", when=_when_compensating(("to_department",)))
+def rule_pz_3(ctx: PostingContext) -> list[dict]:
+    return _compensating(ctx)
