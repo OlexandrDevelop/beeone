@@ -22,6 +22,7 @@ class TestCommissionAgentReportPostings(PostingCase):
         frappe.db.set_single_value("BeeOne Settings", "use_commission_out", 1)
         clear_settings_cache()
         self.agent = self.supplier
+        frappe.db.set_value("Counterparty", self.agent, "itn", "123456789012")  # T-2826: an agent with an ITN is a VAT payer
         self.agent_contract = self.contract(self.payer, self.agent, "with_commission_agent")
 
     def _doc(self, **values):
@@ -45,7 +46,8 @@ class TestCommissionAgentReportPostings(PostingCase):
         result = by_code(entries(self._doc()))
         self.assertEntry(result["ЗКН-1"], "361", "702", 2400, dr__counterparty=self.agent, dr__contract=self.agent_contract)
         self.assertEqual(result["ЗКН-1"]["subconto_dr"]["settlement_document"], ("Commission Agent Report", "COM-T2267-1"))
-        self.assertEntry(result["ЗКН-2"], "702", "643", 400, cr__counterparty=self.agent)
+        # T-2826: як ВН-3 — ПДВ першої події на 6432 (оплат комітента немає)
+        self.assertEntry(result["ЗКН-2"], "702", "6432", 400, cr__counterparty=self.agent)
 
     def test_zkn_3_cost_of_the_goods_sold_by_the_agent(self):
         entry = by_code(entries(self._doc(), self._consigned()))["ЗКН-3"]

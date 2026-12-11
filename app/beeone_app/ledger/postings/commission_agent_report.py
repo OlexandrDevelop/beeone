@@ -14,7 +14,7 @@ Rules:
   Amount: sale total with VAT (сума продажу з ПДВ), source: ТЧ «Запаси» (table:inventory).
   Content: «Дохід від продажу через комісіонера».
 - ЗКН-2: VAT on sales (VAT payer only):
-  Дт РО(дохід, Н) (НГ) Кт 643 (К; ДР)
+  Дт РО(дохід, Н) (НГ) Кт 6432 (first event) / 6431 (covered by a prepayment) (К; ДР), as ВН-3
   Amount: VAT of the row (ПДВ продажу), source: ТЧ (table:inventory).
   Content: «ПДВ з доходу».
 - ЗКН-3: Cost of goods sold by commission agent:
@@ -96,19 +96,67 @@ def _commission_amount(doc) -> Decimal:
     return sum((_d(row.get("row_commission_amount")) for row in (doc.get("inventory") or [])), Decimal(0))
 
 
+def _agent_is_vat_payer(doc) -> bool:
+    """The agent is a VAT payer when it has an ITN (the ITN is assigned to VAT payers only)."""
+    if not doc.get("counterparty"):
+        return False
+    return bool(frappe.db.get_value("Counterparty", doc.counterparty, "itn"))
+
+
+def _vat_share(doc) -> Decimal:
+    """Share of VAT in the commission (VAT included): rate / (100 + rate) of the agent's tax invoice, else of the rows.
+
+    1. The submitted incoming tax invoice of the agent for this report (its VAT / (base + VAT));
+    2. the rows of the report: Σ VAT / Σ total (its rate or the mix of rates);
+    3. no data: the standard rate 20 % (20 / 120).
+    """
+    if doc.get("name") and frappe.db.table_exists("Incoming Tax Invoice"):
+        invoice = frappe.db.get_value(
+            "Incoming Tax Invoice",
+            {"purchase_document_type": DOCTYPE, "purchase_document": doc.name, "counterparty": doc.counterparty, "docstatus": 1},
+            ["total_base", "total_vat"],
+            as_dict=True,
+        )
+        if invoice and _d(invoice.total_base) + _d(invoice.total_vat) > 0:
+            return _d(invoice.total_vat) / (_d(invoice.total_base) + _d(invoice.total_vat))
+    rows = doc.get("inventory") or []
+    total = sum((_d(_field(r, "total")) for r in rows), Decimal(0))
+    if total > 0:
+        vat = sum((_d(_field(r, "vat_amount")) for r in rows), Decimal(0))
+        return vat / total
+    return Decimal(20) / Decimal(120)
+
+
 def _commission_parts(doc) -> tuple[Decimal, Decimal]:
-    """Return (commission_net, commission_vat) in accounting currency."""
+    """Return (commission_net, commission_vat) in accounting currency; no VAT for a non-payer agent or a zero rate."""
+    return tuple(_split(doc, base=True))
+
+
+def _commission_parts_currency(doc) -> tuple[Decimal, Decimal]:
+    """(commission_net, commission_vat) in the currency of the document (the settlement currency of the contract)."""
+    return tuple(_split(doc, base=False))
+
+
+def _split(doc, base: bool) -> tuple[Decimal, Decimal]:
     base_currency = _accounting_currency()
     total = _commission_amount(doc)
+    if total <= 0:
+        return Decimal(0), Decimal(0)
+    vat = Decimal(0)
+    if (
+        is_vat_payer(doc.organization, doc.posting_date)
+        and doc.get("vat_taxation") not in ("not_taxable", "export")
+        and _agent_is_vat_payer(doc)
+    ):
+        vat = (total * _vat_share(doc)).quantize(CENT, rounding=ROUND_HALF_UP)
+    net = total - vat
+    if not base:
+        return net, vat
     total_base = to_base(total, doc.currency, doc.exchange_rate, doc.exchange_multiplicity, base_currency)
     if total_base <= 0:
         return Decimal(0), Decimal(0)
-
-    if is_vat_payer(doc.organization, doc.posting_date) and doc.get("vat_taxation") not in ("not_taxable", "export"):
-        vat_base = (total_base * Decimal(20) / Decimal(120)).quantize(CENT, rounding=ROUND_HALF_UP)
-        net_base = total_base - vat_base
-        return net_base, vat_base
-    return total_base, Decimal(0)
+    vat_base = to_base(vat, doc.currency, doc.exchange_rate, doc.exchange_multiplicity, base_currency)
+    return total_base - vat_base, vat_base
 
 
 # ---------------------------------------------------------------- ЗКН-1: Revenue
@@ -193,23 +241,69 @@ def rule_zkn_2(ctx: PostingContext) -> list[dict]:
         item_category=_item_category(item),
     )
 
-    account_cr = "643"
-    subconto_cr = build(
-        account_cr,
-        counterparty=doc.counterparty,
-        settlement_document=(doc.doctype, doc.name),
-    )
+    # як у ВН-3 (T-2717, vat/first_event_1c.py): ПДВ першої події — Кт 6432, ПДВ, покритий передоплатою комітента
+    # (її першою подією), — Кт 6431
+    from beeone_app.vat import first_event_1c as fe
 
-    amount_base = to_base(vat_amount, doc.currency, doc.exchange_rate, doc.exchange_multiplicity, base_currency)
-    entry = {
-        "dr": account_dr,
-        "dr_subconto": subconto_dr,
-        "cr": account_cr,
-        "cr_subconto": subconto_cr,
-        "amount": amount_base,
-        "content": "ПДВ з доходу",
-    }
-    return [entry]
+    rows = [r for r in doc.get("inventory") or [] if _d(_field(r, "vat_amount")) > 0]
+    first, rest = _row_parts(doc, rows).get(int(_field(row, "idx") or 0), (vat_amount, Decimal(0)))
+    out = []
+    for code, amount in ((fe.account("6432", "643"), first), (fe.account("6431", "643"), rest)):
+        if amount <= 0:
+            continue
+        out.append(
+            {
+                "dr": account_dr,
+                "dr_subconto": subconto_dr,
+                "cr": code,
+                "cr_subconto": build(code, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name)),
+                "amount": to_base(amount, doc.currency, doc.exchange_rate, doc.exchange_multiplicity, base_currency),
+                "content": "ПДВ з доходу",
+            }
+        )
+    return out
+
+
+def _event_first_vat(doc, vat_total: Decimal) -> Decimal:
+    """VAT of the report that is the first event: the part of the sale not covered by earlier payments of the deal."""
+    from beeone_app.vat import first_event_1c as fe
+
+    amount = _d(doc.get("document_amount"))
+    if amount <= 0 or not doc.get("contract"):
+        return vat_total
+    date, time = fe._moment(doc)
+    order = fe.deal(doc.contract, None)
+    prepaid = -fe.balance(
+        "sale", doc.organization, doc.contract, order, date, time,
+        events_inclusive=False, payments_inclusive=True, exclude=(doc.doctype, doc.name), returns=True,
+    )
+    covered = min(amount, max(prepaid, Decimal(0)))
+    return (vat_total * (amount - covered) / amount).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _row_parts(doc, rows) -> dict:
+    """{idx: (first-event VAT, rest)}: the first-event VAT of the report is spread over the rows in order."""
+    flags = getattr(doc, "flags", None)
+    if flags is None:
+        return _spread(doc, rows)
+    cache = flags.get("zkn_first_event_rows") or {}
+    key = tuple(int(_field(r, "idx") or 0) for r in rows)
+    if key not in cache:
+        cache[key] = _spread(doc, rows)
+        flags.zkn_first_event_rows = cache
+    return cache[key]
+
+
+def _spread(doc, rows) -> dict:
+    total = sum((_d(_field(r, "vat_amount")) for r in rows), Decimal(0))
+    left = _event_first_vat(doc, total)
+    parts = {}
+    for r in rows:
+        vat = _d(_field(r, "vat_amount"))
+        first = min(vat, left)
+        left -= first
+        parts[int(_field(r, "idx") or 0)] = (first, vat - first)
+    return parts
 
 
 # ---------------------------------------------------------------- ЗКН-3: Cost of goods sold
@@ -305,7 +399,7 @@ def rule_zkn_4(ctx: PostingContext) -> list[dict]:
     }
     if foreign:
         entry["currency_cr"] = contract_currency
-        entry["currency_amount_cr"] = net_base
+        entry["currency_amount_cr"] = _commission_parts_currency(doc)[0]
     return [entry]
 
 
@@ -359,7 +453,7 @@ def rule_zkn_5(ctx: PostingContext) -> list[dict]:
     }
     if foreign:
         entry["currency_cr"] = contract_currency
-        entry["currency_amount_cr"] = vat_base
+        entry["currency_amount_cr"] = _commission_parts_currency(doc)[1]
     return [entry]
 
 
