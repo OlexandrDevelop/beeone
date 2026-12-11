@@ -7,7 +7,8 @@
 import frappe
 from frappe.utils import add_days, getdate, nowdate
 
-CATALOGS = ["Contact Person", "Fixed Asset", "Lead Source", "Lead Stage", "Lead", "Resource Kind",
+# T-2796: видалення йде у зворотному порядку: журнал прийому → ліди → форми й підключення Meta → джерела
+CATALOGS = ["Contact Person", "Fixed Asset", "Lead Source", "Lead Stage", "Meta Lead Ads Settings", "Lead Capture Form", "Lead", "Lead Capture Log", "Resource Kind",
     "Work Kind", "Enterprise Resource", "Bill of Materials", "Planning Scenario", "Operation", "Driver", "Vehicle", "Discount Type", "Discount Card Type", "Discount Card", "Item Barcode", "Fiscal Device Setting", "POS Register", "Item Category", "Counterparty Segment", "Additional Attribute Kind", "Item UOM", "Responsible Person", "Item Variant", "Item Batch", "Item Bundle", "Serial Number", "Storage Bin"]
 DOCUMENTS = ["Task Entry", "CRM Event", "Budget", "Production Order", "Vacation", "Sick Leave", "Business Trip", "Payroll Statement", "Customer Order", "Supplier Order", "Stock Transfer", "Price Setting", "Asset Acquisition", "Staffing Table", "Vacation Schedule", "Payment Request", "Service Act"]
 
@@ -58,6 +59,8 @@ def generate(demo, seed):
     delivery(generator)
     from .cash_gap import generate as cash_gap
     cash_gap(generator)
+    from .lead_capture import generate as lead_capture
+    lead_capture(generator)
     return {"documents": generator.posted}
 
 

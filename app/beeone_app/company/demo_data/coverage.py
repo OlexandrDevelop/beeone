@@ -89,8 +89,23 @@ def cash_forecast():
         "gap_days": (getdate(gap["date"]) - today).days if gap else None, "gap": gap}
 
 
+def lead_capture():
+    """T-2796: прийом заявок — форми, ліди з UTM, повторна заявка, ліди через емулятор Meta (Lead Capture Form / Log, Meta Lead Ads Settings)."""
+    if not frappe.db.exists("DocType", "Lead Capture Log"):
+        return {"forms": 0, "utm_leads": 0, "repeats": 0, "meta_leads": 0, "live_meta": 0, "logs": {}}
+    logs = dict(frappe.db.sql("select result, count(*) from `tabLead Capture Log` group by result"))
+    return {"forms": frappe.db.count("Lead Capture Form"), "logs": logs,
+        "utm_leads": frappe.db.count("Lead", {"capture_channel": ["is", "set"], "utm_source": ["is", "set"]}),
+        "repeats": frappe.db.count("CRM Event", {"subject": "Повторна заявка"}),
+        "meta_leads": frappe.db.count("Lead", {"capture_channel": "meta"}),
+        "existing_client": frappe.db.count("Lead", {"capture_channel": ["is", "set"], "existing_client": 1}),
+        # у демо працює лише емулятор: підключення до справжньої Meta тут бути не може
+        "live_meta": frappe.db.count("Meta Lead Ads Settings", {"mode": "live"})}
+
+
 def report():
     rows = inventory()
     return {"objects": rows, "missing": [r["doctype"] for r in rows if r["status"] == "missing"],
         "empty_registers": [r["doctype"] for r in rows if r["status"] == "derived"],
-        "unavailable": [r["doctype"] for r in rows if r["status"] == "unavailable"], "delivery": delivery(), "cash_forecast": cash_forecast()}
+        "unavailable": [r["doctype"] for r in rows if r["status"] == "unavailable"], "delivery": delivery(), "cash_forecast": cash_forecast(),
+        "lead_capture": lead_capture()}
