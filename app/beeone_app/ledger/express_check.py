@@ -532,6 +532,83 @@ def cash_limit(organization, date_from, date_to):
     return problems
 
 
+def _sales_prices(organization, date_from, date_to) -> dict:
+    """{item: (net revenue in the accounting currency, quantity in stock units)} of the posted sales of own stock in the
+    period; the rows given free (no revenue) are not prices."""
+    from decimal import Decimal
+
+    from beeone_app.ledger.postings.sales_shipment_revenue import _row_total, _to_base
+
+    shipments = frappe.get_all(
+        "Sales Shipment",
+        filters={"organization": organization, "docstatus": 1, "posting_date": ["between", [getdate(date_from), getdate(date_to)]]},
+        fields=["name", "operation_kind", "currency", "exchange_rate", "exchange_multiplicity", "amount_includes_vat"],
+        order_by=None,
+        limit_page_length=0,
+        ignore_permissions=True,
+    )
+    shipments = {s.name: s for s in shipments if (s.operation_kind or "sale") == "sale"}
+    if not shipments:
+        return {}
+    rows = frappe.get_all(
+        "Sales Shipment Inventory",
+        filters={"parent": ["in", list(shipments)], "parenttype": "Sales Shipment"},
+        fields=["parent", "item", "qty", "conversion_factor", "amount", "vat_amount", "total", "stock_owner"],
+        order_by=None,
+        limit_page_length=0,
+        ignore_permissions=True,
+    )
+    out = {}
+    for row in rows:
+        if not row.item or row.stock_owner == "consigned":
+            continue
+        doc = shipments[row.parent]
+        qty = Decimal(str(row.qty or 0)) * (Decimal(str(row.conversion_factor or 0)) or Decimal(1))
+        net = _to_base(doc, _row_total(doc, row) - Decimal(str(row.vat_amount or 0)))
+        if qty <= 0 or net <= 0:
+            continue
+        revenue, sold = out.get(row.item, (Decimal(0), Decimal(0)))
+        out[row.item] = (revenue + net, sold + qty)
+    return out
+
+
+@check("writedown_candidates", GROUP_BALANCE, SEVERITY_WARNING)
+def writedown_candidates(organization, date_from, date_to):
+    """T-2834 (НП(С)БО 9 п. 24-28, docs/склад/уцінка-запасів.md): an item with a balance on the stock accounts at the end of
+    the period sold in the period at an average net price (without VAT) below the ledger cost of a unit of the balance — a
+    candidate for the writedown to the net realizable value («Уцінка запасів»)."""
+    from beeone_app.ledger.queries import balance
+
+    prices = _sales_prices(organization, date_from, date_to)
+    if not prices:
+        return []
+    accounts = _leaf_accounts(lambda code: code.startswith(STOCK_PREFIXES))
+    if not accounts:
+        return []
+    stock = {}
+    for row in balance(organization, list(accounts), getdate(date_to), levels=(1,)):
+        item = row["levels"][0]
+        if item in prices:
+            qty, amount = stock.get(item, (0, 0))
+            stock[item] = (qty + flt(row["quantity"]), amount + flt(row["amount"]))
+    problems = []
+    for item in sorted(stock):
+        qty, amount = stock[item]
+        if flt(qty, 6) <= 0 or flt(amount, 2) <= 0:
+            continue
+        revenue, sold = prices[item]
+        price, cost = flt(revenue) / flt(sold), amount / qty
+        if flt(price, 2) >= flt(cost, 2):
+            continue
+        title = frappe.db.get_value("Item", item, "item_name") or item
+        message = _(
+            "Номенклатура {0}: середня ціна продажу за період {1} нижча за собівартість одиниці залишку {2} (залишок {3}) — "
+            "кандидат на уцінку до чистої вартості реалізації (НП(С)БО 9 п. 24)"
+        ).format(title, money(price), money(cost), flt(qty, 3))
+        problems.append(_problem(message, "Item", item, date_to))
+    return problems
+
+
 def run_checks(organization, date_from, date_to, groups=None):
     """Problems of the selected groups (all when omitted): list of dicts with code, group, severity, date."""
     problems = []

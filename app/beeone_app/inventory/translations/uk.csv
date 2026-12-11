@@ -290,3 +290,15 @@ Compensating VAT Liability,Компенсуюче податкове зобов'
 Compensating VAT Rate,Ставка ПДВ компенсуючого зобов'язання
 "Accrue the compensating VAT liability (Tax Code art. 198.5, 189.9): Dr 949 Cr 643","Нарахувати компенсуюче податкове зобов'язання (ст. 198.5, 189.9 ПКУ): Дт 949 Кт 643"
 "Empty: the VAT rate of the item, else the default rate","Не заповнено: ставка номенклатури, інакше типова ставка"
+Inventory Writedown,Уцінка запасів
+Inventory Writedown Item,Рядок уцінки запасів
+writedown,Уцінка
+reversal,Відновлення вартості
+Batch Document Type,Вид документа партії
+Net Realizable Value,Чиста вартість реалізації
+Previous Writedown,Попередня уцінка
+Total Amount,Разом,Inventory Writedown
+"The expected selling price of the quantity of the row less the costs to complete and to sell (НП(С)БО 9 п. 4)","Очікувана ціна продажу кількості рядка за вирахуванням витрат на завершення і збут (НП(С)БО 9 п. 4)"
+"The writedown of the batch not yet reversed, for the part of the batch in stock: the limit of the reversal","Ще не відновлена уцінка партії для частини партії в залишку: межа відновлення"
+"Fill the rows with the batches of this warehouse only (empty: all warehouses)","Заповнювати рядки партіями лише цього складу (порожньо — усіх складів)"
+"The item of other operating income (719) of the reversal; empty: «Інші доходи»","Стаття інших операційних доходів (719) відновлення; порожньо — «Інші доходи»"

@@ -71,7 +71,7 @@ OWN_POSTING = {"Month Closing", "Ledger Period Closing"}
 # T-2535 (А1б п. 6): entries and no management register — only «Відображати в бухобліку»
 LEDGER_ONLY = {
     "Tax Invoice", "Tax Invoice Adjustment", "Incoming Tax Invoice", "Provision Accrual", "Vacation Reserve Inventory",
-    "Leased Asset Return",
+    "Leased Asset Return", "Inventory Writedown",
 }
 # no entries (only management registers, or nothing: the payroll statement is not posted) — no flag
 WITHOUT_FLAGS = {"POS Receipt", "Time Sheet Entry", "Piecework Order", "Payroll Statement", "Customer Order"}

@@ -1,0 +1,33 @@
+{
+ "doctype": "DocType",
+ "name": "Inventory Writedown Item",
+ "module": "Inventory",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "warehouse",
+  "account",
+  "batch_type",
+  "batch",
+  "qty",
+  "book_value",
+  "net_realizable_value",
+  "writedown_balance",
+  "amount"
+ ],
+ "fields": [
+  {"fieldname": "item", "fieldtype": "Link", "label": "Item", "options": "Item", "reqd": 1, "in_list_view": 1, "columns": 2},
+  {"fieldname": "warehouse", "fieldtype": "Link", "label": "Warehouse", "options": "Business Unit", "in_list_view": 1, "columns": 1},
+  {"fieldname": "account", "fieldtype": "Link", "label": "Ledger Account", "options": "Ledger Account", "read_only": 1, "in_list_view": 1, "columns": 1},
+  {"fieldname": "batch_type", "fieldtype": "Link", "label": "Batch Document Type", "options": "DocType", "reqd": 1},
+  {"fieldname": "batch", "fieldtype": "Dynamic Link", "label": "Batch", "options": "batch_type", "reqd": 1, "in_list_view": 1, "columns": 1},
+  {"fieldname": "qty", "fieldtype": "Float", "label": "Quantity", "read_only": 1, "in_list_view": 1, "columns": 1},
+  {"fieldname": "book_value", "fieldtype": "Currency", "label": "Book Value", "precision": "2", "read_only": 1, "in_list_view": 1, "columns": 1},
+  {"fieldname": "net_realizable_value", "fieldtype": "Currency", "label": "Net Realizable Value", "precision": "2", "in_list_view": 1, "columns": 1, "description": "The expected selling price of the quantity of the row less the costs to complete and to sell (НП(С)БО 9 п. 4)"},
+  {"fieldname": "writedown_balance", "fieldtype": "Currency", "label": "Previous Writedown", "precision": "2", "read_only": 1, "description": "The writedown of the batch not yet reversed, for the part of the batch in stock: the limit of the reversal"},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "precision": "2", "read_only": 1, "in_list_view": 1, "columns": 1}
+ ],
+ "permissions": []
+}

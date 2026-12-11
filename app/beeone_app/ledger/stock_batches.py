@@ -25,6 +25,10 @@
 Проводка із заповненим субконто «Партії» (`batch`, пара DocType + документ: проводки BeeOne пише
 `beeone_app.ledger.postings.batches`, історію 1С заповнює `beeone_app.patches.ledger_batch_history`) рухає саме свою партію:
 Дт — до неї, Кт — з неї; без субконто партія визначається, як описано вище.
+
+Уцінка запасів (T-2834, docs/склад/уцінка-запасів.md) — такі проводки без кількості: Дт 946 Кт рахунку запасів з партією
+зменшує вартість саме цієї партії (кількість та сама), відновлення Дт рахунку запасів Кт 719 з партією — повертає; наступне
+списання партії бере вже уцінену вартість.
 """
 
 from collections import OrderedDict
@@ -266,3 +270,39 @@ def costs(doc, account, rows) -> dict:
 			cost += (short * last["price"]).quantize(CENT, rounding=ROUND_HALF_UP)
 		result[key] = cost.quantize(CENT, rounding=ROUND_HALF_UP)
 	return result
+
+
+def subconto_balances(organization, accounts, date, time, exclude=("", ""), item=None) -> dict:
+	"""{(рахунок, товар, склад, партія): [кількість, сума]} — сальдо рахунків запасів `accounts` за субконто «Номенклатура»,
+	«Склади», «Партії» на момент включно, без проводок документа `exclude` (уцінка запасів, T-2834); партія — (DocType,
+	документ) або None, склад — None, коли рахунок його не веде."""
+	if not accounts:
+		return {}
+	out: dict = {}
+	for side, sign in (("dr", 1), ("cr", -1)):
+		columns = ", ".join(f"subconto_{side}_kind_{i}, subconto_{side}_doctype_{i}, subconto_{side}_{i}" for i in SLOTS)
+		where_item = f"and ({_item_condition(side)})" if item else ""
+		rows = frappe.db.sql(
+			f"""select account_{side} as account, {columns}, sum(amount) as amount, sum(qty_{side}) as qty
+			from `tabLedger Entry`
+			where organization = %(organization)s and account_{side} in %(accounts)s {where_item}
+			and not (registrar_type = %(ex_type)s and registrar = %(ex_name)s)
+			and (posting_date < %(date)s or (posting_date = %(date)s and posting_time <= %(time)s))
+			group by account_{side}, {columns}""",
+			{"organization": organization, "accounts": tuple(accounts), "item": item, "date": date, "time": time,
+				"ex_type": exclude[0], "ex_name": exclude[1]},
+			as_dict=True,
+		)
+		for row in rows:
+			values = {}
+			for i in SLOTS:
+				kind, value = row.get(f"subconto_{side}_kind_{i}"), row.get(f"subconto_{side}_{i}")
+				if kind and value:
+					values[kind] = (row.get(f"subconto_{side}_doctype_{i}") or "", value) if kind == BATCH else value
+			if not values.get("item"):
+				continue
+			key = (row.account, values["item"], values.get("warehouse"), values.get(BATCH))
+			total = out.setdefault(key, [Decimal(0), Decimal(0)])
+			total[0] += sign * d(row.qty)
+			total[1] += sign * d(row.amount)
+	return out
