@@ -160,7 +160,8 @@ def handle_delivery(body, signature):
     return {"ok": status == 200, "status": status, "results": results}
 
 
-def _take(connections, leadgen_id, page_ids):
+def _take(connections, leadgen_id, page_ids, data=None):
+    """One `leadgen`: the connection of its page → the lead (from the Graph API, or `data` already fetched) → the intake."""
     connection = next((c for c in connections if _page_matches(c, page_ids)), None)
     if not connection:
         capture.write_log("meta", "rejected", _("Сторінку не підключено"), {"page_ids": ", ".join(sorted(page_ids))},
@@ -169,7 +170,7 @@ def _take(connections, leadgen_id, page_ids):
     if _processed(leadgen_id):
         return {"leadgen_id": leadgen_id, "result": "duplicate_delivery"}
     try:
-        fields = lead_fields(fetch_lead(connection, leadgen_id))
+        fields = lead_fields(data if data is not None else fetch_lead(connection, leadgen_id))
     except MetaError as exc:
         capture.write_log("meta", "rejected", _("Graph API: {0}").format(exc), {}, meta_connection=connection.name, external_id=leadgen_id)
         return {"leadgen_id": leadgen_id, "result": "rejected", "retry": True}
@@ -202,3 +203,130 @@ def webhook():
 def verify_token_known(token):
     token = token or ""
     return any(_secret(c, "verify_token") and hmac.compare_digest(_secret(c, "verify_token"), token) for c in active_connections())
+
+
+# ---- the central mode (T-2812): the one Meta app of BeeOne in the admin ----
+#
+# The admin (admin.beeone.tech) keeps the app secret and the page tokens, takes the `leadgen` webhook of Meta, fetches
+# the lead and hands it here signed with Ed25519 — the key whose public half is built into the platform
+# (frappe.beeone.subscription). The site keeps no secret of Meta in this mode.
+
+ADMIN_PATH = "/api/method/beeone_admin.api.meta."
+CENTRAL_MAX_AGE = 600
+ADMIN_SIGNATURE = "Невірний підпис адмінки BeeOne"
+
+
+def admin_key():
+    from frappe.beeone import subscription
+
+    doc = frappe.get_single(subscription.DOCTYPE)
+    key = doc.get_password("installation_key", raise_exception=False) if doc.installation_key else None
+    return key, (doc.server_url or subscription.DEFAULT_SERVER).rstrip("/")
+
+
+def central_available():
+    """The site has the installation key of BeeOne: it can connect Facebook through the admin."""
+    return bool(admin_key()[0])
+
+
+def admin_post(url, body, headers):
+    """The only network call of the central mode (replaced in tests): (HTTP status, answer)."""
+    import requests
+
+    try:
+        response = requests.post(url, json=body, headers=headers, timeout=20)
+    except requests.RequestException as exc:
+        raise MetaError(_("Немає зв'язку з сервером BeeOne: {0}").format(exc)) from exc
+    try:
+        answer = response.json()
+    except ValueError:
+        answer = {}
+    message = answer.get("message") if isinstance(answer, dict) else None
+    return response.status_code, message if isinstance(message, dict) else {}
+
+
+class AdminError(frappe.ValidationError):
+    def __init__(self, text, status=0):
+        super().__init__(text)
+        self.status = status
+
+
+def admin_call(method, body=None, missing_ok=False):
+    """A call of the admin with the installation key; a refusal is AdminError (shown to the user) with the HTTP status.
+    `missing_ok`: 404 (the admin does not know the page for this site) returns None."""
+    from frappe.beeone import subscription
+
+    key, server = admin_key()
+    if not key:
+        frappe.throw(_("Сайт не підключено до BeeOne: немає ключа встановлення"), AdminError)
+    try:
+        status, answer = admin_post(server + ADMIN_PATH + method, body or {}, {subscription.KEY_HEADER: key})
+    except MetaError as exc:
+        frappe.throw(str(exc), AdminError)
+    if status == 404 and missing_ok:
+        return None
+    if status != 200:
+        texts = {401: _("Сервер BeeOne не прийняв ключ встановлення"),
+                 503: _("Підключення Facebook зараз недоступне на сервері BeeOne"),
+                 400: _("Сервер BeeOne не прийняв адресу цього сайту"),
+                 404: _("Сторінку не підключено цим сайтом")}
+        text = texts.get(status) or _("Немає зв'язку з сервером BeeOne: {0}").format(f"HTTP {status}")
+        frappe.msgprint(text, title=_("Сервер BeeOne"), indicator="red")
+        raise AdminError(text, status)
+    return answer
+
+
+def admin_signature_valid(payload, signature):
+    from frappe.beeone.subscription import verify
+
+    return isinstance(payload, dict) and verify(payload, signature or "")
+
+
+def _fresh(issued_at):
+    try:
+        age = frappe.utils.time_diff_in_seconds(frappe.utils.now_datetime(), frappe.utils.get_datetime(issued_at))
+    except Exception:
+        return False
+    return -CENTRAL_MAX_AGE < age < CENTRAL_MAX_AGE
+
+
+@capture.as_system
+def handle_central(body):
+    """A lead from the admin: its signature, this installation, a fresh time, a connected page → the same intake."""
+    try:
+        message = json.loads(body.decode("utf-8"))
+        payload, signature = message["payload"], message["signature"]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        capture.write_log("meta", "rejected", _("Тіло запиту не є JSON"), {})
+        return {"ok": False, "error": _("Тіло запиту не є JSON"), "status": 400}
+    own = frappe.db.get_single_value("BeeOne Account", "instance_id")
+    if not admin_signature_valid(payload, signature) or (own and payload.get("instance_id") != own) or not _fresh(payload.get("issued_at")):
+        try:
+            capture.check_rate("meta_bad", capture.request_ip(), capture._limit("lead_capture_ip_limit", capture.IP_LIMIT))
+        except capture.Rejected:
+            return {"ok": False, "error": _("Забагато запитів"), "status": 429}
+        capture.write_log("meta", "rejected", _(ADMIN_SIGNATURE), {})
+        return {"ok": False, "error": _(ADMIN_SIGNATURE), "status": 403}
+    page_id, leadgen_id = str(payload.get("page_id") or ""), str(payload.get("leadgen_id") or "")
+    connections = [c for c in active_connections() if c.mode == "central" and page_id and c.page_id == page_id]
+    if not connections or not leadgen_id:
+        capture.write_log("meta", "rejected", _("Сторінку не підключено"), {"page_ids": page_id}, external_id=leadgen_id or None)
+        return {"ok": False, "error": _("Сторінку не підключено"), "status": 404}
+    outcome = _take(connections, leadgen_id, {page_id}, data=payload.get("lead") or {})
+    status = 502 if outcome.get("retry") else 200
+    return {"ok": status == 200, "status": status, "results": [outcome]}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def central_delivery():
+    """The admin of BeeOne hands over a lead of a Facebook page connected by this site."""
+    answer = handle_central(frappe.local.request.get_data())
+    frappe.local.response["http_status_code"] = answer.pop("status", 200)
+    return answer
+
+
+def emulate_central(connection, fields=None, platform="fb"):
+    """«Надіслати тестову заявку» of the central mode: an emulated lead taken as the admin would hand it over."""
+    leadgen_id = emulator_register(fields, platform)
+    page_id = connection.page_id or "emu-page"
+    return {"ok": True, "results": [capture.as_system(_take)([connection], leadgen_id, {page_id}, data=emulated_lead(leadgen_id))]}

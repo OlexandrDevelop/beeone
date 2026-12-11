@@ -17,6 +17,8 @@
   "task_hours",
   "connection_section",
   "page_id",
+  "page_name",
+  "connected_on",
   "graph_version",
   "app_secret",
   "verify_token",
@@ -45,10 +47,11 @@
    "fieldname": "mode",
    "fieldtype": "Select",
    "label": "Mode",
-   "options": "emulator\nlive",
+   "options": "emulator\nlive\ncentral",
    "default": "emulator",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "description": "central: «Connect Facebook» through BeeOne, no keys; live: an own Meta app with its keys; emulator: test leads"
   },
   {
    "fieldname": "source",
@@ -110,39 +113,61 @@
    "fieldname": "page_id",
    "fieldtype": "Data",
    "label": "Page ID",
-   "length": 64
+   "length": 64,
+   "read_only_depends_on": "eval:doc.mode=='central'"
+  },
+  {
+   "fieldname": "page_name",
+   "fieldtype": "Data",
+   "label": "Page Name",
+   "length": 200,
+   "read_only": 1,
+   "depends_on": "eval:doc.mode=='central'"
+  },
+  {
+   "fieldname": "connected_on",
+   "fieldtype": "Datetime",
+   "label": "Connected On",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.mode=='central'"
   },
   {
    "fieldname": "graph_version",
    "fieldtype": "Data",
    "label": "Graph API Version",
    "length": 16,
-   "default": "v21.0"
+   "default": "v21.0",
+   "depends_on": "eval:doc.mode!='central'"
   },
   {
    "fieldname": "app_secret",
    "fieldtype": "Password",
    "label": "App Secret",
-   "length": 200
+   "length": 200,
+   "depends_on": "eval:doc.mode!='central'"
   },
   {
    "fieldname": "verify_token",
    "fieldtype": "Password",
    "label": "Verify Token",
-   "length": 200
+   "length": 200,
+   "depends_on": "eval:doc.mode!='central'"
   },
   {
    "fieldname": "page_access_token",
    "fieldtype": "Password",
    "label": "Page Access Token",
-   "length": 500
+   "length": 500,
+   "depends_on": "eval:doc.mode!='central'"
   },
   {
    "fieldname": "callback_url",
    "fieldtype": "Data",
    "label": "Callback URL",
    "length": 500,
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:doc.mode!='central'"
   },
   {
    "fieldname": "mapping_section",
@@ -159,7 +184,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 0,
  "links": [],
- "modified": "2026-12-11 00:00:00.000000",
+ "modified": "2026-12-11 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "CRM",
  "name": "Meta Lead Ads Settings",

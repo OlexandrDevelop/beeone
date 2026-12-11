@@ -345,3 +345,26 @@ E-mail,E-mail
 Facebook / Instagram,Facebook / Instagram
 Лідів з тим самим телефоном або e-mail не знайдено,Лідів з тим самим телефоном або e-mail не знайдено
 "Пошук: лід, контакт, телефон, e-mail, джерело","Пошук: лід, контакт, телефон, e-mail, джерело"
+Page Name,Назва сторінки
+Connected On,Підключено
+central,Через BeeOne,Meta Lead Ads Settings
+"central: «Connect Facebook» through BeeOne, no keys; live: an own Meta app with its keys; emulator: test leads","Через BeeOne: кнопка «Підключити Facebook», без ключів; Бойовий: власний застосунок Meta з його ключами; Емулятор: тестові заявки"
+Connect Facebook,Підключити Facebook
+Disconnect,Відключити
+Connected: {0} (since {1}),Підключено: {0} (з {1})
+Not connected: press «Connect Facebook»,Не підключено: натисніть «Підключити Facebook»
+Leads of this page will stop coming to BeeOne. Disconnect?,Заявки цієї сторінки перестануть надходити в BeeOne. Відключити?
+Facebook page connected,Сторінку Facebook підключено
+The login of Facebook was cancelled,Вхід у Facebook скасовано
+"Facebook did not confirm the login, try again","Facebook не підтвердив вхід, спробуйте ще раз"
+No Facebook page was found or chosen: the user must manage the page,"Сторінку Facebook не знайдено або не обрано: користувач має керувати сторінкою"
+"Facebook did not subscribe the page to the leads, try again","Facebook не підписав сторінку на заявки, спробуйте ще раз"
+Підключення Facebook зараз недоступне на сервері BeeOne,Підключення Facebook зараз недоступне на сервері BeeOne
+Підключення з власними ключами (live): кнопка «Підключити Facebook» для нього не діє,Підключення з власними ключами (live): кнопка «Підключити Facebook» для нього не діє
+Підключення через BeeOne потребує ключа встановлення BeeOne,Підключення через BeeOne потребує ключа встановлення BeeOne
+Сайт не підключено до BeeOne: немає ключа встановлення,Сайт не підключено до BeeOne: немає ключа встановлення
+Сервер BeeOne,Сервер BeeOne
+Сервер BeeOne не прийняв адресу цього сайту,Сервер BeeOne не прийняв адресу цього сайту
+Сервер BeeOne не прийняв ключ встановлення,Сервер BeeOne не прийняв ключ встановлення
+Немає зв'язку з сервером BeeOne: {0},Немає зв'язку з сервером BeeOne: {0}
+Невірний підпис адмінки BeeOne,Невірний підпис адмінки BeeOne
