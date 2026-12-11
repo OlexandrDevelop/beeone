@@ -193,13 +193,16 @@ def amortization_components(organization, date_from, date_to):
 
 # ---------------------------------------------------------------- reserves (BUH-254, ПКУ ст. 139.1)
 
-RESERVE_ACCOUNTS = ("38", "471", "473", "474")
-# credit turnover with expenses: РЕЗ-1 (38), РЕЗ-3, РЕЗ-7 (471), РЕЗ-4 (473)
-RESERVE_ACCRUAL_RULES = ("РЕЗ-1", "РЕЗ-3", "РЕЗ-4", "РЕЗ-7")
+# the reserve of doubtful debts (38) is not a reserve of ст. 139.1: since 2015 it is a difference of ст. 139.2 (below)
+RESERVE_ACCOUNTS = ("471", "473", "474")
+# credit turnover with expenses: РЕЗ-3, РЕЗ-7 (471), РЕЗ-4 (473)
+RESERVE_ACCRUAL_RULES = ("РЕЗ-3", "РЕЗ-4", "РЕЗ-7")
 WRITE_OFF_RULE = "КБ-1"
+RESERVE_WRITE_OFF_RULE = "КБ-2"  # Дт 38 Кт 36: the receivable written off at the expense of the reserve
+DOUBTFUL_ACCRUAL_RULE, DOUBTFUL_RELEASE_RULE = "РЕЗ-1", "РЕЗ-2"  # Дт 944 Кт 38 / Дт 38 Кт 719
+DOUBTFUL_RESERVE = "38"
 DEBT_ADJUSTMENT = "Debt Adjustment"
 PROFIT_RETURN = "profit_return"
-PRIOR_LOSS_LIMIT = 0.5  # ПКУ ст. 140.4.2
 DECLARATION_INCREASE_ROW, DECLARATION_DECREASE_ROW, DECLARATION_OBJECT_ROW = "10", "11", "12"
 
 
@@ -245,44 +248,89 @@ def reserves_components(organization, date_from, date_to):
 # ---------------------------------------------------------------- doubtful and hopeless debts (ПКУ ст. 139.2)
 
 
-def _write_offs(organization, date_from, date_to, hopeless=False):
-    """Write-off without reserve (КБ-1); `hopeless` — only the adjustments marked as hopeless debt (ст. 14.1.11)."""
+def _write_offs(organization, date_from, date_to, rule=WRITE_OFF_RULE, hopeless=False):
+    """Write-off of receivables by the rule (КБ-1 without the reserve, КБ-2 at its expense); `hopeless` — only the
+    adjustments marked as hopeless debt (ст. 14.1.11)."""
     join = ""
     if hopeless:
         join = (
             f' join "tabDebt Adjustment" a on a.name = e.registrar and e.registrar_type = %s'
             " and a.is_hopeless_debt = 1 and a.deletion_mark = 0"
         )
+    # КБ-2 also posts the off-balance 071 (no credit account): only the write-off from the reserve counts
+    reserve = f" and e.account_dr like '{DOUBTFUL_RESERVE}%%'" if rule == RESERVE_WRITE_OFF_RULE else ""
     sql = f"""select sum(e.amount) from "tabLedger Entry" e{join}
-        where e.organization = %s and e.posting_date >= %s and e.posting_date <= %s and e.rule_code = %s"""
-    params = ([DEBT_ADJUSTMENT] if hopeless else []) + [organization, getdate(date_from), getdate(date_to), WRITE_OFF_RULE]
+        where e.organization = %s and e.posting_date >= %s and e.posting_date <= %s and e.rule_code = %s{reserve}"""
+    params = ([DEBT_ADJUSTMENT] if hopeless else []) + [organization, getdate(date_from), getdate(date_to), rule]
     return flt(frappe.db.sql(sql, params)[0][0], 2)
 
 
+def _doubtful_reserve(organization, date_from, date_to, rule):
+    """The accrual (РЕЗ-1, Кт 38) or the release (РЕЗ-2, Дт 38) of the reserve of doubtful debts in the dates."""
+    side = "cr" if rule == DOUBTFUL_ACCRUAL_RULE else "dr"
+    return flt(frappe.db.sql(
+        f"""select sum(amount) from "tabLedger Entry" where organization = %s and posting_date >= %s
+        and posting_date <= %s and rule_code = %s and account_{side} like %s""",
+        (organization, getdate(date_from), getdate(date_to), rule, f"{DOUBTFUL_RESERVE}%"))[0][0], 2)
+
+
+def doubtful_release(organization, date_from, date_to):
+    """The release of the reserve (ст. 139.2.2) within the accruals that have increased the result before: the reserve
+    accrued up to the end of the period less the release of the earlier periods."""
+    released = _doubtful_reserve(organization, date_from, date_to, DOUBTFUL_RELEASE_RULE)
+    accrued = _doubtful_reserve(organization, "1900-01-01", date_to, DOUBTFUL_ACCRUAL_RULE)
+    earlier = _doubtful_reserve(organization, "1900-01-01", frappe.utils.add_days(getdate(date_from), -1),
+                                DOUBTFUL_RELEASE_RULE)
+    return flt(max(min(released, accrued - earlier), 0), 2)
+
+
 def debts_book(organization, date_from, date_to):
-    return _write_offs(organization, date_from, date_to)
+    """Increases (ст. 139.2.1): the reserve of doubtful debts accrued and the write-off without the reserve."""
+    return flt(
+        _doubtful_reserve(organization, date_from, date_to, DOUBTFUL_ACCRUAL_RULE)
+        + _write_offs(organization, date_from, date_to), 2)
 
 
 def debts_tax(organization, date_from, date_to):
-    return _write_offs(organization, date_from, date_to, hopeless=True)
+    """Decreases (ст. 139.2.2): the release of the reserve and the write-off of the hopeless debts (ст. 14.1.11) with or
+    without the reserve; a written off debt that is not hopeless decreases nothing."""
+    return flt(
+        doubtful_release(organization, date_from, date_to)
+        + _write_offs(organization, date_from, date_to, hopeless=True)
+        + _write_offs(organization, date_from, date_to, RESERVE_WRITE_OFF_RULE, hopeless=True), 2)
 
 
 def debts_components(organization, date_from, date_to):
     return [
         {
-            "component": "Списання боргу без резерву",
-            "account": "944",
-            "book_amount": debts_book(organization, date_from, date_to),
+            "component": "Нараховано резерв сумнівних боргів",
+            "account": DOUBTFUL_RESERVE,
+            "book_amount": _doubtful_reserve(organization, date_from, date_to, DOUBTFUL_ACCRUAL_RULE),
         },
         {
-            "component": "Безнадійна заборгованість (ст. 14.1.11)",
+            "component": "Списання боргу без резерву",
             "account": "944",
-            "tax_amount": debts_tax(organization, date_from, date_to),
+            "book_amount": _write_offs(organization, date_from, date_to),
+        },
+        {
+            "component": "Зменшено резерв сумнівних боргів",
+            "account": DOUBTFUL_RESERVE,
+            "tax_amount": doubtful_release(organization, date_from, date_to),
+        },
+        {
+            "component": "Безнадійна заборгованість без резерву (ст. 14.1.11)",
+            "account": "944",
+            "tax_amount": _write_offs(organization, date_from, date_to, hopeless=True),
+        },
+        {
+            "component": "Безнадійна заборгованість за рахунок резерву (ст. 14.1.11)",
+            "account": DOUBTFUL_RESERVE,
+            "tax_amount": _write_offs(organization, date_from, date_to, RESERVE_WRITE_OFF_RULE, hopeless=True),
         },
     ]
 
 
-# ---------------------------------------------------------------- losses of the past years (ПКУ ст. 140.4.2)
+# ---------------------------------------------------------------- losses of the past years (ПКУ ст. 140.4.4)
 
 
 def _declarations(organization, **filters):
@@ -309,7 +357,9 @@ def _declaration_row(report, row_code, manual_only=False):
 
 
 def prior_loss_amount(organization, date_from, date_to):
-    """Negative taxable object of the previous year (the year declaration), within 50 %."""
+    """Negative taxable object of the previous year (the year declaration) in full: the general rule of ст. 140.4.4
+    has no limit. The 50 % limit of a large taxpayer (ВПП) — with its 10 % exception — is not derived from the income
+    (docs/звітність/декларація-прибуток.md, T-2513): its allowed part is entered as `loss_used` of the declaration."""
     year = getdate(date_from).year - 1
     found = _declarations(organization, periodicity="year", year=year)
     if not found:
@@ -317,7 +367,7 @@ def prior_loss_amount(organization, date_from, date_to):
     taxable = _declaration_row(found[0].name, DECLARATION_OBJECT_ROW)
     if taxable >= 0:
         return 0.0
-    return flt(-taxable * PRIOR_LOSS_LIMIT, 2)
+    return flt(-taxable, 2)
 
 
 # ---------------------------------------------------------------- manual differences (declaration)
@@ -379,7 +429,7 @@ TAX_DIFFERENCE_KINDS = [
     },
     {
         "kind": "Збитки минулих років",
-        "article": "ст. 140.4.2",
+        "article": "ст. 140.4.4",
         "book_amount": _zero,
         "tax_amount": prior_loss_amount,
         "adjustment": _minus_tax,
@@ -396,6 +446,20 @@ TAX_DIFFERENCE_KINDS = [
 ]
 
 AMORTIZATION_KIND = TAX_DIFFERENCE_KINDS[0]["kind"]
+LOSS_KIND, MANUAL_KIND = TAX_DIFFERENCE_KINDS[3]["kind"], TAX_DIFFERENCE_KINDS[4]["kind"]
+
+
+def declaration_differences(organization, date_from, date_to):
+    """(increase, decrease) of the declaration lines 10 / 11 (the totals 01 / 02 of the appendix РІ) from the kinds of
+    the report, gross as РІ has them: the book amount of a kind increases, its tax amount decreases. The manual kind (it reads lines 10 / 11 of the declaration itself) and the
+    losses of the past years (the documented `loss_used` of the declaration, T-2513) are left out."""
+    increase = decrease = 0.0
+    for row in kind_rows(organization, date_from, date_to):
+        if row["indent"] or row["kind"] in (LOSS_KIND, MANUAL_KIND):
+            continue
+        increase += row["book_amount"]
+        decrease += row["tax_amount"]
+    return flt(increase, 2), flt(decrease, 2)
 
 
 def kind_rows(organization, date_from, date_to, only_kind=None):

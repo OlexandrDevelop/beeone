@@ -18,7 +18,7 @@ class TestProfitArithmetic(unittest.TestCase):
                          (1000, 300, 700, 126, 500, 300))
 
     def test_unused_loss_does_not_reduce_the_tax_base(self):
-        values, remaining = form_values({"01": 1000}, {"11": 100, "18": 500, "loss_used": 0}, 18, paid=20)
+        values, remaining = form_values({"01": 1000}, {"11": 100, "18": 500, "loss_used": 0}, 18, previous=20)
         self.assertEqual((values["12"], values["17"], remaining), (900, 142, 500))
 
     def test_used_loss_cannot_exceed_stock_or_total_decreasing_differences(self):

@@ -5,12 +5,13 @@
 31.01.2025; СКЗ: v09 for the periods from 01.01.2025, no end date). The main form only: the appendix J0135709 (the
 minimal tax liability) is for the owners of agricultural land, BeeOne keeps no such data.
 
-The lines 1, 2, 5, 6, 8, 9, 10, 12 are those of the blank (blanks/forms/ep_llc.py) in its column (3 — 3 % for a VAT
-payer, 4 — 5 %). Section V (the military levy of the 3rd group, 1 % of the income from 2025 — пп. 1.2 п. 16¹ підрозд. 10
-розд. XX ПКУ) the blank does not print: lines 19 (the levy of the period, cumulative = line 5 × rate), 20 (of the
-previous period, the income of the previous periods × rate), 21 (to pay) are added here from the dated tax parameter
-`military_levy_ep3_rate`, in the same column. The declaration is cumulative: the quarter N is the N-th cumulative period
-(PERIOD_TYPE 2–5). Not formed: the correction lines (section IV, lines 22–25) of a correcting declaration.
+The lines 1, 2, 5–10, 12 are those of the blank (blanks/forms/ep_llc.py) in its column (3 — 3 % for a VAT payer, 4 —
+5 %): the income over the limit is line 2, taxed at the double rate in line 7. Section V (the military levy, lines
+19–25) is not written: its footnote 4 gives it to the payers of пп. 1.2, 1.3 п. 16¹ підрозд. 10 розд. XX ПКУ — the
+entrepreneurs; a legal entity on the single tax is not a payer of the levy. A correcting declaration (HZU) fills
+section IV: 13 the tax of the corrected declaration (its line 12), 14 the corrected tax (line 12 of this one), 15 the
+increase, 16 the decrease, 17 the fine of 3 % of the increase (пп. «а» п. 50.1 ПКУ — the correcting declaration is
+filed on its own). The declaration is cumulative: the quarter N is the N-th cumulative period (PERIOD_TYPE 2–5).
 """
 
 import frappe
@@ -20,7 +21,7 @@ from beeone_app.tax_reporting.xml_export import Document
 from beeone_app.tax_reporting.xml_forms import profit_return as common
 
 VERSIONS = [("2025-01-01", ("J01", "035", "09"))]
-LINES = ("R001", "R002", "R005", "R006", "R008", "R009", "R010", "R012")
+LINES = ("R001", "R002", "R005", "R006", "R007", "R008", "R009", "R010", "R012")
 
 
 def sequence_in_year(doc):
@@ -33,20 +34,18 @@ def sequence_in_year(doc):
     return filed + 1
 
 
-def military_levy(doc, column):
-    """Section V: {R019, R020, R021} of the column, None before 2025 or without the rate."""
-    from beeone_app.company.tax_parameters import tax_parameter
+def correction(doc, values, column):
+    """Section IV of a correcting declaration (only the column 3 of the form has it)."""
+    from beeone_app.tax_reporting.blanks.forms import ep_llc as blank
 
-    end = getdate(doc.period_to)
-    if end.year < 2025:
-        return {}
-    rate = tax_parameter("military_levy_ep3_rate", doc.organization, end)
-    if rate is None:
-        return {}
-    rows = {r.row_code: flt(r.value) for r in doc.get("rows") or []}
-    total = round(rows.get("2", 0) * flt(rate) / 100, 2)
-    previous = round(rows.get("3", 0) * flt(rate) / 100, 2)
-    return {f"R019{column}": total, f"R020{column}": previous or None, f"R021{column}": round(total - previous, 2)}
+    corrected = blank.form_values(common.corrected_report(doc))
+    before = flt(common.number(next((v for k, v in corrected.items() if k.startswith("R012")), None)))
+    after = flt(common.number(values.get("R012" + column)))
+    increase, decrease = round(max(after - before, 0), 2), round(max(before - after, 0), 2)
+    out = {"R013G3": before, "R014G3": after, "R015G3": increase, "R016G3": decrease}
+    if increase:
+        out["R017G3"] = round(increase * 3 / 100, 2)
+    return out
 
 
 def documents(doc):
@@ -65,7 +64,8 @@ def documents(doc):
     # the mandatory lines are written with a zero, as the form wants them (1, 5, 6, 8, 10, 12)
     for line in ("R001", "R005", "R006", "R008", "R010", "R012"):
         body.setdefault(line + column, 0)
-    body.update({k: v for k, v in military_levy(doc, column).items() if v is not None})
+    if common.is_correcting(doc):
+        body.update(correction(doc, values, column))
     body.update({**common.signers(doc), "HFILL": common.fill_date(doc)})
     common.use_cumulative_period(doc)
     return [Document(*form, body, head={"C_DOC_VER": str(int(form[2]))}, title=frappe._("Декларація платника єдиного податку (юридична особа)"))]

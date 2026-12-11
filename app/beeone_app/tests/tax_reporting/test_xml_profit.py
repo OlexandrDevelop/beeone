@@ -113,12 +113,13 @@ class TestXmlProfit(BeeOneTestCase):
         self.assertIn("ЗП", str(caught.exception))
 
     def test_a_period_before_the_version_is_not_exported(self):
+        # v26 (J0100126) is the first version BeeOne has: from the periods ending 01.04.2024
         with self.assertRaises(xml_export.XmlExportError):
-            xml_export.report_files(report("profit_return", PROFIT, self.org, "quarter", 2025, 2))
+            xml_export.report_files(report("profit_return", PROFIT, self.org, "quarter", 2024, 1))
 
     # ------------------------------------------------------------ the single tax
 
-    def test_single_tax_legal_entity_with_the_military_levy(self):
+    def test_single_tax_legal_entity_without_the_military_levy(self):
         parameter("military_levy_ep3_rate", 1, "2026-01-01")
         rows = [("declaration", str(i), v) for i, v in enumerate([1, 2500000, 1600000, 900000, 3, 27000, 20000, 7000, 3, 0], 1)]
         ((name, xsd, head, body),) = self.files(report("ep_llc", rows, self.org, "quarter", 2026, 3))
@@ -127,8 +128,9 @@ class TestXmlProfit(BeeOneTestCase):
         self.assertEqual((body["R001G3"], body["R005G3"], body["R006G3"], body["R008G3"]),
                          ("2500000.00", "2500000.00", "75000.00", "75000.00"))
         self.assertEqual((body["R009G3"], body["R010G3"], body["R012G3"]), ("48000.00", "27000.00", "27000.00"))
-        # section V: 1 % of the cumulative income, of the previous periods, to pay
-        self.assertEqual((body["R019G3"], body["R020G3"], body["R021G3"]), ("25000.00", "16000.00", "9000.00"))
+        # section V is for the entrepreneurs only (пп. 1.2, 1.3 п. 16¹ підрозд. 10 розд. XX ПКУ, footnote 4 of the form)
+        for line in ("R019G3", "R020G3", "R021G3", "R019G4", "R020G4", "R021G4"):
+            self.assertNotIn(line, body)
         self.assertNotIn("R001G4", body)
         self.assertTrue(name.endswith("40920262657.xml"))
 
@@ -203,7 +205,7 @@ class TestXmlProfit(BeeOneTestCase):
 
     # ------------------------------------------------------------ the blanks of 2025 with the military levy
 
-    def test_the_blank_of_2025_prints_the_military_levy_of_a_legal_entity(self):
+    def test_the_blank_of_2025_prints_no_military_levy_of_a_legal_entity(self):
         from beeone_app.tax_reporting.blanks import values
         from beeone_app.tax_reporting.blanks.forms import ep_llc
 
@@ -212,7 +214,7 @@ class TestXmlProfit(BeeOneTestCase):
         doc = report("ep_llc", rows, self.org, "quarter", 2026, 3)
         ((sheet, cells, _extra),) = ep_llc.pages(doc, values.header(doc))
         self.assertIn("R025G3", sheet["names"])  # the 2025 blank: section V, lines 19–25
-        self.assertEqual((cells["R019G3"], cells["R020G3"], cells["R021G3"]), ("25 000,00", "16 000,00", "9 000,00"))
+        self.assertFalse(any(cells.get(line) for line in ("R019G3", "R020G3", "R021G3")))
         edrpou = frappe.db.get_value("Organization", self.org, "edrpou")
         self.assertEqual(cells["HTIN_1"], edrpou[0])
 

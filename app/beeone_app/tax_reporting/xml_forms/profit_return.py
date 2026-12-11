@@ -1,14 +1,17 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""The XML of the corporate income tax declaration: J0100129 with the appendix РІ J0111829 (наказ МФУ № 897 у ред.
-№ 101 зі змінами по № 371 від 25.07.2025; СКЗ: v29 for the periods from 01.10.2025, no end date).
+"""The XML of the corporate income tax declaration: J01001xx with the appendices АВ J01116xx and РІ J01118xx (наказ МФУ
+№ 897 у ред. № 101 зі змінами; СКЗ spr_ver.xml: v26 for the periods ending 01.04.2024–31.03.2025, v27 — the half-year
+2025, v28 — the three quarters 2025, v29 from 01.10.2025, no end date), so that a correcting declaration of 2025 can be
+filed too. The elements BeeOne writes are the same in the four versions (v29 only adds lines BeeOne does not fill).
 
-The values are those of the blank (blanks/forms/profit_return.py): the declaration lines 01–04, 06, 16–19 and the totals
-of РІ (01, 02, 03, 3.2.4) — the money of the blank is read back into numbers, nothing is computed again. The appendix РІ
-goes with the declaration only when there are differences (as the blank prints it); a small payer without differences
-files the declaration alone. BeeOne keeps no data of the other appendices (ПЗ, ЗП, АМ, ТЦ, ЦП, ВП …): a report with a
-reduction of the tax (line 16 ЗП) is not exported, the appendix ЗП is required for it.
+The values are those of the blank (blanks/forms/profit_return.py): the declaration lines 01–04, 06, 16–22 and the totals
+of РІ (01, 02, 03, 3.2.4) and the lines of АВ (1, 1.1–1.5, 2–6) — the money of the blank is read back into numbers,
+nothing is computed again. An appendix goes with the declaration only when it has data (as the blank prints it): РІ —
+the differences, АВ — the dividends paid in the period (ПКУ ст. 57.1¹, line 20 АВ). BeeOne keeps no data of the other
+appendices (ПЗ, ЗП, ПН, АМ, ТЦ, ЦП, ВП, ПП, КІК, ДІЯ, МПЗ, ОВ …): a report with a reduction of the tax (line 16 ЗП) is not
+exported, the appendix ЗП is required for it (docs/звітність/декларація-прибуток.md › Додатки).
 
 The period of the declaration is cumulative from the beginning of the year: the 2nd quarter is «півріччя» (PERIOD_TYPE 3),
 the 3rd — «три квартали» (4), the 4th — «рік» (5); a payer with the base period «year» files only the annual one (H02).
@@ -25,8 +28,12 @@ from frappe.utils import flt, getdate, nowdate
 
 from beeone_app.tax_reporting.xml_export import Document, XmlExportError
 
-# (the first last day of a period the version is for, the declaration, the appendix РІ) — spr_ver.xml of СКЗ
-VERSIONS = [("2025-10-01", ("J01", "001", "29"), ("J01", "118", "29"))]
+# (the first last day of a period the version is for, the declaration, the appendix РІ, the appendix АВ) — spr_ver.xml
+# of СКЗ (D_BEGIN of the version; each one ends where the next begins)
+VERSIONS = [
+    (valid_from, ("J01", "001", ver), ("J01", "118", ver), ("J01", "116", ver))
+    for valid_from, ver in (("2024-04-01", "26"), ("2025-04-01", "27"), ("2025-07-01", "28"), ("2025-10-01", "29"))
+]
 
 CUMULATIVE = {1: "quarter", 2: "half_year", 3: "nine_months", 4: "year"}
 PERIOD_MARKS = {"quarter": "H1KV", "half_year": "HHY", "nine_months": "H3KV", "year": "HY"}
@@ -95,6 +102,27 @@ def correction_marks(doc, period_mark, year_element="HZYP", suffix="P"):
     if (doc.get("report_type") or "original") != "correcting":
         return {}
     return {f"{period_mark}{suffix}": 1, year_element: getdate(doc.period_to).year}
+
+
+def corrected_report(doc):
+    """The declaration a correcting one corrects: the latest earlier report of the kind, the organization and the
+    period (the filed ones first), not the report itself, not rejected, outdated or cancelled."""
+    base = {"organization": doc.organization, "report_kind": doc.report_kind, "period_to": getdate(doc.period_to),
+            "docstatus": ["!=", 2]}
+    if doc.get("name"):
+        base["name"] = ["!=", doc.name]
+    if doc.get("creation"):
+        base["creation"] = ["<", doc.creation]
+    for status in (["in", ["sent", "accepted"]], ["not in", ["rejected", "outdated"]]):
+        names = frappe.get_all("Regulated Report", filters={**base, "status": status}, pluck="name",
+                               order_by="creation desc", limit_page_length=1)
+        if names:
+            return frappe.get_doc("Regulated Report", names[0])
+    raise XmlExportError(_("Не знайдено декларацію за період, що уточнюється: рядки виправлення помилок не формуються"))
+
+
+def is_correcting(doc):
+    return (doc.get("report_type") or "original") == "correcting"
 
 
 def organization(doc):
@@ -183,9 +211,9 @@ def legal_head(doc, org=None, with_kved=True):
 def documents(doc):
     from beeone_app.tax_reporting.blanks.forms import profit_return as blank
 
-    main_form, ri_form = version(doc, VERSIONS, "J0100129")
+    main_form, ri_form, av_form = version(doc, VERSIONS, "J0100129")
     form = blank.form_values(doc)
-    ri = blank.ri_values(doc)
+    ri, av = blank.ri_values(doc), blank.av_values(doc)
     if number(form.get("R016G3")):
         raise XmlExportError(_("Рядок 16 ЗП (зменшення податку) потребує додатка ЗП, його BeeOne не формує"))
     annual_base = (doc.get("periodicity") or "quarter") == "year"
@@ -195,18 +223,24 @@ def documents(doc):
     common = {type_mark(doc): 1, "HZY": year, mark: 1}
 
     body = {**common, "H02" if annual_base else "H01": 1, **correction_marks(doc, mark), **legal_head(doc)}
-    body.update(numbers(form, ("R001G3", "R002G3", "R003G3", "R004G3", "R006G3", "R017G3", "R018G3", "R019G3")))
+    body.update(numbers(form, ("R001G3", "R002G3", "R003G3", "R004G3", "R006G3", "R017G3", "R018G3", "R019G3",
+                               "R020G3", "R021G3", "R022G3")))
     if body.get("R006G3"):
         body["R006G1"] = number(form.get("R006G1"))
+    if av:
+        body["HD1"] = 1  # «Наявність додатків: АВ»
     if ri:
         body["HD6"] = 1  # «Наявність додатків: РІ»
     sign = signers(doc)
     body.update({**sign, "HFILL": fill_date(doc)})
     out = [Document(*main_form, body, title=_("Декларація з податку на прибуток"))]
-    if ri:
-        ri_body = {**common, "HTIN": body["HTIN"], **numbers(ri), "HBOS": sign["HBOS"]}
+    for values, form_, title in ((av, av_form, _("Додаток АВ до декларації з податку на прибуток")),
+                                 (ri, ri_form, _("Додаток РІ до декларації з податку на прибуток"))):
+        if not values:
+            continue
+        appendix = {**common, "HTIN": body["HTIN"], **numbers(values), "HBOS": sign["HBOS"]}
         if sign.get("HBUH"):
-            ri_body["HBUH"] = sign["HBUH"]
-        out.append(Document(*ri_form, ri_body, title=_("Додаток РІ до декларації з податку на прибуток")))
+            appendix["HBUH"] = sign["HBUH"]
+        out.append(Document(*form_, appendix, title=title))
     use_cumulative_period(doc)
     return out

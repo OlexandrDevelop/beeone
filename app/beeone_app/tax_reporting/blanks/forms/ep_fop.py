@@ -8,11 +8,23 @@
 (groups 1–2), 12 paid, 13 income by the VAT classes, 14 income over the limit, 15 to pay.
 
 The form: II group 1 (monthly advances R02G1–4 by quarters, income 01, income at 15 % 02), III group 2 (R03G1–4, 03,
-04), IV group 3 (05 at 3 %, 06 at 5 %, 07 at 15 %), V tax: 08 total income, 09 tax at 15 %, 10 at 3 %, 11 at 5 %,
+04), IV group 3 (05 at 3 %, 06 at 5 %, 07 at 15 %) — the income over the limit is in 02 / 04 / 07 only, never in the base
+of the rate of the group (it is taxed at 15 % once, ПКУ ст. 293.4; 1С КУП: R005 = ДоходНДС without ПревышениеДохода), V tax: 08 total income, 09 tax at 15 %, 10 at 3 %, 11 at 5 %,
 12 accrued for the period, 13 accrued for the previous period, 14.1 / 14 to pay.
 """
 
 from beeone_app.tax_reporting.blanks.forms import _common as c
+
+
+def split_excess(income, previous, over):
+    """(income at the rate, its excess, previous income at the rate, its excess): the income over the limit (line 14 of
+    the report, cumulative) is taxed only at 15 % (ПКУ ст. 293.4), the rate of the group applies to the rest; the limit
+    is the income less its excess, the previous periods' excess is their income over the same limit."""
+    if over <= 0:
+        return income, 0.0, previous, 0.0
+    limit = income - over
+    previous_over = max(previous - limit, 0.0)
+    return income - over, over, previous - previous_over, previous_over
 
 
 def form_values(doc):
@@ -23,24 +35,25 @@ def form_values(doc):
         r = c.rows(doc, group)
         number = int(c.value(r, "1") or 0)
         income, previous, over = c.value(r, "4"), c.value(r, "5"), c.value(r, "14")
+        base, over, previous_base, previous_over = split_excess(income, previous, over)
         total_income += income
         excess += over
         if number == 1:
-            v["R001G3"], v["R002G3"] = c.m(income), c.m(over)
+            v["R001G3"], v["R002G3"] = c.m(base), c.m(over)
             for q in range(1, quarter + 1):
                 v[f"R02G{q}"] = c.m(c.value(r, "9"))
         elif number == 2:
-            v["R003G3"], v["R004G3"] = c.m(income), c.m(over)
+            v["R003G3"], v["R004G3"] = c.m(base), c.m(over)
             for q in range(1, quarter + 1):
                 v[f"R03G{q}"] = c.m(c.value(r, "10"))
         elif number == 3:
             rate = c.value(r, "7")
-            v["R005G3" if rate and rate <= 3 else "R006G3"] = c.m(income)
+            v["R005G3" if rate and rate <= 3 else "R006G3"] = c.m(base)
             v["R007G3"] = c.m(over)
-            tax = round(income * rate / 100, 2)
+            tax = round(base * rate / 100, 2)
             v["R010G3" if rate and rate <= 3 else "R011G3"] = c.m(tax)
             accrued += tax
-            accrued_previous += round(previous * rate / 100, 2)
+            accrued_previous += round(previous_base * rate / 100, 2) + round(previous_over * 0.15, 2)
     v["R008G3"] = c.m(total_income)
     tax15 = round(excess * 0.15, 2)
     v["R009G3"] = c.m(tax15)
