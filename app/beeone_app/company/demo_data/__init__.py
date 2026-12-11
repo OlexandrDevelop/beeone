@@ -5,7 +5,9 @@
 """
 
 import frappe
-from frappe.utils import add_days, getdate, nowdate
+from datetime import timedelta
+
+from frappe.utils import add_days, getdate, now_datetime, nowdate
 
 # T-2796: видалення йде у зворотному порядку: журнал прийому → ліди → форми й підключення Meta → джерела
 CATALOGS = ["Contact Person", "Fixed Asset", "Lead Source", "Lead Stage", "Meta Lead Ads Settings", "Lead Capture Form", "Lead", "Lead Capture Log", "Resource Kind",
@@ -20,6 +22,24 @@ OPTIONS_ON = ("use_budgeting", "use_payment_requests", "use_time_tracking", "use
     "use_item_variants", "use_batches", "use_serial_numbers", "use_storage_bins", "use_contracts", "use_order_scheme",
     "use_reservation", "use_commission_out", "use_commission_in", "use_automatic_discounts", "use_work_orders",
     "use_advance_holders", "use_cash_basis_reporting", "use_production", "use_delivery")
+
+
+# T-2806: (назва, етап, днів тому, сума); етап — індекс відкритого етапу за порядком (0 — «Новий») або «won» / «lost».
+# Ще кілька лідів на «Новий» дає прийом заявок (lead_capture.py).
+CRM_LEADS = (
+    ("Магазин «Медова лавка»", 0, 3, 12000), ("Кав'ярня «Бджілка»", 0, 4, 8500),
+    ("ТОВ «Еко Маркет»", 1, 6, 45000), ("Мережа «Смачна полиця»", 1, 9, 120000), ("Готель «Карпатський»", 1, 8, 36000),
+    ("ФОП Кравчук, крамниця", 1, 5, 15000), ("ТОВ «Органік Хаб»", 2, 12, 64000), ("Ресторан «Пасіка»", 2, 10, 28000),
+    ("Мережа аптек «Фітодар»", 2, 14, 150000), ("ТОВ «Подарунки Карпат»", 3, 18, 90000), ("Супермаркет «Сільпо Лок»", 3, 20, 210000),
+    ("Кондитерська «Солодкий двір»", 3, 16, 42000), ("Пекарня «Хлібний край»", 1, 7, 22000), ("ТОВ «Чайна гільдія»", 1, 5, 18000),
+    ("Мережа кав'ярень «Зерно»", 2, 11, 86000), ("Санаторій «Поляна»", 2, 13, 54000), ("ТОВ «Рітейл Захід»", 3, 19, 175000),
+    ("Фермерський ринок «Луг»", 3, 17, 38000), ("ТОВ «Вулик Трейд»", "won", 12, 56000), ("Магазин «Здорова їжа»", "won", 18, 33000),
+    ("Кафе «Липовий цвіт»", "lost", 11, 19000), ("ТОВ «Агро Смак»", "lost", 15, 75000),
+)
+CRM_CONTACTS = ("Олена Коваль", "Ігор Савчук", "Марія Бондар", "Сергій Ткач", "Ірина Лисенко", "Василь Гнатюк")
+CRM_LOST_REASONS = ("Дорого", "Обрали конкурента")
+CRM_STEPS = ("Подзвонити щодо пробної партії", "Надіслати комерційну пропозицію", "Узгодити умови поставки",
+    "Підготувати договір", "Уточнити обсяги на сезон")
 
 
 def enable_options(*flags):
@@ -155,24 +175,82 @@ class Scenarios:
                     "income_expense_item": expense, "business_line": self.demo.business_line}])
 
     def crm(self):
+        """T-2806: ліди на всіх етапах воронки з історією в регістрі, наступними кроками та виграними й втраченими."""
         d = self.demo
-        sources = [self.insert("Lead Source", title=title).name for title in
-            ("Сайт", "Рекомендація", "Виставка", "Реклама", "Вхідний дзвінок")]
-        stage = frappe.db.get_value("Lead Stage", {"stage_kind": "open"}, "name")
-        if not stage:
-            stage = self.insert("Lead Stage", code="DEMO", title="Перший контакт", stage_kind="open",
-                sort_order=1, probability=10, color="#2563eb").name
-        for i in range(10):
-            lead = self.insert("Lead", code=f"ДЕМО-{i+1:03}", lead_name=f"Магазин натуральних продуктів {i+1}",
-                source=sources[i % 5], stage=stage, responsible=d.staff[i % 2].name,
-                main_email=f"shop{i+1}@example.com", expected_amount=15000 + i * 2500,
-                expected_close_date=add_days(nowdate(), i + 1), interest="Регулярні поставки меду та подарункових наборів")
+        sources = [frappe.db.get_value("Lead Source", {"title": title}) or self.insert("Lead Source", title=title).name
+            for title in ("Сайт", "Рекомендація", "Виставка", "Реклама", "Вхідний дзвінок")]
+        stages = frappe.get_all("Lead Stage", filters={"stage_kind": "open", "is_inactive": 0, "deletion_mark": 0},
+            pluck="name", order_by="sort_order asc")
+        if not stages:
+            stages = [self.insert("Lead Stage", code="DEMO", title="Перший контакт", stage_kind="open",
+                sort_order=1, probability=10, color="#2563eb").name]
+        won = frappe.db.get_value("Lead Stage", {"stage_kind": "won", "is_inactive": 0}, "name")
+        lost = frappe.db.get_value("Lead Stage", {"stage_kind": "lost", "is_inactive": 0}, "name")
+        now = now_datetime()
+        for i, (title, target, days, amount) in enumerate(CRM_LEADS):
+            created = now - timedelta(days=days, hours=2)
+            lead = self.insert("Lead", code=f"ДЕМО-{i+1:03}", lead_name=title, is_company=1,
+                contact_name=CRM_CONTACTS[i % len(CRM_CONTACTS)], source=sources[i % 5], stage=stages[0],
+                responsible=d.staff[i % 2].name, main_email=f"shop{i+1}@example.com",
+                main_phone=f"+38067555{i+1:04d}", expected_amount=amount, created_on=created,
+                expected_close_date=add_days(nowdate(), 7 + i * 3), interest="Регулярні поставки меду та подарункових наборів")
+            if i:
+                # перший дзвінок уже відбувся (А3: лід «В роботі»); перший лід лишається зовсім новим
+                call = created + timedelta(hours=1)
+                self.insert("CRM Event", event_kind="call", direction="outgoing", state="done", subject="Перший дзвінок",
+                    result="Цікавляться асортиментом, просять умови співпраці", lead=lead.name,
+                    responsible=d.staff[i % 2].name, start_at=call, end_at=call + timedelta(minutes=15))
+            # відкритий лід доходить до свого етапу; виграний проходить усі, втрачений відпадає після другого
+            path = {"won": stages[1:], "lost": stages[1:2]}.get(target) if not isinstance(target, int) else \
+                stages[1:min(target, len(stages) - 1) + 1]
+            for stage in path:
+                doc = frappe.get_doc("Lead", lead.name)
+                doc.stage = stage
+                doc.save(ignore_permissions=True)
+            if target == "won" and won:
+                doc = frappe.get_doc("Lead", lead.name)
+                doc.stage = won
+                doc.save(ignore_permissions=True)
+                # виграний лід став покупцем (А2): у демо, як і в інших покупців, у нього є договір
+                counterparty = frappe.db.get_value("Lead", lead.name, "counterparty")
+                # демоджерела видаляються раніше за контрагентів (`first_run.DEMO_CATALOGS`), а джерело, на яке
+                # посилається контрагент, видалити не можна: у демо зв'язок із джерелом лишається через ліда
+                if counterparty and frappe.get_meta("Counterparty").has_field("lead_source"):
+                    frappe.db.set_value("Counterparty", counterparty, "lead_source", None, update_modified=False)
+                if counterparty and getattr(d, "org", None):
+                    self.insert("Counterparty Contract", counterparty=counterparty, organization=d.org,
+                        contract_kind="with_customer", contract_date=nowdate(), settlement_currency=d.currency,
+                        settlement_mode="by_contract")
+            elif target == "lost" and lost:
+                doc = frappe.get_doc("Lead", lead.name)
+                doc.lost_reason = CRM_LOST_REASONS[i % len(CRM_LOST_REASONS)]
+                doc.stage = lost
+                doc.save(ignore_permissions=True)
+            self._spread_history(lead.name, created, now - timedelta(hours=1))
+            if isinstance(target, int):
+                self._next_step(lead, i, created, now)
+
+    def _spread_history(self, lead, start, end):
+        """Рядки регістру воронки розставляються рівномірно від створення ліда: видно цикл і час на етапах."""
+        rows = frappe.get_all("Lead Stage Register", filters={"lead": lead}, pluck="name", order_by="creation asc")
+        step = (end - start) / max(len(rows) - 1, 1)
+        for n, name in enumerate(rows):
+            frappe.db.set_value("Lead Stage Register", name, "period", start + step * n, update_modified=False)
+
+    def _next_step(self, lead, i, created, now):
+        """Наступний крок ліда: прострочений, сьогодні, майбутній; кожен п'ятий лід — без кроку (червоний світлофор)."""
+        kind = i % 5
+        if kind == 4:
+            return
+        due = {0: now - timedelta(days=2), 1: f"{nowdate()} 23:59:00", 2: add_days(now, 3), 3: add_days(now, 7)}[kind]
+        assignee = self.demo.staff[i % 2].name
+        self.insert("Task Entry", subject=CRM_STEPS[i % len(CRM_STEPS)], posting_date=created,
+            due_date=due, author_employee=self.demo.staff[0].name, assignee=assignee, priority="normal",
+            state="new", lead=lead.name)
+        if kind == 3:
+            at = add_days(nowdate(), 5)
             self.insert("CRM Event", event_kind="meeting", state="planned", subject="Презентація асортименту",
-                lead=lead.name, responsible=d.staff[i % 2].name,
-                start_at=f"{add_days(nowdate(), i+1)} 10:00:00", end_at=f"{add_days(nowdate(), i+1)} 10:30:00")
-            self.insert("Task Entry", subject=f"Підготувати пропозицію для {lead.lead_name}",
-                posting_date=f"{nowdate()} 09:00:00", due_date=f"{add_days(nowdate(), i+1)} 17:00:00",
-                author_employee=d.staff[0].name, assignee=d.staff[i % 2].name, priority="normal", state="new", lead=lead.name)
+                lead=lead.name, responsible=assignee, start_at=f"{at} 10:00:00", end_at=f"{at} 10:30:00")
 
     def production(self):
         d = self.demo

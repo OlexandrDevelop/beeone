@@ -1,37 +1,98 @@
 /* «Воронка продажів» (T-2803): the colours, borders and radii come from the shell theme (--bo-*), so the light and the
    dark theme both read; the fallbacks are the Frappe variables for the page outside the shell. The stage colour of a
    column is its own variable --lp-stage (Lead Stage.color). */
+/* T-2806: the page fills its window and never scrolls: the shell page body (.bo-win-body > .page-container >
+   .page-body) becomes a flex column down to .lead-pipeline; only the columns, the table and the queue scroll inside.
+   The page head (an empty strip with «…») is hidden in a window: its title is in the window bar and «Новий лід» is in
+   the control row. */
+.bo-win-body .lp-fill > .page-head {
+	display: none;
+}
+
+.lp-fill > .page-body {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.lp-fill > .page-body > .page-wrapper,
+.lp-fill > .page-body .page-content,
+.lp-fill > .page-body .layout-main,
+.lp-fill > .page-body .layout-main-section-wrapper,
+.lp-fill > .page-body .layout-main-section {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	margin: 0;
+	padding-bottom: 0;
+}
+
+/* outside the shell the desk page has no bounded body: the viewport bounds it */
+body:not(.bo-shell) .lp-fill .lead-pipeline {
+	height: calc(100vh - var(--navbar-height, 48px) - 80px);
+	flex: none;
+}
+
 .lead-pipeline {
-	--lp-gap: 12px;
-	--lp-radius: 12px;
-	padding: var(--bo-s-3, 12px) 0 var(--bo-s-4, 24px);
+	--lp-gap: 8px;
+	--lp-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 2px 0 var(--bo-s-2, 8px);
 	color: var(--bo-text, var(--text-color));
 	font-variant-numeric: tabular-nums;
 }
 
-/* ---- toolbar ---- */
+/* ---- the control row ---- */
+/* the filters wrap inside their own block; the totals and «Новий лід» stay to the right of them */
 .lead-pipeline .lp-toolbar {
+	flex: none;
 	display: flex;
+	align-items: center;
+	gap: var(--lp-gap) 10px;
+}
+
+.lead-pipeline .lp-filters {
+	display: flex;
+	flex: 1 1 auto;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--lp-gap);
+	gap: 6px var(--lp-gap);
+	min-width: 0;
+}
+
+.lead-pipeline .lp-side {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	margin-left: auto;
+}
+
+/* a narrow window: the totals go under the filters, still on the right */
+.bo-win[data-bw~="lt900"] .lead-pipeline .lp-toolbar {
+	flex-wrap: wrap;
 }
 
 .lead-pipeline .lp-views {
 	display: inline-flex;
-	padding: 3px;
+	padding: 2px;
 	border: 1px solid var(--bo-border, var(--border-color));
-	border-radius: 10px;
+	border-radius: 8px;
 	background: var(--bo-surface-2, var(--control-bg));
 }
 
 .lead-pipeline .lp-view {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	padding: 5px 12px;
+	gap: 5px;
+	height: 26px;
+	padding: 0 7px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 6px;
 	background: transparent;
 	color: var(--bo-text-2, var(--text-muted));
 	font-size: 13px;
@@ -44,32 +105,42 @@
 	box-shadow: var(--bo-shadow-xs, none);
 }
 
+.lead-pipeline .lp-search,
+.lead-pipeline .lp-source {
+	height: 32px;
+	font-size: 13px;
+}
+
+/* small bases: at 1600 px the whole row fits one line; the search takes what is left (up to 300 px) */
 .lead-pipeline .lp-search {
-	flex: 1 1 260px;
-	max-width: 420px;
+	flex: 1 1 130px;
+	min-width: 120px;
+	max-width: 300px;
 }
 
 .lead-pipeline .lp-source {
-	flex: 0 1 220px;
+	flex: 0 1 130px;
+	min-width: 110px;
 }
 
 .lead-pipeline .lp-pills {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
-	margin-top: var(--lp-gap);
+	gap: 4px;
 }
 
 .lead-pipeline .lp-pill {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	padding: 4px 12px;
+	gap: 5px;
+	height: 28px;
+	padding: 0 8px;
 	border: 1px solid var(--bo-border, var(--border-color));
 	border-radius: 999px;
 	background: var(--bo-surface, var(--card-bg));
 	color: var(--bo-text-2, var(--text-muted));
-	font-size: 13px;
+	font-size: 12.5px;
+	white-space: nowrap;
 }
 
 .lead-pipeline .lp-pill:hover {
@@ -84,14 +155,14 @@
 }
 
 .lead-pipeline .lp-badge {
-	min-width: 20px;
-	padding: 0 6px;
+	min-width: 18px;
+	padding: 0 5px;
 	border-radius: 999px;
 	background: var(--bo-neutral-soft, var(--control-bg));
 	color: var(--bo-neutral-text, var(--text-muted));
 	font-size: 11px;
 	font-weight: 600;
-	line-height: 18px;
+	line-height: 16px;
 	text-align: center;
 }
 
@@ -101,38 +172,41 @@
 	color: var(--bo-danger-text, var(--red-600));
 }
 
-/* ---- KPI ---- */
+/* ---- the totals: one line of text, no cards ---- */
 .lead-pipeline .lp-kpi {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: var(--lp-gap);
-	margin-top: var(--lp-gap);
-}
-
-.lead-pipeline .lp-kpi-item {
-	padding: 14px 16px;
-	border: 1px solid var(--bo-border, var(--border-color));
-	border-radius: var(--lp-radius);
-	background: var(--bo-surface, var(--card-bg));
-	box-shadow: var(--bo-shadow-xs, none);
-}
-
-.lead-pipeline .lp-kpi-label {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: flex-end;
+	gap: 2px 5px;
 	font-size: 12px;
-	font-weight: 500;
 	color: var(--bo-text-2, var(--text-muted));
+	white-space: nowrap;
 }
 
 .lead-pipeline .lp-kpi-value {
-	margin-top: 4px;
-	font-size: 22px;
 	font-weight: 600;
-	letter-spacing: -0.02em;
 	color: var(--bo-text, var(--heading-color));
-	overflow-wrap: anywhere;
+}
+
+.lead-pipeline .lp-kpi-sep {
+	color: var(--bo-text-3, var(--text-muted));
+}
+
+.lead-pipeline .lp-new {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 32px;
+	padding: 0 10px;
+	white-space: nowrap;
 }
 
 .lead-pipeline .lp-body {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
 	margin-top: var(--lp-gap);
 }
 
@@ -147,22 +221,24 @@
 	text-align: center;
 }
 
-/* ---- kanban ---- */
+/* ---- kanban: the columns share the width (min 260 px); wider than the window — the board scrolls sideways ---- */
 .lead-pipeline .lp-board {
 	display: flex;
+	flex: 1 1 auto;
 	gap: var(--lp-gap);
 	align-items: flex-start;
+	min-height: 0;
 	overflow-x: auto;
-	padding-bottom: 8px;
-	min-height: 320px;
+	overflow-y: hidden;
 }
 
 .lead-pipeline .lp-column {
 	--lp-stage: var(--bo-accent, var(--primary));
-	flex: 0 0 280px;
+	flex: 1 0 260px;
 	display: flex;
 	flex-direction: column;
-	max-height: calc(100vh - 260px);
+	min-width: 260px;
+	max-height: 100%;
 	border: 1px solid var(--bo-border, var(--border-color));
 	border-top: 3px solid var(--lp-stage);
 	border-radius: var(--lp-radius);
@@ -175,7 +251,8 @@
 }
 
 .lead-pipeline .lp-column-head {
-	padding: 10px 12px 8px;
+	flex: none;
+	padding: 6px 10px 6px;
 }
 
 .lead-pipeline .lp-column-title {
@@ -185,20 +262,28 @@
 	gap: 8px;
 	font-size: 13px;
 	font-weight: 600;
+	line-height: 18px;
 	color: var(--bo-text, var(--heading-color));
+}
+
+.lead-pipeline .lp-column-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .lead-pipeline .lp-column-sub {
 	display: flex;
 	justify-content: space-between;
-	margin-top: 2px;
 	font-size: 12px;
+	line-height: 16px;
 	color: var(--bo-text-2, var(--text-muted));
 }
 
 .lead-pipeline .lp-share {
-	height: 3px;
-	margin-top: 8px;
+	height: 2px;
+	margin-top: 4px;
 	border-radius: 2px;
 	background: var(--bo-surface-3, var(--border-color));
 	overflow: hidden;
@@ -213,19 +298,21 @@
 .lead-pipeline .lp-column-cards {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	min-height: 60px;
-	padding: 0 8px 8px;
+	gap: 6px;
+	min-height: 48px;
+	padding: 0 6px 6px;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
 .lead-pipeline .lp-card {
+	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 10px 12px;
+	gap: 3px;
+	padding: 7px 10px;
 	border: 1px solid var(--bo-border, var(--border-color));
-	border-radius: 10px;
+	border-radius: 8px;
 	background: var(--bo-surface, var(--card-bg));
 	box-shadow: var(--bo-shadow-xs, none);
 	cursor: grab;
@@ -256,12 +343,17 @@
 .lead-pipeline .lp-card-title {
 	font-size: 13px;
 	font-weight: 600;
+	line-height: 18px;
 	color: var(--bo-text, var(--heading-color));
 }
 
 .lead-pipeline .lp-card-sub {
+	overflow: hidden;
 	font-size: 12px;
+	line-height: 16px;
 	color: var(--bo-text-2, var(--text-muted));
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .lead-pipeline .lp-card-meta {
@@ -278,12 +370,12 @@
 }
 
 .lead-pipeline .lp-tag {
-	padding: 1px 8px;
+	padding: 0 7px;
 	border-radius: 999px;
 	background: var(--bo-neutral-soft, var(--control-bg));
 	color: var(--bo-neutral-text, var(--text-muted));
 	font-size: 11px;
-	line-height: 18px;
+	line-height: 17px;
 	max-width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -300,7 +392,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding-top: 6px;
+	padding-top: 3px;
 	border-top: 1px solid var(--bo-border, var(--border-color));
 }
 
@@ -308,6 +400,7 @@
 	min-width: 0;
 	overflow: hidden;
 	font-size: 11px;
+	line-height: 16px;
 	color: var(--bo-text-2, var(--text-muted));
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -321,12 +414,12 @@
 	flex: none;
 	display: inline-grid;
 	place-items: center;
-	width: 24px;
-	height: 24px;
+	width: 20px;
+	height: 20px;
 	border-radius: 50%;
 	background: var(--bo-accent-soft-2, var(--control-bg));
 	color: var(--bo-accent-text, var(--primary));
-	font-size: 10px;
+	font-size: 9px;
 	font-weight: 600;
 }
 
@@ -417,6 +510,8 @@
 
 /* ---- list ---- */
 .lead-pipeline .lp-table-wrap {
+	flex: 0 1 auto;
+	min-height: 0;
 	border: 1px solid var(--bo-border, var(--border-color));
 	border-radius: var(--lp-radius);
 	background: var(--bo-surface, var(--card-bg));
@@ -432,7 +527,8 @@
 .lead-pipeline .lp-table th {
 	position: sticky;
 	top: 0;
-	padding: 9px 12px;
+	z-index: 1;
+	padding: 7px 10px;
 	border-bottom: 1px solid var(--bo-border, var(--border-color));
 	background: var(--bo-th-bg, var(--subtle-fg));
 	color: var(--bo-text-2, var(--text-muted));
@@ -453,7 +549,7 @@
 }
 
 .lead-pipeline .lp-table td {
-	padding: 9px 12px;
+	padding: 6px 10px;
 	border-bottom: 1px solid var(--bo-border, var(--border-color));
 	vertical-align: middle;
 }
@@ -498,15 +594,17 @@
 /* ---- «Нерозібране» ---- */
 .lead-pipeline .lp-inbox {
 	display: grid;
+	flex: 1 1 auto;
 	grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
 	gap: var(--lp-gap);
-	align-items: start;
+	min-height: 0;
 }
 
 .lead-pipeline .lp-inbox-list {
 	display: flex;
 	flex-direction: column;
-	max-height: calc(100vh - 220px);
+	min-height: 0;
 	border: 1px solid var(--bo-border, var(--border-color));
 	border-radius: var(--lp-radius);
 	background: var(--bo-surface, var(--card-bg));
@@ -556,7 +654,9 @@
 }
 
 .lead-pipeline .lp-inbox-detail {
-	padding: 16px 20px;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 14px 18px;
 	border: 1px solid var(--bo-border, var(--border-color));
 	border-radius: var(--lp-radius);
 	background: var(--bo-surface, var(--card-bg));
@@ -789,17 +889,11 @@
 }
 
 /* ---- narrow screens ---- */
-@media (max-width: 900px) {
-	.lead-pipeline .lp-kpi {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.lead-pipeline .lp-inbox {
-		grid-template-columns: minmax(0, 1fr);
-	}
+.bo-win[data-bw~="lt900"] .lead-pipeline .lp-inbox {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
 }
 
-.bo-win[data-bw~="lt560"] .lead-pipeline .lp-kpi,
 .bo-win[data-bw~="lt560"] .lead-pipeline .lp-passport {
 	grid-template-columns: minmax(0, 1fr);
 }

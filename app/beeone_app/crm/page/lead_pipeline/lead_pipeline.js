@@ -12,14 +12,23 @@ frappe.pages["lead-pipeline"].on_page_load = function (wrapper) {
 		single_column: true,
 	});
 	const esc = (v) => frappe.utils.escape_html(v === null || v === undefined ? "" : String(v));
+	// T-2806: the page fills its window and never scrolls itself; only the columns, the table or the queue scroll.
+	// One control row: the filters on the left, the totals as text and «Новий лід» on the right. No menu «…»: the page
+	// refreshes itself after every change and on show, and the list of leads is in the CRM menu.
+	$(wrapper).addClass("lp-fill");
 	const root = $(`<div class="lead-pipeline">
 		<div class="lp-toolbar">
-			<div class="lp-views" role="tablist"></div>
-			<input type="search" class="lp-search form-control" placeholder="${esc(__("Пошук: лід, контакт, телефон, e-mail, джерело"))}">
-			<select class="lp-source form-control"></select>
+			<div class="lp-filters">
+				<div class="lp-views" role="tablist"></div>
+				<input type="search" class="lp-search form-control" placeholder="${esc(__("Пошук"))}" title="${esc(__("Пошук: лід, контакт, телефон, e-mail, джерело"))}" aria-label="${esc(__("Пошук: лід, контакт, телефон, e-mail, джерело"))}">
+				<select class="lp-source form-control"></select>
+				<div class="lp-pills"></div>
+			</div>
+			<div class="lp-side">
+				<div class="lp-kpi"></div>
+				<button type="button" class="btn btn-primary btn-sm lp-new">${frappe.utils.icon("add", "xs")}<span>${esc(__("Новий лід"))}</span></button>
+			</div>
 		</div>
-		<div class="lp-pills"></div>
-		<div class="lp-kpi"></div>
 		<div class="lp-body"></div>
 		<div class="lp-dropzones">
 			<div class="lp-drop lp-drop-won" data-zone="won">${esc(__("Виграно"))}</div>
@@ -37,7 +46,7 @@ frappe.pages["lead-pipeline"].on_page_load = function (wrapper) {
 	const PILLS = [
 		["all", __("Усі")],
 		["mine", __("Мої")],
-		["overdue", __("Прострочені / без кроку")],
+		["overdue", __("Прострочені")],
 		["large", __("Великі")],
 	];
 	const LIGHTS = { green: __("Наступний крок заплановано"), yellow: __("Наступний крок сьогодні"), red: __("Прострочено або немає наступного кроку") };
@@ -68,6 +77,7 @@ frappe.pages["lead-pipeline"].on_page_load = function (wrapper) {
 	PILLS.forEach(([id, label]) => {
 		$(`<button type="button" class="lp-pill"></button>`)
 			.attr("data-quick", id)
+			.attr("title", id === "overdue" ? __("Прострочено або немає наступного кроку") : null)
 			.append($("<span>").text(label))
 			.append($("<span class='lp-badge'>").attr("data-count", id))
 			.on("click", () => {
@@ -97,9 +107,7 @@ frappe.pages["lead-pipeline"].on_page_load = function (wrapper) {
 		else render();
 	}
 
-	page.set_primary_action(__("Новий лід"), () => new_lead_dialog(), "add");
-	page.add_menu_item(__("Ліди (список)"), () => frappe.set_route("List", "Lead"));
-	page.add_menu_item(__("Оновити"), () => refresh());
+	root.find(".lp-new").on("click", () => new_lead_dialog());
 
 	// ---- data ----
 
@@ -140,6 +148,7 @@ frappe.pages["lead-pipeline"].on_page_load = function (wrapper) {
 		render_kpi(data.kpi);
 		pills.toggle(state.view !== "unsorted");
 		root.find(".lp-kpi").toggle(state.view !== "unsorted");
+		root.find(".lp-new").toggle(!!data.can_create);
 		if (state.view === "kanban") render_kanban(data);
 		else if (state.view === "list") render_list(data);
 		else render_unsorted(state.unsorted || []);
@@ -153,20 +162,31 @@ frappe.pages["lead-pipeline"].on_page_load = function (wrapper) {
 		select.data("filled", 1);
 	}
 
+	// Ukrainian plural: 1 лід, 2–4 ліди, 5+ лідів
+	function plural(n, one, few, many) {
+		const ten = n % 10, hundred = n % 100;
+		if (ten === 1 && hundred !== 11) return one;
+		if (ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14)) return few;
+		return many;
+	}
+
+	// the totals as one line of text: «19 лідів · ₴ 785 500 · прогноз ₴ 333 425 · цикл 15 дн.»; the full name is the hint
 	function render_kpi(kpi) {
 		const area = root.find(".lp-kpi").empty();
+		const whole = (v) => format_currency(Math.round(Number(v) || 0), undefined, 0);
+		const n = Number(kpi.open_count) || 0;
+		const cycle = kpi.avg_cycle_days === null || kpi.avg_cycle_days === undefined ? "—" : Number(kpi.avg_cycle_days).toLocaleString("uk-UA");
 		const items = [
-			["open_count", __("Відкритих лідів"), count(kpi.open_count)],
-			["amount", __("Сума воронки"), money(kpi.amount)],
-			["weighted", __("Зважений прогноз"), money(kpi.weighted)],
-			["avg_cycle_days", __("Середній цикл, дн."), kpi.avg_cycle_days === null || kpi.avg_cycle_days === undefined ? "—" : Number(kpi.avg_cycle_days).toLocaleString("uk-UA")],
+			["open_count", __("Відкритих лідів"), "", `${count(n)} ${plural(n, __("лід"), __("ліди"), __("лідів"))}`],
+			["amount", __("Сума воронки"), "", whole(kpi.amount)],
+			["weighted", __("Зважений прогноз"), __("прогноз"), whole(kpi.weighted)],
+			["avg_cycle_days", __("Середній цикл від створення до виграшу, дн."), __("цикл"), `${cycle} ${__("дн.")}`],
 		];
-		items.forEach(([id, label, value]) => {
-			$(`<div class="lp-kpi-item"></div>`)
-				.attr("data-kpi", id)
-				.append($("<div class='lp-kpi-label'>").text(label))
-				.append($("<div class='lp-kpi-value'>").html(value))
-				.appendTo(area);
+		items.forEach(([id, title, prefix, value], i) => {
+			if (i) $("<span class='lp-kpi-sep' aria-hidden='true'>").text("·").appendTo(area);
+			const item = $("<span class='lp-kpi-item'>").attr("data-kpi", id).attr("title", title).appendTo(area);
+			if (prefix) $("<span class='lp-kpi-label'>").text(prefix + " ").appendTo(item);
+			$("<span class='lp-kpi-value'>").html(value).appendTo(item);
 		});
 	}
 
