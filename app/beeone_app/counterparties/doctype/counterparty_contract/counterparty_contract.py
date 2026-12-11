@@ -14,6 +14,7 @@ from beeone_app.counterparties.doctype.counterparty_contract.counterparty_contra
     SUPPLIER,
     can_change_credit_limit,
     clear_hidden_fields,
+    form_state,
 )
 
 MAX_PAYMENT_TERM_DAYS = 999
@@ -240,3 +241,11 @@ class CounterpartyContract(BeeOneCatalog):
                 ),
                 frappe.LinkExistsError,
             )
+
+
+@frappe.whitelist()
+def get_form_state(doc):
+    """Visibility and read-only fields of the form by the contract kind, the options and the roles."""
+    frappe.has_permission("Counterparty Contract", "read", throw=True)
+    values = frappe.parse_json(doc) if isinstance(doc, str) else doc
+    return form_state(dict(values or {}))

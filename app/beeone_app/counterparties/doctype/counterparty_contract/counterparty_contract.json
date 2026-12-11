@@ -14,15 +14,17 @@
   "valid_until",
   "settlement_currency",
   "settlement_mode",
-  "vat_by_orders",
   "payment_terms",
+  "vat_by_orders",
   "payment_term_days",
   "credit_limit",
   "credit_lines",
-  "commission_percent",
+  "prices_section",
   "price_type",
   "counterparty_price_type",
   "discount_type",
+  "commission_percent",
+  "additional_section",
   "counterparty_bank_account",
   "comment",
   "deletion_mark"
@@ -97,17 +99,17 @@
    "default": "by_contract"
   },
   {
-   "fieldname": "vat_by_orders",
-   "fieldtype": "Check",
-   "label": "VAT First Event by Orders",
-   "description": "The first VAT event is counted per order of the contract (1C: settlements by orders); otherwise per contract as a whole",
-   "default": "0"
-  },
-  {
    "fieldname": "payment_terms",
    "fieldtype": "Link",
    "label": "Payment Terms",
    "options": "Payment Terms"
+  },
+  {
+   "fieldname": "vat_by_orders",
+   "fieldtype": "Check",
+   "label": "VAT First Event by Orders",
+   "description": "The first VAT event is counted per order of the contract",
+   "default": "0"
   },
   {
    "fieldname": "payment_term_days",
@@ -115,7 +117,8 @@
    "label": "Payment Term Days",
    "non_negative": 1,
    "read_only": 1,
-   "description": "Legacy: computed from the payment terms"
+   "description": "Legacy: computed from the payment terms",
+   "hidden": 1
   },
   {
    "fieldname": "credit_limit",
@@ -123,7 +126,8 @@
    "label": "Credit Limit",
    "precision": "2",
    "read_only": 1,
-   "description": "Legacy: the credit line in the settlement currency"
+   "description": "Legacy: the credit line in the settlement currency",
+   "hidden": 1
   },
   {
    "fieldname": "credit_lines",
@@ -132,10 +136,9 @@
    "options": "Contract Credit Line"
   },
   {
-   "fieldname": "commission_percent",
-   "fieldtype": "Percent",
-   "label": "Commission Percent",
-   "precision": "2"
+   "fieldname": "prices_section",
+   "fieldtype": "Section Break",
+   "label": "Prices and Discounts"
   },
   {
    "fieldname": "price_type",
@@ -156,6 +159,17 @@
    "options": "Discount Type"
   },
   {
+   "fieldname": "commission_percent",
+   "fieldtype": "Percent",
+   "label": "Commission Percent",
+   "precision": "2"
+  },
+  {
+   "fieldname": "additional_section",
+   "fieldtype": "Section Break",
+   "label": "Additional"
+  },
+  {
    "fieldname": "counterparty_bank_account",
    "fieldtype": "Link",
    "label": "Counterparty Bank Account",
@@ -163,7 +177,7 @@
   },
   {
    "fieldname": "comment",
-   "fieldtype": "Text",
+   "fieldtype": "Small Text",
    "label": "Comment"
   },
   {

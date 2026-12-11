@@ -85,7 +85,7 @@ class TestKnt016ContractStructure(BeeOneTestCase):
             "settlement_mode": "Select",
             "payment_term_days": "Int",
             "credit_limit": "Currency",
-            "comment": "Text",
+            "comment": "Small Text",
             "deletion_mark": "Check",
         }
         for name, fieldtype in expected.items():

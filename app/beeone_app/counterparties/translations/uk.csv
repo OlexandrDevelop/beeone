@@ -215,3 +215,5 @@ Credit Limit,Ліміт суми,Contract Credit Line
 Valid To,Діє по,Contract Credit Line
 Legacy: computed from the payment terms,Застаріле: обчислюється з умов оплати
 Legacy: the credit line in the settlement currency,Застаріле: кредитна лінія у валюті розрахунків
+Prices and Discounts,Ціни і знижки
+The first VAT event is counted per order of the contract,"Перша подія ПДВ — окремо за кожним замовленням, інакше за договором у цілому"

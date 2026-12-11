@@ -326,3 +326,19 @@ def visible_fields(doc) -> set:
         if not is_enabled(option):
             visible.discard("commission_percent")
     return visible
+
+
+# Fields the form shows or hides by visible_fields(); the legacy payment_term_days and credit_limit stay hidden always.
+STATEFUL_FIELDS = tuple(
+    sorted((set(KIND_FIELDS) | {"organization", "settlement_currency", "settlement_mode", "payment_terms", "credit_lines",
+                                "counterparty_bank_account"}) - {"payment_term_days", "credit_limit"})
+)
+
+
+def form_state(doc) -> dict:
+    """{"hidden": [...], "read_only": [...]} for the form: visible_fields() and read_only_fields() applied to it."""
+    visible = visible_fields(doc)
+    return {
+        "hidden": [field for field in STATEFUL_FIELDS if field not in visible],
+        "read_only": [field for field in read_only_fields(doc) if field != "credit_limit"],
+    }

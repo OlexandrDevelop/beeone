@@ -1,11 +1,12 @@
 // Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
-// Форма елемента: шапка — Найменування, Контрагент, Організація, Вид договору; групи «Загальне»,
-// «Розрахунки», «Ціни і знижки», «Додатково». Команди: «Записати і закрити», «Зробити основним»,
-// «Створити на підставі» (Замовлення покупця / Замовлення постачальнику залежно від виду).
-// Форма вибору: швидкий пошук за найменуванням і номером (search_fields), «Створити» заповнює
-// контрагента й організацію з документа.
+// Форма елемента: шапка — Найменування, Контрагент, Організація, Вид договору, номер, дата, дійсний до; групи
+// «Розрахунки», «Ціни і знижки», «Додатково». Застарілі «Строк оплати, днів» і «Ліміт заборгованості» приховані
+// (обчислюються з умов оплати й кредитних ліній). Видимість і доступ полів — за серверним правилом
+// (visible_fields / read_only_fields): вид договору, функціональні опції, ролі.
+// Команди: «Записати і закрити», «Зробити основним», «Створити на підставі» (Замовлення покупця /
+// Замовлення постачальнику залежно від виду).
 frappe.ui.form.on("Counterparty Contract", {
 	setup(frm) {
 		frm.set_query("counterparty", () => ({ filters: { is_group: 0 } }));
@@ -22,6 +23,7 @@ frappe.ui.form.on("Counterparty Contract", {
 	},
 
 	refresh(frm) {
+		frm.trigger("apply_form_state");
 		if (frm.is_new()) {
 			return;
 		}
@@ -42,5 +44,28 @@ frappe.ui.form.on("Counterparty Contract", {
 		} else if (kind === "with_supplier") {
 			frm.add_custom_button(__("Supplier Order"), based_on("Supplier Order"), __("Create Based On"));
 		}
+	},
+
+	contract_kind(frm) {
+		frm.trigger("apply_form_state");
+	},
+
+	apply_form_state(frm) {
+		const method =
+			"beeone_app.counterparties.doctype.counterparty_contract.counterparty_contract.get_form_state";
+		const { name, contract_kind, creation } = frm.doc;
+		frappe.xcall(method, { doc: { name, contract_kind, creation } }).then((state) => {
+			if (!state || frm.doc.contract_kind !== contract_kind) {
+				return;
+			}
+			const hidden = new Set(state.hidden || []);
+			const read_only = new Set(state.read_only || []);
+			const stateful = [...hidden, ...(frm._contract_stateful || [])];
+			frm._contract_stateful = [...new Set(stateful)];
+			frm._contract_stateful.forEach((field) => frm.toggle_display(field, !hidden.has(field)));
+			["counterparty", "credit_lines"].forEach((field) =>
+				frm.set_df_property(field, "read_only", read_only.has(field) ? 1 : 0)
+			);
+		});
 	},
 });
