@@ -20,6 +20,18 @@ def _round(value, step=CENT):
     return value.quantize(step, rounding=ROUND_HALF_UP)
 
 
+def share(amount, part, whole) -> float:
+    """amount × part / whole, half-up to 0.01 (the proportional part of a payment); 0 for an empty whole."""
+    whole = _d(whole)
+    return float(_round(_d(amount) * _d(part) / whole)) if whole else 0.0
+
+
+def base_amount(amount, rate, mult) -> float:
+    """The amount in the accounting currency: amount × rate / mult, half-up to 0.01 (T-2823: not the float round)."""
+    mult = _d(mult) or Decimal(1)
+    return float(_round(_d(amount) * (_d(rate) or Decimal(1)) / mult))
+
+
 def settlement_amount(payment, rate, mult, srate, smult):
     """А2: payment × rate / mult / (srate / smult); 0 when the settlement rate is not positive."""
     payment, rate, srate = _d(payment), _d(rate), _d(srate)

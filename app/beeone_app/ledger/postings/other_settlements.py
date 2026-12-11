@@ -8,7 +8,12 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 - ІР-1 (Cash Receipt, Bank Receipt): Дт 301 / 302 or 311 / 312 Кт `ledger_account` (К = `counterparty`; Д = `other_contract`).
 - ІР-2 (Cash Payment, Bank Payment): Дт `ledger_account` (К; Д) Кт 301 / 302 or 311 / 312.
 One entry of `document_amount` (А3); the bank / cash side carries the currency amount of a foreign currency document.
+T-2823: the settlement side carries the currency too when its account keeps the currency (6852, 3722, 506 …, flag «валютний»),
+so the currency balance of the account follows the payments: the currency of `other_contract` when it is foreign, else that
+of the document; an amount in another currency than the document's goes by the rate of the date of the document.
 """
+
+from decimal import ROUND_HALF_UP
 
 from beeone_app.ledger.postings import PostingContext, rule
 from beeone_app.ledger.postings import common as c
@@ -31,9 +36,29 @@ def _entry(doc, money_side, money: str, other: str, content: str) -> list[dict]:
     values = {"counterparty": doc.get("counterparty")}
     if doc.get("other_contract"):
         values["contract"] = doc.get("other_contract")
-    entry = money_side(doc, money, c.base(doc, amount), amount)
+    base = c.base(doc, amount)
+    entry = money_side(doc, money, base, amount)
     entry.update({other: account, f"{other}_subconto": c.lenient(account, **values), "content": content})
-    return [entry]
+    currency, currency_amount = _settlement_currency(doc, account, amount, base)
+    return [c.add_currency(entry, other, currency, currency_amount)]
+
+
+def _settlement_currency(doc, account: str, amount, base) -> tuple:
+    """(currency, amount in it) of the settlement side, or (None, None) for an account kept in the accounting currency."""
+    from beeone_app.ledger.postings.subconto import _account
+
+    if not _account(account).get("currency_accounting"):
+        return None, None
+    currency = c.foreign_contract_currency(doc.get("other_contract")) or (doc.get("currency") if c.is_foreign(doc.get("currency")) else None)
+    if not currency:
+        return None, None
+    if currency == doc.get("currency"):
+        return currency, amount
+    from beeone_app.sales.doctype.customer_order import pricing
+
+    rate, multiplicity = pricing._currency_rate(currency, doc.get("posting_date"))
+    rate = c.d(rate) / (c.d(multiplicity) or 1)
+    return currency, ((base / rate) if rate else c.d(0)).quantize(c.CENT, rounding=ROUND_HALF_UP)
 
 
 def _register(code: str, doctypes: dict, money: str, other: str, content: str) -> None:

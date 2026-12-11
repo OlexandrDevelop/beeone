@@ -172,9 +172,9 @@ class ExpenseReport(BeeOneDocument):
     # ------------------------------------------------------------ GRO-188: movements of the advance holder settlements
 
     def _base_amount(self, amount) -> float:
-        rate = float(self.get("exchange_rate") or 1)
-        multiplicity = int(self.get("exchange_multiplicity") or 1)
-        return round(float(amount or 0) * rate / multiplicity, 2)
+        from beeone_app.money.amounts import base_amount
+
+        return base_amount(amount, self.get("exchange_rate"), self.get("exchange_multiplicity"))
 
     def advance_holder_movements(self) -> list[dict]:
         """An expense (negative) per row of the advance payments by its issue document; an overspend is one more
@@ -319,6 +319,8 @@ class ExpenseReport(BeeOneDocument):
     def supplier_settlement_movements(self) -> list[dict]:
         """А3: by the contract the debt is cleared up to its balance (expense «Борг») and the rest is the receipt «Аванс»;
         by the documents the type is the one of the row."""
+        from beeone_app.money.amounts import share
+
         rows = []
         for row in self.get("supplier_payments") or []:
             payment = round(float(row.get("payment_amount") or 0), 2)
@@ -332,7 +334,7 @@ class ExpenseReport(BeeOneDocument):
                 rows.append(self._supplier_row(row, direction, kind, payment, settlement, True))
                 continue
             take = round(min(settlement, max(self._debt_balance(row, False), 0)), 2)
-            closed = round(payment * take / settlement, 2) if take else 0
+            closed = share(payment, take, settlement) if take else 0
             if take > 0:
                 rows.append(self._supplier_row(row, "expense", "debt", closed, take, False))
             if round(settlement - take, 2) > 0:

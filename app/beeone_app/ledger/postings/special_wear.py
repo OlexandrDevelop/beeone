@@ -18,6 +18,8 @@ docs/майно/списання-вартості-спецодягу.md, docs/м
   Кт 39 (СДВ) on `unexpensed`.
 """
 
+from decimal import ROUND_HALF_UP
+
 import frappe
 
 from beeone_app.ledger.postings import PostingContext, rule
@@ -35,7 +37,7 @@ ZERO = c.d(0)
 
 
 def _money(value):
-    return c.d(value).quantize(c.d("0.01"))
+    return c.d(value).quantize(c.CENT, rounding=ROUND_HALF_UP)
 
 
 def _expense(doc, item, department) -> tuple[str, dict]:

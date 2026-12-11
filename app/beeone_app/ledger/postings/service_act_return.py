@@ -100,6 +100,19 @@ def _tax_subconto(doc, account, document):
 # ---------------------------------------------------------------- Service Act
 
 
+def _act_bases(doc) -> dict:
+    """{row idx: amount with VAT in the accounting currency} of АВР-1 (А3, T-2823): the rounding difference of the act goes
+    to the largest row; the part offset against an advance of a foreign-currency contract is at the rate of the advance."""
+    from beeone_app.ledger.postings import common
+
+    parts = [
+        (int(_field(row, "idx") or 0), _row_total(doc, row))
+        for row in doc.get("services") or []
+        if _field(row, "item") and _row_total(doc, row) > 0
+    ]
+    return common.allocate(doc, "АВР-1", parts, register="Customer Settlements")
+
+
 @rule("АВР-1", ACT, source="table:services")
 def rule_avr_1(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
@@ -113,7 +126,7 @@ def rule_avr_1(ctx: PostingContext) -> list[dict]:
         "dr_subconto": dr_subconto,
         "cr": cr,
         "cr_subconto": cr_subconto,
-        "amount": _base(doc, total),
+        "amount": _act_bases(doc).get(int(_field(row, "idx") or 0), _base(doc, total)),
         "content": "Дохід від робіт і послуг",
     }
     if currency:
@@ -176,17 +189,29 @@ def rule_avr_3(ctx: PostingContext) -> list[dict]:
     # як у 1С (T-2717): ПДВ першої події — Кт 6432, покритий передоплатою — Кт 6431
     from beeone_app.vat import first_event_1c as fe
 
+    from beeone_app.ledger.postings import common
+
     rows = [r for r in doc.get("services") or [] if _d(_field(r, "vat_amount")) > 0]
-    first, rest = fe.row_parts(doc, rows).get(int(_field(row, "idx") or 0), (vat, Decimal(0)))
+    split = fe.row_parts(doc, rows)
+    first, rest = split.get(int(_field(row, "idx") or 0), (vat, Decimal(0)))
+    accounts = (fe.account("6432", "643"), fe.account("6431", "643"))
+    parts = []
+    for other in rows:
+        if not _field(other, "item"):
+            continue
+        pair = split.get(int(_field(other, "idx") or 0), (_d(_field(other, "vat_amount")), Decimal(0)))
+        parts += [((int(_field(other, "idx") or 0), code), value) for code, value in zip(accounts, pair)]
+    # А3 (T-2823): the rounding difference of the act goes to the largest part
+    bases = common.allocate(doc, "АВР-3", parts)
     out = []
-    for code, amount in ((fe.account("6432", "643"), first), (fe.account("6431", "643"), rest)):
+    for code, amount in zip(accounts, (first, rest)):
         if amount:
             out.append({
                 "dr": dr,
                 "dr_subconto": dr_subconto,
                 "cr": code,
                 "cr_subconto": _tax_subconto(doc, code, (doc.doctype, doc.name)),
-                "amount": _base(doc, amount),
+                "amount": bases.get((int(_field(row, "idx") or 0), code), _base(doc, amount)),
                 "content": "ПДВ з доходу",
             })
     return out

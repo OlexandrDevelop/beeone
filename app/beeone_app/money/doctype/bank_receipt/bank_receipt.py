@@ -462,9 +462,9 @@ class BankReceipt(BeeOneDocument):
 
     def base_amount(self, amount) -> float:
         """round(amount × exchange_rate / exchange_multiplicity, 2): the amount in the accounting currency."""
-        rate = float(self.get("exchange_rate") or 1)
-        multiplicity = int(self.get("exchange_multiplicity") or 1)
-        return round(float(amount or 0) * rate / multiplicity, 2)
+        from beeone_app.money.amounts import base_amount
+
+        return base_amount(amount, self.get("exchange_rate"), self.get("exchange_multiplicity"))
 
     def cash_movement(self) -> dict:
         """The receipt row of the account of the document (always one, from the header); «from_acquirer»: Σ credited_amount."""
@@ -489,6 +489,8 @@ class BankReceipt(BeeOneDocument):
     def settlement_balance(self, register, row, settlement_type, by_documents) -> float:
         """The balance of the type by the contract of the row (by its settlement document under «за документами») in the
         settlement currency, without this document: the balance «before the document»."""
+        from frappe.beeone.registers import posting
+
         conditions = ["organization = %(organization)s", "contract = %(contract)s", "settlement_type = %(type)s"]
         values = {"organization": self.organization, "contract": row.contract, "type": settlement_type}
         if by_documents:
@@ -496,6 +498,12 @@ class BankReceipt(BeeOneDocument):
                 return 0.0
             conditions.append("settlement_document = %(document)s")
             values["document"] = row.settlement_document
+        # T-2823: the balance at the moment of the document — a back-dated payment does not clear a later debt
+        moment = posting.document_moment(self)
+        conditions.append(
+            "(posting_date < %(date)s or (posting_date = %(date)s and coalesce(posting_time, '00:00:00') <= %(time)s))"
+        )
+        values.update(date=moment.date, time=moment.time)
         if self.get("name"):
             conditions.append("(registrar is null or registrar != %(own)s or registrar_type != 'Bank Receipt')")
             values["own"] = self.name
@@ -507,21 +515,24 @@ class BankReceipt(BeeOneDocument):
     def settlement_parts(self, register, row, by_documents) -> list[tuple]:
         """А3: [(settlement_type, amount)] of the row. Customer: the debt is cleared up to its balance, the rest is the
         advance. Supplier: the advance is returned up to its balance, the rest is our debt (a receipt). «За
-        документами»: the type of the row, no split."""
+        документами»: the row of the first type is split by the balance of its settlement document (T-2823: an
+        overpayment is an advance, not a debt below zero); a row of the other type is not split."""
         from beeone_app.money.amounts import split_debt_advance
 
         settlement = round(float(row.get("settlement_amount") or 0), 2)
         customer = self.operation_kind == "customer_payment"
-        if by_documents:
-            return [(row.get("settlement_type") or "debt", settlement)]
         first, second = ("debt", "advance") if customer else ("advance", "debt")
-        parts = split_debt_advance(settlement, self.settlement_balance(register, row, first, False))
+        if by_documents and ((row.get("settlement_type") or "debt") != first or not row.get("settlement_document")):
+            return [(row.get("settlement_type") or "debt", settlement)]
+        parts = split_debt_advance(settlement, self.settlement_balance(register, row, first, by_documents))
         names = {"debt": first, "advance": second}
         return [(names[kind], round(float(amount), 2)) for kind, amount in parts]
 
     def settlement_movements(self) -> list[dict]:
         """«Розрахунки з покупцями / постачальниками»: one or two rows per row of the details; the amount in the accounting
         currency is split in proportion, the rounding rest goes to the last part."""
+        from beeone_app.money.amounts import share
+
         kind = self.get("operation_kind")
         if kind == "customer_payment":
             register, order_field = "Customer Settlements", "customer_order"
@@ -541,14 +552,16 @@ class BankReceipt(BeeOneDocument):
             left_base = total_base
             parts = self.settlement_parts(register, row, by_documents)
             for index, (settlement_type, part) in enumerate(parts):
-                amount = left_base if index == len(parts) - 1 else round(total_base * part / settlement, 2)
+                amount = left_base if index == len(parts) - 1 else share(total_base, part, settlement)
                 left_base = round(left_base - amount, 2)
                 # customer: the advance is a receipt; supplier: the advance is an expense, the debt a receipt (1С)
                 receipt = settlement_type == ("advance" if customer else "debt")
                 sign = 1 if receipt else -1
-                if by_documents and (settlement_type == "debt" or not customer):
+                # the overpayment of a settlement document opens its own position: this document (T-2823)
+                overflow = by_documents and settlement_type != (row.get("settlement_type") or "debt")
+                if by_documents and not overflow and (settlement_type == "debt" or not customer):
                     document_type, document = row.get("settlement_document_type"), row.get("settlement_document")
-                elif receipt and customer:
+                elif overflow or (receipt and customer):
                     document_type, document = "Bank Receipt", self.get("name")
                 else:
                     document_type, document = None, None

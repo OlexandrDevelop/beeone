@@ -17,7 +17,7 @@
 Дт 6431 Кт 6432 (Дт 6442 Кт 6441) на ПДВ першої події.
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
@@ -166,7 +166,7 @@ def payment_first_vat(doc) -> Decimal:
 		first = pay - covered
 		if first > 0:
 			vat += row_vat * first / pay
-	return vat.quantize(CENT)
+	return vat.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
 def event_first_vat(doc, vat_total=None) -> Decimal:
@@ -179,14 +179,14 @@ def event_first_vat(doc, vat_total=None) -> Decimal:
 	if not vat:
 		return Decimal(0)
 	if amount <= 0:  # без суми документа покрити нічим — увесь ПДВ є першою подією
-		return vat.quantize(CENT)
+		return vat.quantize(CENT, rounding=ROUND_HALF_UP)
 	order_field = dict(SIDES[side]["events"]).get(doc.doctype)
 	date, time = _moment(doc)
 	order = deal(doc.get("contract"), doc.get(order_field) if order_field else None)
 	prepaid = -balance(side, doc.organization, doc.get("contract"), order, date, time,
 		events_inclusive=False, payments_inclusive=True, exclude=(doc.doctype, doc.name), returns=_with_returns(doc))
 	covered = min(amount, max(prepaid, Decimal(0)))
-	return (vat * (amount - covered) / amount).quantize(CENT)
+	return (vat * (amount - covered) / amount).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
 def account(code, fallback):

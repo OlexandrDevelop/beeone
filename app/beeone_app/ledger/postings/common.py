@@ -6,13 +6,13 @@
 Small and boring on purpose: a rule module states the table row (accounts, subconto, amount) and leaves the lookups here.
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe.beeone.registers.record_set import RecordSet
 
 from beeone_app.company.settings import get_setting
-from beeone_app.ledger.postings.amounts import to_base
+from beeone_app.ledger.postings.amounts import fix_rounding, to_base
 from beeone_app.ledger.postings.settlements import DEBT, entries_from_movements
 from beeone_app.ledger.postings.subconto import _account, build
 from beeone_app.ledger.postings.vat_flags import is_vat_payer
@@ -21,6 +21,7 @@ from beeone_app.ledger.resolver import account_for
 VAT_LIABILITY = "643"
 VAT_CREDIT = "644"
 AUXILIARY = "000"
+CENT = Decimal("0.01")
 FOREIGN_PAIRS = {"301": "302", "311": "312", "333": "334"}
 
 
@@ -72,6 +73,48 @@ def base(doc, value) -> Decimal:
     """The amount in the accounting currency by the rate of the document (А3); documents without a currency are in UAH."""
     rate, multiplicity = currency_rate(doc)
     return to_base(value, doc.get("currency"), rate, multiplicity, accounting_currency())
+
+
+def _settled_total(doc, register: str) -> Decimal | None:
+    """Σ amounts in the accounting currency of the settlement movements of the document when it offsets an advance of a
+    foreign-currency contract (the offset at the rate of the advance, the rest at the rate of the document), else None."""
+    rows = register_rows(doc, register)
+    offset = any(movement_type(row) == "advance" and row.get("direction") == "expense" for row in rows)
+    if not offset or not any(foreign_contract_currency(row.get("contract")) for row in rows):
+        return None
+    return sum((row["amount"] for row in rows), Decimal(0))
+
+
+def allocate(doc, key: str, parts: list[tuple], register: str | None = None) -> dict:
+    """А3 (T-2823): {part: amount in the accounting currency} of the currency ``parts`` [(part, amount)] of the document.
+
+    Every part goes by the rate of the document (half-up) and the rounding difference of the document goes to the largest
+    part (``fix_rounding``): Σ = the document total in the accounting currency, as the settlement register keeps it. With
+    ``register`` (a settlement register) and an advance of a foreign-currency contract offset by the document, the total is
+    that of its settlement movements — the part offset against the advance at the rate of the advance, the rest at the
+    rate of the document (НП(С)БО 21 п. 6, 8); the parts share it in proportion. Cached for one posting of the document.
+    """
+    flags = getattr(doc, "flags", None)
+    if flags is None:
+        flags = frappe._dict()
+    cache = flags.get("ledger_allocations")
+    if cache is None:
+        cache = flags.ledger_allocations = {}
+    if key in cache:
+        return cache[key]
+    parts = [(part, d(amount)) for part, amount in parts if d(amount)]
+    whole = sum((amount for _part, amount in parts), Decimal(0))
+    total = base(doc, whole)
+    settled = _settled_total(doc, register) if register and parts else None
+    document_amount = d(doc.get("document_amount"))
+    if settled is not None and document_amount:
+        total = (settled * whole / document_amount).quantize(CENT, rounding=ROUND_HALF_UP)
+        entries = [{"part": part, "amount": (total * amount / whole).quantize(CENT, rounding=ROUND_HALF_UP)} for part, amount in parts]
+    else:
+        entries = [{"part": part, "amount": base(doc, amount)} for part, amount in parts]
+    fix_rounding(entries, total)
+    cache[key] = {entry["part"]: entry["amount"] for entry in entries}
+    return cache[key]
 
 
 def lenient(account: str, **values) -> dict:
@@ -229,7 +272,7 @@ def stock_credit(ctx, dr: str, dr_subconto: dict, content: str, *, both_quantiti
     quantity alone."""
     doc, row = ctx.doc, ctx.row
     item, warehouse = field(row, "item"), field(row, "warehouse") or doc.get("warehouse")
-    cost = abs(d(field(row, "amount"))).quantize(Decimal("0.01"))
+    cost = abs(d(field(row, "amount"))).quantize(CENT, rounding=ROUND_HALF_UP)
     qty = float(abs(d(field(row, "qty"))))
     cr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
     if batches:
@@ -259,7 +302,7 @@ def stock_debit(ctx, cr: str, cr_subconto: dict, content: str) -> list[dict]:
     alone."""
     doc, row = ctx.doc, ctx.row
     item, warehouse = field(row, "item"), field(row, "warehouse") or doc.get("warehouse")
-    cost = abs(d(field(row, "amount"))).quantize(Decimal("0.01"))
+    cost = abs(d(field(row, "amount"))).quantize(CENT, rounding=ROUND_HALF_UP)
     qty = float(abs(d(field(row, "qty"))))
     # нульова вартість: кількісний рядок без суми (T-2822)
     if cost == 0 and not qty:
@@ -293,7 +336,7 @@ def split(total: Decimal, parts: list[Decimal]) -> list[Decimal]:
     whole = sum(parts, Decimal(0))
     if not whole or not total:
         return [Decimal(0) for _ in parts]
-    result = [(total * part / whole).quantize(Decimal("0.01")) for part in parts]
+    result = [(total * part / whole).quantize(CENT, rounding=ROUND_HALF_UP) for part in parts]
     last = max((i for i, part in enumerate(parts) if part), default=len(parts) - 1)
     result[last] += total - sum(result, Decimal(0))
     return result
@@ -313,7 +356,7 @@ def share(doc, base_amount: Decimal, registers: tuple) -> Decimal:
     whole = d(doc.get("document_amount"))
     if not total:
         return whole
-    return (whole * d(base_amount) / total).quantize(Decimal("0.01"))
+    return (whole * d(base_amount) / total).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
 def settlement_rule(code, doctype, kinds, registers, types, opposite, cash_is, content, register=None):
@@ -334,13 +377,19 @@ def settlement_rule(code, doctype, kinds, registers, types, opposite, cash_is, c
 
     def func(ctx):
         doc = ctx.doc
-        return settlement_entries(
+        entries = settlement_entries(
             ctx,
             register,
             {"debt": settlement_side, "advance": settlement_side},
             lambda amount: opposite(doc, cash_is, amount, share(doc, amount, registers)),
             content,
         )
+        if movement_type(ctx.row) == "debt":
+            # А5 (T-2823): the currency debt is closed at its book value, the difference on the date of the payment
+            from beeone_app.ledger.postings.fx import settlement_differences
+
+            entries += settlement_differences(doc, entries, settlement_side)
+        return entries
 
     register_rule(code, doctype, source=f"register:{register}", when=when)(func)
     return func

@@ -27,7 +27,7 @@ T-2821 (ПКУ ст. 188.1, a VAT payer, `vat_taxation` «Оподатковує
 - ВН-10: the cost of a row given free (the row amount is 0) is an other expense, not the cost of sales: Дт 949 Кт РО(собівартість).
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
@@ -63,6 +63,10 @@ def _is_sale(doc) -> bool:
 
 def _is_consigned(row) -> bool:
     return _field(row, "stock_owner") == CONSIGNED
+
+
+def _own_row_of(doc, row) -> bool:
+    return _is_sale(doc) and not _is_consigned(row)
 
 
 def _own_row(ctx: PostingContext) -> bool:
@@ -102,6 +106,28 @@ def _to_base(doc, value) -> Decimal:
     return to_base(value, doc.currency, doc.exchange_rate, doc.exchange_multiplicity, _accounting_currency())
 
 
+def _revenue_bases(doc) -> dict:
+    """{row number: amount with VAT in the accounting currency} of the rows of ВН-1 and ВН-К1 (А3, T-2823): the rounding
+    difference of the document goes to the largest row; the part offset against an advance of a foreign-currency contract
+    is at the rate of the advance (НП(С)БО 21 п. 8), the rest at the rate of the document."""
+    from beeone_app.ledger.postings import common
+
+    parts = [
+        (number, _row_total(doc, row))
+        for number, row in enumerate(doc.get("inventory") or [], start=1)
+        if _field(row, "item") and _row_total(doc, row) > 0
+    ]
+    return common.allocate(doc, "ВН-1", parts, register="Customer Settlements")
+
+
+def _vat_bases(doc, parts: list[tuple]) -> dict:
+    """{(row number, account): VAT in the accounting currency} of ВН-3: the rounding difference of the document goes to
+    the largest part (А3, T-2823)."""
+    from beeone_app.ledger.postings import common
+
+    return common.allocate(doc, "ВН-3", parts)
+
+
 def _settlements_side(doc, foreign) -> tuple[str, dict]:
     account = account_for("settlements", doc.organization, contract=doc.contract, currency=bool(foreign)).account
     subconto = build(
@@ -134,7 +160,7 @@ def rule_vn_1(ctx: PostingContext) -> list[dict]:
         "dr_subconto": subconto_dr,
         "cr": account_cr,
         "cr_subconto": subconto_cr,
-        "amount": _to_base(doc, total),
+        "amount": _revenue_bases(doc).get(_number(doc, row), _to_base(doc, total)),
         "content": "Дохід від реалізації",
     }
     if foreign:
@@ -229,9 +255,19 @@ def rule_vn_3(ctx: PostingContext) -> list[dict]:
     from beeone_app.vat import first_event_1c as fe
 
     rows = [r for r in doc.get("inventory") or [] if _d(_field(r, "vat_amount")) != 0]
-    first, rest = fe.row_parts(doc, rows).get(int(_field(row, "idx") or 0), (vat_amount, Decimal(0)))
+    split = fe.row_parts(doc, rows)
+    first, rest = split.get(int(_field(row, "idx") or 0), (vat_amount, Decimal(0)))
+    accounts = (fe.account("6432", VAT_LIABILITY), fe.account("6431", VAT_LIABILITY))
+    parts = []
+    for other in rows:
+        if not _field(other, "item") or not _own_row_of(ctx.doc, other):
+            continue
+        other_vat = _d(_field(other, "vat_amount"))
+        pair = split.get(int(_field(other, "idx") or 0), (other_vat, Decimal(0)))
+        parts += [((int(_field(other, "idx") or 0), code), value) for code, value in zip(accounts, pair)]
+    bases = _vat_bases(doc, parts)
     out = []
-    for code, amount in ((fe.account("6432", VAT_LIABILITY), first), (fe.account("6431", VAT_LIABILITY), rest)):
+    for code, amount in zip(accounts, (first, rest)):
         if not amount:
             continue
         out.append({
@@ -239,7 +275,7 @@ def rule_vn_3(ctx: PostingContext) -> list[dict]:
             "dr_subconto": subconto_dr,
             "cr": code,
             "cr_subconto": build(code, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name)),
-            "amount": _to_base(doc, amount),
+            "amount": bases.get((int(_field(row, "idx") or 0), code), _to_base(doc, amount)),
             "content": "ПДВ з доходу",
         })
     return out
@@ -269,7 +305,7 @@ def rule_vn_k1(ctx: PostingContext) -> list[dict]:
         "dr_subconto": subconto_dr,
         "cr": COMMISSION_PAYABLE,
         "cr_subconto": subconto_cr,
-        "amount": _to_base(doc, total),
+        "amount": _revenue_bases(doc).get(_number(doc, row), _to_base(doc, total)),
         "content": "Виручка комітента від продажу",
     }
     if foreign:
@@ -304,7 +340,7 @@ def _row_costs(doc, row, number: int) -> dict:
     for movement in movements:
         if int(_field(movement, "line_no") or 0) == number:
             key = _field(movement, "item")
-            out[key] = out.get(key, Decimal(0)) + abs(_d(_field(movement, "amount"))).quantize(Decimal("0.01"))
+            out[key] = out.get(key, Decimal(0)) + abs(_d(_field(movement, "amount"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return out
 
 

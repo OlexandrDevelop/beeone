@@ -600,9 +600,9 @@ class CashPayment(BeeOneDocument):
 
     def _base_amount(self, amount) -> float:
         """The amount in the accounting currency at the rate of the document."""
-        rate = float(self.get("exchange_rate") or 1)
-        multiplicity = int(self.get("exchange_multiplicity") or 1)
-        return round(float(amount or 0) * rate / multiplicity, 2)
+        from beeone_app.money.amounts import base_amount
+
+        return base_amount(amount, self.get("exchange_rate"), self.get("exchange_multiplicity"))
 
     def cash_movement(self) -> dict:
         """One expense row of «Грошові кошти» from the header (always)."""
@@ -755,6 +755,8 @@ class CashPayment(BeeOneDocument):
     def _settlement_balance(self, register, row, settlement_type, by_documents) -> tuple[float, float]:
         """(amount in the settlement currency, amount) of the type by the contract of the row (of the settlement
         document under «за документами»), without this document: the balance «before the document»."""
+        from frappe.beeone.registers import posting
+
         conditions = ["organization = %(organization)s", "contract = %(contract)s", "settlement_type = %(type)s"]
         values = {"organization": self.organization, "contract": row.contract, "type": settlement_type}
         if by_documents and settlement_type == "debt":
@@ -762,6 +764,12 @@ class CashPayment(BeeOneDocument):
                 return 0.0, 0.0  # an advance row of the mode «за документами» clears no debt
             conditions.append("settlement_document_type = %(kind)s and settlement_document = %(document)s")
             values.update(kind=row.get("settlement_document_type"), document=row.settlement_document)
+        # T-2823: the balance at the moment of the document — a back-dated payment does not clear a later debt
+        moment = posting.document_moment(self)
+        conditions.append(
+            "(posting_date < %(date)s or (posting_date = %(date)s and coalesce(posting_time, '00:00:00') <= %(time)s))"
+        )
+        values.update(date=moment.date, time=moment.time)
         if self.get("name"):
             conditions.append("(registrar is null or registrar != %(own)s or registrar_type != 'Cash Payment')")
             values["own"] = self.name
@@ -798,6 +806,8 @@ class CashPayment(BeeOneDocument):
     def _split_rows(self, register, order_field, close_type, open_type) -> list[dict]:
         """А3: `close_type` is cleared up to its balance before the document, the rest opens `open_type` (the
         rounding rest goes to the opening part); the settlement amount is split in proportion (А2)."""
+        from beeone_app.money.amounts import share
+
         rows = []
         for row in self.get("payment_details") or []:
             payment = round(float(row.get("payment_amount") or 0), 2)
@@ -807,7 +817,7 @@ class CashPayment(BeeOneDocument):
             by_documents = frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_documents"
             balance, _ = self._settlement_balance(register, row, close_type, by_documents)
             take = round(min(settlement, max(balance, 0)), 2)
-            closed_payment = round(payment * take / settlement, 2) if take else 0
+            closed_payment = share(payment, take, settlement) if take else 0
             if take > 0:
                 rows.append(self._settlement_row(row, order_field, "expense", close_type, closed_payment, take, by_documents))
             if round(settlement - take, 2) > 0:

@@ -1,36 +1,35 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""A5 «Курсові різниці при розрахунках» (docs/бухоблік/проводки-документів.md, BUH-203).
+"""A5 «Курсові різниці при розрахунках» (docs/бухоблік/проводки-документів.md, BUH-203; НП(С)БО 21 п. 8).
 
-When settling debt under a foreign-currency contract (not an advance), the difference between the accounting currency
-valuation of the debt (at inception or last revaluation, read via ``entry_balances`` for the settlement document)
-and the accounting currency settlement amount is posted:
-- in favour of the enterprise (receivable settled at a higher rate or payable at a lower rate): Dr settlement account / Cr 714;
-- not in favour: Dr 945 / Cr settlement account.
+When a payment settles a debt under a foreign-currency contract (not an advance), the debt is closed at its book value
+(the accounting currency valuation at inception or last revaluation): the payment entry is written at the rate of the
+payment and the difference between that amount and the book value of the settled part is posted on the date of the
+payment (T-2823):
+- in favour of the enterprise (a receivable settled at a higher rate or a payable at a lower rate): Дт settlement account
+  Кт 714;
+- not in favour: Дт 945 Кт settlement account.
 
-The subconto is taken from the settlement account; the currency amount of the entry is 0.
-Exchange difference is calculated in the payment document (for settlement) and at period closing step K2 (for the balance);
-advance movements are not revalued. Settlement under a UAH contract produces no difference.
-Content: «Курсова різниця при розрахунках».
+The book value is the balance of the settlement account by the subconto of the payment entry (К; Д; ДР — the settlement
+document under «за документами», the whole contract otherwise, as the entries keep it) before the moment of the document,
+without its own entries. The subconto of the difference is that of the settlement account; its currency amount is 0.
+The balance left at the end of the month is revalued by К2. A settlement under a contract in the accounting currency and
+an advance give no difference. Content: «Курсова різниця при розрахунках».
 """
 
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
-from beeone_app.ledger.queries import entry_balances
+from beeone_app.ledger.chart import LEDGER_ENTRY
 
 RULE_CODE = "А5"
 CONTENT = "Курсова різниця при розрахунках"
 GAIN_ACCOUNT = "714"
 LOSS_ACCOUNT = "945"
-ADVANCE_ACCOUNTS = ("371", "681")
-RECEIVABLE_PREFIXES = ("36", "37")
-PAYABLE_PREFIXES = ("63", "68")
-CUSTOMER_KINDS = ("with_customer", "with_commission_agent")
-SUPPLIER_KINDS = ("with_supplier", "with_consignor")
 CENT = Decimal("0.01")
+SLOTS = (1, 2, 3)
 
 
 def _d(value) -> Decimal:
@@ -42,335 +41,98 @@ def _round(value: Decimal) -> Decimal:
 
 
 def _accounting_currency() -> str:
-    try:
-        from beeone_app.company.settings import get_setting
+    from beeone_app.company.settings import get_setting
 
-        return get_setting("accounting_currency") or "UAH"
-    except Exception:
-        return "UAH"
+    return get_setting("accounting_currency") or "UAH"
 
 
-def _organization(doc) -> str:
-    if hasattr(doc, "get"):
-        val = doc.get("organization") or doc.get("company")
-        if val:
-            return val
-    return getattr(doc, "organization", None) or getattr(doc, "company", None) or ""
+def _value(value):
+    """The stored value of a subconto: the name of a dynamic (DocType, name) pair."""
+    return value[1] if isinstance(value, (tuple, list)) else value
 
 
-def _document_date(doc):
-    if hasattr(doc, "get"):
-        val = doc.get("posting_date") or doc.get("date")
-        if val:
-            return val
-    val = getattr(doc, "posting_date", None) or getattr(doc, "date", None)
-    if val:
-        return val
-    try:
-        from frappe.beeone.registers import posting
+def book_balance(doc, account: str, subconto: dict) -> tuple[Decimal, Decimal]:
+    """(amount, currency amount), debit minus credit, of ``account`` by every value of ``subconto`` before the moment of
+    ``doc``; the entries of ``doc`` itself are left out (a re-posting)."""
+    from frappe.beeone.registers import posting
 
-        return posting.document_moment(doc).date
-    except Exception:
-        pass
-    from frappe.utils import today
-
-    return today()
-
-
-def _extract_name(val) -> str | None:
-    if not val:
-        return None
-    if isinstance(val, (tuple, list)) and len(val) >= 2:
-        return str(val[1])
-    if hasattr(val, "name"):
-        return str(val.name)
-    return str(val)
-
-
-def _extract_doctype(val) -> str | None:
-    if not val:
-        return None
-    if isinstance(val, (tuple, list)) and len(val) >= 2:
-        return str(val[0])
-    if hasattr(val, "doctype"):
-        return str(val.doctype)
-    return None
-
-
-def _get_side_account(entry: dict, side: str | None) -> tuple[str | None, str]:
-    """Find the settlement account and the side in `entry`."""
-    side_str = str(side or "").strip().lower()
-    norm = "dr" if side_str in ("dr", "debit", "дебет", "payable", "кредиторська") else (
-        "cr" if side_str in ("cr", "credit", "кредит", "receivable", "дебіторська") else None
-    )
-
-    if norm:
-        acc = entry.get(norm) or entry.get(f"account_{norm}")
-        if acc:
-            return str(acc), norm
-
-    # Auto-detect from entry keys
-    for candidate in ("cr", "dr"):
-        acc = entry.get(candidate) or entry.get(f"account_{candidate}")
-        if acc:
-            return str(acc), candidate
-
-    if entry.get("account"):
-        return str(entry["account"]), "cr"
-
-    return None, norm or "cr"
-
-
-def _get_subconto(entry: dict, side: str) -> dict:
-    other = "cr" if side == "dr" else "dr"
-    for key in (
-        f"{side}_subconto",
-        f"subconto_{side}",
-        "subconto",
-        f"{other}_subconto",
-        f"subconto_{other}",
-    ):
-        val = entry.get(key)
-        if isinstance(val, dict):
-            return dict(val)
-    return {}
-
-
-def _get_currency(entry: dict, side: str, subconto: dict, doc) -> str | None:
-    other = "cr" if side == "dr" else "dr"
-    for key in (f"currency_{side}", "currency", f"currency_{other}"):
-        val = entry.get(key)
-        if val:
-            return str(val)
-
-    contract = subconto.get("contract") or subconto.get("Д") or entry.get("contract")
-    if not contract and hasattr(doc, "get"):
-        contract = doc.get("contract")
-    if not contract:
-        contract = getattr(doc, "contract", None)
-
-    if contract:
-        if isinstance(contract, dict):
-            return contract.get("settlement_currency")
-        if hasattr(contract, "settlement_currency"):
-            return contract.settlement_currency
-        try:
-            return frappe.db.get_value("Counterparty Contract", contract, "settlement_currency")
-        except Exception:
-            pass
-
-    if hasattr(doc, "get") and doc.get("currency"):
-        return str(doc.get("currency"))
-    return getattr(doc, "currency", None)
-
-
-def _get_currency_amount(entry: dict, side: str) -> Decimal:
-    other = "cr" if side == "dr" else "dr"
-    for key in (
-        f"currency_amount_{side}",
-        "currency_amount",
-        "amount_currency",
-        f"currency_amount_{other}",
-        "amount_cur",
-        "cur_amount",
-    ):
-        val = entry.get(key)
-        if val is not None:
-            return abs(_d(val))
-    return Decimal(0)
-
-
-def _is_advance(entry: dict, account: str, subconto: dict) -> bool:
-    settlement_type = str(
-        entry.get("settlement_type") or entry.get("type") or entry.get("kind") or ""
-    ).strip().lower()
-    if settlement_type in ("advance", "аванс"):
-        return True
-
-    acc_str = str(account or "")
-    if any(acc_str.startswith(adv) for adv in ADVANCE_ACCOUNTS):
-        return True
-
-    # An advance movement does not settle a previous debt document
-    settlement_doc = subconto.get("settlement_document") or subconto.get("ДР") or entry.get("settlement_document")
-    if not settlement_doc:
-        return True
-
-    return False
-
-
-def _find_balance_row(rows: list[dict], settlement_doc_name: str | None, currency: str | None) -> dict | None:
-    if not rows:
-        return None
-
-    if settlement_doc_name:
-        for r in rows:
-            subs = [str(s) for s in (r.get("subs") or []) if s]
-            matches_doc = any(
-                s == settlement_doc_name or s.endswith(f"|{settlement_doc_name}")
-                for s in subs
-            )
-            if matches_doc:
-                if currency and r.get("currency") and r.get("currency") != currency:
-                    continue
-                return r
-
-    matching_cur = [r for r in rows if not r.get("currency") or not currency or r.get("currency") == currency]
-    if len(matching_cur) == 1:
-        return matching_cur[0]
-
-    if len(rows) == 1:
-        return rows[0]
-
-    return None
-
-
-def _determine_is_receivable(
-    account: str,
-    matched_row: dict | None,
-    contract: str | None,
-    debt_side: str | None,
-) -> bool:
-    if matched_row:
-        amount = _d(matched_row.get("amount"))
-        if amount > 0 or (matched_row.get("debit", 0) > matched_row.get("credit", 0)):
-            return True
-        if amount < 0 or (matched_row.get("credit", 0) > matched_row.get("debit", 0)):
-            return False
-
-    acc_str = str(account or "")
-    if any(acc_str.startswith(p) for p in RECEIVABLE_PREFIXES):
-        return True
-    if any(acc_str.startswith(p) for p in PAYABLE_PREFIXES):
-        return False
-
-    if contract:
-        try:
-            kind = frappe.db.get_value("Counterparty Contract", contract, "contract_kind")
-            if kind in CUSTOMER_KINDS:
-                return True
-            if kind in SUPPLIER_KINDS:
-                return False
-        except Exception:
-            pass
-
-    side_str = str(debt_side or "").strip().lower()
-    if side_str in ("receivable", "дебіторська", "cr", "credit", "кредит"):
-        return True
-    if side_str in ("payable", "кредиторська", "dr", "debit", "дебет"):
-        return False
-
-    return True
-
-
-def settlement_difference(doc, entry, debt_side: str | None = None) -> dict | list[dict] | None:
-    """FX difference on settlement under a foreign currency contract (BUH-203, A5).
-
-    Returns an entry dict if an exchange difference arises, or None if no difference / UAH / advance.
-    If a list of entries is passed, returns a list of difference entries.
-    """
-    if not doc or not entry:
-        return None
-
-    if isinstance(entry, list):
-        results = [settlement_difference(doc, item, debt_side) for item in entry]
-        return [r for r in results if r is not None]
-
-    account, side = _get_side_account(entry, debt_side)
-    if not account:
-        return None
-
-    subconto = _get_subconto(entry, side)
-    if _is_advance(entry, account, subconto):
-        return None
-
-    currency = _get_currency(entry, side, subconto, doc)
-    base_currency = _accounting_currency()
-    if not currency or currency == base_currency:
-        return None
-
-    settlement_doc = subconto.get("settlement_document") or subconto.get("ДР") or entry.get("settlement_document")
-    settlement_doc_name = _extract_name(settlement_doc)
-    if not settlement_doc_name:
-        return None
-
-    org = _organization(doc)
-    on_date = _document_date(doc)
-
-    rows = entry_balances(org, [account], on_date)
-    matched_row = _find_balance_row(rows, settlement_doc_name, currency)
-    if not matched_row:
-        return None
-
-    balance_amount = _d(matched_row.get("amount"))
-    balance_cur_amount = _d(matched_row.get("currency_amount"))
-    debt_base_total = abs(_round(balance_amount))
-    debt_cur_total = abs(balance_cur_amount)
-
-    paid_cur = _get_currency_amount(entry, side)
-    paid_base = _round(_d(entry.get("amount")))
-
-    if not debt_cur_total or not paid_cur:
-        return None
-
-    if paid_cur == debt_cur_total:
-        debt_valuation = debt_base_total
-    else:
-        debt_valuation = _round(paid_cur * debt_base_total / debt_cur_total)
-
-    contract = _extract_name(subconto.get("contract") or subconto.get("Д") or entry.get("contract"))
-    is_receivable = _determine_is_receivable(account, matched_row, contract, debt_side)
-
-    if is_receivable:
-        diff = paid_base - debt_valuation
-    else:
-        diff = debt_valuation - paid_base
-
-    if diff == 0:
-        return None
-
-    diff_amount = _round(abs(diff))
-    if diff_amount == 0:
-        return None
-
-    gain = diff > 0
-    if gain:
-        account_dr = account
-        account_cr = GAIN_ACCOUNT
-        subconto_dr = dict(subconto)
-        subconto_cr = {}
-    else:
-        account_dr = LOSS_ACCOUNT
-        account_cr = account
-        subconto_dr = {}
-        subconto_cr = dict(subconto)
-
-    diff_entry = {
-        "account_dr": account_dr,
-        "account_cr": account_cr,
-        "dr": account_dr,
-        "cr": account_cr,
-        "subconto_dr": subconto_dr,
-        "subconto_cr": subconto_cr,
-        "dr_subconto": subconto_dr,
-        "cr_subconto": subconto_cr,
-        "subconto": dict(subconto),
-        "amount": diff_amount,
-        "currency_dr": currency,
-        "currency_cr": currency,
-        "currency_amount_dr": Decimal("0"),
-        "currency_amount_cr": Decimal("0"),
-        "currency_amount": Decimal("0"),
-        "content": CONTENT,
-        "rule_code": RULE_CODE,
+    moment = posting.document_moment(doc)
+    values = {
+        "organization": doc.organization,
+        "account": account,
+        "date": moment.date,
+        "time": moment.time,
+        "own_type": doc.doctype,
+        "own": doc.name or "",
     }
+    sides = {}
+    for side in ("dr", "cr"):
+        conditions = [f"account_{side} = %(account)s"]
+        for index, (kind, value) in enumerate((subconto or {}).items()):
+            values[f"kind{index}"], values[f"value{index}"] = kind, _value(value)
+            slots = " or ".join(
+                f"(subconto_{side}_kind_{slot} = %(kind{index})s and subconto_{side}_{slot} = %(value{index})s)"
+                for slot in SLOTS
+            )
+            conditions.append(f"({slots})")
+        sides[side] = " and ".join(conditions)
+    found = frappe.db.sql(
+        f"""select
+            coalesce(sum(case when {sides['dr']} then amount else 0 end), 0)
+              - coalesce(sum(case when {sides['cr']} then amount else 0 end), 0),
+            coalesce(sum(case when {sides['dr']} then currency_amount_dr else 0 end), 0)
+              - coalesce(sum(case when {sides['cr']} then currency_amount_cr else 0 end), 0)
+        from `tab{LEDGER_ENTRY}`
+        where organization = %(organization)s and (account_dr = %(account)s or account_cr = %(account)s)
+          and (posting_date < %(date)s or (posting_date = %(date)s and coalesce(posting_time, '00:00:00') <= %(time)s))
+          and not (registrar_type = %(own_type)s and registrar = %(own)s)""",
+        values,
+    )
+    return (_d(found[0][0]), _d(found[0][1])) if found else (Decimal(0), Decimal(0))
 
-    return diff_entry
+
+def settlement_difference(doc, entry: dict, side: str) -> dict | None:
+    """The entry of the exchange difference for the settlement ``side`` («dr» / «cr») of the payment ``entry``, or None.
+
+    ``entry`` is a rule entry (``dr`` / ``cr``, ``{side}_subconto``, ``currency_{side}``, ``currency_amount_{side}``,
+    ``amount``). Only the side that settles the balance gives a difference: the credit of a receivable (a debit balance),
+    the debit of a payable (a credit balance); a payment above the balance values the balance only.
+    """
+    account = entry.get(side)
+    currency = entry.get(f"currency_{side}")
+    if not account or not currency or currency == _accounting_currency():
+        return None
+    paid_currency = abs(_d(entry.get(f"currency_amount_{side}")))
+    paid = abs(_d(entry.get("amount")))
+    if not paid_currency or not paid:
+        return None
+    subconto = dict(entry.get(f"{side}_subconto") or {})
+    balance, balance_currency = book_balance(doc, account, subconto)
+    receivable = balance_currency > 0
+    if not balance_currency or (side == "cr") != receivable:
+        return None
+    settled = min(paid_currency, abs(balance_currency))
+    valuation = abs(balance) if settled == abs(balance_currency) else _round(abs(balance) * settled / abs(balance_currency))
+    if settled < paid_currency:
+        paid = _round(paid * settled / paid_currency)
+    # positive: in favour of the enterprise
+    difference = paid - valuation if receivable else valuation - paid
+    if not difference:
+        return None
+    out = {
+        "amount": abs(difference),
+        "content": CONTENT,
+        f"currency_{'dr' if difference > 0 else 'cr'}": currency,
+        f"currency_amount_{'dr' if difference > 0 else 'cr'}": Decimal(0),
+    }
+    if difference > 0:
+        out.update(dr=account, dr_subconto=subconto, cr=GAIN_ACCOUNT, cr_subconto={})
+    else:
+        out.update(dr=LOSS_ACCOUNT, dr_subconto={}, cr=account, cr_subconto=subconto)
+    return out
 
 
-def settlement_differences(doc, entries: list[dict], debt_side: str | None = None) -> list[dict]:
-    """Helper for multiple entries: returns difference entries for all debt entries."""
-    if not isinstance(entries, list):
-        entries = [entries]
-    results = [settlement_difference(doc, e, debt_side) for e in entries]
-    return [r for r in results if r is not None]
+def settlement_differences(doc, entries: list[dict], side: str) -> list[dict]:
+    """The differences of every settlement entry of a payment (see ``settlement_difference``)."""
+    found = (settlement_difference(doc, entry, side) for entry in entries or [])
+    return [entry for entry in found if entry]

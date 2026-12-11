@@ -310,9 +310,9 @@ class CardPayment(BeeOneDocument):
 
     def _base_amount(self, amount) -> float:
         """round(amount × exchange_rate / exchange_multiplicity, 2): the amount in the accounting currency."""
-        rate = float(self.get("exchange_rate") or 1)
-        multiplicity = int(self.get("exchange_multiplicity") or 1)
-        return round(float(amount or 0) * rate / multiplicity, 2)
+        from beeone_app.money.amounts import base_amount
+
+        return base_amount(amount, self.get("exchange_rate"), self.get("exchange_multiplicity"))
 
     def _settlement_balance(self, row, settlement_type, by_documents) -> float:
         """The balance of the type by the contract of the row (of the settlement document of the row for a debt under
@@ -338,7 +338,7 @@ class CardPayment(BeeOneDocument):
         the receipt «Аванс» (as in «Надходження в касу»). Refund: expense «Аванс» up to the advance, the rest is the
         receipt «Борг» (as in «Видаток з каси»). The amount in the accounting currency is split in proportion, the
         rounding rest goes to the last part. Zero rows are dropped by the platform (FND-006)."""
-        from beeone_app.money.amounts import split_debt_advance
+        from beeone_app.money.amounts import share, split_debt_advance
 
         refund = self.get("operation_kind") == CUSTOMER_REFUND
         if self.get("operation_kind") not in (CUSTOMER_PAYMENT, CUSTOMER_REFUND):
@@ -362,7 +362,7 @@ class CardPayment(BeeOneDocument):
             total_base = self._base_amount(payment)
             left_base = total_base
             for index, (settlement_type, part) in enumerate(parts):
-                amount = left_base if index == len(parts) - 1 else round(total_base * part / settlement, 2)
+                amount = left_base if index == len(parts) - 1 else share(total_base, part, settlement)
                 left_base = round(left_base - amount, 2)
                 receipt = (settlement_type == "advance") != refund
                 sign = 1 if receipt else -1

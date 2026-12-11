@@ -16,7 +16,7 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 - Consignor Report: ЗКт-1 off-balance 024 written off, ЗКт-2 commission, ЗКт-3 VAT of the commission.
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
@@ -63,12 +63,43 @@ def _row_amount(ctx: PostingContext, row) -> Decimal:
     return _net(row) if c.payer(ctx.doc) and not _vat_in_cost(ctx.doc) else total
 
 
-def _settlements_credit(ctx: PostingContext, amount_doc: Decimal, entry: dict, content: str, *, document=None) -> dict:
-    """Add the settlements credit (К; Д; ДР) to the entry, with the foreign amount for a foreign-currency contract."""
+def _settlements_credit(ctx: PostingContext, amount_doc: Decimal, entry: dict, content: str, *, document=None, part=None) -> dict:
+    """Add the settlements credit (К; Д; ДР) to the entry, with the foreign amount for a foreign-currency contract.
+    ``part`` is the key of the amount in ``_receipt_bases`` (a Purchase Receipt)."""
     doc = ctx.doc
     account, subconto, currency = c.settlements(doc, doc.contract, doc.counterparty, document)
-    entry.update(cr=account, cr_subconto=subconto, amount=c.base(doc, amount_doc), content=content)
+    amount = c.base(doc, amount_doc)
+    if part is not None:
+        amount = _receipt_bases(ctx).get(part, amount)
+    entry.update(cr=account, cr_subconto=subconto, amount=amount, content=content)
     return c.add_currency(entry, "cr", currency, amount_doc)
+
+
+def _position(doc, table: str, row) -> int:
+    for number, other in enumerate(doc.get(table) or [], start=1):
+        if other is row:
+            return number
+    return int(c.field(row, "idx") or 0)
+
+
+def _receipt_bases(ctx: PostingContext) -> dict:
+    """{part: amount in the accounting currency} of the settlements credits of a Purchase Receipt — the rows of ПН-1, ПН-2,
+    ПН-7 and the VAT of ПН-3 (А3, T-2823): the rounding difference of the document goes to the largest part; the part
+    offset against an advance to the supplier under a foreign-currency contract is at the rate of the advance (НП(С)БО 21
+    п. 8), the rest at the rate of the document."""
+    doc = ctx.doc
+    parts = []
+    for number, row in enumerate(doc.get("inventory") or [], start=1):
+        if c.is_stock_item(c.field(row, "item")):
+            parts.append((("inventory", number), _row_amount(ctx, row)))
+    for table in ("expenses", "assets"):
+        for number, row in enumerate(doc.get(table) or [], start=1):
+            parts.append(((table, number), _row_amount(ctx, row)))
+    if _when_vat(ctx):
+        vat = _vat_total(doc)
+        parts += [(("vat", code), amount) for code, amount in _vat_parts(doc, vat)]
+    parts = [(key, amount) for key, amount in parts if amount > 0]
+    return c.allocate(doc, "ПН", parts, register=SUPPLIER_SETTLEMENTS)
 
 
 def _settlements_debit(ctx: PostingContext, amount_doc: Decimal, entry: dict, content: str, *, document=None) -> dict:
@@ -139,7 +170,7 @@ def rule_pn_1(ctx: PostingContext) -> list[dict]:
         return []
     dr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
     entry = {"dr": dr, "dr_subconto": build(dr, item=item, warehouse=warehouse), "qty_dr": _qty(row)}
-    return [_settlements_credit(ctx, amount, entry, "Надходження запасів")]
+    return [_settlements_credit(ctx, amount, entry, "Надходження запасів", part=("inventory", _position(doc, "inventory", row)))]
 
 
 @rule("ПН-2", RECEIPT, source="table:expenses", when=lambda ctx: _supplier(ctx) and bool(ctx.row))
@@ -152,25 +183,31 @@ def rule_pn_2(ctx: PostingContext) -> list[dict]:
     department = c.field(row, "department") or doc.get("department")
     dr = c.expense_account(doc, item, row)
     entry = {"dr": dr, "dr_subconto": c.lenient(dr, income_expense_item=item, department=department)}
-    return [_settlements_credit(ctx, amount, entry, "Послуги постачальника")]
+    return [_settlements_credit(ctx, amount, entry, "Послуги постачальника", part=("expenses", _position(doc, "expenses", row)))]
 
 
 def _when_vat(ctx: PostingContext) -> bool:
     return _supplier(ctx) and c.payer(ctx.doc) and _vat_total(ctx.doc) != 0 and not _vat_in_cost(ctx.doc)
 
 
-def _vat_credit_entries(ctx: PostingContext, vat, content: str) -> list[dict]:
-    """Як у 1С (T-2717, vat/first_event_1c.py): ПДВ першої події — Дт 6442 «непідтверджений», ПДВ, покритий попередньою
-    оплатою (її першою подією), — Дт 6441."""
+def _vat_parts(doc, vat) -> list[tuple]:
+    """Як у 1С (T-2717, vat/first_event_1c.py): [(account, VAT)] — ПДВ першої події на 6442 «непідтверджений», ПДВ, покритий
+    попередньою оплатою (її першою подією), — на 6441."""
     from beeone_app.vat import first_event_1c as fe
 
-    doc = ctx.doc
     first = min(fe.event_first_vat(doc, vat), vat)
+    return [(fe.account("6442", c.VAT_CREDIT), first), (fe.account("6441", c.VAT_CREDIT), vat - first)]
+
+
+def _vat_credit_entries(ctx: PostingContext, vat, content: str) -> list[dict]:
+    """Дт 6442 / 6441 Кт РО(розрахунки, Д) by ``_vat_parts``; a Purchase Receipt takes the amounts of ``_receipt_bases``."""
+    doc = ctx.doc
     out = []
-    for code, amount in ((fe.account("6442", c.VAT_CREDIT), first), (fe.account("6441", c.VAT_CREDIT), vat - first)):
+    for code, amount in _vat_parts(doc, vat):
         if amount:
             entry = {"dr": code, "dr_subconto": c.lenient(code, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name))}
-            out.append(_settlements_credit(ctx, amount, entry, content))
+            part = ("vat", code) if doc.doctype == RECEIPT else None
+            out.append(_settlements_credit(ctx, amount, entry, content, part=part))
     return out
 
 
@@ -247,7 +284,7 @@ def rule_pn_7(ctx: PostingContext) -> list[dict]:
         return []
     dr = investment_account(asset)
     entry = {"dr": dr, "dr_subconto": build(dr, fixed_asset=asset)}
-    return [_settlements_credit(ctx, amount, entry, "Придбання необоротного активу")]
+    return [_settlements_credit(ctx, amount, entry, "Придбання необоротного активу", part=("assets", _position(ctx.doc, "assets", row)))]
 
 
 # ---------------------------------------------------------------- Landed Cost
@@ -274,13 +311,13 @@ def _landed_share(doc, row, allocated: Decimal) -> Decimal:
     if wanted == document_amount:
         return allocated
     rows = [r for r in doc.get("allocation") or [] if c.field(r, "item") and c.d(c.field(r, "allocated_amount")) > 0]
-    shares = [(c.d(c.field(r, "allocated_amount")) * wanted / document_amount).quantize(Decimal("0.01")) for r in rows]
+    shares = [(c.d(c.field(r, "allocated_amount")) * wanted / document_amount).quantize(c.CENT, rounding=ROUND_HALF_UP) for r in rows]
     if rows and sum((c.d(c.field(r, "allocated_amount")) for r in rows), Decimal(0)) == document_amount:
         shares[-1] += wanted - sum(shares, Decimal(0))
     for r, share in zip(rows, shares):
         if r is row or (c.field(r, "idx") and c.field(r, "idx") == c.field(row, "idx")):
             return share
-    return (allocated * wanted / document_amount).quantize(Decimal("0.01"))
+    return (allocated * wanted / document_amount).quantize(c.CENT, rounding=ROUND_HALF_UP)
 
 
 @rule("ДВ-1", LANDED, source="table:allocation")
@@ -349,7 +386,7 @@ def rule_pvp_1(ctx: PostingContext) -> list[dict]:
         "dr_subconto": dr_subconto,
         "cr": cr,
         "cr_subconto": build(cr, item=item, warehouse=warehouse),
-        "amount": cost.quantize(Decimal("0.01")),
+        "amount": cost.quantize(c.CENT, rounding=ROUND_HALF_UP),
         "qty_cr": float(abs(c.d(c.field(row, "qty")))),
         "content": "Повернення постачальнику",
     }
@@ -370,7 +407,7 @@ def rule_pvp_2(ctx: PostingContext) -> list[dict]:
     row_qty = c.d(c.field(source, "qty")) * (c.d(c.field(source, "conversion_factor")) or Decimal(1))
     share = (abs(c.d(c.field(movement, "qty"))) / row_qty) if row_qty else Decimal(1)
     price = c.base(doc, _net(source) * share)
-    difference = (price - c.d(ctx.extra["final_cost"])).quantize(Decimal("0.01"))
+    difference = (price - c.d(ctx.extra["final_cost"])).quantize(c.CENT, rounding=ROUND_HALF_UP)
     if difference == 0:
         return []
     account, subconto, currency = c.settlements(doc, doc.contract, doc.counterparty, (doc.doctype, doc.name))

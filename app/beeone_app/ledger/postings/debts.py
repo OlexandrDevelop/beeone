@@ -14,7 +14,7 @@ Source of truth: docs/бухоблік/проводки-документів.md 
   КБ-3 write-off of a payable, КБ-4 manual correction (949 / 719 by the sign).
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from beeone_app.ledger.postings import PostingContext, rule
 from beeone_app.ledger.postings import common as c
@@ -65,7 +65,7 @@ def _pair(halves_dr: list[dict], halves_cr: list[dict], content: str) -> list[di
                 if key == "amount":
                     continue
                 if key.startswith("currency_amount_"):
-                    value = (c.d(value) * part / total).quantize(Decimal("0.01")) if total else value
+                    value = (c.d(value) * part / total).quantize(c.CENT, rounding=ROUND_HALF_UP) if total else value
                 entry[key] = value
         entries.append(entry)
         left_dr -= part

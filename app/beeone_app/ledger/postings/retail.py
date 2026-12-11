@@ -13,7 +13,7 @@ movements of the receipts), the return by a receipt (ПЧ) carries the returns.
 - POS Cash Movement: service deposit / withdrawal between the cash box of the organization and the cash box of the register.
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
@@ -60,20 +60,52 @@ def _card_rows(doc) -> list:
     return [row for row in doc.get("card_payments") or [] if c.d(c.field(row, "amount")) > 0]
 
 
-def _card_parts(doc, total: Decimal) -> list[Decimal]:
-    """Share of the row total paid by each card payment of the report (the cash share is the rest)."""
-    cards = _card_rows(doc)
-    sales = sum((_row_total(row) for row in _rows(doc)), Decimal(0))
+def _card_matrix(doc) -> list[list[Decimal]]:
+    """[row of `_rows`][card of `_card_rows`]: the part of the row total paid by each card payment of the report (T-2823).
+
+    The amount of a card (capped by the sales) is shared by the rows in proportion to their totals, half-up, and its rounding
+    difference goes to the largest row (``fix_rounding``): Σ of the rows of a card = the card amount of the report."""
+    from beeone_app.ledger.postings.amounts import fix_rounding
+
+    rows, cards = _rows(doc), _card_rows(doc)
+    totals = [_row_total(row) for row in rows]
+    sales = sum(totals, Decimal(0))
+    matrix = [[Decimal(0) for _ in cards] for _ in rows]
     parts = [c.d(c.field(card, "amount")) for card in cards]
-    if not sales:
-        return [Decimal(0) for _ in cards]
-    cap = min(sum(parts, Decimal(0)), sales)
-    scale = cap / sum(parts, Decimal(0)) if parts and sum(parts, Decimal(0)) else Decimal(0)
-    return [(total * part * scale / sales).quantize(Decimal("0.01")) for part in parts]
+    paid = sum(parts, Decimal(0))
+    if not sales or not paid:
+        return matrix
+    scale = min(paid, sales) / paid
+    for index, part in enumerate(parts):
+        card_total = (part * scale).quantize(c.CENT, rounding=ROUND_HALF_UP)
+        entries = [{"amount": (card_total * total / sales).quantize(c.CENT, rounding=ROUND_HALF_UP)} for total in totals]
+        fix_rounding(entries, card_total)
+        for number, entry in enumerate(entries):
+            matrix[number][index] = entry["amount"]
+    return matrix
 
 
-def _cash_part(doc, total: Decimal) -> Decimal:
-    return total - sum(_card_parts(doc, total), Decimal(0))
+def _row_number(doc, row) -> int:
+    for number, other in enumerate(_rows(doc)):
+        if other is row:
+            return number
+    return -1
+
+
+def _card_parts(doc, row) -> list[Decimal]:
+    """Share of the row total paid by each card payment of the report (the cash share is the rest)."""
+    number = _row_number(doc, row)
+    if number < 0:
+        return [Decimal(0) for _ in _card_rows(doc)]
+    flags = getattr(doc, "flags", None)
+    cache = flags.setdefault("ledger_allocations", {}) if flags is not None else {}
+    if "ЗРП" not in cache:
+        cache["ЗРП"] = _card_matrix(doc)
+    return cache["ЗРП"][number]
+
+
+def _cash_part(doc, row) -> Decimal:
+    return _row_total(row) - sum(_card_parts(doc, row), Decimal(0))
 
 
 # ---------------------------------------------------------------- ЗРП
@@ -82,7 +114,7 @@ def _cash_part(doc, total: Decimal) -> Decimal:
 @rule("ЗРП-1", REPORT, source="table:inventory", when=lambda ctx: bool(ctx.row) and bool(c.field(ctx.row, "item")))
 def rule_zrp_1(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
-    amount = _cash_part(doc, _row_total(row))
+    amount = _cash_part(doc, row)
     if amount <= 0:
         return []
     box = doc.get("cash_box")
@@ -106,7 +138,7 @@ def rule_zrp_2(ctx: PostingContext) -> list[dict]:
     acquirer = _acquirer(c.field(card, "acquiring_contract"))
     entries = []
     for row in _rows(doc):
-        amount = _card_parts(doc, _row_total(row))[index]
+        amount = _card_parts(doc, row)[index]
         if amount <= 0:
             continue
         cr, cr_subconto = _revenue(doc, c.field(row, "item"))

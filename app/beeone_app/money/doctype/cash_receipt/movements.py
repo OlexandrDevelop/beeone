@@ -19,9 +19,9 @@ REVENUE_ITEM = "sales_revenue"
 
 def base_amount(doc, amount) -> float:
     """round(amount × exchange_rate / exchange_multiplicity, 2): the amount in the accounting currency."""
-    rate = float(doc.get("exchange_rate") or 1)
-    multiplicity = int(doc.get("exchange_multiplicity") or 1)
-    return round(float(amount or 0) * rate / multiplicity, 2)
+    from beeone_app.money.amounts import base_amount
+
+    return base_amount(amount, doc.get("exchange_rate"), doc.get("exchange_multiplicity"))
 
 
 def cash_balance_rows(doc) -> list[dict]:
@@ -148,6 +148,8 @@ SETTLEMENTS = {
 def settlement_balance(doc, register, row, settlement_type, by_documents) -> float:
     """The balance of the type by the contract of the row (by the settlement document of the row under «за
     документами») in the settlement currency, without this document: the balance «before the document»."""
+    from frappe.beeone.registers import posting
+
     conditions = ["organization = %(organization)s", "contract = %(contract)s", "settlement_type = %(type)s"]
     values = {"organization": doc.organization, "contract": row.contract, "type": settlement_type}
     if by_documents:
@@ -155,6 +157,12 @@ def settlement_balance(doc, register, row, settlement_type, by_documents) -> flo
             return 0.0
         conditions.append("settlement_document = %(document)s")
         values["document"] = row.settlement_document
+    # T-2823: the balance at the moment of the document — a back-dated payment does not clear a later debt
+    moment = posting.document_moment(doc)
+    conditions.append(
+        "(posting_date < %(date)s or (posting_date = %(date)s and coalesce(posting_time, '00:00:00') <= %(time)s))"
+    )
+    values.update(date=moment.date, time=moment.time)
     if doc.get("name"):
         conditions.append("(registrar is null or registrar != %(own)s or registrar_type != 'Cash Receipt')")
         values["own"] = doc.name
@@ -168,15 +176,17 @@ def settlement_parts(doc, register, row, by_documents) -> list[tuple]:
     """А3: [(settlement_type, settlement amount)] of the row.
 
     Customer: the debt is cleared up to its balance, the rest is the advance. Supplier: the advance is returned up to
-    its balance, the rest is our debt (a receipt). «За документами»: the type of the row, no split."""
+    its balance, the rest is our debt (a receipt). «За документами»: the row of the first type is split by the balance of
+    its settlement document (T-2823: an overpayment is an advance, not a debt below zero); a row of the other type is
+    not split."""
     from beeone_app.money.amounts import split_debt_advance
 
     settlement = round(float(row.get("settlement_amount") or 0), 2)
     customer = doc.operation_kind == CUSTOMER_PAYMENT
-    if by_documents:
-        return [(row.get("settlement_type") or "debt", settlement)]
     first, second = ("debt", "advance") if customer else ("advance", "debt")
-    balance = settlement_balance(doc, register, row, first, False)
+    if by_documents and ((row.get("settlement_type") or "debt") != first or not row.get("settlement_document")):
+        return [(row.get("settlement_type") or "debt", settlement)]
+    balance = settlement_balance(doc, register, row, first, by_documents)
     parts = split_debt_advance(settlement, balance)
     names = {"debt": first, "advance": second}
     return [(names[kind], round(float(amount), 2)) for kind, amount in parts]
@@ -185,6 +195,8 @@ def settlement_parts(doc, register, row, by_documents) -> list[tuple]:
 def settlement_rows(doc) -> list[dict]:
     """«Розрахунки з покупцями / постачальниками»: one or two register rows per row of the details. The amount in the
     accounting currency is split in proportion, the rounding rest goes to the last part."""
+    from beeone_app.money.amounts import share
+
     kind = doc.get("operation_kind")
     if kind not in SETTLEMENTS:
         return []
@@ -204,12 +216,16 @@ def settlement_rows(doc) -> list[dict]:
             if index == len(parts) - 1:
                 amount = left_base
             else:
-                amount = round(total_base * part / settlement, 2)
+                amount = share(total_base, part, settlement)
             left_base = round(left_base - amount, 2)
             # customer: the advance is a receipt; supplier: the advance is an expense, the debt a receipt (1С)
             receipt = settlement_type == ("advance" if customer else "debt")
             sign = 1 if receipt else -1
-            if by_documents and settlement_type == "debt":
+            # the overpayment of a settlement document opens its own position: this document (T-2823)
+            overflow = by_documents and settlement_type != (row.get("settlement_type") or "debt")
+            if overflow:
+                document_type, document = "Cash Receipt", doc.get("name")
+            elif by_documents and settlement_type == "debt":
                 document_type, document = row.get("settlement_document_type"), row.get("settlement_document")
             elif by_documents and not customer:
                 document_type, document = row.get("settlement_document_type"), row.get("settlement_document")

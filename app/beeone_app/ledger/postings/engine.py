@@ -53,7 +53,7 @@ def ledger_entries(doc) -> list[dict]:
     flags = getattr(doc, "flags", None)
     if flags is not None:
         # the batch queues of the document are read again: the documents before it may have changed since
-        for key in ("ledger_batch_layers", "ledger_batch_rows", "ledger_batch_costs"):
+        for key in ("ledger_batch_layers", "ledger_batch_rows", "ledger_batch_costs", "ledger_allocations"):
             flags.pop(key, None)
     entries = []
     for rule in rules_for(doc.doctype, _operation(doc)):
