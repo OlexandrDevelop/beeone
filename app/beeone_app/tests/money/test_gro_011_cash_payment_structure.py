@@ -55,7 +55,7 @@ HEAD = "Керівник"
 SALES_MANAGER = "Менеджер з продажу"
 STOREKEEPER = "Комірник"
 
-KINDS = ["supplier_payment", "customer_refund", "advance_issue", "payroll", "to_bank", "other_settlements", "other"]
+KINDS = ["supplier_payment", "customer_refund", "advance_issue", "payroll", "to_bank", "other", "other_settlements"]
 CHARGE_KINDS = ["single_tax", "pit", "military_levy", "ssc_self", "income_tax", "vat"]
 
 HEADER_TYPES = {

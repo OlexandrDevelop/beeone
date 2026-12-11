@@ -31,6 +31,8 @@ NO_RULE = {
     "ОБ": "rows of the document",
     "ЗПр": "steps of the closing",
 }
+# posting tests that live next to the subsystem they cover (the entries come with its documents, not from the harness)
+OTHER_POSTING_TESTS = ("delivery/test_t2788_money.py",)  # ЕН-1, ЕН-2, НД-1…НД-3 (T-2788)
 
 
 def _docs() -> str:
@@ -115,7 +117,7 @@ class TestEveryRuleHasATest(BeeOneTestCase):
         """AC3: each rule has a per-document test (the files test_t2267_posting_*.py, and the posting tests of the later tasks
         test_t*_postings.py, name its code)."""
         folder = Path(__file__).parent
-        files = sorted({*folder.glob("test_t2267_posting_*.py"), *folder.glob("test_t*_postings.py")})
+        files = sorted({*folder.glob("test_t2267_posting_*.py"), *folder.glob("test_t*_postings.py"), *(folder.parent / f for f in OTHER_POSTING_TESTS)})
         text = "".join(path.read_text(encoding="utf-8") for path in files)
         missing = sorted(code for code in registered_codes() if f'"{code}"' not in text)
         self.assertEqual(missing, [], "rules without a posting test")

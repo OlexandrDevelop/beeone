@@ -725,7 +725,8 @@ Payroll Accrual Ledger Row,Нарахування лише в бухобліку
 Ledger Only Accruals,Нарахування лише в бухобліку
 Withholdings,Утримання і внески
 Hire Transfer Dismissal Withholding,Утримання і внески кадрового переміщення
-Is Manual,Змінено вручну
+Is Manual,Змінено вручну,Payroll Accrual Item
+Is Manual,Змінено вручну,Hire Transfer Dismissal Withholding
 Period To,Період по
 Recent Insurance Service Confirmed by BeeOne Data,Стаж за останній рік підтверджено даними BeeOne
 Insured Months in Previous Year by BeeOne Data,"Страховий стаж за останні 12 місяців за даними BeeOne, місяців"

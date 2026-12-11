@@ -25,6 +25,7 @@ REGISTERS = [
     "beeone_app.manufacturing.doctype.work_in_progress.work_in_progress.ensure_register",
     "beeone_app.money.doctype.acquiring_settlements.acquiring_settlements.ensure_register",
     "beeone_app.delivery.settlement.ensure_register",
+    "beeone_app.settlements.doctype.delivery_settlements.delivery_settlements.ensure_register",
     "beeone_app.money.doctype.cash_balance.cash_balance.ensure_register",
     "beeone_app.money.doctype.advance_holder_settlements.advance_holder_settlements.ensure_register",
     "beeone_app.money.doctype.payment_calendar.payment_calendar.ensure_register",

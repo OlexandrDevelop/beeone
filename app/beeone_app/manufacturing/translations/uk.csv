@@ -80,7 +80,7 @@ Customer Order,Замовлення покупця
 Department,Підрозділ
 Output Warehouse,Склад випуску
 Materials Warehouse,Склад матеріалів
-Start Date,Початок
+Start Date,Початок,Production Order
 Finish Date,Закінчення
 Reserve Materials,Резервувати матеріали
 Business Line,Напрям діяльності
