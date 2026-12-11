@@ -177,6 +177,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Робоче місце касира (РМК)", "pos-workplace"),
         ]),
         ("Клієнти та CRM", [
+            ("Воронка продажів", "lead-pipeline"),
             ("Ліди та воронка", "Lead"),
             ("Клієнти (Контрагенти)", "counterparty-catalog"),
             ("Події та комунікації", "CRM Event"),
@@ -674,6 +675,8 @@ def item_options(data: dict[str, Any]) -> list[str]:
 # Пункти хабів, що належать до вимкненої функціональної опції, в меню не показуються (UI-003: вони падають при відкритті)
 TARGET_OPTIONS: dict[str, str] = {
     "pos-workplace": "use_retail",
+    # T-2803: робоче місце над лідами — частина розділу CRM
+    "lead-pipeline": "use_crm",
     "bank_exchange": "use_bank_exchange",
     "Income Expense Cash Report": "use_cash_basis_reporting",
 }

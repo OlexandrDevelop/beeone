@@ -1,0 +1,805 @@
+/* «Воронка продажів» (T-2803): the colours, borders and radii come from the shell theme (--bo-*), so the light and the
+   dark theme both read; the fallbacks are the Frappe variables for the page outside the shell. The stage colour of a
+   column is its own variable --lp-stage (Lead Stage.color). */
+.lead-pipeline {
+	--lp-gap: 12px;
+	--lp-radius: 12px;
+	padding: var(--bo-s-3, 12px) 0 var(--bo-s-4, 24px);
+	color: var(--bo-text, var(--text-color));
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---- toolbar ---- */
+.lead-pipeline .lp-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--lp-gap);
+}
+
+.lead-pipeline .lp-views {
+	display: inline-flex;
+	padding: 3px;
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: 10px;
+	background: var(--bo-surface-2, var(--control-bg));
+}
+
+.lead-pipeline .lp-view {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 12px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--bo-text-2, var(--text-muted));
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.lead-pipeline .lp-view.is-active {
+	background: var(--bo-surface, var(--card-bg));
+	color: var(--bo-text, var(--text-color));
+	box-shadow: var(--bo-shadow-xs, none);
+}
+
+.lead-pipeline .lp-search {
+	flex: 1 1 260px;
+	max-width: 420px;
+}
+
+.lead-pipeline .lp-source {
+	flex: 0 1 220px;
+}
+
+.lead-pipeline .lp-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: var(--lp-gap);
+}
+
+.lead-pipeline .lp-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 12px;
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: 999px;
+	background: var(--bo-surface, var(--card-bg));
+	color: var(--bo-text-2, var(--text-muted));
+	font-size: 13px;
+}
+
+.lead-pipeline .lp-pill:hover {
+	border-color: var(--bo-border-strong, var(--border-color));
+	color: var(--bo-text, var(--text-color));
+}
+
+.lead-pipeline .lp-pill.is-active {
+	border-color: var(--bo-accent, var(--primary));
+	background: var(--bo-accent-soft, var(--control-bg));
+	color: var(--bo-accent-text, var(--primary));
+}
+
+.lead-pipeline .lp-badge {
+	min-width: 20px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--bo-neutral-soft, var(--control-bg));
+	color: var(--bo-neutral-text, var(--text-muted));
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-align: center;
+}
+
+.lead-pipeline .lp-badge.is-danger,
+.lead-pipeline .lp-view[data-view="unsorted"] .lp-badge:not(.is-zero) {
+	background: var(--bo-danger-soft, var(--red-100));
+	color: var(--bo-danger-text, var(--red-600));
+}
+
+/* ---- KPI ---- */
+.lead-pipeline .lp-kpi {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--lp-gap);
+	margin-top: var(--lp-gap);
+}
+
+.lead-pipeline .lp-kpi-item {
+	padding: 14px 16px;
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: var(--lp-radius);
+	background: var(--bo-surface, var(--card-bg));
+	box-shadow: var(--bo-shadow-xs, none);
+}
+
+.lead-pipeline .lp-kpi-label {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--bo-text-2, var(--text-muted));
+}
+
+.lead-pipeline .lp-kpi-value {
+	margin-top: 4px;
+	font-size: 22px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	color: var(--bo-text, var(--heading-color));
+	overflow-wrap: anywhere;
+}
+
+.lead-pipeline .lp-body {
+	margin-top: var(--lp-gap);
+}
+
+.lead-pipeline .lp-empty,
+.lead-pipeline .lp-muted {
+	color: var(--bo-text-3, var(--text-muted));
+	font-size: 13px;
+}
+
+.lead-pipeline .lp-empty {
+	padding: 32px;
+	text-align: center;
+}
+
+/* ---- kanban ---- */
+.lead-pipeline .lp-board {
+	display: flex;
+	gap: var(--lp-gap);
+	align-items: flex-start;
+	overflow-x: auto;
+	padding-bottom: 8px;
+	min-height: 320px;
+}
+
+.lead-pipeline .lp-column {
+	--lp-stage: var(--bo-accent, var(--primary));
+	flex: 0 0 280px;
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100vh - 260px);
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-top: 3px solid var(--lp-stage);
+	border-radius: var(--lp-radius);
+	background: var(--bo-surface-2, var(--subtle-fg));
+}
+
+.lead-pipeline .lp-column.is-over {
+	border-color: var(--bo-accent, var(--primary));
+	background: var(--bo-accent-soft, var(--control-bg));
+}
+
+.lead-pipeline .lp-column-head {
+	padding: 10px 12px 8px;
+}
+
+.lead-pipeline .lp-column-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--bo-text, var(--heading-color));
+}
+
+.lead-pipeline .lp-column-sub {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 2px;
+	font-size: 12px;
+	color: var(--bo-text-2, var(--text-muted));
+}
+
+.lead-pipeline .lp-share {
+	height: 3px;
+	margin-top: 8px;
+	border-radius: 2px;
+	background: var(--bo-surface-3, var(--border-color));
+	overflow: hidden;
+}
+
+.lead-pipeline .lp-share span {
+	display: block;
+	height: 100%;
+	background: var(--lp-stage);
+}
+
+.lead-pipeline .lp-column-cards {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-height: 60px;
+	padding: 0 8px 8px;
+	overflow-y: auto;
+}
+
+.lead-pipeline .lp-card {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 10px 12px;
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: 10px;
+	background: var(--bo-surface, var(--card-bg));
+	box-shadow: var(--bo-shadow-xs, none);
+	cursor: grab;
+	overflow-wrap: anywhere;
+}
+
+.lead-pipeline .lp-card:hover {
+	border-color: var(--bo-border-strong, var(--border-color));
+	box-shadow: var(--bo-shadow-sm, none);
+}
+
+.lead-pipeline .lp-card:focus-visible {
+	outline: none;
+	box-shadow: var(--bo-focus-ring, 0 0 0 2px var(--primary));
+}
+
+.lead-pipeline .lp-card.is-dragging {
+	opacity: 0.45;
+}
+
+.lead-pipeline .lp-card-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.lead-pipeline .lp-card-title {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--bo-text, var(--heading-color));
+}
+
+.lead-pipeline .lp-card-sub {
+	font-size: 12px;
+	color: var(--bo-text-2, var(--text-muted));
+}
+
+.lead-pipeline .lp-card-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.lead-pipeline .lp-card-amount {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--bo-text, var(--text-color));
+}
+
+.lead-pipeline .lp-tag {
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--bo-neutral-soft, var(--control-bg));
+	color: var(--bo-neutral-text, var(--text-muted));
+	font-size: 11px;
+	line-height: 18px;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lead-pipeline .lp-tag-client {
+	background: var(--bo-violet-soft, var(--control-bg));
+	color: var(--bo-violet, var(--purple-600));
+}
+
+.lead-pipeline .lp-card-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-top: 6px;
+	border-top: 1px solid var(--bo-border, var(--border-color));
+}
+
+.lead-pipeline .lp-card-step {
+	min-width: 0;
+	overflow: hidden;
+	font-size: 11px;
+	color: var(--bo-text-2, var(--text-muted));
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lead-pipeline .lp-card-step[data-light="red"] {
+	color: var(--bo-danger-text, var(--red-600));
+}
+
+.lead-pipeline .lp-avatar {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--bo-accent-soft-2, var(--control-bg));
+	color: var(--bo-accent-text, var(--primary));
+	font-size: 10px;
+	font-weight: 600;
+}
+
+/* the traffic light of the next step */
+.lead-pipeline .lp-light {
+	flex: none;
+	width: 12px;
+	height: 12px;
+	margin-top: 3px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	cursor: pointer;
+	background: var(--bo-text-3, var(--gray-500));
+	box-shadow: 0 0 0 3px var(--bo-neutral-soft, transparent);
+}
+
+.lead-pipeline .lp-light[data-light="green"] {
+	background: var(--bo-success, var(--green-500));
+	box-shadow: 0 0 0 3px var(--bo-success-soft, transparent);
+}
+
+.lead-pipeline .lp-light[data-light="yellow"] {
+	background: var(--bo-warning, var(--orange-500));
+	box-shadow: 0 0 0 3px var(--bo-warning-soft, transparent);
+}
+
+.lead-pipeline .lp-light[data-light="red"] {
+	background: var(--bo-danger, var(--red-500));
+	box-shadow: 0 0 0 3px var(--bo-danger-soft, transparent);
+}
+
+.lead-pipeline .lp-light:focus-visible {
+	outline: 2px solid var(--bo-accent, var(--primary));
+	outline-offset: 3px;
+}
+
+.lead-pipeline .lp-light-lg {
+	width: 16px;
+	height: 16px;
+	margin: 0 4px;
+	align-self: center;
+}
+
+/* the zones «Виграно» / «Втрачено» while a card is dragged */
+.lead-pipeline .lp-dropzones {
+	position: fixed;
+	right: 24px;
+	bottom: 24px;
+	left: 24px;
+	z-index: 1030;
+	display: none;
+	gap: var(--lp-gap);
+	pointer-events: none;
+}
+
+.lead-pipeline.is-dragging .lp-dropzones {
+	display: flex;
+}
+
+.lead-pipeline .lp-drop {
+	flex: 1 1 0;
+	padding: 22px;
+	border: 2px dashed currentColor;
+	border-radius: var(--lp-radius);
+	font-size: 14px;
+	font-weight: 600;
+	text-align: center;
+	pointer-events: auto;
+	box-shadow: var(--bo-shadow-lg, none);
+}
+
+/* the soft tone over the raised surface: opaque in the dark theme too */
+.lead-pipeline .lp-drop-won {
+	background: linear-gradient(var(--bo-success-soft, var(--green-100)), var(--bo-success-soft, var(--green-100))), var(--bo-surface-raised, var(--card-bg));
+	color: var(--bo-success-text, var(--green-600));
+}
+
+.lead-pipeline .lp-drop-lost {
+	background: linear-gradient(var(--bo-danger-soft, var(--red-100)), var(--bo-danger-soft, var(--red-100))), var(--bo-surface-raised, var(--card-bg));
+	color: var(--bo-danger-text, var(--red-600));
+}
+
+.lead-pipeline .lp-drop.is-over {
+	border-style: solid;
+	transform: translateY(-2px);
+}
+
+/* ---- list ---- */
+.lead-pipeline .lp-table-wrap {
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: var(--lp-radius);
+	background: var(--bo-surface, var(--card-bg));
+	overflow: auto;
+}
+
+.lead-pipeline .lp-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+
+.lead-pipeline .lp-table th {
+	position: sticky;
+	top: 0;
+	padding: 9px 12px;
+	border-bottom: 1px solid var(--bo-border, var(--border-color));
+	background: var(--bo-th-bg, var(--subtle-fg));
+	color: var(--bo-text-2, var(--text-muted));
+	font-size: 12px;
+	font-weight: 500;
+	text-align: left;
+	white-space: nowrap;
+	cursor: pointer;
+	user-select: none;
+}
+
+.lead-pipeline .lp-table th.is-asc::after {
+	content: " ↑";
+}
+
+.lead-pipeline .lp-table th.is-desc::after {
+	content: " ↓";
+}
+
+.lead-pipeline .lp-table td {
+	padding: 9px 12px;
+	border-bottom: 1px solid var(--bo-border, var(--border-color));
+	vertical-align: middle;
+}
+
+.lead-pipeline .lp-table tbody tr {
+	cursor: pointer;
+}
+
+.lead-pipeline .lp-table tbody tr:hover {
+	background: var(--bo-row-hover, var(--subtle-fg));
+}
+
+.lead-pipeline .lp-table .lp-num {
+	text-align: right;
+	white-space: nowrap;
+}
+
+.lead-pipeline .lp-cell-title {
+	font-weight: 500;
+	color: var(--bo-text, var(--heading-color));
+}
+
+.lead-pipeline .lp-step-cell {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.lead-pipeline .lp-step-cell .lp-light {
+	margin-top: 0;
+}
+
+.lead-pipeline .lp-stage-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 6px;
+	border-radius: 50%;
+	background: var(--lp-stage, var(--bo-accent, var(--primary)));
+}
+
+/* ---- «Нерозібране» ---- */
+.lead-pipeline .lp-inbox {
+	display: grid;
+	grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+	gap: var(--lp-gap);
+	align-items: start;
+}
+
+.lead-pipeline .lp-inbox-list {
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100vh - 220px);
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: var(--lp-radius);
+	background: var(--bo-surface, var(--card-bg));
+	overflow-y: auto;
+}
+
+.lead-pipeline .lp-inbox-item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 2px 8px;
+	padding: 10px 14px;
+	border: 0;
+	border-bottom: 1px solid var(--bo-border, var(--border-color));
+	background: transparent;
+	color: inherit;
+	text-align: left;
+}
+
+.lead-pipeline .lp-inbox-item:hover {
+	background: var(--bo-row-hover, var(--subtle-fg));
+}
+
+.lead-pipeline .lp-inbox-item.is-active {
+	background: var(--bo-row-selected, var(--control-bg));
+	box-shadow: inset 3px 0 0 var(--bo-accent, var(--primary));
+}
+
+.lead-pipeline .lp-inbox-title {
+	font-size: 13px;
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lead-pipeline .lp-inbox-sub {
+	grid-column: 1 / -1;
+	font-size: 12px;
+	color: var(--bo-text-2, var(--text-muted));
+}
+
+.lead-pipeline .lp-inbox-time {
+	grid-row: 1;
+	grid-column: 2;
+	font-size: 11px;
+	color: var(--bo-text-3, var(--text-muted));
+}
+
+.lead-pipeline .lp-inbox-detail {
+	padding: 16px 20px;
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: var(--lp-radius);
+	background: var(--bo-surface, var(--card-bg));
+	overflow-wrap: anywhere;
+}
+
+.lead-pipeline .lp-raw {
+	margin: 8px 0 0;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--bo-surface-2, var(--control-bg));
+	color: var(--bo-text-2, var(--text-muted));
+	font-size: 12px;
+	white-space: pre-wrap;
+}
+
+/* ---- shared blocks ---- */
+.lead-pipeline .lp-h {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 600;
+	color: var(--bo-text, var(--heading-color));
+}
+
+.lead-pipeline .lp-h4 {
+	margin: 18px 0 8px;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--bo-text-3, var(--text-muted));
+}
+
+.lead-pipeline .lp-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.lead-pipeline .lp-pairs {
+	display: grid;
+	grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);
+	gap: 4px 16px;
+	margin: 0;
+	font-size: 13px;
+}
+
+.lead-pipeline .lp-pairs dt {
+	font-weight: 400;
+	color: var(--bo-text-2, var(--text-muted));
+}
+
+.lead-pipeline .lp-pairs dd {
+	margin: 0;
+	white-space: pre-wrap;
+}
+
+.lead-pipeline .lp-feed-item {
+	padding: 8px 0;
+	border-bottom: 1px solid var(--bo-border, var(--border-color));
+	font-size: 13px;
+}
+
+.lead-pipeline .lp-feed-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 8px;
+}
+
+.lead-pipeline .lp-feed-kind {
+	padding: 0 6px;
+	border-radius: 6px;
+	background: var(--bo-accent-soft, var(--control-bg));
+	color: var(--bo-accent-text, var(--primary));
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.lead-pipeline .lp-feed-item[data-kind="task"] .lp-feed-kind {
+	background: var(--bo-warning-soft, var(--control-bg));
+	color: var(--bo-warning-text, var(--orange-600));
+}
+
+.lead-pipeline .lp-feed-item[data-kind="call"] .lp-feed-kind {
+	background: var(--bo-success-soft, var(--control-bg));
+	color: var(--bo-success-text, var(--green-600));
+}
+
+.lead-pipeline .lp-feed-time {
+	margin-left: auto;
+	font-size: 11px;
+	color: var(--bo-text-3, var(--text-muted));
+}
+
+.lead-pipeline .lp-feed-text {
+	margin-top: 4px;
+	color: var(--bo-text-2, var(--text-muted));
+	white-space: pre-wrap;
+}
+
+/* ---- drawer ---- */
+.lead-pipeline .lp-drawer-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 1040;
+	display: none;
+	background: var(--bo-backdrop, rgb(0 0 0 / 0.3));
+}
+
+.lead-pipeline .lp-drawer {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 1041;
+	display: none;
+	width: min(560px, 100vw);
+	padding: 20px 24px 32px;
+	border-left: 1px solid var(--bo-border, var(--border-color));
+	background: var(--bo-surface-raised, var(--card-bg));
+	color: var(--bo-text, var(--text-color));
+	box-shadow: var(--bo-shadow-xl, none);
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+}
+
+.lead-pipeline.has-drawer .lp-drawer-backdrop,
+.lead-pipeline.has-drawer .lp-drawer {
+	display: block;
+}
+
+.lead-pipeline .lp-drawer-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.lead-pipeline .lp-drawer-code {
+	font-size: 12px;
+	color: var(--bo-text-3, var(--text-muted));
+}
+
+.lead-pipeline .lp-drawer-stage {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 6px;
+	font-size: 13px;
+	color: var(--bo-text-2, var(--text-muted));
+}
+
+.lead-pipeline .lp-close {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: 8px;
+	background: var(--bo-surface, var(--card-bg));
+	color: var(--bo-text-2, var(--text-muted));
+	font-size: 18px;
+	line-height: 1;
+}
+
+.lead-pipeline .lp-close:hover {
+	color: var(--bo-text, var(--text-color));
+}
+
+.lead-pipeline .lp-debt {
+	margin-top: 12px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--bo-surface-2, var(--control-bg));
+	font-size: 13px;
+}
+
+.lead-pipeline .lp-passport {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 16px;
+}
+
+.lead-pipeline .lp-field-wide {
+	grid-column: 1 / -1;
+}
+
+.lead-pipeline .lp-passport .frappe-control {
+	margin-bottom: 8px;
+}
+
+.lead-pipeline .lp-passport textarea {
+	min-height: 64px;
+}
+
+.lead-pipeline .lp-composer {
+	margin-top: 18px;
+	padding: 12px;
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: var(--lp-radius);
+	background: var(--bo-surface, var(--card-bg));
+}
+
+.lead-pipeline .lp-composer textarea {
+	margin: 8px 0;
+	resize: vertical;
+}
+
+.lead-pipeline .lp-tabs {
+	display: flex;
+	gap: 4px;
+}
+
+.lead-pipeline .lp-tab {
+	padding: 4px 10px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--bo-text-2, var(--text-muted));
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.lead-pipeline .lp-tab.is-active {
+	background: var(--bo-accent-soft, var(--control-bg));
+	color: var(--bo-accent-text, var(--primary));
+}
+
+/* ---- narrow screens ---- */
+@media (max-width: 900px) {
+	.lead-pipeline .lp-kpi {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.lead-pipeline .lp-inbox {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.bo-win[data-bw~="lt560"] .lead-pipeline .lp-kpi,
+.bo-win[data-bw~="lt560"] .lead-pipeline .lp-passport {
+	grid-template-columns: minmax(0, 1fr);
+}

@@ -341,3 +341,7 @@ meta,Facebook / Instagram,Lead
 Graph API: {0},Graph API: {0}
 Для режиму «live» заповніть: {0},Для режиму «live» заповніть: {0}
 Тіло запиту не є JSON,Тіло запиту не є JSON
+E-mail,E-mail
+Facebook / Instagram,Facebook / Instagram
+Лідів з тим самим телефоном або e-mail не знайдено,Лідів з тим самим телефоном або e-mail не знайдено
+"Пошук: лід, контакт, телефон, e-mail, джерело","Пошук: лід, контакт, телефон, e-mail, джерело"

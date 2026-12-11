@@ -1,0 +1,22 @@
+{
+ "doctype": "Page",
+ "module": "CRM",
+ "name": "lead-pipeline",
+ "page_name": "lead-pipeline",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Менеджер з продажу"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Воронка продажів"
+}
