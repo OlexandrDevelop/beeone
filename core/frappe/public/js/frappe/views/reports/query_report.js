@@ -1263,21 +1263,12 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		const top = $scroll[0].getBoundingClientRect().top;
 		const footer = (this.$report_footer && this.$report_footer.outerHeight(true)) || 0;
 		const room = Math.max(160, Math.floor(bottom - top - footer - 16));
-		// The body scrolls in its own box, so it needs a height: the rows, at most the room left. A row is as high as
-		// its highest cell: the height is that of the rows drawn, read only when they may be lower than the room
-		// (each row is at least cellHeight), so a report of thousands of rows is not laid out again for it.
-		const rows = this.datatable ? this.datatable.bodyRenderer.visibleRowIndices.length : this.data.length;
-		const cell = (this.datatable && this.datatable.options.cellHeight) || 22;
-		let height = room;
-		const last = $scroll[0].lastElementChild;
-		if (rows * cell < room && last) {
-			const bar = $scroll[0].offsetHeight - $scroll[0].clientHeight;
-			height = Math.min(room, last.offsetTop + last.offsetHeight + bar + 1);
-		}
-		// the library hides the scroll bar of a body its rows fitted in (Style.setBodyStyle): the body made lower here,
-		// a smaller window, would cut its last rows without one (T-2810). The height above leaves no scroll bar to rows
-		// that fit.
-		const css = { height: height + "px", "max-height": room + "px", "overflow-y": "" };
+		// The body scrolls in its own box: as high as its rows, at most the room left (T-2810 follow-up). The height is
+		// left to the browser (auto) and only capped: a group opened or closed by its toggle, the level buttons or a
+		// re-render change the rows without a refit, and a height counted from the rows kept the box of the collapsed
+		// tree (Платіжний календар: 60 rows scrolled in 203 px with half the window empty). The library hides the scroll
+		// bar of a body its rows fitted in (Style.setBodyStyle): auto brings it back for a body capped lower.
+		const css = { height: "auto", "max-height": room + "px", "overflow-y": "auto" };
 		// the library gave the body the width of the window at the first render: a window made larger (maximized)
 		// would keep the columns past it hidden. The rows are as wide as their columns.
 		const wrapper = this.datatable && this.datatable.datatableWrapper;
