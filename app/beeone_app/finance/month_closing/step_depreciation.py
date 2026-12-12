@@ -38,6 +38,17 @@ def run_depreciation(doc) -> StepResult:
         }
     )
     fill_assets(depreciation)
+    # the volume of the month of a production-method asset is not known to the closing: the row waits for the accountant
+    # (it would fail the posting with «Вкажіть обсяг продукції»), the step reports it (T-2827)
+    skipped = [row for row in depreciation.get("assets") if row.depreciation_method == "production" and not row.production_volume]
+    for row in skipped:
+        depreciation.remove(row)
+    for number, row in enumerate(depreciation.get("assets"), 1):
+        row.idx = number
     depreciation.insert(ignore_permissions=True)
     depreciation.submit()
-    return StepResult("done", [_("Створено і проведено нарахування амортизації {0}").format(depreciation.name)])
+    messages = [_("Створено і проведено нарахування амортизації {0}").format(depreciation.name)]
+    messages += [
+        _("Актив „{0}“ з виробничим методом пропущено: не вказано обсяг продукції за місяць").format(row.asset) for row in skipped
+    ]
+    return StepResult("done", messages)

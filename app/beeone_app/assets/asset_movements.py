@@ -140,6 +140,7 @@ def _stock_factor(item, uom) -> float:
 def acquisition_movements(doc) -> dict:
     rows = rows_of(doc)
     balance, stock, in_warehouses = [], [], []
+    stock_costs = stock_issue_costs(doc)
     for no, row in enumerate(rows, 1):
         balance.append(
             _asset_row(doc, no, row.asset, doc.get("department"), doc.get("responsible"), money(row.cost),
@@ -155,7 +156,7 @@ def acquisition_movements(doc) -> dict:
         dims = {"organization": doc.organization, "warehouse": doc.warehouse, "item": row.item,
             "item_variant": row.get("item_variant") or None, "batch": None, "line_no": no}
         stock.append({**dims, "customer_order": None, "production_order": None, "qty": -qty,
-            "amount": -float(money(row.cost)), "direction": "expense"})
+            "amount": -float(stock_costs.get(no, ZERO)), "direction": "expense"})
         in_warehouses.append({**dims, "bin": None, "qty": -qty, "direction": "expense"})
     return {
         ASSET_BALANCE: balance,
@@ -165,8 +166,76 @@ def acquisition_movements(doc) -> dict:
     }
 
 
+def stock_issue_costs(doc) -> dict:
+    """{line number: cost of the stock the row takes out} — the cost of the register «Запаси» by the cost method of the
+    policy (FIFO by layers or the average of the month), the rows of one position costed cumulatively (T-2827). Only
+    for «Із запасів» and the rows with a stock item."""
+    from datetime import datetime, time
+
+    from beeone_app.inventory.costing import issue_cost
+
+    result: dict = {}
+    if doc.get("operation_kind") != FROM_INVENTORY or not doc.get("warehouse"):
+        return result
+    day = getdate(doc.posting_date)
+    clock = doc.get("posting_time") or time()
+    moment = datetime.combine(day, clock if isinstance(clock, time) else frappe.utils.get_time(clock))
+    taken: dict = {}
+    for no, row in enumerate(rows_of(doc), 1):
+        if not row.get("item") or frappe.db.get_value("Item", row.item, "item_type") not in STOCK_ITEM_TYPES:
+            continue
+        qty = flt(row.get("qty")) * _stock_factor(row.item, row.get("uom"))
+        if not qty:
+            continue
+        variant = row.get("item_variant") or ""
+        key = (row.item, variant)
+        before = taken.get(key, 0.0)
+        taken[key] = before + qty
+
+        def cost(total, row=row, variant=variant):
+            return issue_cost(doc.organization, doc.warehouse, row.item, total, moment, variant) if total else 0.0
+
+        result[no] = money(cost(taken[key]) - cost(before))
+    return result
+
+
+def check_acquisition_cost(doc):
+    """«Вартість у рядку {n} не збігається…»: the cost of the asset is the cost of the stock taken out («Із запасів»)
+    or the debit balance of 152 / 153 / 154 of the asset («З капітальних інвестицій»; checked when the organization
+    keeps accounting, as in the modernization) — it is not typed in blindly (T-2827). The documents carried over from 1С
+    keep their values."""
+    if frappe.flags.in_migration_utp:
+        return
+    if doc.get("operation_kind") == FROM_INVENTORY:
+        for no, cost in stock_issue_costs(doc).items():
+            row = rows_of(doc)[no - 1]
+            if money(row.get("cost")) != cost:
+                frappe.throw(
+                    _("Вартість у рядку {0} ({1}) не збігається з собівартістю запасів ({2})").format(no, money(row.get("cost")), cost),
+                    frappe.ValidationError,
+                )
+    elif doc.get("operation_kind") == FROM_INVESTMENTS:
+        from beeone_app.assets.doctype.asset_modernization.asset_modernization import has_ledger, investment_balance
+
+        day = getdate(doc.posting_date)
+        if not has_ledger(doc.organization, day):
+            return
+        for no, row in enumerate(rows_of(doc), 1):
+            balance = money(investment_balance(doc.organization, row.asset, day))
+            if money(row.get("cost")) != balance:
+                frappe.throw(
+                    _("Вартість у рядку {0} ({1}) не збігається із залишком капітальних інвестицій 152 / 153 / 154 ({2})").format(
+                        no, money(row.get("cost")), balance
+                    ),
+                    frappe.ValidationError,
+                )
+
+
 def check_acquisition_rows(doc):
-    """On saving: Σ cost into `total_cost`; the cost is above zero, the opening depreciation is not above the cost."""
+    """On saving: Σ cost into `total_cost`; the cost is above zero, the opening depreciation is not above the cost; the
+    method of the row is allowed for the group of the asset (T-2827)."""
+    from beeone_app.assets.doctype.fixed_asset.fixed_asset import REDUCING_BALANCE_MESSAGE, check_method_allowed
+
     total = ZERO
     for no, row in enumerate(rows_of(doc), 1):
         cost = money(row.get("cost"))
@@ -174,6 +243,14 @@ def check_acquisition_rows(doc):
             frappe.throw(_("Первісна вартість у рядку {0} має бути більшою за нуль").format(no), frappe.ValidationError)
         if money(row.get("opening_depreciation")) > cost:
             frappe.throw(_("Накопичений знос у рядку {0} не може перевищувати первісну вартість").format(no), frappe.ValidationError)
+        asset = frappe.db.get_value(
+            "Fixed Asset", row.get("asset"), ["asset_group", "depreciation_method", "liquidation_value"], as_dict=True
+        ) if row.get("asset") else None
+        if asset:
+            method = row.get("depreciation_method") or asset.depreciation_method
+            check_method_allowed(asset.asset_group, method)
+            if method == "reducing_balance" and not (flt(row.get("liquidation_value")) or flt(asset.liquidation_value)) > 0:
+                frappe.throw(_(REDUCING_BALANCE_MESSAGE), frappe.ValidationError)
         total += cost
     doc.total_cost = float(total)
     doc.total_opening_depreciation = float(sum((money(r.get("opening_depreciation")) for r in rows_of(doc)), ZERO))
@@ -188,6 +265,7 @@ def check_not_accepted(doc):
         if row.asset in seen or (state and state != "not_accepted"):
             frappe.throw(_("Актив „{0}“ вже прийнято до обліку").format(title), frappe.ValidationError)
         seen.add(row.asset)
+    check_acquisition_cost(doc)
 
 
 def check_acquisition_stock(doc, movements):
@@ -329,6 +407,63 @@ def transfer_movements(doc) -> dict:
         result.append(_asset_row(doc, no, row.asset, department_from, responsible_from, cost, depreciation, qty, "expense"))
         result.append(_asset_row(doc, no, row.asset, department_to, responsible_to, cost, depreciation, qty, "receipt"))
     return {ASSET_BALANCE: result}
+
+
+def _next_month(doc):
+    from frappe.utils import add_months
+
+    return add_months(first_of_month(doc.posting_date), 1)
+
+
+def _transfer_marker(doc) -> str:
+    return f"{TRANSFER} {doc.name}"
+
+
+def write_transfer_params(doc):
+    """T-2827: the cost of the depreciation moves to the new department from the next month — a record of «Параметри
+    амортизації» from the first day of the next month with the slice of the asset and the department of the receiver
+    (the accrual reads the department from the parameters). The comment marks the record by the document; when a record
+    of that month exists already its department is replaced and the previous one is kept in the comment."""
+    from beeone_app.assets.doctype.depreciation.depreciation import parameters
+
+    valid_from = _next_month(doc)
+    marker = _transfer_marker(doc)
+    for row in rows_of(doc):
+        department_to = row.get("department_to") or doc.get("department_to")
+        if not department_to:
+            continue
+        current = frappe.db.get_all(
+            PARAMS,
+            filters={"organization": doc.organization, "asset": row.asset, "valid_from": ["<=", valid_from]},
+            fields=["name", "valid_from", "department", "comment", "non_production", "suspended", "restart_term"],
+            order_by="valid_from desc", limit_page_length=1,
+        )
+        if not current:
+            continue
+        current = current[0]
+        if current.valid_from == valid_from:
+            frappe.db.set_value(PARAMS, current.name, {
+                "department": department_to,
+                "comment": f"{marker}|{current.department or ''}|{current.comment or ''}",
+            })
+            continue
+        values = {k: v for k, v in parameters(doc.organization, row.asset, valid_from).items() if v is not None}
+        values.update(department=department_to, comment=marker, non_production=current.non_production,
+            suspended=current.suspended)
+        frappe.get_doc({"doctype": PARAMS, "valid_from": valid_from, "organization": doc.organization,
+            "asset": row.asset, **values}).insert(ignore_permissions=True)
+
+
+def remove_transfer_params(doc):
+    marker = _transfer_marker(doc)
+    for row in rows_of(doc):
+        for record in frappe.db.get_all(PARAMS, filters={"organization": doc.organization, "asset": row.asset,
+                "valid_from": _next_month(doc), "comment": ["like", f"{marker}%"]}, fields=["name", "comment"]):
+            if record.comment == marker:
+                frappe.delete_doc(PARAMS, record.name, ignore_permissions=True, force=True)
+            else:
+                _marker, department, comment = (record.comment.split("|", 2) + ["", ""])[:3]
+                frappe.db.set_value(PARAMS, record.name, {"department": department or None, "comment": comment or None})
 
 
 def check_transfer_changes(doc):

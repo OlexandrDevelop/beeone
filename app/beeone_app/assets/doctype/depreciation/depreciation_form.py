@@ -14,6 +14,7 @@ from frappe.utils import add_months
 
 from beeone_app.assets.doctype.depreciation.depreciation import (
     TABLE,
+    asset_balance,
     asset_row,
     calculate_amount,
     candidate_assets,
@@ -22,7 +23,7 @@ from beeone_app.assets.doctype.depreciation.depreciation import (
     months_between,
     month_start,
     parameters,
-    produced_before,
+    term_start,
     year_start_accumulated,
 )
 from beeone_app.core.forms import confirm, on_change
@@ -108,10 +109,19 @@ def _recalc_amount(doc, row):
     cost, accumulated = money(row.get("cost")), money(row.get("accumulated_before"))
     row.residual_before = float(cost - accumulated)
     commissioned = commissioning_date(doc.organization, row.asset, period)
-    first = add_months(month_start(commissioned), 1) if commissioned else period
+    method = row.get("depreciation_method") or values["depreciation_method"]
+    first = month_start(commissioned) if commissioned else period
+    if commissioned and method != "once_50_50":
+        first = add_months(first, 1)
+    start_residual = None
+    restarted = term_start(doc.organization, row.asset, period)
+    if restarted and restarted > first:
+        first = restarted
+        before_cost, before_accumulated = asset_balance(doc.organization, row.asset, restarted)
+        start_residual = before_cost - before_accumulated
     row.amount = float(
         calculate_amount(
-            row.get("depreciation_method") or values["depreciation_method"],
+            method,
             cost,
             accumulated,
             params.get("liquidation_value"),
@@ -119,7 +129,8 @@ def _recalc_amount(doc, row):
             max(months_between(first, period), 0),
             year_start_accumulated(doc.organization, row.asset, period, accumulated),
             row.get("production_volume"),
-            (params.get("production_volume_total") or 0) - produced_before(doc.organization, row.asset, period),
+            params.get("production_volume_total") or 0,
+            start_residual,
         )
     )
 

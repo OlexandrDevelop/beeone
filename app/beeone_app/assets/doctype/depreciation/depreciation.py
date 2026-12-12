@@ -324,11 +324,13 @@ class Depreciation(BeeOneDocument):
                 _("Актив „{0}“ списано документом {1}: амортизацію за місяць вибуття нараховує списання").format(row.asset, disposal),
                 frappe.ValidationError,
             )
-        cost, accumulated = asset_balance(self.organization, row.asset, self.period_month)
+        method = row.depreciation_method
+        cost, accumulated = first_use_balance(self.organization, row.asset, self.period_month, method)
         if money(row.cost) != cost or money(row.accumulated_before) != accumulated:
             frappe.throw(_("Дані активу „{0}“ змінилися, оновіть рядок").format(row.asset), frappe.ValidationError)
         params = parameters(self.organization, row.asset, self.period_month)
-        method = row.depreciation_method
+        if money(row.amount) > ZERO and is_suspended(self.organization, row.asset, self.period_month):
+            frappe.throw(_("Амортизацію активу „{0}“ призупинено").format(row.asset), frappe.ValidationError)
         if method == "production":
             if not (row.production_volume or 0) > 0:
                 frappe.throw(_("Вкажіть обсяг продукції за місяць у рядку {0}").format(n), frappe.ValidationError)
@@ -398,13 +400,18 @@ def calculate_amount(
     year_start_accumulated=None,
     production_volume=0,
     production_volume_total=0,
+    start_residual=None,
 ) -> Decimal:
     """А2: the amount of one month.
 
-    `elapsed_months` — whole months between the first depreciation month (the month after the commissioning) and the
-    month being calculated (0 for the first one). `year_start_accumulated` — the accumulated depreciation at the
-    beginning of the calendar year of the month (defaults to `accumulated`). The result is rounded to 2 places and
-    capped: 0 ≤ amount ≤ R − L; the last month of the term takes the whole rest R − L.
+    `elapsed_months` — whole months between the first depreciation month (the month after the commissioning; for
+    «50 % + 50 %» the month of the commissioning) or the month the current term started (a change of the term, T-2827)
+    and the month being calculated (0 for the first one). `start_residual` — the residual value at the beginning of
+    that term when it was restarted by a later record of the parameters: the straight line then spreads it over `T`
+    (НП(С)БО 7 п. 27). `year_start_accumulated` — the accumulated depreciation at the beginning of the calendar year of
+    the month (defaults to `accumulated`). `production_volume_total` — the whole planned volume: the rate per unit of
+    production is constant, (C − L) / total. The result is rounded to 2 places and capped: 0 ≤ amount ≤ R − L; the
+    last month of the term takes the whole rest R − L.
     """
     C, A, L = money(cost), money(accumulated), money(liquidation_value)
     R = C - A
@@ -417,9 +424,11 @@ def calculate_amount(
     raw = ZERO
 
     if method == "straight_line":
-        raw = (C - L) / T if T else ZERO
+        base = C - L if start_residual is None else money(start_residual) - L
+        raw = base / T if T else ZERO
     elif method == "reducing_balance":
-        if T and C > 0:
+        # the rate 1 − (L / C)^(12 / T) is 1 for L = 0: the method needs a liquidation value above zero
+        if T and C > 0 and L > 0:
             q = 1 - (float(L) / float(C)) ** (12 / T)
             raw = year_residual * Decimal(str(q)) / 12
     elif method == "accelerated_reducing":
@@ -441,7 +450,7 @@ def calculate_amount(
     elif method == "once_100":
         raw = room
     elif method == "once_50_50":
-        # the second half is written by the disposal document, not by a later month
+        # the first half falls in the month of the commissioning; the second half is written by the disposal document
         raw = (C - L) / 2 if elapsed_months == 0 else ZERO
 
     amount = money(raw)
@@ -562,6 +571,58 @@ def parameters(organization, asset, period_month) -> dict:
     return dict(default or {})
 
 
+def is_suspended(organization, asset, period_month) -> bool:
+    """The depreciation of the asset is suspended (reconstruction, conservation; НП(С)БО 7 п. 23) by the latest record
+    of the parameters of the month. Not a part of `parameters()`: a record written from its slice (modernization,
+    transfer) must not carry the suspension over by accident."""
+    return bool(
+        frappe.db.get_value(
+            "Asset Depreciation Params",
+            {"organization": organization, "asset": asset, "valid_from": ["<=", period_month]},
+            "suspended",
+            order_by="valid_from desc",
+        )
+    )
+
+
+def term_start(organization, asset, period_month):
+    """The first day of the month the current term of the depreciation started (T-2827), or None for the term of the
+    acceptance. A later record of the parameters restarts the term when it changes the method, the useful life or the
+    liquidation value, ends a suspension, or is marked «Нова тривалість» (`restart_term`, written by the modernization
+    with a new term): the straight line spreads the residual value over the term that remained from that month
+    (НП(С)БО 7 п. 27, 31). A record that only moves the cost to another department does not restart it."""
+    records = frappe.db.get_all(
+        "Asset Depreciation Params",
+        filters={"organization": organization, "asset": asset, "valid_from": ["<=", period_month]},
+        fields=["valid_from", "depreciation_method", "useful_life_months", "liquidation_value", "suspended", "restart_term"],
+        order_by="valid_from asc",
+        limit_page_length=0,
+    )
+    start, previous = None, None
+    for record in records:
+        if previous is not None:
+            changed = (
+                record.depreciation_method != previous.depreciation_method
+                or int(record.useful_life_months or 0) != int(previous.useful_life_months or 0)
+                or money(record.liquidation_value) != money(previous.liquidation_value)
+            )
+            if changed or previous.suspended or record.restart_term:
+                start = getdate(record.valid_from)
+        previous = record
+    return start
+
+
+def first_use_balance(organization, asset, period_month, method) -> tuple[Decimal, Decimal]:
+    """(cost, accumulated depreciation) the accrual of the month starts from: the register before the month; for
+    «50 % + 50 %» in the month of the commissioning the half is accrued at once, so the whole month is taken
+    (T-2827, НП(С)БО 7 п. 27)."""
+    if method == "once_50_50":
+        commissioned = commissioning_date(organization, asset, period_month)
+        if commissioned and month_start(commissioned) == period_month:
+            return asset_balance(organization, asset, add_months(period_month, 1))
+    return asset_balance(organization, asset, period_month)
+
+
 def asset_department(organization, asset, before):
     """The department of the asset in the register «Майно»: the latest record before the date."""
     found = frappe.db.sql(
@@ -594,23 +655,33 @@ def asset_row(organization, asset, period_month, production_volume=0, check=True
     disposal; `exclude_disposal` — the disposal that asks for the amount of its month)."""
     period_month = month_start(period_month)
     commissioned = commissioning_date(organization, asset, period_month)
-    cost, accumulated = asset_balance(organization, asset, period_month)
     params = parameters(organization, asset, period_month)
     method = params.get("depreciation_method")
     liquidation = money(params.get("liquidation_value"))
+    suspended = is_suspended(organization, asset, period_month)
+    cost, accumulated = first_use_balance(organization, asset, period_month, method)
+    # the first month of the depreciation: the one after the commissioning; «50 % + 50 %» — the month of it (T-2827)
+    first_month = month_start(commissioned) if commissioned else period_month
+    if commissioned and method != "once_50_50":
+        first_month = add_months(first_month, 1)
 
     if check:
-        if not commissioned or commissioned >= period_month or disposed_before(
+        if not commissioned or first_month > period_month or disposed_before(
             organization, asset, add_months(period_month, 1), exclude_disposal
         ):
             return None
-        if method in (None, "", "none") or cost <= 0 or cost - accumulated <= liquidation:
+        if method in (None, "", "none") or cost <= 0 or cost - accumulated <= liquidation or suspended:
             return None
 
-    first_month = add_months(month_start(commissioned), 1) if commissioned else period_month
-    elapsed = max(months_between(first_month, period_month), 0)
+    start_residual, term_from = None, first_month
+    restarted = term_start(organization, asset, period_month)
+    if restarted and restarted > first_month:
+        term_from = restarted
+        before_cost, before_accumulated = asset_balance(organization, asset, restarted)
+        start_residual = before_cost - before_accumulated
+    elapsed = max(months_between(term_from, period_month), 0)
     volume = Decimal(str(production_volume or 0))
-    amount = calculate_amount(
+    amount = ZERO if suspended else calculate_amount(
         method,
         cost,
         accumulated,
@@ -619,7 +690,8 @@ def asset_row(organization, asset, period_month, production_volume=0, check=True
         elapsed,
         year_start_accumulated(organization, asset, period_month, accumulated),
         volume,
-        Decimal(str(params.get("production_volume_total") or 0)) - produced_before(organization, asset, period_month),
+        Decimal(str(params.get("production_volume_total") or 0)),
+        start_residual,
     )
     return {
         "asset": asset,
@@ -636,13 +708,14 @@ def asset_row(organization, asset, period_month, production_volume=0, check=True
 
 
 def candidate_assets(organization, period_month) -> list[str]:
-    """The assets of the organization that have a balance in the register before the month (А1 filters them later)."""
+    """The assets of the organization that have a balance in the register up to the end of the month (А1 filters them
+    later: «50 % + 50 %» of an asset commissioned in the month itself is accrued in it, T-2827)."""
     return [
         r[0]
         for r in frappe.db.sql(
             """select asset from "tabAsset Balance" where organization = %s and posting_date < %s
             group by asset having sum(cost) > 0 order by asset""",
-            (organization, month_start(period_month)),
+            (organization, add_months(month_start(period_month), 1)),
         )
     ]
 

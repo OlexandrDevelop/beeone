@@ -11,7 +11,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, getdate
 
-from beeone_app.assets.doctype.fixed_asset.fixed_asset import TERMLESS_METHODS
+from beeone_app.assets.doctype.fixed_asset.fixed_asset import REDUCING_BALANCE_MESSAGE, TERMLESS_METHODS, check_method_allowed
 from beeone_app.company.settings import is_enabled
 
 REGISTER = "Asset Depreciation Params"
@@ -40,6 +40,8 @@ def ensure_register():
         field("income_expense_item", "Resource"),
         field("business_line", "Resource"),
         field("non_production", "Resource"),
+        field("suspended", "Resource"),
+        field("restart_term", "Resource"),
         field("comment", "Attribute"),
     ]
     values = {
@@ -114,6 +116,7 @@ class AssetDepreciationParams(Document):
         self.valid_from = getdate(self.valid_from).replace(day=1)
         self.check_unique()
         self.check_method()
+        check_method_allowed(frappe.db.get_value("Fixed Asset", self.asset, "asset_group"), self.depreciation_method)
         self.check_liquidation_value()
         self.check_department()
         self.check_expense_item()
@@ -145,6 +148,8 @@ class AssetDepreciationParams(Document):
     def check_liquidation_value(self):
         if flt(self.liquidation_value) < 0:
             frappe.throw(_("Ліквідаційна вартість не може бути від’ємною"), frappe.ValidationError)
+        if self.depreciation_method == "reducing_balance" and not flt(self.liquidation_value) > 0:
+            frappe.throw(_(REDUCING_BALANCE_MESSAGE), frappe.ValidationError)
 
     def check_department(self):
         if not self.department:

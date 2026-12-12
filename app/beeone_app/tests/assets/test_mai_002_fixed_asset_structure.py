@@ -427,7 +427,7 @@ class TestMai002FixedAssetStructure(BeeOneTestCase):
         ]
         for group, method, months in accepted:
             with self.subTest(group=group, method=method):
-                doc = self._insert_raw(asset_group=group, depreciation_method=method, useful_life_months=months)
+                doc = self._insert_raw(asset_group=group, depreciation_method=method, useful_life_months=months, liquidation_value=100)
                 self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
     def test_deletion_mark_blocked_for_asset_in_use(self):

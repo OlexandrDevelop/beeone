@@ -37,3 +37,11 @@ class AssetTransfer(BeeOneDocument):
 
     def make_movements(self):
         return movements.transfer_movements(self)
+
+    def _post_movements(self):
+        super()._post_movements()
+        movements.write_transfer_params(self)
+
+    def _unpost_movements(self):
+        super()._unpost_movements()
+        movements.remove_transfer_params(self)

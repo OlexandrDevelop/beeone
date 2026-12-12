@@ -25,6 +25,23 @@ ALLOWED_METHODS = {
     "land": ("none",),
     "low_value": ("once_100", "once_50_50", "straight_line"),
 }
+# «100 % при введенні» and «50 % + 50 %» are the methods of low-value assets only (НП(С)БО 7 п. 27; T-2827)
+LOW_VALUE_ONLY_METHODS = ("once_100", "once_50_50")
+FIXED_GROUPS = ("buildings", "machinery", "vehicles", "tools_furniture", "other_fixed")
+REDUCING_BALANCE_MESSAGE = "Для методу зменшення залишкової вартості ліквідаційна вартість має бути більшою за нуль"
+
+
+def check_method_allowed(group, method):
+    """«Метод „{м}“ неприпустимий для групи „{г}“»: the one check of the catalog, the parameters register and the acceptance."""
+    if not group or not method:
+        return
+    allowed = ALLOWED_METHODS.get(group)
+    if (allowed and method not in allowed) or (group in FIXED_GROUPS and method in LOW_VALUE_ONLY_METHODS):
+        frappe.throw(
+            _("Метод „{0}“ неприпустимий для групи „{1}“").format(
+                enums.label("depreciation_method", method), enums.label("asset_group", group)
+            )
+        )
 ELEMENT_FIELDS = (
     "asset_group", "intangible_tax_group", "full_name", "inventory_number", "serial_number", "manufacture_year", "manufacturer",
     "depreciation_method", "useful_life_months", "passport",
@@ -150,13 +167,9 @@ class FixedAsset(BeeOneCatalog):
         method = self.depreciation_method
         if not method:
             frappe.throw(_("Не заповнено поле „Метод амортизації за замовчуванням“"), frappe.MandatoryError)
-        allowed = ALLOWED_METHODS.get(self.asset_group)
-        if allowed and method not in allowed:
-            frappe.throw(
-                _("Метод „{0}“ неприпустимий для групи „{1}“").format(
-                    enums.label("depreciation_method", method), enums.label("asset_group", self.asset_group)
-                )
-            )
+        check_method_allowed(self.asset_group, method)
+        if method == "reducing_balance" and not flt(self.liquidation_value) > 0:
+            frappe.throw(_(REDUCING_BALANCE_MESSAGE))
 
         if method in TERMLESS_METHODS:
             self.useful_life_months = None

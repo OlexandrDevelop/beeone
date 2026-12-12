@@ -53,8 +53,8 @@ class TestAssetDocumentsMovements(BeeOneTestCase):
         self.line = make_business_line().name
         self.expense = make_income_expense_item().name
 
-    def _acquire(self, kind="from_investments", **values):
-        asset = make_fixed_asset().name
+    def _acquire(self, kind="from_investments", group="machinery", **values):
+        asset = make_fixed_asset(asset_group=group).name
         row = {"asset": asset, "cost": 1000, "opening_depreciation": 100, "commissioning_date": DATE, "depreciation_method": "straight_line",
             "useful_life_months": 24, "liquidation_value": 10, "income_expense_item": self.expense,
             "business_line": self.line, **values}
@@ -88,6 +88,24 @@ class TestAssetDocumentsMovements(BeeOneTestCase):
         self.assertEqual(frappe.db.get_value("Fixed Asset", asset, "asset_state"), "in_use")
         entries = _rows("Management Entry", doc, ["debit_account", "credit_account", "amount"])
         self.assertEqual(sorted(e.amount for e in entries), [100, 1000])
+
+    def test_acquisition_from_inventory_takes_the_cost_of_the_stock(self):
+        """T-2827: 2 of 5 units at 500 cost 200; a typed cost 250 is refused, the register of the stock gets the cost of the stock."""
+        warehouse = make_business_unit(unit_type="warehouse").name
+        item = make_item()
+        put_stock(self.org, warehouse, item.name, 5, amount=500)
+        asset = make_fixed_asset().name
+        doc = _new("Asset Acquisition", organization=self.org, operation_kind="from_inventory", warehouse=warehouse,
+            department=self.dep_a, assets=[{"asset": asset, "item": item.name, "uom": item.stock_uom, "qty": 2, "cost": 250,
+            "commissioning_date": DATE, "depreciation_method": "straight_line", "useful_life_months": 12,
+            "income_expense_item": self.expense, "business_line": self.line}])
+        with self.assertRaisesRegex(frappe.ValidationError, "не збігається з собівартістю запасів"):
+            doc.submit()
+        doc.reload()
+        doc.assets[0].cost = 200
+        doc.save()
+        doc.submit()
+        self.assertEqual([r.amount for r in _rows("Stock", doc, ["amount"])], [-200])
 
     def test_acquisition_from_inventory_writes_stock(self):
         warehouse = make_business_unit(unit_type="warehouse").name
@@ -165,21 +183,22 @@ class TestAssetDocumentsMovements(BeeOneTestCase):
             doc.submit()
 
     def test_disposal(self):
-        # T-2816: the row is calculated from the register; «50 % + 50 %» — the second half (1000 − 10) / 2 at the disposal
-        _acquisition, asset = self._acquire(depreciation_method="once_50_50")
+        # T-2816: the row is calculated from the register; «50 % + 50 %» — the second half (1000 − 10) / 2 at the disposal;
+        # T-2827: the disposal is in the month of the commissioning, so it takes the first half too: 495 + 495 = 990, more
+        # than what is left of the cost after the opening depreciation 100, the rest 900 is the cap, the residual is 0
+        _acquisition, asset = self._acquire(group="low_value", depreciation_method="once_50_50")
         doc = _new("Asset Disposal", organization=self.org, operation_kind="write_off", reason="Знос", income_expense_item=self.expense,
             business_line=self.line, assets=[{"asset": asset}])
         row = doc.assets[0]
         self.assertEqual((row.department, row.cost, row.depreciation_before, row.final_depreciation, row.residual_value),
-            (self.dep_a, 1000, 100, 495, 405))
+            (self.dep_a, 1000, 100, 900, 0))
         doc.submit()
         rows = _rows("Asset Balance", doc, ["cost", "depreciation", "qty", "direction"])
         self.assertEqual(sorted((r.direction, r.cost, r.depreciation, r.qty) for r in rows),
-            sorted([("receipt", 0, 495, 0), ("expense", -1000, -595, -1)]))
+            sorted([("receipt", 0, 900, 0), ("expense", -1000, -1000, -1)]))
         self.assertEqual(balance("Asset Balance", organization=self.org, asset=asset)["qty"], 0)
         income = _rows("Income Expense", doc, ["expense", "income_expense_item"])
-        # the residual (405, the item of the document) and the second half (495, the item of the depreciation parameters —
-        # the same item here) are one expense of the department
+        # no residual is left; the depreciation of the disposal (900, the item of the depreciation parameters) is the expense
         self.assertEqual([(r.expense, r.income_expense_item) for r in income], [(900, self.expense)])
         self.assertEqual(frappe.db.get_value("Fixed Asset", asset, "asset_state"), "disposed")
         doc.cancel()

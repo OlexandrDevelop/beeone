@@ -75,7 +75,9 @@ class TestAssetDisposalScenario(BeeOneTestCase):
     def _accept(self, method="straight_line", **values):
         from beeone_app.tests.factories.assets import make_fixed_asset
 
-        asset = make_fixed_asset(depreciation_method=method, useful_life_months=12).name
+        group = "low_value" if method == "once_50_50" else "machinery"
+        asset = make_fixed_asset(asset_group=group, depreciation_method=method, useful_life_months=12).name
+        self._invest(asset, 12000)
         row = {"asset": asset, "cost": 12000, "commissioning_date": ACCEPTED, "depreciation_method": method,
             "useful_life_months": 12, "liquidation_value": 0, "income_expense_item": self.depreciation_item,
             "business_line": self.line, **values}
@@ -83,6 +85,17 @@ class TestAssetDisposalScenario(BeeOneTestCase):
             "posting_date": ACCEPTED, "posting_time": "10:00:00", "department": self.department, "assets": [row]}
         ).insert(ignore_permissions=True).submit()
         return asset
+
+    def _invest(self, asset, amount):
+        """T-2827: the cost of the acceptance «З капітальних інвестицій» agrees with the debit balance of 152 / 153 / 154."""
+        from beeone_app.assets.doctype.asset_modernization.asset_modernization import investment_account
+        from beeone_app.tests.factories.ledger import make_ledger_operation
+
+        make_ledger_operation(
+            organization=self.org, posting_date="2026-01-10",
+            entries=[{"account_dr": investment_account(asset) + "1", "subconto_dr_kind_1": "fixed_asset",
+                "subconto_dr_doctype_1": "Fixed Asset", "subconto_dr_1": asset, "account_cr": "401", "amount": amount}],
+        ).submit()
 
     def _accrue(self, *months):
         from beeone_app.finance.month_closing import step_depreciation
@@ -102,7 +115,8 @@ class TestAssetDisposalScenario(BeeOneTestCase):
 
     def _three_months(self, method="straight_line", **values):
         asset = self._accept(method, **values)
-        self._accrue("2026-02-01", "2026-03-01", "2026-04-01")
+        # «50 % + 50 %»: the first half falls in the month of the commissioning (T-2827)
+        self._accrue(*(("2026-01-01",) if method == "once_50_50" else ()), "2026-02-01", "2026-03-01", "2026-04-01")
         return asset
 
     def assertClosed(self, asset):
@@ -202,14 +216,15 @@ class TestAssetDisposalScenario(BeeOneTestCase):
     def test_fifty_fifty_writes_the_second_half_to_the_expense_account(self):
         asset = self._three_months("once_50_50")
         doc = self._disposal(asset=asset)
-        # the first half in February, nothing for March–May, the second half at the disposal
+        # the first half in January (the month of the commissioning), nothing for February–May, the second half at the disposal
         self.assertEqual(self._row(doc), (12000, 6000, 6000, 0))
         doc.submit()
         entries = _entries(doc)
         final = [e for e in entries if e[0] == "СМ-6"]
-        self.assertEqual([(e[2], e[3]) for e in final], [("131", Decimal(6000))])
+        # a low-value asset: the wear account 132 and the asset account 112 (the group of the methods «100 %» and «50 % + 50 %»)
+        self.assertEqual([(e[2], e[3]) for e in final], [("1321", Decimal(6000))])
         self.assertFalse(final[0][1].startswith("97"), final[0])
-        self.assertIn(("СМ-1", "131", "104", Decimal(12000)), entries)
+        self.assertIn(("СМ-1", "1321", "1121", Decimal(12000)), entries)
         self.assertNotIn("СМ-2", [e[0] for e in entries])
         self.assertClosed(asset)
 

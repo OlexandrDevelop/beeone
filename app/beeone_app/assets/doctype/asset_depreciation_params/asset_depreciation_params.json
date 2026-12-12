@@ -17,6 +17,8 @@
   "income_expense_item",
   "business_line",
   "non_production",
+  "suspended",
+  "restart_term",
   "comment"
  ],
  "fields": [
@@ -31,6 +33,8 @@
   {"fieldname": "income_expense_item", "fieldtype": "Link", "label": "Expense Item", "options": "Income Expense Item", "reqd": 1},
   {"fieldname": "business_line", "fieldtype": "Link", "label": "Business Line", "options": "Business Line", "reqd": 1},
   {"fieldname": "non_production", "fieldtype": "Check", "label": "Non-Production Asset", "default": "0"},
+  {"fieldname": "suspended", "fieldtype": "Check", "label": "Depreciation Suspended", "default": "0"},
+  {"fieldname": "restart_term", "fieldtype": "Check", "label": "Restart Term", "default": "0"},
   {"fieldname": "comment", "fieldtype": "Small Text", "label": "Comment"}
  ],
  "is_submittable": 0,

@@ -354,3 +354,5 @@ Fixed Asset,Майно,assets
 Number,Номер
 "Accrue the compensating VAT liability of a liquidated or missing asset (Tax Code art. 189.9, 198.5): Dr 949 Cr 643","Нарахувати компенсуюче податкове зобов'язання ліквідованого або відсутнього активу (ст. 189.9, 198.5 ПКУ): Дт 949 Кт 643"
 Empty: the default VAT rate; also the rate of a free transfer,Не заповнено: типова ставка ПДВ; також ставка безоплатної передачі
+Depreciation Suspended,Амортизацію призупинено
+Restart Term,Новий строк з цього місяця

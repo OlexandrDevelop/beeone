@@ -41,6 +41,8 @@ RESOURCES = [
     "income_expense_item",
     "business_line",
     "non_production",  # MAI-062, docs/майно/параметри-амортизації.md
+    "suspended",  # T-2827: the depreciation is suspended (reconstruction, conservation; НП(С)БО 7 п. 23)
+    "restart_term",  # T-2827: the record restarts the term of the straight line from the residual value
 ]
 SPEC_FIELDS = ["fixed_asset", "salvage_value", "is_depreciated", "start_date"]
 UK_NAMES = {
