@@ -78,11 +78,12 @@ def ledger_enabled_on(organization: str, date: str | datetime.date | None = None
 OPENING_DOCTYPES = ("Opening Balance Entry",)
 
 
-def ledger_enabled_for_document(doc, date: str | datetime.date | None = None) -> bool:
-    """The ledger is on for the document: an opening balance document dated the day before the start is checked on the next day."""
+def ledger_check_date(doc, date: str | datetime.date | None = None):
+    """The date the policy is checked on for the document: an opening balance document (the end of the day before the
+    start of the ledger) is checked on the next day, every other document on its own date."""
     if doc.doctype in OPENING_DOCTYPES and date:
-        date = getdate(date) + datetime.timedelta(days=1)
-    return ledger_enabled_on(doc.organization, date)
+        return getdate(date) + datetime.timedelta(days=1)
+    return date
 
 
 def organizations_with_ledger(date: str | datetime.date | None = None) -> list[str]:

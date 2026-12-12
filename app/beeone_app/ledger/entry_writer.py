@@ -12,7 +12,7 @@ from frappe.beeone.registers import posting
 from frappe.beeone.registers.record_set import RecordSet, register_write
 
 from beeone_app.ledger.chart import LEDGER_ENTRY
-from beeone_app.ledger.policy import ledger_enabled_for_document
+from beeone_app.ledger.policy import ledger_check_date, ledger_enabled_on
 from beeone_app.ledger.subaccounts import resolve_entry
 
 _SUMS = ("amount", "qty_dr", "qty_cr", "currency_amount_dr", "currency_amount_cr")
@@ -41,7 +41,7 @@ def write_entries(doc, entries: list[dict]) -> None:
     # the policy may have been written in this request
     if hasattr(frappe.local, "ledger_policy_cache"):
         del frappe.local.ledger_policy_cache
-    if not ledger_enabled_for_document(doc, moment.date):
+    if not ledger_enabled_on(doc.organization, ledger_check_date(doc, moment.date)):
         with register_write():
             recordset.replace([])
         return
