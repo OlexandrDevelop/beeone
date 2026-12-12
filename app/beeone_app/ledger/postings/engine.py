@@ -9,7 +9,7 @@ from frappe.beeone.registers.record_set import RecordSet, register_write
 
 from beeone_app.ledger.chart import LEDGER_ENTRY
 from beeone_app.ledger.entry_writer import write_entries
-from beeone_app.ledger.policy import ledger_enabled_on
+from beeone_app.ledger.policy import ledger_enabled_for_document
 from beeone_app.ledger.postings import PostingContext, rules_for
 
 # keys of a rule result -> keys of write_entries
@@ -43,7 +43,7 @@ def _entry(rule, raw: dict) -> dict:
 def ledger_entries(doc) -> list[dict]:
     """A1: the entries of the document, ready for ``write_entries``; empty when the organization keeps no ledger."""
     moment = posting.document_moment(doc)
-    if not ledger_enabled_on(doc.organization, moment.date):
+    if not ledger_enabled_for_document(doc, moment.date):
         return []
     # «Відображати в бухобліку» (як ОтражатьВБухгалтерскомУчете в 1С): вимкнена позначка — документ без проводок
     if doc.meta.has_field("reflect_in_ledger") and not doc.get("reflect_in_ledger"):

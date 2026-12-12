@@ -74,6 +74,17 @@ def ledger_enabled_on(organization: str, date: str | datetime.date | None = None
     return bool(val)
 
 
+# the documents of the opening balances stand at the end of the day before the start of the ledger (T-2845)
+OPENING_DOCTYPES = ("Opening Balance Entry",)
+
+
+def ledger_enabled_for_document(doc, date: str | datetime.date | None = None) -> bool:
+    """The ledger is on for the document: an opening balance document dated the day before the start is checked on the next day."""
+    if doc.doctype in OPENING_DOCTYPES and date:
+        date = getdate(date) + datetime.timedelta(days=1)
+    return ledger_enabled_on(doc.organization, date)
+
+
 def organizations_with_ledger(date: str | datetime.date | None = None) -> list[str]:
     """Return list of organization names with ledger_enabled=1 on given date."""
     if date is None:
