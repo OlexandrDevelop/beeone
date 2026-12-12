@@ -30,6 +30,15 @@ class TestTaxInvoicePostings(PostingCase):
             self.assertEntry(entry, "643", "641", 300, dr__counterparty=self.customer, cr__tax_kind="vat")
             self.assertEqual(entry["subconto_dr"]["settlement_document"], ("Sales Shipment", "ВН-T2267-1"), kind)
 
+    def test_pdv_1a_liability_by_the_invoice_on_oneself(self):
+        # T-2836: a summary invoice with the type of the reason «на себе» closes 643 of its base document, not of the summary
+        items = [{"event_document_type": "Sales Shipment", "event_document": "ВН-T2267-1", "vat_rate": None, "base": 1500, "vat_amount": 300}]
+        doc = self._doc("summary_month", no_invoice_reason="below_purchase_price", items=items)
+        result = by_code(entries(doc))
+        self.assertEqual(list(result), ["ПДВ-1а"])
+        self.assertEntry(result["ПДВ-1а"], "643", "641", 300, cr__tax_kind="vat")
+        self.assertEqual(result["ПДВ-1а"]["subconto_dr"]["settlement_document"], ("Sales Shipment", "ВН-T2267-1"))
+
     def test_pdv_2_liability_by_the_prepayment(self):
         result = by_code(entries(self._doc("prepayment", base_document_type="Bank Receipt", base_document="НР-T2267-1")))
         self.assertEqual(list(result), ["ПДВ-2"])

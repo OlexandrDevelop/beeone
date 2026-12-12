@@ -97,7 +97,7 @@ class TestSelfPosting(_Base):
 
     def test_pdv_1a_closes_643_of_the_document_per_base(self):
         doc = self._invoice("below_purchase_price", self._items("Sales Shipment", "ВН-T2836-1", 100, 20) + self._items("Sales Shipment", "ВН-T2836-2", 7))
-        result = [e for e in entries(doc) if e["rule_code"] == "ПДВ-1"]
+        result = [e for e in entries(doc) if e["rule_code"] == "ПДВ-1а"]
         self.assertEqual([(e["account_dr"], e["account_cr"], e["amount"]) for e in result], [("643", "641", Decimal(120)), ("643", "641", Decimal(7))])
         first = result[0]
         self.assertEqual(first["subconto_dr"]["settlement_document"], ("Sales Shipment", "ВН-T2836-1"))
@@ -107,7 +107,7 @@ class TestSelfPosting(_Base):
         write_off = self._write_off()
         liability = by_code(entries(write_off, self._stock()))["СЗ-4"]
         invoice = self._invoice("non_business_use", self._items("Stock Write-off", write_off.name, 100))
-        closing = by_code(entries(invoice))["ПДВ-1"]
+        closing = by_code(entries(invoice))["ПДВ-1а"]
         self.assertEqual(liability["subconto_cr"], closing["subconto_dr"])
 
     def test_643_of_a_sale_keeps_the_counterparty_of_the_shipment(self):
@@ -123,7 +123,7 @@ class TestSelfPosting(_Base):
 
         invoice = self._invoice("below_purchase_price", self._items("Sales Shipment", shipment.name, 20))
         with mock.patch.object(frappe.db, "get_value", side_effect=get_value):
-            closing = by_code(entries(invoice))["ПДВ-1"]
+            closing = by_code(entries(invoice))["ПДВ-1а"]
         self.assertEqual(liability["subconto_cr"], closing["subconto_dr"])
         self.assertEqual(closing["subconto_dr"]["counterparty"], self.customer)
 
@@ -134,6 +134,9 @@ class TestSelfPosting(_Base):
         entry = by_code(entries(doc))["ПДВ-1"]
         self.assertEntry(entry, "643", "641", 300)
         self.assertEqual(entry["subconto_dr"]["settlement_document"], ("Sales Shipment", "ВН-T2836-1"))
+
+    def test_reasons_of_the_invoice_and_of_the_rules_agree(self):
+        self.assertEqual(sorted(vat_rules.SELF_REASONS), sorted(__import__("beeone_app.vat.doctype.tax_invoice.tax_invoice", fromlist=["x"]).SELF_REASONS))
 
     def test_a_non_payer_has_no_liability(self):
         doc = self._invoice("non_business_use", self._items("Stock Write-off", "СЗ-T2836-1", 100))

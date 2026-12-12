@@ -181,11 +181,11 @@ def _payer(doc) -> bool:
     return c.payer(doc)
 
 
-@rule("ПДВ-1", INVOICE, when=lambda ctx: c.kind(ctx.doc) in ("shipment", "summary_month") and _payer(ctx.doc))
+@rule(
+    "ПДВ-1", INVOICE, when=lambda ctx: c.kind(ctx.doc) in ("shipment", "summary_month") and _payer(ctx.doc) and not is_self_invoice(ctx.doc)
+)
 def rule_pdv_1(ctx: PostingContext) -> list[dict]:
     doc = ctx.doc
-    if is_self_invoice(doc):
-        return _self_liability(doc)
     return _liability(doc, c.d(doc.get("total_vat")), _document(doc, "base_document_type", "base_document"), "Податкове зобов'язання з ПДВ")
 
 
@@ -424,8 +424,13 @@ def self_vat_lines(doc) -> list[dict]:
     return lines
 
 
+@rule("ПДВ-1а", INVOICE, when=lambda ctx: is_self_invoice(ctx.doc) and _payer(ctx.doc))
+def rule_pdv_1a(ctx: PostingContext) -> list[dict]:
+    return _self_liability(ctx.doc)
+
+
 def _self_liability(doc) -> list[dict]:
-    """ПДВ-1 of a tax invoice «на себе»: Дт 643 Кт 641 per document of «Основи» with the counterparty and the document of the
+    """ПДВ-1а of a tax invoice «на себе»: Дт 643 Кт 641 per document of «Основи» with the counterparty and the document of the
     entry 949 / 643 it settles, so 643 of every document is closed by its own invoice."""
     amounts = {}
     for row in doc.get("items") or []:
