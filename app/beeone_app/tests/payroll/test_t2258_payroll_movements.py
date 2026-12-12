@@ -101,8 +101,8 @@ class TestT2258PayrollMovements(BeeOneTestCase):
     def test_registers_declared_for_accrual(self):
         from frappe.beeone.registers import meta
 
-        # + Ledger Entry: ЗП-1 … ЗП-5 («Бухгалтерський», docs/зарплата/нарахування-зарплати.md)
-        self.assertEqual(sorted(meta.movement_registers(ACCRUAL)), sorted(REGISTERS + ["Ledger Entry"]))
+        # + Ledger Entry: ЗП-1 … ЗП-5 («Бухгалтерський», docs/зарплата/нарахування-зарплати.md); + Management Entry: УП-НЗ-1…3 (T-2840)
+        self.assertEqual(sorted(meta.movement_registers(ACCRUAL)), sorted(REGISTERS + ["Ledger Entry", "Management Entry"]))
 
     def test_declaration_connected_in_registration(self):
         from beeone_app.core import registration

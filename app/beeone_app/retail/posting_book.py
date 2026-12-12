@@ -20,7 +20,7 @@ from beeone_app.retail import posting_stock, tax_adapter
 
 DOCTYPE = "POS Receipt"
 BOOK = "Tax Book Entry"
-MOVEMENT_REGISTERS = [BOOK]
+MOVEMENT_REGISTERS = [BOOK, "Management Entry"]
 COST_ITEM = "cost_of_goods"
 FOP_GENERAL = "fop_general"
 MONEY = Decimal("0.01")

@@ -295,3 +295,196 @@ def debt_adjustment_entries(doc, movements) -> list[dict]:
         rows.append(_post(doc, chart, "УП-КБ-2", "Списання дебіторської (позабалансово)", "90.2", None, amount,
             (counterparty,)))
     return rows
+
+
+# ---------------------------------------------------------------- T-2840: payroll, retail, production
+
+MANAGEMENT = "Management Entry"
+PAYROLL_REGISTER = "Payroll Register"
+SALES = "Sales Register"
+POS_CASH = "POS Cash Register"
+WIP = "Work In Progress"
+MATERIAL_ELEMENT = "materials"
+LABOUR_ITEMS = {"labour": "payroll", "ssc": "payroll", "other": "other_expenses"}
+
+
+def _signed(value) -> float:
+    """The amount of a storno entry keeps its sign (a negative amount is the same correspondence in reverse)."""
+    return round(float(value or 0), 2)
+
+
+def _sum(rows, field="amount") -> float:
+    return round(sum(float(row.get(field) or 0) for row in rows or []), 2)
+
+
+def _line(doc):
+    from beeone_app.finance.month_closing.business_line import line_of
+
+    return line_of({"business_line": doc.get("business_line")})
+
+
+def _tax_kind(code):
+    return frappe.db.get_value("Tax Kind", {"code": code}) if code else None
+
+
+def _entry_of(doc, chart, code, name, debit, credit, amount, debit_values=(), credit_values=(), **resources):
+    """One entry of a rule; a zero amount without a quantity gives none."""
+    from beeone_app.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
+
+    amount = _signed(amount)
+    if not amount and not any(resources.values()):
+        return None
+    return _entry(doc, chart, debit, credit, amount, f"{code} {name}", debit_values, credit_values, **resources)
+
+
+# ---------------------------------------------------------------- УП-НЗ: Payroll Accrual
+
+
+def _queues(rows):
+    """{(employee, earning kind, department, business line, production order): [income and expense item, …]} of a table."""
+    result = {}
+    for row in rows or []:
+        key = (row.get("employee"), row.get("earning_kind"), row.get("department"), row.get("business_line"),
+            row.get("production_order") or None)
+        result.setdefault(key, []).append(row.get("income_expense_item"))
+    return result
+
+
+def _take(queues, key):
+    items = queues.get(key) or [None]
+    return items.pop(0) if len(items) > 1 else items[0]
+
+
+def payroll_accrual_entries(doc, movements) -> list[dict]:
+    """УП-НЗ-1 Дт 70 Кт 33 (accrual), УП-НЗ-2 Дт 33 Кт 34 (PIT, military levy and other deductions), УП-НЗ-3 Дт 70 Кт 34
+    (employer SSC): the amount of an entry is the amount of the row of «Нарахування і утримання»; the expense item is the
+    one of the row of the document (the register does not keep it)."""
+    chart = _chart()
+    queues = {"accrued": _queues(doc.get("accruals")), "employer_contribution": _queues(doc.get("contributions"))}
+    rows = []
+    for row in movements.get(PAYROLL_REGISTER) or []:
+        kind, employee = row.get("record_kind"), (row.get("employee"),)
+        tax = frappe.db.get_value("Earning Deduction Kind", row.get("earning_kind"), "tax")
+        if kind == "withheld":
+            entry = _entry_of(doc, chart, "УП-НЗ-2", "Утримання із зарплати", "33", "34", row.get("amount"), employee, (tax,))
+        elif kind in queues:
+            key = (row.get("employee"), row.get("earning_kind"), row.get("department"), row.get("business_line"),
+                row.get("production_order") or None)
+            expense = (_take(queues[kind], key), row.get("business_line"), row.get("department"))
+            if kind == "accrued":
+                entry = _entry_of(doc, chart, "УП-НЗ-1", "Нарахування зарплати", "70", "33", row.get("amount"), expense, employee)
+            else:
+                entry = _entry_of(doc, chart, "УП-НЗ-3", "ЄСВ роботодавця", "70", "34", row.get("amount"), expense,
+                    (tax or _tax_kind("ssc"),))
+        else:
+            continue
+        if entry:
+            rows.append(entry)
+    return rows
+
+
+# ---------------------------------------------------------------- УП-РЧ, УП-РП, УП-РЗ: retail documents
+
+RETAIL_CODES = {
+    "POS Receipt": ("УП-РЧ", "Чек РМК"),
+    "POS Return": ("УП-РП", "Повернення по чеку РМК"),
+    "Retail Sales Report Doc": ("УП-РЗ", "Звіт про роздрібні продажі"),
+}
+
+
+def _retail_money(doc, movements) -> list[tuple]:
+    """[(account, subconto values, weight)] of the money of the document: the cash box (10.1) and every acquiring
+    agreement (10.3); a bonus payment moves no money, its weight is None."""
+    parts = []
+    cash = abs(_sum(movements.get(POS_CASH))) + abs(_sum(movements.get("Cash Balance")))
+    if cash:
+        box = doc.get("cash_box") or next((r.get("cash_account") for r in movements.get("Cash Balance") or []), None)
+        if not box and doc.get("pos_register"):
+            box = frappe.db.get_value("POS Register", doc.get("pos_register"), "cash_box")
+        parts.append(("10.1", (box,), cash))
+    for row in movements.get("Acquiring Settlements") or []:
+        if _money(row.get("amount")):
+            parts.append(("10.3", (row.get("acquiring_terminal"),), _money(row.get("amount"))))
+    bonus = round(
+        sum(float(r.get("amount") or 0) for r in doc.get("payments") or [] if r.get("payment_kind") == "bonus"), 2
+    )
+    if bonus and parts:
+        parts.append((None, (), bonus))
+    return parts
+
+
+def retail_entries(doc, movements) -> list[dict]:
+    """The revenue (Дт 10.1 / 10.3 Кт 60), the VAT (Дт 10.1 / 10.3 Кт 34) and the cost of sales (Дт 70 Кт 20.1) of a receipt,
+    a return (the same entries with the opposite sign: the sales and the stock rows of a return are negative / a receipt)
+    and a non-automated retail sales report. The amounts are those of «Продажі», «Запаси» and the money registers; the
+    revenue and the VAT are divided between the cash box and the acquirers in proportion to the money received."""
+    code, name = RETAIL_CODES[doc.doctype]
+    chart = _chart()
+    rows = []
+    sales = movements.get(SALES) or []
+    net, vat = _sum(sales), _sum(sales, "vat_amount")
+    parts = _retail_money(doc, movements)
+    revenue = (_predefined_item("sales_revenue"), doc.get("business_line"))
+    weights = [weight for _account, _values, weight in parts]
+    for total, credit, credit_values, rule, rule_name in (
+        (net, "60", revenue, f"{code}-1", "Виручка"),
+        (vat, "34", (_tax_kind("vat"),), f"{code}-2", "ПДВ"),
+    ):
+        if not total or not parts:
+            continue
+        for (account, values, _weight), share in zip(parts, _shares(total, weights)):
+            if account and share:
+                rows.append(_entry_of(doc, chart, rule, rule_name, account, credit, share, values, credit_values))
+    unit = doc.get("department") or doc.get("store")
+    if not unit and doc.get("pos_register"):
+        unit = frappe.db.get_value("POS Register", doc.get("pos_register"), "store")
+    cost = (_predefined_item("cost_of_goods"), _line(doc), unit)
+    for row in movements.get("Stock") or []:
+        entry = _entry_of(doc, chart, f"{code}-3", "Собівартість", "70", "20.1", -_signed(row.get("amount")), cost,
+            (row.get("warehouse"), row.get("item"), row.get("batch")))
+        if entry:
+            rows.append(entry)
+    return [row for row in rows if row]
+
+
+# ---------------------------------------------------------------- УП-ВИ: Production
+
+
+def production_entries(doc, movements) -> list[dict]:
+    """УП-ВИ-1 Дт 20.1 (products) Кт 20.1 (materials), УП-ВИ-2 Дт 20.1 (products) Кт 70 (labour and the other distributed
+    costs). An assembly: the materials expensed and the labour go to the products; a disassembly: the disassembled item
+    and the labour go to the components. The cost of a source is divided between the receivers in proportion to their
+    cost in «Запаси» (the whole production cost); the quantities are written once per row."""
+    chart = _chart()
+    sources, receivers = [], []  # (credit account, credit values, amount, quantity, code, name) / (values, amount, quantity)
+    for row in movements.get("Stock") or []:
+        values = (row.get("warehouse"), row.get("item"), row.get("batch"))
+        amount, qty = _signed(row.get("amount")), round(float(row.get("qty") or 0), 3)
+        if row.get("direction") == "expense":
+            sources.append(("20.1", values, -amount, -qty, "УП-ВИ-1", "Матеріали у собівартість продукції"))
+        else:
+            receivers.append((values, amount, qty))
+    distributed = {}
+    for row in movements.get(WIP) or []:
+        element = row.get("cost_element")
+        if row.get("direction") == "receipt" and element and element != MATERIAL_ELEMENT:
+            distributed[element] = round(distributed.get(element, 0) + float(row.get("amount") or 0), 2)
+    for element, amount in distributed.items():
+        item = _predefined_item(LABOUR_ITEMS.get(element, "other_expenses"))
+        sources.append(("70", (item, _line(doc), doc.get("department")), amount, 0, "УП-ВИ-2", "Розподілені витрати"))
+    if not receivers:
+        return []
+    weights = [abs(amount) for _values, amount, _qty in receivers]
+    pending = {index: qty for index, (_values, _amount, qty) in enumerate(receivers) if qty}
+    rows = []
+    for account, values, amount, qty, code, name in sources:
+        for index, ((receiver, _cost, _qty), part) in enumerate(zip(receivers, _shares(amount, weights))):
+            resources = {}
+            if qty and index == 0:
+                resources["quantity_credit"] = qty
+            if index in pending:
+                resources["quantity_debit"] = pending.pop(index)
+            entry = _entry_of(doc, chart, code, name, "20.1", account, part, receiver, values, **resources)
+            if entry:
+                rows.append(entry)
+    return rows

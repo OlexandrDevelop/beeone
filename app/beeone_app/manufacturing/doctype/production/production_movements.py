@@ -27,7 +27,7 @@ TO_SHIP = "Stock To Ship"
 TO_RECEIVE = "Stock To Receive"
 WIP = "Work In Progress"
 ORDERS = "Production Orders Register"
-MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, TO_RECEIVE, WIP, ORDERS]
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, TO_RECEIVE, WIP, ORDERS, "Management Entry"]
 MONEY = Decimal("0.01")
 HUNDRED = Decimal(100)
 RELEASED_ELEMENTS = ("labour", "ssc", "other")
@@ -375,7 +375,7 @@ def orders_rows(doc) -> list[dict]:
 
 def make_movements(doc) -> dict[str, list[dict]]:
     """Rows of every register of the document by the register name."""
-    return {
+    result = {
         STOCK: stock_rows(doc),
         IN_WAREHOUSES: in_warehouses_rows(doc),
         TO_SHIP: _order_scheme_rows(doc, expense=True),
@@ -383,3 +383,8 @@ def make_movements(doc) -> dict[str, list[dict]]:
         WIP: wip_rows(doc),
         ORDERS: orders_rows(doc),
     }
+    # УП-ВИ-1, УП-ВИ-2: the amounts are those of «Запаси» and «Незавершене виробництво»
+    from beeone_app.finance.management_postings import production_entries
+
+    result["Management Entry"] = production_entries(doc, result)
+    return result

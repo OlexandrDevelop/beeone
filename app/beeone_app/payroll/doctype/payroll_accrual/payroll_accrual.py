@@ -42,7 +42,7 @@ PERIOD_MESSAGE = "Дата документа в закритому період
 RECALC_MESSAGE = "Утримання/внески не відповідають розрахунку; виконайте „Розрахувати утримання“"
 
 
-MOVEMENT_REGISTERS = [REGISTER, SETTLEMENTS, INCOME_EXPENSE, WORK_IN_PROGRESS]
+MOVEMENT_REGISTERS = [REGISTER, SETTLEMENTS, INCOME_EXPENSE, WORK_IN_PROGRESS, "Management Entry"]
 
 
 def ensure_movement_registers():
@@ -581,7 +581,12 @@ class PayrollAccrual(BeeOneDocument):
             if flt(total.net_pay, 2) != 0
         ]
         expenses, wip = self._cost_movements()
-        return {REGISTER: self._register_movements(), SETTLEMENTS: rows, INCOME_EXPENSE: expenses, WORK_IN_PROGRESS: wip}
+        result = {REGISTER: self._register_movements(), SETTLEMENTS: rows, INCOME_EXPENSE: expenses, WORK_IN_PROGRESS: wip}
+        # УП-НЗ-1…3: the amounts are those of «Нарахування і утримання»
+        from beeone_app.finance.management_postings import payroll_accrual_entries
+
+        result["Management Entry"] = payroll_accrual_entries(self, result)
+        return result
 
     def _register_movements(self):
         """ZAR-069: a receipt (turnover) of «Нарахування і утримання» for every non-zero row of the three tables.

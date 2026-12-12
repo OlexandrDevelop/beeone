@@ -36,7 +36,7 @@ SALES = "Sales Register"
 POS_CASH = "POS Cash Register"
 ACQUIRING = "Acquiring Settlements"
 BOOK = "Tax Book Entry"
-MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SERIAL_STOCK, SALES, POS_CASH, ACQUIRING, BOOK]
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SERIAL_STOCK, SALES, POS_CASH, ACQUIRING, BOOK, "Management Entry"]
 REVENUE_ITEM = "sales_revenue"
 COST_ITEM = "cost_of_goods"
 MONEY = Decimal("0.01")
@@ -298,7 +298,7 @@ def collect(doc) -> dict[str, list[dict]]:
     """Rows of every register; empty unless the return is fiscalized (or waits for sending)."""
     if not posting_stock.applies(doc):
         return {}
-    return {
+    result = {
         STOCK: stock_rows(doc),
         IN_WAREHOUSES: in_warehouses_rows(doc),
         SERIAL_STOCK: serial_rows(doc),
@@ -307,6 +307,11 @@ def collect(doc) -> dict[str, list[dict]]:
         ACQUIRING: acquiring_rows(doc),
         BOOK: book_rows(doc),
     }
+    # УП-РП-1…3: the storno of the revenue, the VAT and the cost of the receipt
+    from beeone_app.finance.management_postings import retail_entries
+
+    result["Management Entry"] = retail_entries(doc, result)
+    return result
 
 
 def check_balances(doc, movements: dict) -> None:

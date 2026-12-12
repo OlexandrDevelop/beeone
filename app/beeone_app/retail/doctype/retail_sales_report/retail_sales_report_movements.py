@@ -42,7 +42,7 @@ SALES = "Sales Register"
 CASH = "Cash Balance"
 ACQUIRING = "Acquiring Settlements"
 FIRST_EVENT = "VAT First Event"
-MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SALES, CASH, ACQUIRING, FIRST_EVENT]
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SALES, CASH, ACQUIRING, FIRST_EVENT, "Management Entry"]
 MONEY = Decimal("0.01")
 
 
@@ -273,7 +273,7 @@ def first_event_movements(doc):
 
 def make_movements(doc) -> dict[str, list[dict]]:
     """Rows of every register of the document: the list the platform posts, cancels and rewrites."""
-    return {
+    result = {
         STOCK: stock_movements(doc),
         IN_WAREHOUSES: in_warehouses_movements(doc),
         SALES: sales_movements(doc),
@@ -281,3 +281,8 @@ def make_movements(doc) -> dict[str, list[dict]]:
         ACQUIRING: acquiring_movements(doc),
         FIRST_EVENT: first_event_movements(doc),
     }
+    # УП-РЗ-1…3 of a non-automated report (an automated one has the entries of its receipts and returns)
+    from beeone_app.finance.management_postings import retail_entries
+
+    result["Management Entry"] = retail_entries(doc, result)
+    return result

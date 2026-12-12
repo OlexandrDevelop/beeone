@@ -245,7 +245,7 @@ class TestRetailSalesReportDoc(BeeOneTestCase):
         self.assertIsInstance(doc, RetailSalesReportDoc)
         self.assertEqual(
             set(doc.make_movements()),
-            {"Stock", "Stock In Warehouses", "Sales Register", "Cash Balance", "Acquiring Settlements", "VAT First Event"},
+            {"Stock", "Stock In Warehouses", "Sales Register", "Cash Balance", "Acquiring Settlements", "VAT First Event", "Management Entry"},
         )
 
     def test_automated_report_writes_no_receipt_movements(self):

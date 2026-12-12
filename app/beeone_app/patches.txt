@@ -82,3 +82,4 @@ beeone_app.patches.t2828_tax_assets
 beeone_app.patches.t2832_required_subconto
 beeone_app.patches.t2838_management_entries_of_documents
 beeone_app.patches.t2839_management_entries_of_warehouse_documents
+beeone_app.patches.t2840_management_entries_payroll_retail_production

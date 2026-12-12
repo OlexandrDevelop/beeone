@@ -443,12 +443,18 @@ class POSReceipt(BeeOneDocument):
 
     def make_movements(self):
         # ROZ-083: «Запаси» and «Запаси на складах» (expense); ROZ-084: «Серійні номери», «Продажі»; ROZ-085: «Гроші в касах РРО», «Розрахунки з еквайрерами»; ROZ-086: «Книга обліку доходів і витрат»; the rest are later tasks
-        return {
+        result = {
             **posting_stock.collect(self),
             **posting_sales.collect(self),
             **posting_cash.collect(self),
             **posting_book.collect(self),
         }
+        if result:
+            # УП-РЧ-1…3: the amounts are those of «Продажі», «Запаси» and the money registers
+            from beeone_app.finance.management_postings import retail_entries
+
+            result["Management Entry"] = retail_entries(self, result)
+        return result
 
     def check_balances(self):
         # ROZ-083: the quantity in «Запаси» must not become negative unless the register allows it
