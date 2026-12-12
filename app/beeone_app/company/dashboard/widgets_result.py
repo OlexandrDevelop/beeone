@@ -158,6 +158,11 @@ def _result_totals(organizations: list[str], start: date, end: date) -> tuple[De
     debit of the accounts 60, expense = debit − credit of the accounts 70 (a reversal is a negative amount)."""
     values: dict = {"start": start, "end": end + timedelta(days=1)}
     conditions = ["e.`posting_date` >= %(start)s and e.`posting_date` < %(end)s", _organizations_condition(organizations, "e", values)]
+    # the entries УП-ЗМ-5…7 of the month closing move 60/70 into 80/50.2: they are not income and expense
+    conditions.append(
+        "not (e.`registrar_type` = 'Month Closing' and (e.`content` like 'УП-ЗМ-5%%' or e.`content` like 'УП-ЗМ-6%%'"
+        " or e.`content` like 'УП-ЗМ-7%%'))"
+    )
     rights = _row_rights(MANAGEMENT_REGISTER, "e")
     if rights:
         conditions.append(rights)

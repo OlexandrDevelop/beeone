@@ -35,7 +35,67 @@ def _rows(doc) -> list[dict]:
     )
 
 
+def _ledger_by_registrar(doc) -> dict:
+    """Turnover of the accounts 60 (credit − debit) and 70 (debit − credit) of the management ledger by registrar,
+    without the entries УП-ЗМ-5…7 of the closing itself (they close 60/70, so they are not the result)."""
+    rows = frappe.db.sql(
+        """select e.registrar_type, e.registrar,
+        sum(case when e.credit_account = '60' or e.credit_account like '60.%%' then e.amount else 0 end)
+        - sum(case when e.debit_account = '60' or e.debit_account like '60.%%' then e.amount else 0 end) as income,
+        sum(case when e.debit_account = '70' or e.debit_account like '70.%%' then e.amount else 0 end)
+        - sum(case when e.credit_account = '70' or e.credit_account like '70.%%' then e.amount else 0 end) as expense
+        from `tabManagement Entry` e
+        where e.organization = %(organization)s and e.posting_date between %(start)s and %(end)s
+        and not (e.registrar_type = 'Month Closing' and (e.content like 'УП-ЗМ-5%%' or e.content like 'УП-ЗМ-6%%'
+        or e.content like 'УП-ЗМ-7%%'))
+        group by e.registrar_type, e.registrar""",
+        {"organization": doc.organization, "start": doc.period_month, "end": get_last_day(doc.period_month)},
+        as_dict=True,
+    )
+    return {(row.registrar_type, row.registrar): [d(row.income), d(row.expense)] for row in rows}
+
+
+def _register_by_registrar(doc) -> dict:
+    rows = frappe.db.sql(
+        """select ie.registrar_type, ie.registrar, sum(ie.income) as income, sum(ie.expense) as expense
+        from `tabIncome Expense` ie
+        where ie.organization = %(organization)s and ie.posting_date between %(start)s and %(end)s
+        group by ie.registrar_type, ie.registrar""",
+        {"organization": doc.organization, "start": doc.period_month, "end": get_last_day(doc.period_month)},
+        as_dict=True,
+    )
+    return {(row.registrar_type, row.registrar): [d(row.income), d(row.expense)] for row in rows}
+
+
+def check_ledger_matches_register(doc) -> None:
+    """Stop the closing if the turnover of 60/70 of «Управлінський» differs from the income and the expense of
+    «Доходи і витрати» of the month by more than 0.01; the message lists the registrars that gave the difference."""
+    ledger, register = _ledger_by_registrar(doc), _register_by_registrar(doc)
+    tolerance = Decimal("0.01")
+    total = [sum((v[i] for v in ledger.values()), Decimal(0)) - sum((v[i] for v in register.values()), Decimal(0)) for i in (0, 1)]
+    if abs(total[0]) <= tolerance and abs(total[1]) <= tolerance:
+        return
+    lines = []
+    for key in sorted(set(ledger) | set(register), key=lambda k: (str(k[0]), str(k[1]))):
+        have, want = ledger.get(key, [Decimal(0), Decimal(0)]), register.get(key, [Decimal(0), Decimal(0)])
+        income, expense = have[0] - want[0], have[1] - want[1]
+        if abs(income) > tolerance or abs(expense) > tolerance:
+            lines.append(
+                _("{0} {1}: доходи {2:+,.2f}, витрати {3:+,.2f}").format(key[0] or "—", key[1] or "—", money(income), money(expense))
+            )
+    frappe.throw(
+        _(
+            "Обороти рахунків 60 і 70 в «Управлінському» не збігаються з доходами і витратами «Доходів і витрат» за місяць "
+            "(різниця: доходи {0:+,.2f}, витрати {1:+,.2f}). Реєстратори з розходженням (різниця «Управлінський» мінус «Доходи і витрати»):"
+        ).format(money(total[0]), money(total[1]))
+        + "<br>"
+        + "<br>".join(lines[:50])
+        + (("<br>" + _("… і ще {0}").format(len(lines) - 50)) if len(lines) > 50 else "")
+    )
+
+
 def run_result(doc) -> StepResult:
+    check_ledger_matches_register(doc)
     rows = _rows(doc)
     groups = defaultdict(lambda: [Decimal(0), Decimal(0)])
     by_item = defaultdict(lambda: [Decimal(0), Decimal(0)])
