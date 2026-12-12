@@ -39407,6 +39407,18 @@ msgstr "Додано до обраного"
 msgid "Amount and quantity cannot both be zero"
 msgstr "Сума й кількість не можуть бути одночасно нульовими"
 
+msgid "Amount, quantity and currency amount cannot all be zero"
+msgstr "Сума, кількість і валютна сума не можуть бути одночасно нульовими"
+
+msgid "Subaccount {0} of account {1} is required"
+msgstr "Субконто {0} рахунку {1} обов'язкове"
+
+msgid "Chart of Accounts {0}: Subconto Required Field must be Check"
+msgstr "План рахунків {0}: поле ознаки «обов'язкове» субконто має бути типу Check"
+
+msgid "Subconto Required Field"
+msgstr "Поле «Обов'язкове» субконто"
+
 msgid "Amount {0} is not a number"
 msgstr "Сума {0} не є числом"
 

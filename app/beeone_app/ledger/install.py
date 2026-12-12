@@ -5,6 +5,7 @@
 
 import frappe
 
+from beeone_app.ledger.data.required_subconto import is_required
 from beeone_app.ledger.data.subconto_kinds import PREDEFINED_SUBCONTO_KINDS
 
 
@@ -43,6 +44,25 @@ def _extend_allowed_doctypes(code, allowed):
         frappe.db.set_value("Subconto Kind", code, "allowed_doctypes", ", ".join(have + missing), update_modified=False)
 
 
+def _row(code, kind, turnover_only) -> dict:
+    """A row of the table «Субконто» of the account `code`; a required kind is flagged (T-2832)."""
+    return {"subconto_kind": kind, "turnover_only": turnover_only, "is_required": is_required(code, kind)}
+
+
+def mark_required_subconto() -> int:
+    """Flag the required subconto of the existing accounts (the patch t2832); never unflags a row. Returns rows changed."""
+    changed = 0
+    rows = frappe.get_all(
+        "Ledger Account Subconto", filters={"parenttype": "Ledger Account", "is_required": 0},
+        fields=["name", "parent", "subconto_kind"],
+    )
+    for row in rows:
+        if is_required(row.parent, row.subconto_kind):
+            frappe.db.set_value("Ledger Account Subconto", row.name, "is_required", 1, update_modified=False)
+            changed += 1
+    return changed
+
+
 def install_accounts_class0():
     """Create missing predefined accounts 000 and class 0; never touch existing ones."""
     from beeone_app.ledger.data.accounts_class0 import ACCOUNTS_CLASS0
@@ -65,7 +85,7 @@ def install_accounts_class0():
                 "off_balance": 1 if "З" in flags else 0,
                 "is_predefined": 1,
                 "description": description,
-                "subconto": [{"subconto_kind": k, "turnover_only": t} for k, t in subconto],
+                "subconto": [_row(code, k, t) for k, t in subconto],
             }
         )
         doc.flags.ignore_links = True
@@ -94,7 +114,7 @@ def install_accounts_class12():
                 "off_balance": 0,
                 "is_predefined": 1,
                 "description": description,
-                "subconto": [{"subconto_kind": s, "turnover_only": 0} for s in subconto],
+                "subconto": [_row(code, s, 0) for s in subconto],
             }
         )
         doc.flags.ignore_links = True
@@ -123,7 +143,7 @@ def install_accounts_class34():
                 "off_balance": 0,
                 "is_predefined": 1,
                 "description": description,
-                "subconto": [{"subconto_kind": k, "turnover_only": t} for k, t in subconto],
+                "subconto": [_row(code, k, t) for k, t in subconto],
             }
         )
         doc.flags.ignore_links = True
@@ -152,7 +172,7 @@ def install_accounts_class7():
                 "off_balance": 0,
                 "is_predefined": 1,
                 "description": description,
-                "subconto": [{"subconto_kind": k, "turnover_only": t} for k, t in subconto],
+                "subconto": [_row(code, k, t) for k, t in subconto],
             }
         )
         doc.flags.ignore_links = True
@@ -181,7 +201,7 @@ def install_accounts_class9():
                 "off_balance": 0,
                 "is_predefined": 1,
                 "description": description,
-                "subconto": [{"subconto_kind": k, "turnover_only": t} for k, t in subconto],
+                "subconto": [_row(code, k, t) for k, t in subconto],
             }
         )
         doc.flags.ignore_links = True
@@ -216,7 +236,7 @@ def install_accounts_class56():
                 "off_balance": 0,
                 "is_predefined": 1,
                 "description": account_name,
-                "subconto": [{"subconto_kind": s, "turnover_only": 0} for s in subconto],
+                "subconto": [_row(code, s, 0) for s in subconto],
             }
         )
         doc.flags.ignore_links = True
@@ -239,10 +259,10 @@ def install_subaccounts():
             continue
         source = frappe.get_doc("Ledger Account", parent)
         quantity = source.quantity_accounting
-        subconto = [{"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only} for r in source.subconto]
+        subconto = [_row(code, r.subconto_kind, r.turnover_only) for r in source.subconto]
         if code in QUANTITY_SUBACCOUNTS:
             quantity = 1
-            subconto = [{"subconto_kind": k, "turnover_only": 0} for k in QUANTITY_SUBACCOUNTS[code]]
+            subconto = [_row(code, k, 0) for k in QUANTITY_SUBACCOUNTS[code]]
         doc = frappe.get_doc(
             {
                 "doctype": "Ledger Account",

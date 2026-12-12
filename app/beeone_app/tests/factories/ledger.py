@@ -67,9 +67,12 @@ def make_ledger_account(code=None, **values):
 
     rows = []
     for kind in subconto:
+        required = 0
+        if isinstance(kind, (tuple, list)):  # (kind, required) — T-2832
+            kind, required = kind
         if not frappe.db.exists("Subconto Kind", kind):
             make_subconto_kind(name=kind, kind_name=kind)
-        rows.append({"subconto_kind": kind, "turnover_only": 0})
+        rows.append({"subconto_kind": kind, "turnover_only": 0, "is_required": required})
 
     doc = frappe.get_doc({
         "doctype": "Ledger Account",

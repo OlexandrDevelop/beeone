@@ -3,6 +3,8 @@
 
 """The only way to write the entries of the regulated ledger (register Ledger Entry)."""
 
+from decimal import ROUND_HALF_UP, Decimal
+
 import frappe
 from frappe import _
 from frappe.beeone.accounting_meta import normalize_accounting_entry
@@ -15,13 +17,22 @@ from beeone_app.ledger.subaccounts import resolve_entry
 
 _SUMS = ("amount", "qty_dr", "qty_cr", "currency_amount_dr", "currency_amount_cr")
 _SIDES = (("debit", "dr"), ("credit", "cr"))
+_CENT = Decimal("0.01")
+
+
+def _cents(value) -> Decimal:
+    """The amount in hryvnias and kopecks: half up, as the accountants round (the column keeps nine decimals)."""
+    return Decimal(str(value or 0)).quantize(_CENT, rounding=ROUND_HALF_UP)
 
 
 def write_entries(doc, entries: list[dict]) -> None:
     """Validate the entries of the registrar `doc` and replace its set in Ledger Entry.
 
+    The amount is rounded to kopecks half up. A required subconto (`Ledger Account Subconto.is_required`) must have a value in
+    an entry of a rule; an entry with a currency amount only (hryvnia 0) is written for a currency account.
+
     The period of the document must be open. An organization without the ledger on the date of the document writes nothing
-    and clears the set. Rows with zero amount and quantity are skipped, identical rows are collapsed (as in 1C). A row the
+    and clears the set. Rows with zero amount, quantity and currency amount are skipped, identical rows are collapsed (as in 1C). A row the
     platform rejects raises "Не вдалося сформувати проводку {Дт} — {Кт} ({зміст}): {причина}" and nothing is written.
     """
     posting.check_period_lock(doc)
@@ -48,7 +59,9 @@ def write_entries(doc, entries: list[dict]) -> None:
 
 
 def _empty(entry: dict) -> bool:
-    return not any(entry.get(key) for key in ("amount", "qty_dr", "qty_cr"))
+    return not any(
+        entry.get(key) for key in ("amount", "qty_dr", "qty_cr", "currency_amount_dr", "currency_amount_cr")
+    )
 
 
 def _collapse(entries: list[dict]) -> list[dict]:
@@ -63,7 +76,13 @@ def _collapse(entries: list[dict]) -> list[dict]:
                 collapsed[key][field] = (collapsed[key].get(field) or 0) + (entry.get(field) or 0)
         else:
             collapsed[key] = {**entry}
-    return [entry for entry in collapsed.values() if not _empty(entry)]
+    result = []
+    for entry in collapsed.values():
+        if entry.get("amount"):
+            entry["amount"] = _cents(entry["amount"])
+        if not _empty(entry):
+            result.append(entry)
+    return result
 
 
 def _row(doc, chart, entry: dict, line_no: int) -> dict:
@@ -73,7 +92,7 @@ def _row(doc, chart, entry: dict, line_no: int) -> dict:
             chart,
             entry.get("account_dr"),
             entry.get("account_cr"),
-            entry.get("amount") or 0,
+            _cents(entry.get("amount")),
             entry.get("qty_dr") or 0,
             entry.get("qty_cr") or 0,
             entry.get("currency_dr"),
@@ -82,6 +101,9 @@ def _row(doc, chart, entry: dict, line_no: int) -> dict:
             entry.get("currency_amount_cr") or 0,
             entry.get("subconto_dr"),
             entry.get("subconto_cr"),
+            # the entries of a manual operation and those carried over from 1C (is_manual) are not refused for an empty
+            # subconto: they are the accountant's responsibility and the history that is already written
+            check_required=not entry.get("is_manual"),
         )
     except frappe.ValidationError as error:
         frappe.clear_messages()

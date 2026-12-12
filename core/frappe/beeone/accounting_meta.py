@@ -95,15 +95,22 @@ def validate_chart_of_accounts(doc):
 		)
 	if child_fields[doc.subconto_turnover_only_field].fieldtype != "Check":
 		frappe.throw(_("Chart of Accounts {0}: Subconto Turnover Only Field must be Check").format(chart))
+	required_field = doc.get("subconto_required_field")
+	if required_field:
+		_require_field(chart, child, child_fields, required_field, _("Subconto Required Field"))
+		if child_fields[required_field].fieldtype != "Check":
+			frappe.throw(_("Chart of Accounts {0}: Subconto Required Field must be Check").format(chart))
 
 
 def normalize_accounting_entry(chart, debit=None, credit=None, amount=0, quantity_debit=0, quantity_credit=0,
 							   currency_debit=None, currency_credit=None, currency_amount_debit=0,
-							   currency_amount_credit=0, subconto_debit=None, subconto_credit=None):
+							   currency_amount_credit=0, subconto_debit=None, subconto_credit=None, check_required=True):
 	"""Return normalized debit/credit fields after applying Chart of Accounts metadata.
 
 	The caller resolves account documents and performs app-specific permission and period checks.
-	Negative amounts are valid reversals. A missing side is valid only for off-balance accounts.
+	Negative amounts are valid reversals. A missing side is valid only for off-balance accounts. An entry with a currency
+	amount only (amount 0) is valid for a currency account. When the chart names a required-subconto field, an empty
+	value of a required subconto is refused unless `check_required` is false (the entries carried over from other systems).
 	"""
 	debit, credit = debit or None, credit or None
 	if not debit and not credit:
@@ -146,6 +153,11 @@ def normalize_accounting_entry(chart, debit=None, credit=None, amount=0, quantit
 			value = values.get(kind)
 			turnover_only = bool(definition.get(chart.subconto_turnover_only_field))
 			if not value:
+				required_field = chart.get("subconto_required_field")
+				if check_required and required_field and definition.get(required_field):
+					frappe.throw(
+						_("Subaccount {0} of account {1} is required").format(kind, account_name), frappe.ValidationError
+					)
 				mapped.append({"type": kind, "doctype": "", "value": "", "turnover_only": turnover_only})
 				continue
 			type_definition = (
@@ -176,6 +188,8 @@ def normalize_accounting_entry(chart, debit=None, credit=None, amount=0, quantit
 			frappe.throw(_("A missing account side is allowed only for off-balance accounts"), frappe.ValidationError)
 	elif debit_off_balance != credit_off_balance:
 		frappe.throw(_("Balance-sheet and off-balance accounts cannot be combined"), frappe.ValidationError)
-	if not amount and not rows["debit"].get("quantity") and not rows["credit"].get("quantity"):
-		frappe.throw(_("Amount and quantity cannot both be zero"), frappe.ValidationError)
+	if not amount and not any(
+		rows[side].get("quantity") or rows[side].get("currency_amount") for side in ("debit", "credit")
+	):
+		frappe.throw(_("Amount, quantity and currency amount cannot all be zero"), frappe.ValidationError)
 	return {"debit": debit, "credit": credit, "amount": amount, **rows}

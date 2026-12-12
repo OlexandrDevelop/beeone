@@ -12,7 +12,7 @@
   "account_doctype", "code_field", "parent_account_field", "group_field", "off_balance_field",
   "quantity_accounting_field", "currency_accounting_field", "subconto_table_field",
   "subconto_type_field", "subconto_type_doctype", "subconto_reference_doctype_field",
-  "subconto_is_dynamic_field", "subconto_turnover_only_field"
+  "subconto_is_dynamic_field", "subconto_turnover_only_field", "subconto_required_field"
  ],
  "fields": [
   {"fieldname": "account_doctype", "fieldtype": "Link", "label": "Account DocType", "options": "DocType", "reqd": 1, "unique": 1, "in_list_view": 1},
@@ -27,7 +27,8 @@
   {"fieldname": "subconto_type_doctype", "fieldtype": "Link", "label": "Subconto Type DocType", "options": "DocType"},
   {"fieldname": "subconto_reference_doctype_field", "fieldtype": "Data", "label": "Subconto Reference DocType Field", "reqd": 1},
   {"fieldname": "subconto_is_dynamic_field", "fieldtype": "Data", "label": "Subconto Is Dynamic Field", "reqd": 1},
-  {"fieldname": "subconto_turnover_only_field", "fieldtype": "Data", "label": "Subconto Turnover Only Field", "reqd": 1}
+  {"fieldname": "subconto_turnover_only_field", "fieldtype": "Data", "label": "Subconto Turnover Only Field", "reqd": 1},
+  {"fieldname": "subconto_required_field", "fieldtype": "Data", "label": "Subconto Required Field", "description": "Optional Check field of the subconto row: a required subconto must have a value in the entries written with the check."}
  ],
  "index_web_pages_for_search": 1,
  "links": [],

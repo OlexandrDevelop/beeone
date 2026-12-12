@@ -20,6 +20,7 @@ CHART_FIELDS = {
     "subconto_reference_doctype_field": "reference_doctype",
     "subconto_is_dynamic_field": "is_dynamic",
     "subconto_turnover_only_field": "turnover_only",
+    "subconto_required_field": "is_required",
 }
 
 

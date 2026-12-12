@@ -64,7 +64,7 @@ def clear_copied_code(doc, source):
     _set_subconto(
         doc,
         [
-            {"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only}
+            {"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only, "is_required": r.is_required}
             for r in getattr(source, "subconto", None) or []
         ],
     )
@@ -110,7 +110,7 @@ def inherit_from_parent(doc, row=None):
         _set(doc, flag, source.get(flag))
     _set_subconto(
         doc,
-        [{"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only} for r in source.subconto],
+        [{"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only, "is_required": r.is_required} for r in source.subconto],
     )
 
 
