@@ -306,6 +306,13 @@ POS_CASH = "POS Cash Register"
 WIP = "Work In Progress"
 MATERIAL_ELEMENT = "materials"
 OTHER_ELEMENT = "other"
+LABOUR_ELEMENT = "labour"
+
+
+def _norm_labour(doc) -> bool:
+    """The labour of the document is the norm of «Операції» (a disassembly always; an assembly unless it takes the work in progress):
+    nobody debited 20.2 with it, so Production takes it from 70 (T-2843)."""
+    return (doc.get("operation_kind") or "assembly") != "assembly" or doc.get("labour_source") != "wip"
 
 
 def _signed(value) -> float:
@@ -478,7 +485,7 @@ def retail_entries(doc, movements) -> list[dict]:
 
 def production_entries(doc, movements) -> list[dict]:
     """УП-ВИ-1 Дт 20.1 (products) Кт 20.1 (materials), УП-ВИ-2 Дт 20.1 (products) Кт 20.2 (labour and SSC taken from work in progress; the «other»
-    costs of «Інші витрати» are returned from 70). An assembly: the materials expensed and the labour go to the products; a disassembly: the disassembled item
+    costs of «Інші витрати» and the norm of the operations («Оплата праці») are returned from 70). An assembly: the materials expensed and the labour go to the products; a disassembly: the disassembled item
     and the labour go to the components. The cost of a source is divided between the receivers in proportion to their
     cost in «Запаси» (the whole production cost); the quantities are written once per row."""
     chart = _chart()
@@ -501,6 +508,10 @@ def production_entries(doc, movements) -> list[dict]:
             # with the same turnover (`production_income_expense`)
             sources.append(("70", (_predefined_item("other_expenses"), _line(doc), doc.get("department")), amount, 0,
                 "УП-ВИ-2", "Розподілені витрати"))
+        elif element == LABOUR_ELEMENT and _norm_labour(doc):
+            # the norm of the operations is expensed as the payroll without an order (70): Production moves it to the cost
+            sources.append(("70", (_predefined_item("payroll"), _line(doc), doc.get("department")), amount, 0,
+                "УП-ВИ-2", "Розподілені витрати"))
         else:
             sources.append(("20.2", (), amount, 0, "УП-ВИ-2", "Розподілені витрати"))
     if not receivers:
@@ -522,23 +533,28 @@ def production_entries(doc, movements) -> list[dict]:
 
 
 def production_income_expense(doc, movements) -> list[dict]:
-    """The «other» costs that «Інші витрати» expensed and Production takes to the products (УП-ВИ-2 Кт 70): a negative
-    expense of «Доходи і витрати» with the same amount, so that 70 and the register agree in every month (T-2842)."""
-    amount = round(
-        sum(
-            float(row.get("amount") or 0)
-            for row in movements.get(WIP) or []
-            if row.get("direction") == "receipt" and row.get("cost_element") == OTHER_ELEMENT
-        ),
-        2,
-    )
-    if not amount:
-        return []
+    """The costs that were expensed (70) and Production takes to the products (УП-ВИ-2 Кт 70): the «other» costs that «Інші витрати»
+    expensed (T-2842) and the norm of the operations (item «Оплата праці», T-2843). Each is a negative expense of «Доходи і витрати»
+    with the amount of the entry, so that 70 and the register agree in every month."""
+    totals = {}
+    for row in movements.get(WIP) or []:
+        element = row.get("cost_element")
+        if row.get("direction") != "receipt":
+            continue
+        if element == OTHER_ELEMENT:
+            item = "other_expenses"
+        elif element == LABOUR_ELEMENT and _norm_labour(doc):
+            item = "payroll"
+        else:
+            continue
+        totals[item] = round(totals.get(item, 0) + float(row.get("amount") or 0), 2)
     return [
         {
             "organization": doc.get("organization"), "department": doc.get("department"), "business_line": _line(doc),
-            "income_expense_item": _predefined_item("other_expenses"), "income": 0, "expense": -amount, "direction": "expense",
+            "income_expense_item": _predefined_item(item), "income": 0, "expense": -amount, "direction": "expense",
         }
+        for item, amount in totals.items()
+        if amount
     ]
 
 
