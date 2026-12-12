@@ -163,9 +163,17 @@ class PurchaseReceipt(BeeOneDocument):
 
         result["Payment Calendar"] = payment_schedule.calendar_movements(self)
         # ZAK-042: the table «Тара» adds rows to its own register and to the stock and settlement registers
-        for register, rows in packaging_movements(self).items():
+        packaging = packaging_movements(self)
+        for register, rows in packaging.items():
             if rows:
                 result[register] = list(result.get(register) or []) + rows
+        if packaging.get("Stock"):
+            # УП-ПН-3 (T-2842): the deposit of the packaging in the management ledger
+            from beeone_app.finance.management_postings import packaging_entries
+
+            result["Management Entry"] = list(result.get("Management Entry") or []) + packaging_entries(
+                self, packaging["Stock"], supplier=True
+            )
         return result
 
     def check_balances(self):

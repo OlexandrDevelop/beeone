@@ -27,7 +27,7 @@ TO_SHIP = "Stock To Ship"
 TO_RECEIVE = "Stock To Receive"
 WIP = "Work In Progress"
 ORDERS = "Production Orders Register"
-MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, TO_RECEIVE, WIP, ORDERS, "Management Entry"]
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, TO_RECEIVE, WIP, ORDERS, "Income Expense", "Management Entry"]
 MONEY = Decimal("0.01")
 HUNDRED = Decimal(100)
 RELEASED_ELEMENTS = ("labour", "ssc", "other")
@@ -384,7 +384,8 @@ def make_movements(doc) -> dict[str, list[dict]]:
         ORDERS: orders_rows(doc),
     }
     # УП-ВИ-1, УП-ВИ-2: the amounts are those of «Запаси» and «Незавершене виробництво»
-    from beeone_app.finance.management_postings import production_entries
+    from beeone_app.finance.management_postings import production_entries, production_income_expense
 
+    result["Income Expense"] = production_income_expense(doc, result)
     result["Management Entry"] = production_entries(doc, result)
     return result

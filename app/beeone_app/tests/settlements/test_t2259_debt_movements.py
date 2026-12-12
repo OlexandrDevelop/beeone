@@ -84,10 +84,11 @@ class TestDebtAdjustmentMovements(unittest.TestCase):
         self.assertEqual(mv[adj.INCOME], [dict(organization="ORG", department=None, business_line="BL",
             income_expense_item="IEI", expense=200.0, direction="expense")])
 
-    def test_write_off_receivable_from_reserve_writes_no_expense(self):
+    def test_write_off_receivable_from_reserve_writes_the_expense(self):
+        # T-2842: the management plan has no reserve, the loss is an expense of the month of the write-off (as УП-КБ-1)
         doc = self.doc("write_off_receivable", [dict(ledger_kind="customer", contract="C-CUST", settlement_type="debt",
             settlement_amount=200, amount=200)], reserve_created=1)
-        self.assertEqual(adj.make_movements(doc)[adj.INCOME], [])
+        self.assertEqual(adj.make_movements(doc)[adj.INCOME][0]["expense"], 200.0)
 
     def test_write_off_payable_income(self):
         doc = self.doc("write_off_payable", [dict(ledger_kind="supplier", contract="C-SUP", settlement_type="debt",

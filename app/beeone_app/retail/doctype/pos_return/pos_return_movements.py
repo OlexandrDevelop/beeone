@@ -36,7 +36,7 @@ SALES = "Sales Register"
 POS_CASH = "POS Cash Register"
 ACQUIRING = "Acquiring Settlements"
 BOOK = "Tax Book Entry"
-MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SERIAL_STOCK, SALES, POS_CASH, ACQUIRING, BOOK, "Management Entry"]
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SERIAL_STOCK, SALES, POS_CASH, ACQUIRING, BOOK, "Income Expense", "Management Entry"]
 REVENUE_ITEM = "sales_revenue"
 COST_ITEM = "cost_of_goods"
 MONEY = Decimal("0.01")
@@ -308,9 +308,10 @@ def collect(doc) -> dict[str, list[dict]]:
         BOOK: book_rows(doc),
     }
     # УП-РП-1…3: the storno of the revenue, the VAT and the cost of the receipt
-    from beeone_app.finance.management_postings import retail_entries
+    from beeone_app.finance.management_postings import retail_entries, retail_income_expense
 
     result["Management Entry"] = retail_entries(doc, result)
+    result["Income Expense"] = retail_income_expense(doc, result["Management Entry"])
     return result
 
 

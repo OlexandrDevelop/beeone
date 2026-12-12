@@ -42,7 +42,7 @@ SALES = "Sales Register"
 CASH = "Cash Balance"
 ACQUIRING = "Acquiring Settlements"
 FIRST_EVENT = "VAT First Event"
-MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SALES, CASH, ACQUIRING, FIRST_EVENT, "Management Entry"]
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SALES, CASH, ACQUIRING, FIRST_EVENT, "Income Expense", "Management Entry"]
 MONEY = Decimal("0.01")
 
 
@@ -282,7 +282,8 @@ def make_movements(doc) -> dict[str, list[dict]]:
         FIRST_EVENT: first_event_movements(doc),
     }
     # УП-РЗ-1…3 of a non-automated report (an automated one has the entries of its receipts and returns)
-    from beeone_app.finance.management_postings import retail_entries
+    from beeone_app.finance.management_postings import retail_entries, retail_income_expense
 
     result["Management Entry"] = retail_entries(doc, result)
+    result["Income Expense"] = retail_income_expense(doc, result["Management Entry"])
     return result

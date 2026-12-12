@@ -186,13 +186,13 @@ class AssetModernization(BeeOneDocument):
         return {ASSET_BALANCE: balance, MANAGEMENT_ENTRY: self._management_entries(amount)}
 
     def _management_entries(self, amount) -> list[dict]:
-        """УП-МД-1: Дт 40 (майно) Кт 60 on the amount."""
+        """УП-МД-1: Дт 40 (майно) Кт 45 (capital investments) on the amount."""
         from beeone_app.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
 
         if not amount:
             return []
         chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
-        return [_entry(self, chart, "40", "60", float(amount), "Модернізація майна", debit_values=(self.asset,))]
+        return [_entry(self, chart, "40", "45", float(amount), "Модернізація майна", debit_values=(self.asset,))]
 
     def _post_movements(self):
         super()._post_movements()

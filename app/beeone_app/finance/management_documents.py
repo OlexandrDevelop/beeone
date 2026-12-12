@@ -41,7 +41,7 @@ DOCUMENTS = {
     "Supplier Return": ("supplier_return_entries", (STOCK, PURCHASES, SUPPLIER)),
     "Stock Write-off": ("stock_write_off_entries", (STOCK, INCOME_EXPENSE)),
     "Stock Surplus": ("stock_surplus_entries", (STOCK, INCOME_EXPENSE)),
-    "Stock Cost Adjustment": ("stock_cost_adjustment_entries", (STOCK,)),
+    "Stock Cost Adjustment": ("stock_cost_adjustment_entries", (STOCK, INCOME_EXPENSE)),
     "Landed Cost": ("landed_cost_entries", (STOCK, SUPPLIER)),
     "Service Act": ("service_act_entries", (SALES, CUSTOMER, INCOME_EXPENSE)),
     "Commission Agent Report": ("commission_agent_report_entries", (CONSIGNMENT, CUSTOMER, INCOME_EXPENSE)),

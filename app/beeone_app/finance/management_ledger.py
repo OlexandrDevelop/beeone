@@ -105,14 +105,14 @@ def ensure_register():
 # code -> (document, debit account, credit account).
 MANAGEMENT_RULES_T2284 = {
     "УП-КР-1": ("Loan Interest Accrual", "70", "36"),
-    "УП-ОР-1": ("Leased Asset Receipt", "60", "36"),
+    "УП-ОР-1": ("Leased Asset Receipt", "45", "36"),
     "УП-ОР-2": ("Leased Asset Receipt", "34", "36"),
     "УП-НО-1": ("Rent Accrual", "70", "31.1"),
     "УП-НО-2": ("Rent Accrual", "34", "31.1"),
     "УП-ФЛ-1": ("Lease Interest Accrual", "70", "36"),
     "УП-СО-1": ("Special Wear Issue", "70", "20.1"),
     "УП-СО-2": ("Special Wear Return", "20.1", "70"),
-    "УП-МД-1": ("Asset Modernization", "40", "60"),
+    "УП-МД-1": ("Asset Modernization", "40", "45"),
     "УП-МП-1": ("Asset Revaluation", "40", "50.1"),
     "УП-МП-2": ("Asset Revaluation", "50.1", "41"),
     "УП-ДВ-1": ("Dividend Accrual", "50.2", "34"),

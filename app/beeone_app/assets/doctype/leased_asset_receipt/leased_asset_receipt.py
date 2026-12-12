@@ -168,7 +168,7 @@ class LeasedAssetReceipt(BeeOneDocument):
         return {MANAGEMENT_ENTRY: self._management_entries()}
 
     def _management_entries(self) -> list[dict]:
-        """УП-ОР-1: Дт 60 (as УП-ПОМ-2 credits) Кт 36 (lessor; contract) on `amount`; УП-ОР-2: Дт 34 (ПДВ) Кт 36 on
+        """УП-ОР-1: Дт 45 (capital investments, as УП-ПОМ-2 credits) Кт 36 (lessor; contract) on `amount`; УП-ОР-2: Дт 34 (ПДВ) Кт 36 on
         `vat_amount`, if > 0. The operating lease has no management entries."""
         from beeone_app.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
 
@@ -180,7 +180,7 @@ class LeasedAssetReceipt(BeeOneDocument):
         result = []
         if flt(self.amount) > 0:
             result.append(
-                _entry(self, chart, "60", "36", float(flt(self.amount, 2)), "УП-ОР-1 Отримання майна у фінансову оренду",
+                _entry(self, chart, "45", "36", float(flt(self.amount, 2)), "УП-ОР-1 Отримання майна у фінансову оренду",
                     credit_values=creditor)
             )
         if flt(self.vat_amount) > 0:

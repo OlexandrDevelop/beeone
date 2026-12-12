@@ -211,7 +211,15 @@ class SalesShipment(BeeOneDocument):
     def make_movements(self):
         result = collect_movements(self)
         # PRD-191: the table «Тара» adds rows to its own register and to the stock and settlement registers
-        for register, rows in packaging_movements(self).items():
+        packaging = packaging_movements(self)
+        for register, rows in packaging.items():
             if rows:
                 result[register] = list(result.get(register) or []) + rows
+        if packaging.get("Stock"):
+            # УП-ВН-3 (T-2842): the deposit of the packaging in the management ledger
+            from beeone_app.finance.management_postings import packaging_entries
+
+            result["Management Entry"] = list(result.get("Management Entry") or []) + packaging_entries(
+                self, packaging["Stock"], supplier=False
+            )
         return result

@@ -36,7 +36,7 @@ FROM_INVESTMENTS = "from_investments"
 SURPLUS = "surplus"
 
 REGISTERS = {
-    ACQUISITION: [ASSET_BALANCE, STOCK, IN_WAREHOUSES, MANAGEMENT_ENTRY],
+    ACQUISITION: [ASSET_BALANCE, STOCK, IN_WAREHOUSES, INCOME_EXPENSE, MANAGEMENT_ENTRY],
     TRANSFER: [ASSET_BALANCE],
     DISPOSAL: [ASSET_BALANCE, INCOME_EXPENSE, MANAGEMENT_ENTRY],
 }
@@ -162,8 +162,24 @@ def acquisition_movements(doc) -> dict:
         ASSET_BALANCE: balance,
         STOCK: stock,
         IN_WAREHOUSES: in_warehouses,
+        INCOME_EXPENSE: _surplus_income(doc, rows),
         MANAGEMENT_ENTRY: _acquisition_management(doc, rows),
     }
+
+
+def _surplus_income(doc, rows) -> list[dict]:
+    """The surplus found by the inventory is an income of the month (УП-ПОМ-3 Кт 60): an income of «Доходи і витрати» by the
+    item `surplus_income` (T-2842), so that 60 and the register agree."""
+    if doc.operation_kind != SURPLUS:
+        return []
+    item = frappe.db.get_value("Income Expense Item", {"predefined_id": "surplus_income"}, "name")
+    result = []
+    for row in rows:
+        cost = float(money(row.cost))
+        if cost and item:
+            result.append({"organization": doc.organization, "department": None, "business_line": _business_line(row), "income_expense_item": item,
+                "income": cost, "expense": 0, "direction": "receipt"})
+    return result
 
 
 def stock_issue_costs(doc) -> dict:
@@ -298,7 +314,7 @@ def check_acquisition_stock(doc, movements):
 
 
 def _acquisition_management(doc, rows) -> list[dict]:
-    """УП-ПОМ-1…4: Дт 40 Кт 20.1 (from stock) / 60 (investments, surplus); Дт 00 Кт 41 for the opening depreciation."""
+    """УП-ПОМ-1…4: Дт 40 Кт 20.1 (from stock) / 45 (capital investments) / 60 (surplus); Дт 00 Кт 41 for the opening depreciation."""
     from beeone_app.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
 
     chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
@@ -315,7 +331,7 @@ def _acquisition_management(doc, rows) -> list[dict]:
                 result.append(_entry(doc, chart, "40", "60", cost, "Лишок майна за інвентаризацією",
                     debit_values=(row.asset,), credit_values=(item, _business_line(row)), quantity_debit=1))
             else:
-                result.append(_entry(doc, chart, "40", "60", cost, "Введення в експлуатацію",
+                result.append(_entry(doc, chart, "40", "45", cost, "Введення в експлуатацію",
                     debit_values=(row.asset,), quantity_debit=1))
         depreciation = float(money(row.get("opening_depreciation")))
         if depreciation:

@@ -451,9 +451,10 @@ class POSReceipt(BeeOneDocument):
         }
         if result:
             # УП-РЧ-1…3: the amounts are those of «Продажі», «Запаси» and the money registers
-            from beeone_app.finance.management_postings import retail_entries
+            from beeone_app.finance.management_postings import retail_entries, retail_income_expense
 
             result["Management Entry"] = retail_entries(self, result)
+            result["Income Expense"] = retail_income_expense(self, result["Management Entry"])
         return result
 
     def check_balances(self):

@@ -20,7 +20,8 @@ from beeone_app.core.numbering import name_for
 DEFAULT_PREFIX = "КВП"
 DOCTYPE = "Stock Cost Adjustment"
 STOCK = "Stock"
-MOVEMENT_REGISTERS = [STOCK]
+INCOME_EXPENSE = "Income Expense"
+MOVEMENT_REGISTERS = [STOCK, INCOME_EXPENSE]
 CENT = Decimal("0.01")
 
 
@@ -34,7 +35,8 @@ def ensure_movement_registers():
     from frappe.beeone.registers import meta
 
     current = meta.movement_registers(DOCTYPE)
-    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    # «Доходи і витрати» may be created after the document on an installation: only the registers that exist are declared
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current and frappe.db.exists("Register", name)]
     if wanted != current:
         from beeone_app.hooks import ensure_document_movements
 
@@ -86,7 +88,23 @@ class StockCostAdjustment(BeeOneDocument):
             })
         from beeone_app.finance.management_documents import with_management
 
-        return with_management(self, {STOCK: stock})
+        return with_management(self, {STOCK: stock, INCOME_EXPENSE: income_expense_rows(self, stock)})
+
+
+def income_expense_rows(doc, stock) -> list[dict]:
+    """УП-КВ (T-2842): a growth of the cost of a batch lowers the cost of sales (a negative expense «Собівартість реалізації»),
+    a fall raises it; the closing of the month then costs the units already sold from the corrected layers."""
+    from beeone_app.finance.management_documents import _line, _predefined
+
+    item, line = _predefined("cost_of_goods"), _line(doc)
+    return [
+        {
+            "organization": doc.organization, "department": None, "business_line": line, "income_expense_item": item,
+            "income": 0, "expense": -row["amount"], "direction": "expense", "line_no": row["line_no"],
+        }
+        for row in stock
+        if row["amount"]
+    ]
 
 
 def adjustments(organization, end=None, since=None, receipts=None) -> dict:

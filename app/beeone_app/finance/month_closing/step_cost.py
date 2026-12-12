@@ -26,8 +26,13 @@ from beeone_app.finance.month_closing import (
 from beeone_app.finance.month_closing.business_line import line_of
 
 NEUTRAL = ("Stock Transfer", "Stock Reservation", "Month Closing")
-SALE_REGISTRARS = ("Sales Shipment", "Commission Agent Report", "Retail Sales Report", "Service Act")
-WRITE_OFF = "Stock Write Off"
+SALE_REGISTRARS = (
+    "Sales Shipment", "Commission Agent Report", "Retail Sales Report", "Retail Sales Report Doc", "POS Receipt", "POS Return",
+    "Service Act",
+)
+# `operation_kind` of the sale documents: a sale; a non-automated retail report (an automated one writes no stock rows)
+SALE_KINDS = ("sale", "non_automated")
+COMMISSION_TRANSFER = "commission_transfer"
 DIMENSIONS = ("organization", "warehouse", "item", "item_variant", "batch", "customer_order", "production_order")
 EPSILON = Decimal("0.000001")
 
@@ -412,7 +417,7 @@ def _delta(row, amount) -> Decimal:
 
 
 # the registrars whose posting already writes the cost of sales (the closing adds only the correction)
-SHIPMENT_POSTED_COST = {"Sales Shipment": True}
+SHIPMENT_POSTED_COST = {"Sales Shipment": True, "POS Receipt": True, "POS Return": True, "Retail Sales Report Doc": True}
 
 
 def run_cost(doc) -> StepResult:
@@ -441,7 +446,7 @@ def run_cost(doc) -> StepResult:
         base = {"organization": doc.organization, "department": values.get("department"), "business_line": line, "direction": "expense"}
         order = {"order_type": "Customer Order", "order": row.get("customer_order")} if row.get("customer_order") else {}
         subconto_stock = (row.get("warehouse"), row["item"], row.get("batch"))
-        if row["registrar_type"] in SALE_REGISTRARS and values.get("operation_kind", "sale") == "sale":
+        if row["registrar_type"] in SALE_REGISTRARS and values.get("operation_kind", "sale") in SALE_KINDS:
             # the shipment writes its cost at posting (FIFO of the batches as in 1С, user 2026-11-23): the closing writes
             # only the correction `amount − posted` to «Доходи і витрати», «Продажі» and «Управлінський»
             if SHIPMENT_POSTED_COST.get(row["registrar_type"]):
@@ -462,7 +467,10 @@ def run_cost(doc) -> StepResult:
                 entry("УП-ЗМ-1", _("Собівартість реалізації"), doc.organization, "70", "20.1", amount,
                       (cost_item, line, values.get("department")), subconto_stock)
             )
-        elif row["registrar_type"] == WRITE_OFF and delta:
+        elif delta and values.get("operation_kind") != COMMISSION_TRANSFER:
+            # a write-off and every other expense of stock (production, special wear, …): the correction is an expense of the
+            # period by the item of the document (T-2842: 20.1 stays equal to «Запаси»); goods passed to a commission agent
+            # stay in the stock, only the estimate changes (docs/фінанси/закриття-місяця.md, «Приймач вартості»)
             item = values.get("income_expense_item") or other_item
             income.append({**base, **order, "income_expense_item": item, "expense": money(-delta)})
             entries.append(

@@ -6,7 +6,7 @@
 Source of truth: docs/взаєморозрахунки/коригування-боргу.md («Підсумки», «Рухи по регістрах»):
 * settlements (customer / supplier by `ledger_kind` of the row): the write-offs and «Зменшити борг» — an expense,
   «Збільшити борг» — a receipt; keys: organization, counterparty, contract, settlement document, order, type;
-* «Доходи і витрати»: `write_off_receivable` without `reserve_created` — an expense, `write_off_payable` — an income,
+* «Доходи і витрати»: `write_off_receivable` — an expense (also with `reserve_created`: the management plan has no reserve, T-2842), `write_off_payable` — an income,
   `manual` — by the sign of the rows (a decrease of a receivable — expense, an increase — income; a decrease of a
   payable — income, an increase — expense); the amount is |document_amount| (for `manual` the net of the rows).
 The settlement registers keep the sign (an expense is negative); «Доходи і витрати» writes positive `income`/`expense`.
@@ -19,6 +19,7 @@ SUPPLIER = "Supplier Settlements"
 INCOME = "Income Expense"
 MANAGEMENT = "Management Entry"
 REGISTERS = [CUSTOMER, SUPPLIER, INCOME, MANAGEMENT]
+DEFAULT_ITEMS = {"write_off_receivable": "bad_debt", "write_off_payable": "payable_write_off_income"}
 
 
 def ensure_movement_registers():
@@ -89,8 +90,6 @@ def _settlement_rows(doc, register):
 def _income_rows(doc):
     kind = doc.operation_kind
     if kind == "write_off_receivable":
-        if doc.get("reserve_created"):
-            return []
         net = -sum(abs(float(r.get("amount") or 0)) for r in doc.get("debts") or [])
     elif kind == "write_off_payable":
         net = sum(abs(float(r.get("amount") or 0)) for r in doc.get("debts") or [])
@@ -102,10 +101,14 @@ def _income_rows(doc):
             increase = not _decrease(doc, row)
             # receivable: increase → income, decrease → expense; payable: decrease → income, increase → expense
             net += amount if (receivable == increase) else -amount
-    if not net or not doc.get("income_expense_item"):
+    # the same item as УП-КБ-1…3 of «Управлінський» (the predefined one when the document has none)
+    item = doc.get("income_expense_item") or (
+        frappe.db.get_value("Income Expense Item", {"predefined_id": DEFAULT_ITEMS[kind]}) if kind in DEFAULT_ITEMS else None
+    )
+    if not net or not item:
         return []
     base = {"organization": doc.organization, "department": None, "business_line": doc.get("business_line"),
-        "income_expense_item": doc.income_expense_item}
+        "income_expense_item": item}
     if net > 0:
         return [{**base, "income": round(net, 2), "direction": "receipt"}]
     return [{**base, "expense": round(-net, 2), "direction": "expense"}]
