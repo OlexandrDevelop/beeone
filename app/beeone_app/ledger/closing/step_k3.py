@@ -188,11 +188,22 @@ def _unallocated_entries(doc, first_day, last_day, unallocated) -> list[dict]:
     return entries
 
 
-def _output_rows(doc, first_day, last_day) -> dict:
+def _finished_columns(side: str) -> str:
+    """Columns of the product key on 26: item, warehouse, batch and the document type of the batch (a dynamic subconto)."""
+    slots = [_slot(FINISHED, kind) for kind in (PRODUCT, WAREHOUSE, BATCH)]
+    return ", ".join([f"subconto_{side}_{slot}" for slot in slots] + [f"subconto_{side}_doctype_{slots[-1]}"])
+
+
+def _finished_key(row) -> tuple:
+    """(item, warehouse, (document type, batch) or None) of the columns of _finished_columns."""
+    item, warehouse, batch, doctype = row
+    return (item, warehouse, (doctype, batch) if batch else None)
+
+
+def _output_rows(doc, first_day, last_day, keep_empty=False) -> dict:
     """{group: [((product, warehouse, batch), amount)]} of the output of the month: Дт 26 Кт 23, К3 of this document left out."""
     group_slot = _slot(PRODUCTION, GROUP)
-    product_slots = [_slot(FINISHED, kind) for kind in (PRODUCT, WAREHOUSE, BATCH)]
-    columns = ", ".join(f"subconto_dr_{slot}" for slot in product_slots)
+    columns = _finished_columns("dr")
     rows = frappe.db.sql(
         f"""select subconto_cr_{group_slot}, {columns}, sum(amount) from `tabLedger Entry`
         where organization = %(org)s and account_dr = %(fin)s and account_cr = %(prod)s
@@ -203,8 +214,8 @@ def _output_rows(doc, first_day, last_day) -> dict:
     result: dict = {}
     for row in rows:
         amount = _d(row[-1])
-        if row[0] and amount > 0:
-            result.setdefault(row[0], []).append((tuple(row[1:-1]), amount))
+        if (row[0] or keep_empty) and amount > 0:
+            result.setdefault(row[0], []).append((_finished_key(row[1:-1]), amount))
     return {group: sorted(items, key=lambda pair: tuple(str(v) for v in pair[0])) for group, items in result.items()}
 
 
@@ -235,16 +246,57 @@ def _output_entries(doc, first_day, last_day, allocation) -> tuple[list[dict], d
     return entries, given
 
 
+def _variance_entries(doc, first_day, last_day, own) -> tuple[list[dict], dict]:
+    """(1a) The credit balance of 23 of a group with an output in the month (the output was costed above the costs
+    accumulated on 23, e.g. the labour by the operations norm that no payroll entry debited) is the variance of the
+    output cost: Дт 23 Кт 26 (product) brings 26 to the actual costs; the part sold goes back from 90х in _sale_entries.
+    `own` are the entries of К3 made before (allocation, output). Returns the entries and {product key: -amount}."""
+    group_slot = _slot(PRODUCTION, GROUP)
+    cells = _balances(doc, PRODUCTION, (GROUP, ITEM, DEPARTMENT), last_day)
+    for entry in own:
+        for side, sign in (("dr", 1), ("cr", -1)):
+            if entry[f"account_{side}"] == PRODUCTION:
+                sub = entry[f"subconto_{side}"]
+                key = (sub.get(GROUP), sub.get(ITEM), sub.get(DEPARTMENT))
+                cells[key] = cells.get(key, Decimal(0)) + sign * entry["amount"]
+    by_group: dict = {}
+    for key, amount in cells.items():
+        by_group[key[0]] = by_group.get(key[0], Decimal(0)) + amount
+    # a product without an item category has the empty group: its output is corrected as well
+    outputs = _output_rows(doc, first_day, last_day, keep_empty=True)
+    entries, given = [], {}
+    for group, net in sorted(by_group.items(), key=lambda pair: str(pair[0])):
+        if net >= 0 or group not in outputs:
+            continue
+        credit = sorted(((key, -amount) for key, amount in cells.items() if key[0] == group and amount < 0), key=str)
+        for (_group, item, department), part in _split(-net, credit):
+            for product, share in _split(part, outputs[group]):
+                if not share:
+                    continue
+                given[product] = given.get(product, Decimal(0)) - share
+                entries.append(
+                    {
+                        "account_dr": PRODUCTION,
+                        "account_cr": FINISHED,
+                        "amount": share,
+                        "subconto_dr": {GROUP: group, ITEM: item, DEPARTMENT: department},
+                        "subconto_cr": _product_subconto(product),
+                        "content": "Коригування собівартості випуску до фактичних витрат",
+                        "rule_code": RULE_CODE,
+                    }
+                )
+    return entries, given
+
+
 def _product_subconto(key) -> dict:
     return {kind: value for kind, value in zip((PRODUCT, WAREHOUSE, BATCH), key) if value}
 
 
 def _earlier_overhead(doc, last_day) -> dict:
     """{(product, warehouse, batch): amount} of the overhead on 26 left by the К3 of the earlier closings."""
-    slots = [_slot(FINISHED, kind) for kind in (PRODUCT, WAREHOUSE, BATCH)]
     result: dict = {}
     for side, sign in (("dr", 1), ("cr", -1)):
-        columns = ", ".join(f"subconto_{side}_{slot}" for slot in slots)
+        columns = _finished_columns(side)
         rows = frappe.db.sql(
             f"""select {columns}, sum(amount) from `tabLedger Entry`
             where organization = %(org)s and account_{side} = %(fin)s and rule_code = %(rule)s
@@ -252,7 +304,7 @@ def _earlier_overhead(doc, last_day) -> dict:
             {**_params(doc, None, last_day), "fin": FINISHED},
         )
         for row in rows:
-            key = tuple(row[:-1])
+            key = _finished_key(row[:-1])
             result[key] = result.get(key, Decimal(0)) + sign * _d(row[-1])
     return {key: amount for key, amount in result.items() if amount}
 
@@ -317,7 +369,7 @@ def _sale_entries(doc, first_day, last_day, given) -> list[dict]:
     shares: dict = {}
     entries = []
     for key, amount in sorted(pool.items(), key=lambda pair: tuple(str(v) for v in pair[0])):
-        if amount <= 0 or not key[0]:
+        if not amount or not key[0]:
             continue
         if key[0] not in shares:
             shares[key[0]] = _sold_share(doc, key[0], first_day, last_day)
@@ -328,17 +380,18 @@ def _sale_entries(doc, first_day, last_day, given) -> list[dict]:
         for (account, raw), part in _split(written, sales):
             if not part:
                 continue
-            entries.append(
-                {
-                    "account_dr": account,
-                    "account_cr": FINISHED,
-                    "amount": part,
-                    "subconto_dr": _sales_subconto(raw),
-                    "subconto_cr": _product_subconto(key),
-                    "content": "Загальновиробничі витрати у собівартості реалізації",
-                    "rule_code": RULE_CODE,
-                }
-            )
+            entry = {
+                "amount": abs(part),
+                "content": "Загальновиробничі витрати у собівартості реалізації",
+                "rule_code": RULE_CODE,
+            }
+            if part > 0:
+                entry |= {"account_dr": account, "account_cr": FINISHED, "subconto_dr": _sales_subconto(raw), "subconto_cr": _product_subconto(key)}
+            else:
+                # the variance below zero: the part sold gives the cost of sales back
+                entry |= {"account_dr": FINISHED, "account_cr": account, "subconto_dr": _product_subconto(key), "subconto_cr": _sales_subconto(raw)}
+                entry["content"] = "Коригування собівартості реалізації до фактичних витрат"
+            entries.append(entry)
     return entries
 
 
@@ -379,6 +432,10 @@ def build_entries(doc) -> tuple[list[dict], list]:
     entries, released, unallocated = _allocation_entries(doc, first_day, last_day, messages)
     output, given = _output_entries(doc, first_day, last_day, entries)
     entries += output
+    variance, lowered = _variance_entries(doc, first_day, last_day, entries)
+    entries += variance
+    for key, amount in lowered.items():
+        given[key] = given.get(key, Decimal(0)) + amount
     entries += _sale_entries(doc, first_day, last_day, given)
     entries += _unallocated_entries(doc, first_day, last_day, unallocated)
     entries += _service_entries(doc, first_day, last_day, released)
