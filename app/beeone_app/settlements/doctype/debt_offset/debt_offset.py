@@ -61,4 +61,9 @@ class DebtOffset(BeeOneDocument):
         run_post_checks(self)
 
     def make_movements(self):
-        return collect_movements(self)
+        result = collect_movements(self)
+        # УП-ВЗЛ-1…6: the amounts are those of the settlement movements (in each organization of the document)
+        from beeone_app.finance.management_postings import debt_offset_entries
+
+        result["Management Entry"] = debt_offset_entries(self, result)
+        return result

@@ -41,6 +41,7 @@ MOVEMENT_REGISTERS = [
     "Payment Calendar",
     "Invoices for Payment Register",
     "Income Expense Cash Basis",
+    "Management Entry",
 ]
 CUSTOMER_PAYMENT = "customer_payment"
 CUSTOMER_REFUND = "customer_refund"
@@ -275,13 +276,18 @@ class CardPayment(BeeOneDocument):
     # ------------------------------------------------------------ GRO-221: the movements
 
     def make_movements(self):
-        return {
+        result = {
             ACQUIRING_REGISTER: self.acquiring_movements(),
             "Customer Settlements": self.customer_settlement_movements(),
             "Payment Calendar": self.payment_calendar_movements(),
             "Invoices for Payment Register": self.invoice_movements(),
             "Income Expense Cash Basis": self.cash_basis_movements(),
         }
+        # УП-ПК-1, УП-ПК-2: the amounts are those of the settlement movements
+        from beeone_app.finance.management_postings import card_payment_entries
+
+        result["Management Entry"] = card_payment_entries(self, result)
+        return result
 
     def acquiring_movements(self) -> list[dict]:
         """«Розрахунки з еквайрерами»: one row from the header, always; receipt for a payment, expense (negative) for a refund.

@@ -17,7 +17,8 @@ import frappe
 CUSTOMER = "Customer Settlements"
 SUPPLIER = "Supplier Settlements"
 INCOME = "Income Expense"
-REGISTERS = [CUSTOMER, SUPPLIER, INCOME]
+MANAGEMENT = "Management Entry"
+REGISTERS = [CUSTOMER, SUPPLIER, INCOME, MANAGEMENT]
 
 
 def ensure_movement_registers():

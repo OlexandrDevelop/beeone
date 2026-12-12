@@ -27,7 +27,12 @@ class CashTransfer(BeeOneDocument):
     def make_movements(self):
         from beeone_app.purchases.purchase_documents_movements import cash_transfer_movements
 
-        return cash_transfer_movements(self)
+        result = cash_transfer_movements(self)
+        # УП-ПМК-1: the amounts are those of «Грошові кошти»
+        from beeone_app.finance.management_postings import cash_transfer_entries
+
+        result["Management Entry"] = cash_transfer_entries(self, result)
+        return result
 
     def check_balances(self):
         # GRO-006: the source must not go negative on posting (role «Керівник» excepted); cancelling must not make the

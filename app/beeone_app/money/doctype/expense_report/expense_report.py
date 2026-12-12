@@ -28,7 +28,10 @@ SUPPLIERS = "Supplier Settlements"
 INCOME_EXPENSE = "Income Expense"
 CASH_BASIS = "Income Expense Cash Basis"
 TAX_BOOK = "Tax Book Entry"
-MOVEMENT_REGISTERS = [ADVANCE_REGISTER, STOCK, IN_WAREHOUSES, PURCHASES, SUPPLIERS, INCOME_EXPENSE, CASH_BASIS, TAX_BOOK]
+MANAGEMENT = "Management Entry"
+MOVEMENT_REGISTERS = [
+    ADVANCE_REGISTER, STOCK, IN_WAREHOUSES, PURCHASES, SUPPLIERS, INCOME_EXPENSE, CASH_BASIS, TAX_BOOK, MANAGEMENT
+]
 # the roles that see the reports of every advance holder
 WIDE_ROLES = {"Бухгалтер-обліковець", "Керівник", "System Manager"}
 
@@ -399,7 +402,7 @@ class ExpenseReport(BeeOneDocument):
         ]
 
     def make_movements(self) -> dict:
-        return {
+        result = {
             SUPPLIERS: self.supplier_settlement_movements(),
             INCOME_EXPENSE: self.income_expense_movements(),
             CASH_BASIS: self.cash_basis_movements(),
@@ -409,3 +412,8 @@ class ExpenseReport(BeeOneDocument):
             IN_WAREHOUSES: self.stock_movements(False),
             PURCHASES: self.purchases_movements(),
         }
+        # УП-АЗ-1…3: the amounts are those of the movements above
+        from beeone_app.finance.management_postings import expense_report_entries
+
+        result[MANAGEMENT] = expense_report_entries(self, result)
+        return result

@@ -20,7 +20,8 @@ from beeone_app.settlements.doctype.debt_offset.debt_offset_registry import move
 
 CUSTOMER = "Customer Settlements"
 SUPPLIER = "Supplier Settlements"
-REGISTERS = [CUSTOMER, SUPPLIER]
+MANAGEMENT = "Management Entry"
+REGISTERS = [CUSTOMER, SUPPLIER, MANAGEMENT]
 ORDER_FIELD = {CUSTOMER: "customer_order", SUPPLIER: "supplier_order"}
 
 

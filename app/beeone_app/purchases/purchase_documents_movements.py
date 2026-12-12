@@ -198,7 +198,7 @@ def landed_supplier_prices(doc):
 
 # ---------------------------------------------------------------- Cash Transfer
 
-CASH_TRANSFER_REGISTERS = ["Cash Balance"]
+CASH_TRANSFER_REGISTERS = ["Cash Balance", "Management Entry"]
 
 
 def _currency_factor(currency, date) -> Decimal:

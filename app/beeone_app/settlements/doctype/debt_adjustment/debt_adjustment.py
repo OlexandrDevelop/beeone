@@ -29,7 +29,12 @@ class DebtAdjustment(BeeOneDocument):
     def make_movements(self):
         from beeone_app.settlements.doctype.debt_adjustment.debt_adjustment_movements import make_movements
 
-        return make_movements(self)
+        result = make_movements(self)
+        # УП-КБ-1…4: the amounts are those of the settlement movements
+        from beeone_app.finance.management_postings import debt_adjustment_entries
+
+        result["Management Entry"] = debt_adjustment_entries(self, result)
+        return result
 
     def before_submit(self):
         from beeone_app.settlements.doctype.debt_adjustment.debt_adjustment_movements import check_row_balances
