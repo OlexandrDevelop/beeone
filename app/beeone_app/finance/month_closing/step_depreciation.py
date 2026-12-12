@@ -5,7 +5,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import get_last_day
+from frappe.utils import formatdate, get_last_day
 
 from beeone_app.finance.month_closing import StepResult
 
@@ -43,12 +43,16 @@ def run_depreciation(doc) -> StepResult:
     skipped = [row for row in depreciation.get("assets") if row.depreciation_method == "production" and not row.production_volume]
     for row in skipped:
         depreciation.remove(row)
+    skipped_messages = [
+        _("Актив „{0}“ з виробничим методом пропущено: не вказано обсяг продукції за місяць").format(row.asset) for row in skipped
+    ]
+    if not depreciation.get("assets"):
+        # no asset to depreciate: an empty posted document would only be counted as «без проводок» by К0 (T-2847)
+        month = formatdate(doc.period_month, "MM.yyyy")
+        return StepResult("done", [_("Немає майна для нарахування амортизації за {0}").format(month)] + skipped_messages)
     for number, row in enumerate(depreciation.get("assets"), 1):
         row.idx = number
     depreciation.insert(ignore_permissions=True)
     depreciation.submit()
     messages = [_("Створено і проведено нарахування амортизації {0}").format(depreciation.name)]
-    messages += [
-        _("Актив „{0}“ з виробничим методом пропущено: не вказано обсяг продукції за місяць").format(row.asset) for row in skipped
-    ]
-    return StepResult("done", messages)
+    return StepResult("done", messages + skipped_messages)

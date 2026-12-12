@@ -134,6 +134,8 @@ class TestDepreciationScenarios(BeeOneTestCase):
 
     def _amount(self, asset, month):
         name = frappe.db.get_value("Depreciation", {"organization": self.org, "period_month": month, "docstatus": 1})
+        if not name:  # the closing creates no document for a month without an asset to depreciate (T-2847)
+            return None
         rows = [r for r in frappe.get_doc("Depreciation", name).assets if r.asset == asset]
         return D(str(rows[0].amount)) if rows else None
 
@@ -244,6 +246,23 @@ class TestDepreciationScenarios(BeeOneTestCase):
         # resumed in June, 10 000 − 2 000 = 8 000 left, 4 months: 2 000 a month
         self._params(asset, "2026-06-01", useful_life_months=4)
         self.assertEqual(D(str(asset_row(self.org, asset, "2026-06-01")["amount"])), D("2500.00"))
+
+    def test_the_depreciation_of_the_closing_is_dated_by_the_end_of_the_month(self):
+        from beeone_app.finance.month_closing import step_depreciation
+
+        # before the commissioning there is nothing to depreciate: no empty document, the step is done (T-2847)
+        asset = self._accept()
+        outcome = step_depreciation.run_depreciation(frappe._dict(organization=self.org, period_month="2025-12-01"))
+        self.assertEqual(outcome.state, "done", outcome.messages)
+        self.assertIn("Немає майна для нарахування амортизації за 12.2025", outcome.messages)
+        self.assertFalse(frappe.db.exists("Depreciation", {"organization": self.org, "period_month": "2025-12-01"}))
+        outcome = step_depreciation.run_depreciation(frappe._dict(organization=self.org, period_month="2026-02-01"))
+        self.assertEqual(outcome.state, "done", outcome.messages)
+        values = frappe.db.get_value("Depreciation", {"organization": self.org, "period_month": "2026-02-01"},
+            ["posting_date", "posting_time"], as_dict=True)
+        self.assertEqual(str(values.posting_date), "2026-02-28")
+        self.assertEqual(str(values.posting_time), "23:59:00")
+        self.assertIsNotNone(self._amount(asset, "2026-02-01"))
 
     # ------------------------------------------------------------ AC5: the checks of the acceptance
 

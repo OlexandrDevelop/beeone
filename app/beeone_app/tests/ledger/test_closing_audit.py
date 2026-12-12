@@ -239,7 +239,11 @@ class TestK0AndExpressChecks(ClosingAuditCase):
     def test_k0_sees_a_document_without_management_movements(self):
         """AC5: a posted document with ledger movements only (Ledger Operation) and no entries is counted."""
         before = step_k0.documents_without_entries(self.org, PERIOD, END)
-        self._posted("Ledger Operation", {"posting_date": DAY, "posting_time": "10:00:00", "operation_content": "Без проводок"})
+        self._posted("Ledger Operation", {"posting_date": DAY, "posting_time": "10:00:00", "operation_content": "Без проводок",
+            "document_amount": 100, "entries": [{"account_dr": "201", "account_cr": "401", "amount": 100}]})
+        self.assertEqual(step_k0.documents_without_entries(self.org, PERIOD, END), before + 1)
+        # an empty or zero document cannot give entries: not counted (T-2847)
+        self._posted("Ledger Operation", {"posting_date": DAY, "posting_time": "11:00:00", "operation_content": "Порожня"})
         self.assertEqual(step_k0.documents_without_entries(self.org, PERIOD, END), before + 1)
 
     def test_cash_limit_is_checked_per_cash_box(self):

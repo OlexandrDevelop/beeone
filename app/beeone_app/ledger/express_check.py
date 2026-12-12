@@ -105,6 +105,37 @@ def unposted_document(organization, date_from, date_to):
     return problems
 
 
+def _empty_documents(doctype, names) -> set:
+    """Of the documents, those that cannot give entries by the rules: no row in any table, or a zero total_amount (T-2847)."""
+    if not names:
+        return set()
+    meta = frappe.get_meta(doctype)
+    names = list(names)
+    empty = set()
+    if meta.has_field("total_amount"):
+        empty |= set(
+            frappe.get_all(
+                doctype, filters={"name": ["in", names], "total_amount": 0}, pluck="name", order_by=None, ignore_permissions=True
+            )
+        )
+    tables = [field.options for field in meta.get_table_fields()]
+    if tables:
+        filled = set()
+        for child in set(tables):
+            filled |= set(
+                frappe.get_all(
+                    child,
+                    filters={"parent": ["in", names], "parenttype": doctype},
+                    pluck="parent",
+                    distinct=True,
+                    order_by=None,
+                    ignore_permissions=True,
+                )
+            )
+        empty |= set(names) - filled
+    return empty
+
+
 @check("no_entries", GROUP_DOCUMENTS, SEVERITY_ERROR)
 def no_entries(organization, date_from, date_to):
     """Posted documents that reflect in the ledger but wrote no entries, as К0 step 4."""
@@ -116,7 +147,8 @@ def no_entries(organization, date_from, date_to):
         rows = {row.name: row for row in _documents(doctype, organization, date_from, date_to, 1, extra)}
         if not rows:
             continue
-        for name in sorted(set(rows) - _registrars(LEDGER_ENTRY, doctype, list(rows))):
+        missing = set(rows) - _registrars(LEDGER_ENTRY, doctype, list(rows))
+        for name in sorted(missing - _empty_documents(doctype, missing)):
             message = _("Документ {0} {1} проведено без проводок; перепроведіть його").format(_(doctype), name)
             problems.append(_problem(message, doctype, name, rows[name].posting_date))
     return problems

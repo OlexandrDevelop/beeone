@@ -5,7 +5,7 @@
 
 - an unposted document of the month is a warning, as in 1С: the month closes;
 - the ledger closing that the management closing passes is not outdated by that same management closing;
-- the depreciation the closing creates is dated by the last day of the month;
+- the depreciation the closing creates is dated by the last day of the month (test_t2827_depreciation_methods);
 - К0 does not count the documents with «Відображати в бухобліку» off as «без проводок»;
 - a predefined management account without subconto gets the predefined ones (the accounts 60 / 70 of the 1С migration).
 """
@@ -50,19 +50,6 @@ class TestClosingLike1C(BeeOneTestCase):
         ledger = frappe.get_doc("Ledger Period Closing", closing.ledger_closing)
         self.assertNotIn(STALE_MESSAGE, [row.message for row in ledger.steps])
         self.assertNotEqual(ledger.closing_state, "pending", {row.step: (row.state, row.message) for row in ledger.steps})
-
-    def test_the_depreciation_of_the_closing_is_dated_by_the_end_of_the_month(self):
-        from beeone_app.finance.month_closing import step_depreciation
-
-        organization = make_june_sale().organization
-        closing = make_month_closing_doc(organization)
-        outcome = step_depreciation.run_depreciation(closing)
-        self.assertEqual(outcome.state, "done", outcome.messages)
-        values = frappe.db.get_value(
-            "Depreciation", {"organization": organization, "period_month": MONTH}, ["posting_date", "posting_time"], as_dict=True
-        )
-        self.assertEqual(str(values.posting_date), "2026-06-30")
-        self.assertEqual(str(values.posting_time), "23:59:00")
 
     def test_a_document_without_the_ledger_is_not_counted_as_without_entries(self):
         from beeone_app.ledger.closing.step_k0 import documents_without_entries
