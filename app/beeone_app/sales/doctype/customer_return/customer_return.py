@@ -51,5 +51,7 @@ class CustomerReturn(BeeOneDocument):
         run_post_checks(self)
 
     def make_movements(self):
-        return collect_movements(self)
+        from beeone_app.finance.management_documents import with_management
+
+        return with_management(self, collect_movements(self))
 

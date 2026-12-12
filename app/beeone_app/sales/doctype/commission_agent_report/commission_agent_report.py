@@ -31,4 +31,6 @@ class CommissionAgentReport(BeeOneDocument):
     def make_movements(self):
         from beeone_app.sales.doctype.commission_agent_report.commission_agent_report_movements import make_movements
 
-        return make_movements(self)
+        from beeone_app.finance.management_documents import with_management
+
+        return with_management(self, make_movements(self))

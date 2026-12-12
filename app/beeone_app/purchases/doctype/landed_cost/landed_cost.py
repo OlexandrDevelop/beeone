@@ -55,4 +55,6 @@ class LandedCost(BeeOneDocument):
     def make_movements(self):
         from beeone_app.purchases.purchase_documents_movements import landed_cost_movements
 
-        return landed_cost_movements(self)
+        from beeone_app.finance.management_documents import with_management
+
+        return with_management(self, landed_cost_movements(self))

@@ -84,7 +84,9 @@ class StockCostAdjustment(BeeOneDocument):
                 "customer_order": None, "production_order": None, "qty": 0, "amount": float(_money(row.delta)),
                 "direction": "receipt", "line_no": no,
             })
-        return {STOCK: stock}
+        from beeone_app.finance.management_documents import with_management
+
+        return with_management(self, {STOCK: stock})
 
 
 def adjustments(organization, end=None, since=None, receipts=None) -> dict:

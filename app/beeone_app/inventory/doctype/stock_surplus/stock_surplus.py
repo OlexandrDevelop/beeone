@@ -53,7 +53,9 @@ class StockSurplus(BeeOneDocument):
         _check_period(self)
 
     def make_movements(self):
-        return collect_movements(self)
+        from beeone_app.finance.management_documents import with_management
+
+        return with_management(self, collect_movements(self))
 
     def check_balances(self):
         """SKL-012/013/014/016 controls over the movements; a posted document may not leave a negative balance of its own stock."""

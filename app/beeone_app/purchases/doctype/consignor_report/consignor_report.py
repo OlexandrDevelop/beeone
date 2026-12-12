@@ -34,4 +34,6 @@ class ConsignorReport(BeeOneDocument):
     def make_movements(self):
         from beeone_app.purchases.doctype.consignor_report.consignor_report_movements import make_movements
 
-        return make_movements(self)
+        from beeone_app.finance.management_documents import with_management
+
+        return with_management(self, make_movements(self))

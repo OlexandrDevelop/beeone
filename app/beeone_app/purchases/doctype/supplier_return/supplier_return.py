@@ -35,4 +35,6 @@ class SupplierReturn(BeeOneDocument):
     def make_movements(self):
         from beeone_app.purchases.doctype.supplier_return.supplier_return_movements import make_movements
 
-        return make_movements(self)
+        from beeone_app.finance.management_documents import with_management
+
+        return with_management(self, make_movements(self))
