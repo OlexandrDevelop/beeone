@@ -49,6 +49,13 @@ def _header_entry(doc, cash_side: str, other_side: str, other_account: str, othe
     return [entry]
 
 
+def _transit_currency(doc, side: str) -> dict:
+    """The currency of 334 (cash in a foreign currency in transit through the bank) on ``side``; empty for 333."""
+    if not c.is_foreign(doc.get("currency")):
+        return {}
+    return {f"currency_{side}": doc.get("currency"), f"currency_amount_{side}": c.d(doc.get("document_amount"))}
+
+
 # ---------------------------------------------------------------- Cash Receipt
 
 c.settlement_rule("ПКО-1", RECEIPT, ("customer_payment",), (CUSTOMERS,), ("debt",), _cash, "dr", "Оплата від покупця")
@@ -67,8 +74,9 @@ def rule_pko_4(ctx: PostingContext) -> list[dict]:
 @rule("ПКО-5", RECEIPT, when=lambda ctx: c.kind(ctx.doc) == "from_bank")
 def rule_pko_5(ctx: PostingContext) -> list[dict]:
     doc = ctx.doc
-    subconto = c.lenient(IN_TRANSIT, cash_flow_item=doc.get("cash_flow_item"))
-    return _header_entry(doc, "dr", "cr", IN_TRANSIT, subconto, "Отримання готівки з банку")
+    account = c.transit_account(doc.get("currency"))
+    subconto = c.lenient(account, cash_flow_item=doc.get("cash_flow_item"))
+    return _header_entry(doc, "dr", "cr", account, subconto, "Отримання готівки з банку", **_transit_currency(doc, "cr"))
 
 
 @rule("ПКО-6", RECEIPT, when=lambda ctx: c.kind(ctx.doc) == "other")
@@ -113,8 +121,9 @@ def rule_vko_5(ctx: PostingContext) -> list[dict]:
 @rule("ВКО-6", PAYMENT, when=lambda ctx: c.kind(ctx.doc) == "to_bank")
 def rule_vko_6(ctx: PostingContext) -> list[dict]:
     doc = ctx.doc
-    subconto = c.lenient(IN_TRANSIT, cash_flow_item=doc.get("cash_flow_item"))
-    return _header_entry(doc, "cr", "dr", IN_TRANSIT, subconto, "Здача готівки в банк")
+    account = c.transit_account(doc.get("currency"))
+    subconto = c.lenient(account, cash_flow_item=doc.get("cash_flow_item"))
+    return _header_entry(doc, "cr", "dr", account, subconto, "Здача готівки в банк", **_transit_currency(doc, "dr"))
 
 
 @rule("ВКО-7", PAYMENT, when=lambda ctx: c.kind(ctx.doc) == "other")

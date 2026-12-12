@@ -8,7 +8,8 @@ docs/майно/нарахування-за-фінансовою-орендою.
 
 - ФЛ-1: Leased Asset Receipt / finance: Дт 152 (НА = `asset` of the lease) Кт 531 (К = lessor; Д = contract) on `amount`.
 - ФЛ-2: `vat_amount` > 0: Дт 644 (К; ДР = this document), for a non-payer Дт 152 (НА), Кт 685 (К; Д) on `vat_amount`.
-- ФЛ-3: Lease Interest Accrual: Дт 952 (СДВ = `income_expense_item`) Кт 531 (К; Д) on `amount`.
+- ФЛ-3: Lease Interest Accrual: Дт 952 (СДВ = `income_expense_item`) Кт 684 (К; Д) on `amount` (T-2824: the interest is a
+  liability to the lessor apart from the lease obligation 531, accrued monthly).
 - ОР-1: Leased Asset Receipt / operating: one-sided Дт 01 (К = lessor) on `amount`.
 - ОР-2: Leased Asset Return: one-sided Кт 01 (К = lessor) on `amount`.
 - ОР-3: Rent Accrual, per row of «Договори»: Дт expense of `income_expense_item` of the lease (СДВ; П = `department` of the lease)
@@ -95,8 +96,8 @@ def rule_fl_3(ctx: PostingContext) -> list[dict]:
         {
             "dr": "952",
             "dr_subconto": build("952", income_expense_item=doc.get("income_expense_item")),
-            "cr": "531",
-            "cr_subconto": _lessor_subconto("531", lease),
+            "cr": "684",
+            "cr_subconto": _lessor_subconto("684", lease),
             "amount": c.base(doc, amount),
             "content": "Відсотки за фінансовою орендою",
         }

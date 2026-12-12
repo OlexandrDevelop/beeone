@@ -114,8 +114,8 @@ class LeaseInterestAccrual(BeeOneDocument):
         if not self.schedule_date:
             return
         day = getdate(self.schedule_date)
-        rows = form.schedule_rows(self.lease)
-        row = next((r for r in rows if getdate(r.payment_date) == day), None)
+        rows = form.accrual_schedule(self.lease)
+        row = next((r for r in rows if r[0] == day), None)
         if row is None:
             frappe.throw(
                 _("Дати {0} немає в графіку платежів договору {1}").format(form.fmt(day), self.lease)
@@ -123,11 +123,10 @@ class LeaseInterestAccrual(BeeOneDocument):
         done = form.accrued_dates(self.lease, self.name)
         if day in done:
             frappe.throw(_("Відсотки за {0} уже нараховано").format(form.fmt(day)))
-        for earlier in rows:
-            when = getdate(earlier.payment_date)
-            if when < day and (earlier.interest or 0) > 0 and when not in done:
+        for when, interest in rows:
+            if when < day and interest > 0 and when not in done:
                 frappe.throw(_("Спочатку нарахуйте відсотки за період {0}").format(form.fmt(when)))
-        if not (row.interest or 0) > 0:
+        if not row[1] > 0:
             frappe.throw(_("За цей період відсотків немає"))
         # the interest is the schedule's, never the document's own
         self.amount = form.interest_on(self.lease, day)

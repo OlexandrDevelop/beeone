@@ -47,7 +47,7 @@ ACCOUNTS_CLASS56 = [
     ("681", "Розрахунки за авансами одержаними", "passive", "В", ["counterparty", "contract", "settlement_document"]),
     ("682", "Внутрішні розрахунки", "active_passive", "", ["counterparty", "contract"]),
     ("683", "Внутрішньогосподарські розрахунки", "active_passive", "", ["department"]),
-    ("684", "Розрахунки за нарахованими відсотками", "active_passive", "", ["counterparty", "contract"]),
+    ("684", "Розрахунки за нарахованими відсотками", "active_passive", "В", ["counterparty", "contract"]),
     ("685", "Розрахунки з іншими кредиторами", "active_passive", "В", ["counterparty", "contract"]),
     ("69", "Доходи майбутніх періодів", "passive", "", ["income_expense_item"]),
 ]

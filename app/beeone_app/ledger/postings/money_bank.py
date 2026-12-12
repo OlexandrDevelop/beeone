@@ -111,7 +111,7 @@ def rule_nr_6(ctx: PostingContext) -> list[dict]:
     if amount <= 0:
         return []
     foreign = c.is_foreign(doc.get("currency"))
-    loan = "602" if foreign else "601"
+    loan = c.loan_account(doc.get("loan_contract"), foreign)
     entry = bank_money_side(doc, "dr", c.base(doc, amount), amount)
     entry.update(
         cr=loan,
@@ -123,12 +123,32 @@ def rule_nr_6(ctx: PostingContext) -> list[dict]:
     return [entry]
 
 
+def _sale_legs(doc):
+    """(outgoing leg, incoming leg) of a sale of currency: the sold currency of `currency_account` and the proceeds on the
+    account of the document; None without the currency account or the sold amount (T-2824)."""
+    from beeone_app.ledger.postings import fx_exchange as fx
+
+    sold = c.d(doc.get("currency_amount"))
+    account = doc.get("currency_account")
+    if not account or sold <= 0:
+        return None
+    currency = frappe.db.get_value("Bank Account", account, "currency")
+    flow = doc.get("cash_flow_item")
+    return fx.bank_leg(account, currency, sold, flow), fx.bank_leg(doc.get("bank_account"), doc.get("currency"), doc.get("document_amount"), flow)
+
+
 @rule("НР-7", BANK_RECEIPT, when=lambda ctx: c.kind(ctx.doc) == "currency_sale")
 def rule_nr_7(ctx: PostingContext) -> list[dict]:
+    from beeone_app.ledger.postings import fx_exchange as fx
+
     doc = ctx.doc
     amount = c.d(doc.get("document_amount"))
     if amount <= 0:
         return []
+    legs = _sale_legs(doc)
+    if legs:
+        # the proceeds credit 334 in the currency sold, so that 334 closes by the leg of the sold currency
+        return [fx.in_entry(legs[1], legs[0], c.base(doc, amount), doc.get("cash_flow_item")) | {"content": "Зарахування гривні від продажу валюти"}]
     entry = bank_money_side(doc, "dr", c.base(doc, amount), amount)
     entry.update(
         cr=CURRENCY_IN_TRANSIT,
@@ -136,6 +156,31 @@ def rule_nr_7(ctx: PostingContext) -> list[dict]:
         content="Зарахування гривні від продажу валюти",
     )
     return [entry]
+
+
+@rule("НР-7б", BANK_RECEIPT, when=lambda ctx: c.kind(ctx.doc) == "currency_sale" and bool(ctx.doc.get("currency_account")))
+def rule_nr_7b(ctx: PostingContext) -> list[dict]:
+    from beeone_app.ledger.postings import fx_exchange as fx
+
+    doc = ctx.doc
+    legs = _sale_legs(doc)
+    if not legs:
+        return []
+    value = fx.nbu_value(legs[0]["currency"] or c.accounting_currency(), legs[0]["currency_amount"], doc.get("posting_date"))
+    return [fx.out_entry(legs[0], value, doc.get("cash_flow_item")) | {"content": "Списання проданої валюти"}] if value else []
+
+
+@rule("НР-7в", BANK_RECEIPT, when=lambda ctx: c.kind(ctx.doc) == "currency_sale" and bool(ctx.doc.get("currency_account")))
+def rule_nr_7v(ctx: PostingContext) -> list[dict]:
+    from beeone_app.ledger.postings import fx_exchange as fx
+
+    doc = ctx.doc
+    legs = _sale_legs(doc)
+    if not legs:
+        return []
+    sold = fx.nbu_value(legs[0]["currency"] or c.accounting_currency(), legs[0]["currency_amount"], doc.get("posting_date"))
+    entry = fx.difference_entry(legs[0], sold, c.base(doc, doc.get("document_amount")), doc.get("cash_flow_item"))
+    return [entry] if entry else []
 
 
 @rule("НР-8", BANK_RECEIPT, when=lambda ctx: c.kind(ctx.doc) == "other")

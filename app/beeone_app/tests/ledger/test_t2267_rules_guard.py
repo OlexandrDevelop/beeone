@@ -32,7 +32,10 @@ NO_RULE = {
     "ЗПр": "steps of the closing",
 }
 # posting tests that live next to the subsystem they cover (the entries come with its documents, not from the harness)
-OTHER_POSTING_TESTS = ("delivery/test_t2788_money.py",)  # ЕН-1, ЕН-2, НД-1…НД-3 (T-2788)
+OTHER_POSTING_TESTS = (
+    "delivery/test_t2788_money.py",  # ЕН-1, ЕН-2, НД-1…НД-3 (T-2788)
+    "ledger/test_t2824_fx_loans_leases.py",  # СР-6б, СР-6в, НР-7б, НР-7в (T-2824)
+)
 
 
 def _docs() -> str:

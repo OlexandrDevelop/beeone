@@ -45,12 +45,13 @@ def lease_values(lease) -> dict:
     agreement = frappe.get_doc("Lease Agreement", lease)
     if agreement.lease_kind != FINANCE:
         return {"operation_kind": agreement.lease_kind, "amount": flt(agreement.off_balance_value, 2), "vat_amount": 0}
-    total = sum(flt(row.amount) for row in agreement.get("schedule") or [])
+    # the base of VAT is the value of the object; the interest is outside it (Tax Code, art. 196.1.7; T-2824)
+    base = flt(agreement.recognised_value, 2)
     rate = flt(frappe.db.get_value("VAT Rate", agreement.vat_rate, "rate")) if agreement.vat_rate else 0
     return {
         "operation_kind": agreement.lease_kind,
         "amount": flt(agreement.recognised_value, 2),
-        "vat_amount": round(flt(total * rate / 100), 2),
+        "vat_amount": round(flt(base * rate / 100), 2),
     }
 
 

@@ -185,6 +185,18 @@ def add_currency(entry: dict, side: str, currency, amount) -> dict:
     return entry
 
 
+def loan_account(contract, foreign: bool) -> str:
+    """The account of a loan taken without the document field `loan` (НР-6, СР-7, T-2824): the account of the Loan of the
+    contract (a short-term non-bank loan is on 685, a long-term one on 505 / 506 …), else a short-term bank credit 601 / 602."""
+    found = frappe.db.get_value("Loan", {"contract": contract, "deletion_mark": 0}, "ledger_account") if contract else None
+    return found or ("602" if foreign else "601")
+
+
+def transit_account(currency) -> str:
+    """333 for the accounting currency, 334 for a foreign one (the pairs of FOREIGN_PAIRS, T-2824)."""
+    return FOREIGN_PAIRS["333"] if is_foreign(currency) else "333"
+
+
 def cash_account(currency) -> str:
     return "302" if is_foreign(currency) else "301"
 

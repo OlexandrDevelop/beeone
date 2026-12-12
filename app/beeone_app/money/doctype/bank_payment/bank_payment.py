@@ -1096,29 +1096,66 @@ def _payroll(ctx):
 def _cash_withdrawal(ctx):
     doc = ctx.doc
     amount = doc._base_amount(doc.get("document_amount"))
-    entry = {"dr": "333", "dr_subconto": _build("333", cash_flow_item=doc.get("cash_flow_item")), "amount": amount}
+    # cash in a foreign currency goes through 334 (FOREIGN_PAIRS, T-2824)
+    from beeone_app.ledger.postings import common as c
+
+    transit = c.transit_account(doc.currency)
+    entry = {"dr": transit, "dr_subconto": _build(transit, cash_flow_item=doc.get("cash_flow_item")), "amount": amount}
+    if transit != "333":
+        entry.update(currency_dr=doc.currency, currency_amount_dr=round(float(doc.get("document_amount") or 0), 2))
     return [{**entry, **_bank_side(doc, amount, round(float(doc.get("document_amount") or 0), 2))}]
+
+
+def _exchange_legs(ctx):
+    """(outgoing leg, incoming leg, outgoing value, incoming value) of an exchange, None without the receipt movement.
+
+    The legs are valued at the NBU rate of the day of the document (T-2824): the commercial rate of the deal shows in the
+    difference of the two values.
+    """
+    from frappe.beeone.registers.record_set import RecordSet
+
+    from beeone_app.ledger.postings import fx_exchange as fx
+
+    doc = ctx.doc
+    received = next((row for row in RecordSet("Cash Balance", doc.doctype, doc.name).read() if _row(row, "direction") == "receipt"), None)
+    if not received:
+        return None
+    flow = doc.get("cash_flow_item")
+    paid = abs(float(doc.get("document_amount") or 0))
+    credited = abs(float(_row(received, "amount_currency") or 0))
+    out = fx.bank_leg(doc.get("bank_account"), doc.currency, paid, flow)
+    inn = fx.bank_leg(doc.get("currency_account"), _row(received, "currency"), credited, flow)
+    day = doc.get("posting_date")
+    return out, inn, fx.nbu_value(doc.currency, paid, day), fx.nbu_value(_row(received, "currency"), credited, day)
 
 
 @_rule("СР-6", DOCTYPE, operation="currency_exchange")
 def _currency_exchange(ctx):
-    from frappe.beeone.registers.record_set import RecordSet
+    from beeone_app.ledger.postings import fx_exchange as fx
 
-    doc = ctx.doc
-    entries = []
-    for row in RecordSet("Cash Balance", doc.doctype, doc.name).read():
-        if _row(row, "direction") != "receipt":
-            continue
-        amount = abs(float(_row(row, "amount") or 0))
-        entry = {
-            "dr": "334",
-            "dr_subconto": _build("334", cash_flow_item=doc.get("cash_flow_item")),
-            "amount": amount,
-            "currency_dr": _row(row, "currency"),
-            "currency_amount_dr": abs(float(_row(row, "amount_currency") or 0)),
-        }
-        entries.append({**entry, **_bank_side(doc, amount, round(float(doc.get("document_amount") or 0), 2))})
-    return entries
+    legs = _exchange_legs(ctx)
+    if not legs or not legs[2]:
+        return []
+    return [fx.out_entry(legs[0], legs[2], ctx.doc.get("cash_flow_item"))]
+
+
+@_rule("СР-6б", DOCTYPE, operation="currency_exchange")
+def _currency_exchange_in(ctx):
+    from beeone_app.ledger.postings import fx_exchange as fx
+
+    legs = _exchange_legs(ctx)
+    if not legs or not legs[3]:
+        return []
+    return [fx.in_entry(legs[1], legs[0], legs[3], ctx.doc.get("cash_flow_item"))]
+
+
+@_rule("СР-6в", DOCTYPE, operation="currency_exchange")
+def _currency_exchange_difference(ctx):
+    from beeone_app.ledger.postings import fx_exchange as fx
+
+    legs = _exchange_legs(ctx)
+    entry = fx.difference_entry(legs[0], legs[2], legs[3], ctx.doc.get("cash_flow_item")) if legs else None
+    return [entry] if entry else []
 
 
 @_rule("СР-7", DOCTYPE, operation="loan_repayment")
@@ -1129,13 +1166,16 @@ def _loan_repayment(ctx):
     body = round(float(doc.get("document_amount") or 0) - doc._interest(), 2)
     if body <= 0:
         return []
-    account = "602" if doc.currency != get_setting("accounting_currency") else "601"
+    from beeone_app.ledger.postings import common as c
+
+    foreign = doc.currency != get_setting("accounting_currency")
+    account = c.loan_account(doc.get("loan_contract"), foreign)
     entry = {
         "dr": account,
         "dr_subconto": _build(account, counterparty=doc.get("counterparty"), contract=doc.get("loan_contract")),
         "amount": doc._base_amount(body),
     }
-    if account == "602":
+    if foreign:
         entry.update(currency_dr=doc.currency, currency_amount_dr=body)
     return [{**entry, **_bank_side(doc, entry["amount"], body)}]
 

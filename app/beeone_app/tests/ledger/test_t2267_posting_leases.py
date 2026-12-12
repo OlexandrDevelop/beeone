@@ -76,11 +76,12 @@ class TestLeaseInterestAccrualPostings(LeaseCase):
         self.interest_item = make_income_expense_item().name
         return make_doc("Lease Interest Accrual", self.payer, lease=self.finance.name, amount=350, income_expense_item=self.interest_item)
 
-    def test_fl_3_interest_to_952_against_531(self):
+    # T-2824: the interest is a liability to the lessor on 684, apart from the lease obligation 531
+    def test_fl_3_interest_to_952_against_684(self):
         doc = self._doc()
         entry = by_code(entries(doc))["ФЛ-3"]
         self.assertEntry(
-            entry, "952", "531", 350,
+            entry, "952", "684", 350,
             dr__income_expense_item=self.interest_item, cr__counterparty=self.supplier, cr__contract=self.finance.contract,
         )
 

@@ -4,11 +4,13 @@
 """Lease Interest Accrual: defaults, field reactions and choices of the header (MAI-033).
 
 Source of truth: docs/майно/нарахування-за-фінансовою-орендою.md (Поведінка полів; Алгоритми).
-The interest is taken from the payment schedule of the lease (A1 of the lease agreement) and is never recalculated here.
+The interest is taken from the payment schedule of the lease (A1 of the lease agreement) and is never recalculated here;
+it is accrued monthly (T-2824): the interest of a schedule period is split between the month ends inside the period in
+proportion to the days, the last accrual of the period (the payment date) brings the sum to the interest of the schedule row.
 """
 
 import frappe
-from frappe.utils import flt, getdate
+from frappe.utils import add_months, flt, get_last_day, getdate
 
 from beeone_app.core.choice import choice
 from beeone_app.core.forms import on_change, on_create
@@ -52,8 +54,35 @@ def schedule_rows(lease) -> list:
     return rows
 
 
+def accrual_schedule(lease) -> list[tuple]:
+    """[(date, interest)] of the accruals of the lease: the month ends inside every period of the payment schedule and its
+    payment date. A period runs from the previous payment date (the start date of the lease for the first one)."""
+    if not lease:
+        return []
+    start = frappe.db.get_value(LEASE, lease, "start_date")
+    previous = getdate(start) if start else None
+    result = []
+    for row in schedule_rows(lease):
+        end, interest = getdate(row.payment_date), flt(row.interest, 2)
+        days = (end - previous).days if previous else 0
+        marks = []
+        if days > 0:
+            month_end = getdate(get_last_day(previous))
+            while month_end < end:
+                if month_end > previous:
+                    marks.append(month_end)
+                month_end = getdate(get_last_day(add_months(month_end, 1)))
+        accrued = 0.0
+        for mark in marks + [end]:
+            total = interest if mark == end else round(interest * (mark - previous).days / days, 2)
+            result.append((mark, round(total - accrued, 2)))
+            accrued = total
+        previous = end
+    return result
+
+
 def accrued_dates(lease, exclude=None) -> set:
-    """Schedule dates of the lease with a posted accrual."""
+    """Accrual dates of the lease with a posted accrual."""
     if not lease:
         return set()
     filters = {"lease": lease, "docstatus": 1}
@@ -66,16 +95,16 @@ def accrued_dates(lease, exclude=None) -> set:
 def first_open_date(lease, exclude=None):
     """The earliest schedule date without a posted accrual, or None."""
     done = accrued_dates(lease, exclude)
-    for row in schedule_rows(lease):
-        if getdate(row.payment_date) not in done:
-            return getdate(row.payment_date)
+    for when, interest in accrual_schedule(lease):
+        if when not in done and interest > 0:
+            return when
     return None
 
 
 def interest_on(lease, day) -> float:
-    for row in schedule_rows(lease):
-        if getdate(row.payment_date) == getdate(day):
-            return flt(row.interest, 2)
+    for when, interest in accrual_schedule(lease):
+        if when == getdate(day):
+            return interest
     return 0.0
 
 
