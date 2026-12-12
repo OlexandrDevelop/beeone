@@ -18,8 +18,15 @@ REQUIRED_SUBCONTO = [
 # 283 (товари на комісії) веде контрагента замість складу.
 
 
+# 377 — відшкодування від ПФУ: контрагент береться з `pfu_counterparty` організації, і документи зарплати проводяться й без
+# нього (payroll/pfu_settlements.py веде такий «порожній» залишок окремо): обов'язковим його зробить окреме рішення.
+EXEMPT = ("377",)
+
+
 def is_required(account: str, kind: str) -> int:
     """1, коли субконто `kind` рахунку `account` обов'язкове."""
+    if account in EXEMPT:
+        return 0
     for prefixes, kinds in REQUIRED_SUBCONTO:
         if account.startswith(prefixes) and kind in kinds:
             return 1

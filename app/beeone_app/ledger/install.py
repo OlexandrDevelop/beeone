@@ -5,7 +5,7 @@
 
 import frappe
 
-from beeone_app.ledger.data.required_subconto import is_required
+from beeone_app.ledger.data.required_subconto import EXEMPT, is_required
 from beeone_app.ledger.data.subconto_kinds import PREDEFINED_SUBCONTO_KINDS
 
 
@@ -50,8 +50,15 @@ def _row(code, kind, turnover_only) -> dict:
 
 
 def mark_required_subconto() -> int:
-    """Flag the required subconto of the existing accounts (the patch t2832); never unflags a row. Returns rows changed."""
+    """Flag the required subconto of the existing accounts (the patch t2832); only flags a row, except the exempt accounts
+    of `required_subconto.EXEMPT`, which are cleared (the first version of the patch flagged them). Returns rows changed."""
     changed = 0
+    for row in frappe.get_all(
+        "Ledger Account Subconto", filters={"parenttype": "Ledger Account", "parent": ["in", list(EXEMPT)], "is_required": 1},
+        pluck="name",
+    ):
+        frappe.db.set_value("Ledger Account Subconto", row, "is_required", 0, update_modified=False)
+        changed += 1
     rows = frappe.get_all(
         "Ledger Account Subconto", filters={"parenttype": "Ledger Account", "is_required": 0},
         fields=["name", "parent", "subconto_kind"],
