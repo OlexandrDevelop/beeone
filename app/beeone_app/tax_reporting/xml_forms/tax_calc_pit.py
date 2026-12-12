@@ -48,6 +48,7 @@ MAIN, D1, D4, D5, D6 = "001", "101", "104", "105", "106"
 VERSIONS = ((date(2025, 1, 1), "10"), (date(2026, 7, 1), "11"))
 TYPES = {"original": "HZ", "new_original": "HZN", "correcting": "HZU"}
 CIVIL = "civil_contract"
+CORRECTIONS = ("new_original", "correcting")
 # Д5 column 07 «Категорія особи»: 1 — наймані працівники (з трудовою книжкою), 3 — особи за ЦПД
 D5_CATEGORY = {CIVIL: 3}
 GENDER = {"male": 1, "female": 0}  # Д1 column 06: Ч — 1, Ж — 0
@@ -85,12 +86,14 @@ def month_doc(doc, month):
     for key, value in (("periodicity", "month"), ("period_from", month), ("period_to", _bounds(month)[1]),
                        ("period_number", month.month), ("year", month.year)):
         setattr(copy_, key, value)
+    copy_.from_quarter = (doc.get("periodicity") or "month") != "month"  # the stored 4ДФ of a quarter is not split
     return copy_
 
 
 def month_packages(doc, fill_date=None) -> list[list[tuple[str, bytes]]]:
-    """A package per period: one quarterly package for FOP (F05 v11), else one package per month with data."""
-    if _is_fop(doc.organization) and (doc.get("periodicity") or "quarter") == "quarter":
+    """A package per period: one quarterly package for FOP from the III quarter 2026 (F05 v11), else one package per
+    month with data (F05 v10 of FOP up to the II quarter 2026 is monthly, as the form of a legal entity)."""
+    if _quarterly(doc):
         return [xml_export.report_files(doc, fill_date)]
     packages = []
     for month in months_of(doc):
@@ -105,6 +108,14 @@ def month_packages(doc, fill_date=None) -> list[list[tuple[str, bytes]]]:
 def month_files(doc, fill_date=None) -> list[tuple[str, bytes]]:
     """The files of all the months of the report that have data."""
     return [item for package in month_packages(doc, fill_date) for item in package]
+
+
+def _quarterly(doc) -> bool:
+    """True for the quarterly Розрахунок of FOP (F05 v11, from the period July 2026); for the periods before it FOP files
+    the monthly F05 v10."""
+    if not _is_fop(doc.organization) or (doc.get("periodicity") or "quarter") != "quarter":
+        return False
+    return version_of(months_of(doc)[0]) == "11"
 
 
 def _month(doc) -> date:
@@ -138,12 +149,38 @@ def _stored(doc, kind, code):
     return (blank._appendix(frappe.get_doc("Regulated Report", other[0]), code) or None) if other else None
 
 
+def _d1_key(row):
+    return (row.get("tin"), str(row.get("ssc_category") or ""), row.get("accrual_month") or "",
+            str(row.get("accrual_type") or ""))
+
+
+def _pit_key(row):
+    return (row.get("tin"), str(row.get("income_code") or ""))
+
+
+def removed_rows(doc, code, rows, key, month=None) -> list[dict]:
+    """The rows of the filed original that a correction no longer has: they go again with the flag 1 («вилучено»), the
+    wrong row of a «звітний новий» / «уточнюючий» Розрахунок is taken away this way. A row the user marked by
+    `row_flag` = 1 himself is kept as it is."""
+    if doc.get("report_type") not in CORRECTIONS or not doc.get("original_report"):
+        return []
+    original = frappe.get_doc("Regulated Report", doc.original_report)
+    if original.report_kind != doc.get("report_kind") or original.name == doc.get("name"):
+        return []
+    kept = {key(r) for r in rows}
+    return [{**r, "row_flag": 1} for r in blank._appendix(original, code)
+            if r.get("row_flag") != 1 and key(r) not in kept and (month is None or r.get("earning_type") == _key(month))]
+
+
 def ssc_rows(doc, month) -> list[dict]:
     """The rows of Д1 of the month: the stored rows of the `ssc_report` (by «earning_type» = the month), else the ones
-    the generator counts for the month."""
+    the generator counts for the month. A correction gives the rows it removes from the original too (flag 1)."""
     stored = _stored(doc, "ssc_report", "ЄСВ")
     if stored is not None:
-        return [r for r in stored if (r.get("earning_type") or "") == _key(month)]
+        rows = [r for r in stored if (r.get("earning_type") or "") == _key(month)]
+        if doc.get("report_kind") == "ssc_report":
+            rows += removed_rows(doc, "ЄСВ", rows, _d1_key, month)
+        return rows
     from beeone_app.tax_reporting.report.unified_tax_calculation import unified_tax_calculation as utc
 
     return utc.salary_rows(doc.organization, *_bounds(month), "ssc_report")
@@ -153,10 +190,10 @@ def pit_rows(doc, month) -> list[dict]:
     """The rows of 4ДФ of the month: the stored rows of a MONTHLY `tax_calc_pit` (a quarterly one keeps the quarter,
     it is not split), else the ones the generator counts for the month (salary 101, dividends 109)."""
     if doc.get("report_kind") == "tax_calc_pit" and (doc.get("periodicity") or "month") == "month" \
-            and getdate(doc.period_from) == getdate(month):
+            and not doc.get("from_quarter") and getdate(doc.period_from) == getdate(month):
         rows = blank._appendix(doc, "4ДФ")
         if rows:
-            return rows
+            return rows + removed_rows(doc, "4ДФ", rows, _pit_key)
     from beeone_app.tax_reporting.report.unified_tax_calculation import appendix_4df
     from beeone_app.tax_reporting.report.unified_tax_calculation import unified_tax_calculation as utc
 
@@ -316,9 +353,18 @@ def _number(doc):
     return 1
 
 
-def _row_flag(doc):
-    """Column «Ознака (0, 1)» of a table: 0 (the row is added) in a «звітний новий» / «уточнюючий», else empty."""
-    return 0 if doc.get("report_type") in ("new_original", "correcting") else None
+def _row_flag(doc, row=None):
+    """Column «Ознака (0, 1)» of a table in a «звітний новий» / «уточнюючий» Розрахунок: 0 — the row is added, 1 — the
+    row is removed (`row_flag` of the row: a row of the original the correction drops, or marked so by the user);
+    in an original it is empty."""
+    if doc.get("report_type") not in CORRECTIONS:
+        return None
+    return 1 if row is not None and row.get("row_flag") in (1, "1", True) else 0
+
+
+def _live(rows):
+    """The rows that are added (not the removed ones): only they are in the totals and the numbers of the persons."""
+    return [r for r in rows if r.get("row_flag") not in (1, "1", True)]
 
 
 def _sheets(rows):
@@ -340,46 +386,62 @@ def _person_names(tin, full_name):
 
 
 def appendix_1(doc, month, rows, income) -> dict:
-    """Д1 table 1: a row per insured person of the month — category, РНОКПП, the month, the name, the days, the whole
-    income (16), the base within the maximum (17), the ЄСВ withheld (19) and accrued (20), the flags 21–24 (26 — v11)."""
+    """Д1 table 1: a row per insured person of the month — category, РНОКПП, the accrual type (9, КТН) and the month of
+    the accrual (10), the name, the days of the temporary disability (12), without pay (13), in the labour relations
+    (14) and of the maternity leave (15), the whole income (16), the base within the maximum (17), the difference to
+    the minimum wage (18), the ЄСВ withheld (19) and accrued (20), the flags 21–24, the flag of the correction (25)."""
     if not rows:
         return {}
     month = getdate(month)
     columns = {name: {} for name in (
-        "T1RXXXXG5", "T1RXXXXG6", "T1RXXXXG7S", "T1RXXXXG8", "T1RXXXXG101", "T1RXXXXG102", "T1RXXXXG111S",
-        "T1RXXXXG112S", "T1RXXXXG113S", "T1RXXXXG14", "T1RXXXXG16", "T1RXXXXG17", "T1RXXXXG19", "T1RXXXXG20",
-        "T1RXXXXG21", "T1RXXXXG22", "T1RXXXXG23", "T1RXXXXG24", "T1RXXXXG25")}
-    totals = {"G16": 0.0, "G17": 0.0, "G19": 0.0, "G20": 0.0}
+        "T1RXXXXG5", "T1RXXXXG6", "T1RXXXXG7S", "T1RXXXXG8", "T1RXXXXG9", "T1RXXXXG101", "T1RXXXXG102",
+        "T1RXXXXG111S", "T1RXXXXG112S", "T1RXXXXG113S", "T1RXXXXG12", "T1RXXXXG13", "T1RXXXXG14", "T1RXXXXG15",
+        "T1RXXXXG16", "T1RXXXXG17", "T1RXXXXG18", "T1RXXXXG19", "T1RXXXXG20", "T1RXXXXG21", "T1RXXXXG22",
+        "T1RXXXXG23", "T1RXXXXG24", "T1RXXXXG25")}
+    totals = {"G16": 0.0, "G17": 0.0, "G18": 0.0, "G19": 0.0, "G20": 0.0}
     service_people = {r.individual for r in special_service(doc.organization, month)}
     service_tins = {frappe.db.get_value("Individual", p, "tax_id") for p in service_people}
-    rows = sorted(rows, key=lambda r: (r.get("full_name") or "", r.get("tin") or ""))
+    rows = sorted(rows, key=lambda r: (r.get("full_name") or "", r.get("tin") or "", r.get("accrual_month") or "",
+                                       int(r.get("accrual_type") or 0), str(r.get("ssc_category") or "")))
+    with_days = {r.get("tin") for r in rows if "days_employed" in r}  # the rows of a generator already have the days
     for n, r in enumerate(rows, 1):
         tin = r.get("tin")
         if not tin:
             raise XmlExportError(_("Д1: у застрахованої особи {0} немає РНОКПП").format(r.get("full_name") or n))
         last, first, middle, gender = _person_names(tin, r.get("full_name"))
         base, accrued, withheld = flt(r.get("ssc_base"), 2), flt(r.get("ssc_accrued"), 2), flt(r.get("ssc_withheld"), 2)
-        whole = flt(r.get("accrued") if "accrued" in r else (income.get(tin) or (0.0, None))[0], 2) or base
+        diff = flt(r.get("min_wage_diff"), 2)
+        whole = flt(r["accrued"], 2) if "accrued" in r else flt((income.get(tin) or (0.0, None))[0], 2) or base
         kind = r.get("employment_type") or (income.get(tin) or (None, None))[1]
+        accrual_month = getdate(f"{r['accrual_month']}-01") if r.get("accrual_month") else month
+        days = r.get("days_employed")
+        if days is None and tin not in with_days and not r.get("accrual_type"):
+            days = blank._month_days(_key(month), tin, doc.organization)
         values = {"T1RXXXXG5": 1, "T1RXXXXG6": GENDER.get(gender), "T1RXXXXG7S": tin,
-                  "T1RXXXXG8": int(r.get("ssc_category") or 1), "T1RXXXXG101": month.month, "T1RXXXXG102": month.year,
+                  "T1RXXXXG8": int(r.get("ssc_category") or 1), "T1RXXXXG9": r.get("accrual_type"),
+                  "T1RXXXXG101": accrual_month.month, "T1RXXXXG102": accrual_month.year,
                   "T1RXXXXG111S": last, "T1RXXXXG112S": first, "T1RXXXXG113S": middle or None,
-                  "T1RXXXXG14": blank._month_days(_key(month), tin, doc.organization),
-                  "T1RXXXXG16": _money(whole), "T1RXXXXG17": _money(base), "T1RXXXXG19": _money(withheld),
-                  "T1RXXXXG20": _money(accrued),
-                  # 21 — the main place of work, 22 — part time, 23 — special service, 24 — a new work place
-                  "T1RXXXXG21": 0 if kind in ("part_time", CIVIL) else 1, "T1RXXXXG22": int(kind == "part_time"),
+                  "T1RXXXXG12": r.get("days_disability"), "T1RXXXXG13": r.get("days_unpaid"), "T1RXXXXG14": days,
+                  "T1RXXXXG15": r.get("days_maternity"),
+                  "T1RXXXXG16": _money(whole), "T1RXXXXG17": _money(base),
+                  "T1RXXXXG18": _money(diff) if diff else None,
+                  "T1RXXXXG19": _money(withheld), "T1RXXXXG20": _money(accrued),
+                  # 21 — a work book: the main place of work only (the Порядок), 22 — part time, 23 — special service,
+                  # 24 — a new work place
+                  "T1RXXXXG21": 1 if kind in (None, "", "main") else 0, "T1RXXXXG22": int(kind == "part_time"),
                   "T1RXXXXG23": int(tin in service_tins),
-                  "T1RXXXXG24": 0, "T1RXXXXG25": _row_flag(doc)}
+                  "T1RXXXXG24": 0, "T1RXXXXG25": _row_flag(doc, r)}
         for name, value in values.items():
             if value not in (None, ""):
                 columns[name][n] = value
-        totals["G16"] += whole
-        totals["G17"] += base
-        totals["G19"] += withheld
-        totals["G20"] += accrued
+        if _row_flag(doc, r) != 1:
+            totals["G16"] += whole
+            totals["G17"] += base
+            totals["G18"] += diff
+            totals["G19"] += withheld
+            totals["G20"] += accrued
     out = {k: v for k, v in columns.items() if v}
-    out.update({f"R01{k}": amount(v) for k, v in totals.items()})
+    out.update({f"R01{k}": amount(v) for k, v in totals.items() if k != "G18" or v})
     return out
 
 
@@ -405,18 +467,19 @@ def appendix_4(doc, rows) -> dict:
         columns["T1RXXXXG02"][n] = str(r["tin"])
         for name, field in pairs:
             columns[name][n] = _money(r.get(field))
-            totals[name] += flt(r.get(field))
+            if _row_flag(doc, r) != 1:
+                totals[name] += flt(r.get(field))
         columns["T1RXXXXG05"][n] = int(r.get("income_code") or 101)
         for name, field in (("T1RXXXXG06D", "hire_date"), ("T1RXXXXG07D", "dismissal_date")):
             if r.get(field):
                 columns[name][n] = getdate(r[field])
         if r.get("social_benefit_code"):
             columns["T1RXXXXG08"][n] = str(r["social_benefit_code"]).zfill(2)
-        if _row_flag(doc) is not None:
-            columns["T1RXXXXG09"][n] = _row_flag(doc)
+        if _row_flag(doc, r) is not None:
+            columns["T1RXXXXG09"][n] = _row_flag(doc, r)
     out = {k: v for k, v in columns.items() if v}
     out.update({name.replace("T1RXXXX", "R01"): amount(value) for name, value in totals.items()})
-    by_code = lambda code: len({str(r["tin"]) for r in rows if str(r.get("income_code")) == code}) or None  # noqa: E731
+    by_code = lambda code: len({str(r["tin"]) for r in _live(rows) if str(r.get("income_code")) == code}) or None  # noqa: E731
     out.update({"R00G01I": by_code("101"), "R00G02I": by_code("102")})
     return out
 
@@ -481,13 +544,22 @@ def _staff_numbers(doc, month, ssc, version) -> dict:
     """The numbers of the staff of the month (in whole persons): the average number, the number on the end of the month
     (v10), the insured persons with a wage of Д1 and of them women / men (v10), the employer flag (R091 / R081)."""
     _on_end, average, listed = blank._staff(doc.organization, getdate(month))
-    insured = {r.get("tin") for r in ssc if r.get("tin")}
+    insured = {r.get("tin") for r in _live(ssc) if r.get("tin")}
     if version == "10":
         genders = [_person_names(tin, None)[3] for tin in insured]
         return {"R091G3": True, "R101G3": average or None, "R102G3": listed or None, "R103G3": len(insured) or None,
                 "R106G3": sum(1 for g in genders if g == "female") or None,
                 "R107G3": sum(1 for g in genders if g == "male") or None}
     return {"R081G3": True, "R091G3": average or None, "R092G3": len(insured) or None}
+
+
+def _income(ssc, accrued) -> list[tuple[float, str | None]]:
+    """[(the whole income, employment type)] of the added rows of Д1: the row of the top-up to the minimum base has no
+    income of its own."""
+    return [(0.0 if r.get("min_wage_diff") else
+             flt(r.get("accrued") if "accrued" in r else (accrued.get(r.get("tin")) or (0.0, None))[0])
+             or flt(r.get("ssc_base")),
+             r.get("employment_type") or (accrued.get(r.get("tin")) or (None, None))[1]) for r in _live(ssc)]
 
 
 def _section_1(d1, income_rows) -> dict:
@@ -526,7 +598,7 @@ def documents_quarter(doc) -> list[Document]:
         months = [date(year, 3 * q - 2 + k, 1) for k in range(3)]
     version = version_of(months[0])
     if version == "10":
-        raise XmlExportError(_("Квартальний XML ФОП (F05) формується з III кварталу 2026 року (форма v11)"))
+        raise XmlExportError(_("Квартальний пакет ФОП (F05 v11) формується з III кварталу 2026 року"))
     org = organization(doc)
     if not org["HZIP"]:
         raise XmlExportError(_("У юридичній адресі організації немає поштового індексу (5 цифр)"))
@@ -574,14 +646,12 @@ def documents_quarter(doc) -> list[Document]:
             appendices.append((D4, d4_cnt, {**common, "HNM": idx, "HNUM": _number(doc), "HKATOTTG": place_katottg,
                                             **d4, **footer}, _("Додаток 4ДФ")))
         _on_end, average, _listed = blank._staff(doc.organization, month)
-        insured = {r.get("tin") for r in ssc if r.get("tin")}
+        insured = {r.get("tin") for r in _live(ssc) if r.get("tin")}
         if average:
             body[f"R091G{col}"] = average
         if insured:
             body[f"R092G{col}"] = len(insured)
-        income = [(flt(r.get("accrued") if "accrued" in r else
-                       (accrued.get(r.get("tin")) or (0.0, None))[0]) or flt(r.get("ssc_base")),
-                   r.get("employment_type") or (accrued.get(r.get("tin")) or (None, None))[1]) for r in ssc]
+        income = _income(ssc, accrued)
         for key, value in _section_1(d1, income).items():
             if value not in (None, ""):
                 body[f"{key[:-2]}G{col}"] = value
@@ -607,9 +677,9 @@ def documents_quarter(doc) -> list[Document]:
 
 def documents(doc) -> list[Document]:
     """The package of the month (or quarter for FOP): the main form, then Д1, 4ДФ, Д5 when they have rows."""
-    org = organization(doc)
-    if org["is_fop"] and (doc.get("periodicity") or "quarter") == "quarter":
+    if _quarterly(doc):
         return documents_quarter(doc)
+    org = organization(doc)
     month = _month(doc)
     version = version_of(month)
     c_doc = "F05" if org["is_fop"] else C_DOC
@@ -639,9 +709,7 @@ def documents(doc) -> list[Document]:
     if d6:
         appendices.append((D6, {**common, **d6, **footer}, _("Додаток Д6"), service, "R066"))
 
-    income = [(flt(r.get("accrued") if "accrued" in r else
-                   (accrued.get(r.get("tin")) or (0.0, None))[0]) or flt(r.get("ssc_base")),
-               r.get("employment_type") or (accrued.get(r.get("tin")) or (None, None))[1]) for r in ssc]
+    income = _income(ssc, accrued)
     if not org["HZIP"]:
         raise XmlExportError(_("У юридичній адресі організації немає поштового індексу (5 цифр)"))
     body = {**common, "HNUM": _number(doc), "HKATOTTG": katottg(doc), "HLOC": org["HLOC"], "HZIP": org["HZIP"],

@@ -36,6 +36,20 @@ def quarter_bounds(year, period_number) -> tuple[datetime.date, datetime.date]:
     return start, datetime.date(year, first_month + 3, 1) - datetime.timedelta(days=1)
 
 
+def period_bounds(year, period_number, periodicity="month") -> tuple[datetime.date, datetime.date]:
+    """First and last day of the period of the report: the month `period_number` (1..12) of `year` — the Розрахунок is
+    monthly since 2025 — or, with `periodicity` «quarter», the quarter (1..4)."""
+    if periodicity == "quarter":
+        return quarter_bounds(year, period_number)
+    year, month = int(year), int(period_number)
+    if not 1 <= month <= 12:
+        frappe.throw(frappe._("Period Number must be a month from 1 to 12"))
+    start = datetime.date(year, month, 1)
+    if month == 12:
+        return start, datetime.date(year, 12, 31)
+    return start, datetime.date(year, month + 1, 1) - datetime.timedelta(days=1)
+
+
 def _in_quarter(value, start, end):
     """The date itself when it lies in [start, end], otherwise None."""
     if not value:

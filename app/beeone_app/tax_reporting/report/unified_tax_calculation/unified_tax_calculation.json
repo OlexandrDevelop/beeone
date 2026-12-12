@@ -41,6 +41,14 @@
       "reqd": 1, "mandatory": 1
     },
     {
+      "fieldname": "periodicity",
+      "label": "Periodicity",
+      "fieldtype": "Select",
+      "options": "month\nquarter",
+      "default": "month",
+      "reqd": 1, "mandatory": 1
+    },
+    {
       "fieldname": "year",
       "label": "Year",
       "fieldtype": "Int",

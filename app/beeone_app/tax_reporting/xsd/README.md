@@ -9,8 +9,8 @@ The schemas of the electronic reports (DECLAR) used by `tax_reporting/xml_export
   form of the families used by BeeOne is kept: J01 (прибуток, єдиний податок), J02 (ПДВ), J03 (акциз), J05 / F05
   (ПДФО і ЄСВ), J09 (фінансова звітність), J30010 (повідомлення про прийняття працівника), F01033 / F01002 (ФОП), S01002 / S03001
   (Держстат), and `common_types.xsd`.
-- `J0500111.xsd`, `J0510111.xsd`, `J0510411.xsd` and `F05…11` are newer than СКЗ 1.34.0.0: taken from
-  https://github.com/NadozirnySvyatoslav/l10n_ua (`l10n_ua_tax_4df`), compare with the next СКЗ before production.
+- `J0500111.xsd`, `J0510111.xsd`, `J0510411.xsd` and `F05…11`: see «T-2831 — official v11 of the main form, Д1 and 4ДФ»
+  below (they were first taken from a third-party repository, now verified against the official ДПС package).
 - The files that are also in that repository (J0200126 …) are identical to СКЗ.
 
 A new version of a form: put the XSD of the new СКЗ here; `xml_export` picks the XSD by C_DOC / C_DOC_SUB / C_DOC_VER of
@@ -75,3 +75,23 @@ folder `xsd` of the NSIS installer (7-Zip). The J0… files of the same forms ke
 | F0215226.xsd | Д2 (фізична особа) | a3ed55636f50ad8448520cdfc6a1a9748c4cc03a6e954f0b4a1483e77a9be862 |
 | F0217026.xsd | Уточнюючий розрахунок з ПДВ (фізична особа) | 903be17c386cd4491226840168ae8b324c945ab3f925231f801e671b34d4b49a |
 | F0299826.xsd | Д3 заява про повернення бюджетного відшкодування (фізична особа) | c3049af7804f4938595744afb67663f85846cbe813fa5ec49b79e2da9df2b07b |
+
+## T-2831 — official v11 of the main form, Д1 and 4ДФ
+
+The files below were first taken from https://github.com/NadozirnySvyatoslav/l10n_ua. They are compared (`cmp`) with the
+official update **СКЗ 1.34.9.0** (30.09.2026, `edzv-1.34.9.0-upd-setup.exe` inside https://tax.gov.ua/data/files/719211.zip,
+ZIP SHA-256 `ee790c4bb51e9a2a81618da2c52f9953839a3fd3cb8ee6bf60aaba7f17f92d5b`, downloaded 2026-12-12 through
+https://web.archive.org/web/20261127000000id_/https://tax.gov.ua/data/files/719211.zip; the NSIS installer was opened
+with 7-Zip, folder `xsd`): the bytes are **identical**, so no file changed — they are the official ones.
+
+| File | SHA-256 |
+|---|---|
+| J0500111.xsd | df02ee1e3d1a696036e3008322073d1ae43119596edd5105d48fc54d6c56d846 |
+| J0510111.xsd | 567d002432ea80527f62c488861a7bfc6901fbd177e01f080fb0b83bbd3f3aec |
+| J0510411.xsd | fd4c7305bfd1fe1e5f5848f84be17a9bbb93d677c2f287b44133f30b28adcf27 |
+| F0500111.xsd | 37677889d04b25b57b872ec94f379121acdd0909d9e1fb94837e881aee6193e3 |
+| F0510111.xsd | 480a2342d9a759471404766e8d2cc9a706b7e7bb34cc5fe610d50c7e36180c66 |
+| F0510411.xsd | a610ba788cd461ff2f47336dbd919496cc0451bc07470080ddfb3ab83091c16d |
+
+The v10 forms of a legal entity and of FOP (J05…10 / F05…10, from СКЗ 1.34.0.0) are MONTHLY (HZM, one column G3): FOP files
+them monthly up to the II quarter 2026; the quarterly F05 (HZKV, three columns) exists from v11 only.

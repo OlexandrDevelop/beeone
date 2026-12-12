@@ -17,12 +17,15 @@ from beeone_app.ledger.report import structure
 REPORT = "Unified Tax Calculation"
 REPORT_KINDS = "tax_calc_pit\nssc_report"
 REPORT_TYPES = "original\nnew_original\ncorrecting"
+PERIODICITIES = "month\nquarter"
 
 FILTERS = [
     {"fieldname": "organization", "label": "Organization", "fieldtype": "Link",
      "options": "Organization", "reqd": 1},
     {"fieldname": "report_kind", "label": "Report Kind", "fieldtype": "Select",
      "options": REPORT_KINDS, "default": "tax_calc_pit", "reqd": 1},
+    {"fieldname": "periodicity", "label": "Periodicity", "fieldtype": "Select",
+     "options": PERIODICITIES, "default": "month", "reqd": 1},
     {"fieldname": "year", "label": "Year", "fieldtype": "Int", "reqd": 1},
     {"fieldname": "period_number", "label": "Period Number", "fieldtype": "Int", "reqd": 1},
     {"fieldname": "report_type", "label": "Report Type", "fieldtype": "Select",
@@ -82,8 +85,9 @@ def _payroll_lines(organization, start, end):
     ):
         base = "0" if table == "accruals" else "t.base_amount"
         rate = "0" if table == "accruals" else "t.rate_percent"
+        dates = "t.date_from, t.date_to" if table == "accruals" else "null as date_from, null as date_to"
         for row in frappe.db.sql(
-            f"""select t.employee, a.pay_period, k.code as kind_code, k.income_code, k.is_taxable, k.in_ssc_base, k.calc_method, {base} as base_amount, {rate} as rate_percent, t.amount
+            f"""select t.employee, a.pay_period, k.code as kind_code, k.income_code, k.is_taxable, k.in_ssc_base, k.calc_method, {base} as base_amount, {rate} as rate_percent, {dates}, t.amount
                 from `tab{doctype}` t
                 join `tabPayroll Accrual` a on a.name = t.parent
                 left join `tabEarning Deduction Kind` k on k.name = t.earning_kind
@@ -164,20 +168,7 @@ def salary_rows(organization, start, end, report_kind):
             if report_kind == "ssc_report":
                 if not (amounts["ssc_base"] or amounts["ssc"]):
                     continue
-                categories = {}
-                for line in amounts["accruals"]:
-                    if not line.in_ssc_base:
-                        continue
-                    category = ssc_category(employment, disabled, line.kind_code)
-                    categories[category] = categories.get(category, 0.0) + flt(line.amount)
-                if not categories:
-                    categories[ssc_category(employment, disabled)] = amounts["ssc_base"]
-                bases = _allocate(amounts["ssc_base"], categories)
-                contributions = _allocate(amounts["ssc"], categories)
-                for category, accrued in categories.items():
-                    rows.append({**identity, "ssc_category": category, "earning_type": month,
-                                 "employment_type": employment, "accrued": round(accrued, 2),
-                                 "ssc_base": bases[category], "ssc_accrued": contributions[category], "ssc_withheld": 0})
+                rows.extend(_ssc_month_rows(employee, month, amounts, identity, employment, disabled, organization))
                 continue
             codes, taxable = {}, {}
             for line in amounts["accruals"]:
@@ -211,7 +202,94 @@ def salary_rows(organization, start, end, report_kind):
             if any(row[k] for k in ("accrued", "paid", "pit_accrued", "military_levy_accrued")):
                 rows.append(row)
     return sorted(rows, key=lambda r: (r["full_name"] or "", r.get("earning_type") or "", r.get("income_code") or "",
+                                       r.get("accrual_month") or "", r.get("accrual_type") or 0,
                                        r.get("ssc_category") or ""))
+
+
+
+# Д1 column 9 «Тип нарахувань» (КТН, the Порядок of the form): 1 — the pay of a past period, 13 — the difference between
+# the minimum wage and the actual base of the month (the sum is in column 18)
+KTN_PAST_PERIOD, KTN_MIN_WAGE_DIFF = 1, 13
+# the kinds that are not «the pay of a past period»: the benefits have their own categories, the vacation pay is shifted
+# to the months of its days by the calculation of ЄСВ itself (payroll/calc/ssc.py)
+NOT_PAST_KINDS = ("sick_pay", "sick_pay_fund", "maternity_pay", "vacation_pay", "vacation_comp")
+BENEFIT_CATEGORIES = ("29", "36", "42", "43")
+
+
+def _past_month(line, month):
+    """«YYYY-MM» of the accrual line when it is the pay of an earlier month than the month of the document, else None."""
+    if line.kind_code in NOT_PAST_KINDS or not line.get("date_to"):
+        return None
+    earlier = str(line.date_to)[:7]
+    return earlier if earlier < month else None
+
+
+def _ssc_month_rows(employee, month, amounts, identity, employment, disabled, organization):
+    """The rows of Д1 of the employee for the month of the document: a row per category and ЄСВ accrual type — the
+    month itself, the pay of past months (КТН 1, the month of the pay in `accrual_month`) and the top-up to the minimum
+    base (КТН 13, the difference in `min_wage_diff`: the ЄСВ base is more than the accruals in it)."""
+    parts = {}
+    for line in amounts["accruals"]:
+        if not line.in_ssc_base:
+            continue
+        past = _past_month(line, month)
+        key = (ssc_category(employment, disabled, line.kind_code), past, KTN_PAST_PERIOD if past else None)
+        parts[key] = parts.get(key, 0.0) + flt(line.amount)
+    if not parts:
+        parts[(ssc_category(employment, disabled), None, None)] = amounts["ssc_base"]
+    diff = round(flt(amounts["ssc_base"]) - sum(parts.values()), 2)
+    weights = dict(parts)
+    if diff > 0:
+        main = next((k for k in parts if k[0] not in BENEFIT_CATEGORIES), next(iter(parts)))
+        topup_key = (main[0], None, KTN_MIN_WAGE_DIFF)
+        weights[topup_key] = diff
+    bases = _allocate(amounts["ssc_base"], weights)
+    contributions = _allocate(amounts["ssc"], weights)
+    out = []
+    for key in weights:
+        category, past, ktn = key
+        row = {**identity, "ssc_category": category, "earning_type": month, "employment_type": employment,
+               "accrued": round(weights[key], 2) if ktn != KTN_MIN_WAGE_DIFF else 0.0,
+               "ssc_base": bases[key], "ssc_accrued": contributions[key], "ssc_withheld": 0}
+        if past:
+            row["accrual_month"] = past
+        if ktn:
+            row["accrual_type"] = ktn
+        if ktn == KTN_MIN_WAGE_DIFF:
+            row["min_wage_diff"] = round(weights[key], 2)
+        out.append(row)
+    _put_days(out, employee, month, identity, organization)
+    return out
+
+
+def _put_days(rows, employee, month, identity, organization):
+    """Д1 columns 12–15 of the person for the month, in one row of the person (the Порядок): 12 — the days of the
+    temporary disability (the row of the category 29 / 36), 13 — the days without pay, 14 — the days in the labour
+    relations, 15 — the days of the maternity leave (the row of the category 42 / 43); the rest — the first row of the
+    ordinary pay."""
+    from frappe.utils import get_last_day
+
+    from beeone_app.payroll import absences
+    from beeone_app.tax_reporting.blanks.forms import tax_calc_pit as blank
+
+    first, last = getdate(month + "-01"), getdate(get_last_day(month + "-01"))
+    sick, maternity, unpaid = set(), set(), set()
+    for doc in absences._posted(absences.SICK, employee, first, last):
+        days = absences.days_between(max(getdate(doc.date_from), first), min(getdate(doc.date_to), last))
+        (maternity if doc.sick_kind == "maternity" else sick).update(days)
+    for doc in absences._posted(absences.VACATION, employee, first, last):
+        days = absences.days_between(max(getdate(doc.date_from), first), min(getdate(doc.date_to), last))
+        if doc.vacation_kind == "maternity":
+            maternity.update(days)
+        elif doc.vacation_kind in absences.UNPAID_VACATIONS:
+            unpaid.update(days)
+    ordinary = [r for r in rows if r["ssc_category"] not in BENEFIT_CATEGORIES and not r.get("accrual_type")] or rows
+    pick = lambda categories: next((r for r in rows if r["ssc_category"] in categories), ordinary[0])  # noqa: E731
+    ordinary[0]["days_employed"] = blank._month_days(month, identity.get("tin"), organization)
+    for field, days, row in (("days_disability", sick, pick(("29", "36"))), ("days_maternity", maternity, pick(("42", "43"))),
+                             ("days_unpaid", unpaid, ordinary[0])):
+        if days:
+            row[field] = len(days)
 
 
 def income_code(line, employment):
@@ -275,10 +353,12 @@ def execute(filters=None):
         if has_dates:
             start, end = getdate(filters.date_from), getdate(filters.date_to)
         else:
-            start, end = appendix_4df.quarter_bounds(filters.year, filters.period_number)
+            start, end = appendix_4df.period_bounds(filters.year, filters.period_number, filters.get("periodicity") or "month")
         data = salary_rows(filters.organization, start, end, filters.report_kind)
         if filters.report_kind != "ssc_report":
             data += appendix_4df.dividend_rows(filters.organization, start, end)
+        if not flt(filters.get("include_dismissed", 1)):
+            data = [r for r in data if not r.get("dismissal_date")]
         for number, row in enumerate(data, 1):
             row["row_no"] = number
     return structure.stacked(REPORT, get_columns(), data, get_report_structure(filters))

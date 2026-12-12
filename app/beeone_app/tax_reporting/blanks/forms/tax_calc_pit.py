@@ -416,17 +416,29 @@ def d1_page(doc, head, ssc):
     header = "".join(f'<th style="width:{w}px">{n}. {t}</th>' for n, t, w in D1_COLUMNS)
     rows = []
     totals = [0.0, 0.0, 0.0, 0.0]
+    flagged = doc.get("report_type") in ("new_original", "correcting")
+    with_days = {r.get("tin") for r in ssc if "days_employed" in r}
     for n, r in enumerate(ssc, 1):
-        key = r.get("earning_type") or ""
+        key = r.get("accrual_month") or r.get("earning_type") or ""
         gender = {"female": "Ж", "male": "Ч"}.get(_gender(r.get("tin")), "")
         base, accrued = flt(r.get("ssc_base")), flt(r.get("ssc_accrued"))
         income = flt(r.get("income")[0]) if isinstance(r.get("income"), list) and r.get("income")[0] else base
-        withheld = flt(r.get("ssc_withheld"))
-        totals = [totals[0] + income, totals[1] + base, totals[2] + withheld, totals[3] + accrued]
+        if "accrued" in r:
+            income = flt(r.get("accrued"))
+        withheld, diff = flt(r.get("ssc_withheld")), flt(r.get("min_wage_diff"))
+        removed = r.get("row_flag") in (1, "1", True)
+        if not removed:
+            totals = [totals[0] + income, totals[1] + base, totals[2] + withheld, totals[3] + accrued]
         month = f"{key[5:7]}.{key[:4]}" if len(key) == 7 else ""
-        cells = [str(n), "1", gender, r.get("tin") or "", r.get("ssc_category") or "1", "1", month, r.get("full_name") or "",
-                 "", "", str(_month_days(key, r.get("tin"), doc.organization)) if month else "", "", money(income), money(base), "", money(withheld),
-                 money(accrued), "1", "0", "0", "0", "0" if doc.get("report_type") in ("new_original", "correcting") else ""]
+        days = r.get("days_employed")
+        if days is None and r.get("tin") not in with_days and month and not r.get("accrual_type"):
+            days = _month_days(key, r.get("tin"), doc.organization)
+        kind = r.get("employment_type")
+        cells = [str(n), "1", gender, r.get("tin") or "", r.get("ssc_category") or "1", r.get("accrual_type") or "", month,
+                 r.get("full_name") or "", r.get("days_disability") or "", r.get("days_unpaid") or "", days or "",
+                 r.get("days_maternity") or "", money(income), money(base), money(diff) if diff else "", money(withheld),
+                 money(accrued), "1" if kind in (None, "", "main") else "0", "1" if kind == "part_time" else "0", "0", "0",
+                 ("1" if removed else "0") if flagged else ""]
         rows.append("<tr>" + "".join(f'<td class="{"r" if k in (12, 13, 14, 15, 16) else "c" if k != 7 else ""}">{_e(c)}</td>'
                                      for k, c in enumerate(cells)) + "</tr>")
     rows.append('<tr><td colspan="12" class="r b">Усього:</td>' + "".join(
