@@ -411,6 +411,49 @@ link_worktree() {
   fexec bash -c "ln -sfn '$wt' '$LINK.new' && mv -T '$LINK.new' '$LINK'"
 }
 
+# Tracked files of $1 that are deleted on disk, one per line (T-2837). The migrate/install of a developer_mode site
+# deletes "orphaned" Report/Page files of the worktree; after a failed install that is every page/report.
+deleted_tracked() { git -C "$1" ls-files -d 2>/dev/null | sort || true; }
+
+# Run "$@" (a bench step) and give back the tracked files it deleted from worktree $1: restored with git checkout,
+# with a warning. Keeps the exit status of the step.
+guard_worktree() {
+  local wt="$1" before after gone rc=0
+  shift
+  before="$(deleted_tracked "$wt")"
+  "$@" || rc=$?
+  after="$(deleted_tracked "$wt")"
+  gone="$(comm -13 <(printf '%s\n' "$before") <(printf '%s\n' "$after") | sed '/^$/d')"
+  if [ -n "$gone" ]; then
+    log "WARNING: the bench deleted $(printf '%s\n' "$gone" | wc -l) tracked file(s) of $wt (orphan cleanup); restoring them with git checkout" >&2
+    printf '%s\n' "$gone" | tr '\n' '\0' | xargs -0 git -C "$wt" checkout --
+  fi
+  return "$rc"
+}
+
+# A failed install during "bench reinstall" leaves only frappe on the site, and the next reinstall does not bring the
+# app back: install beeone_app when the site lacks it.
+ensure_site_app() {
+  if ! bench_sh 'bench --site "$SITE_NAME" list-apps 2>/dev/null | grep -qw beeone_app'; then
+    log "beeone_app is not installed on the site, installing it"
+    bench_sh 'bench --site "$SITE_NAME" install-app beeone_app'
+  fi
+}
+
+migrate_site() {
+  bench_sh 'bench --site "$SITE_NAME" migrate'
+}
+
+# The part of reset that touches the site: reinstall, app check, migrate.
+reset_site() {
+  bench_sh 'bench --site "$SITE_NAME" reinstall --yes --admin-password "$ADMIN_PASSWORD" --db-root-username postgres --db-root-password "$DB_ROOT_PASSWORD"' \
+    || log "WARNING: bench reinstall failed (see above), checking that beeone_app is installed" >&2
+  ensure_site_app
+  bench_sh 'bench --site "$SITE_NAME" set-config allow_tests 1 && bench --site "$SITE_NAME" set-config developer_mode 1'
+  log "bench migrate"
+  bench_sh 'bench --site "$SITE_NAME" migrate && bench --site "$SITE_NAME" clear-cache'
+}
+
 cmd_start() {
   local wt="${ARGS[0]:-$REPO_ROOT}"
   # BeeBox calls "start" with STACK_NAME=t<id> for every queued task, also for
@@ -481,7 +524,7 @@ cmd_use() {
     wait_for_web "$(env_get WEB_PORT)"
   else
     log "bench migrate"
-    bench_sh 'bench --site "$SITE_NAME" migrate'
+    guard_worktree "$wt" migrate_site
     # no "bench watch" in the stack (HF_WATCH): build the assets of the new code once
     log "bench build --app beeone_app"
     bench_sh 'bench build --app beeone_app' || log "WARNING: bench build failed, the assets may be stale (see above)" >&2
@@ -511,10 +554,7 @@ cmd_reset() {
   fi
   prepare_bench "$wt" >/dev/null || exit 1
   log "wiping the database of the site (bench reinstall)"
-  bench_sh 'bench --site "$SITE_NAME" reinstall --yes --admin-password "$ADMIN_PASSWORD" --db-root-username postgres --db-root-password "$DB_ROOT_PASSWORD"'
-  bench_sh 'bench --site "$SITE_NAME" set-config allow_tests 1 && bench --site "$SITE_NAME" set-config developer_mode 1'
-  log "bench migrate"
-  bench_sh 'bench --site "$SITE_NAME" migrate && bench --site "$SITE_NAME" clear-cache'
+  guard_worktree "$wt" reset_site
   fexec bash -c "echo '$(fingerprint "$wt")' > '$STAMP'"
   log "database reset on $wt ($(( SECONDS - t0 ))s)"
 }
