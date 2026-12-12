@@ -40,7 +40,29 @@ F2_SECTION3_LINES = [
 # Line code -> EXPENSE_ELEMENT value (section III).
 F2_SECTION3_ELEMENTS = {line[0]: line[5] for line in F2_SECTION3_LINES if line[5]}
 
-# Forms 2-м and 2-мс share the same codes.
+# Form 2-м (НП(С)БО 25, Додаток 1; J0901107): (code, name, brackets). Its «інші» lines are the sums of the lines of section I
+# of the full form with the same name and the lines folded into them (2240 = 2200 + 2220 + 2240, 2180 = 2130 + 2150 + 2180,
+# 2270 = 2250 + 2255 + 2270): FOLDS_2M = {code: the lines of section I that make it}.
+F2_M_LINES = [
+	("2000", "Чистий дохід від реалізації продукції (товарів, робіт, послуг)", False),
+	("2120", "Інші операційні доходи", False),
+	("2240", "Інші доходи", False),
+	("2280", "Разом доходи", False),
+	("2050", "Собівартість реалізованої продукції (товарів, робіт, послуг)", True),
+	("2180", "Інші операційні витрати", True),
+	("2270", "Інші витрати", True),
+	("2285", "Разом витрати", True),
+	("2290", "Фінансовий результат до оподаткування", False),
+	("2300", "Податок на прибуток", True),
+	("2350", "Чистий прибуток (збиток)", False),
+]
+FOLDS_2M = {
+	"2000": ("2000",), "2120": ("2120",), "2240": ("2200", "2220", "2240"), "2050": ("2050",),
+	"2180": ("2130", "2150", "2180"), "2270": ("2250", "2255", "2270"), "2300": ("2300",),
+}
+
+# Form 2-мс (НП(С)БО 25, Додаток 2; J0901205): 2000, 2160, 2280, 2050, 2165, 2285, 2290, 2300, 2310, 2350.
+# (2-м has other lines, see F2_M_LINES; 2310 is not filled: the expenses and incomes after tax are not kept.)
 F2_SMALL_LINES = [
 	("2000", "Чистий дохід", "ЧК(701) + ЧК(702) + ЧК(703) − ЧД(704)", SECTION_SMALL, False, None),
 	("2160", "Інші доходи", "[2120] + [2200] + [2220] + [2240]", SECTION_SMALL, False, None),
@@ -50,5 +72,6 @@ F2_SMALL_LINES = [
 	("2285", "Разом витрати", "[2050] + [2165]", SECTION_SMALL, True, None),
 	("2290", "Фінансовий результат до оподаткування", "[2280] − [2285]", SECTION_SMALL, False, None),
 	("2300", "Податок на прибуток", "ЧД(981)", SECTION_SMALL, True, None),
-	("2350", "Чистий прибуток (збиток)", "[2290] − [2300]", SECTION_SMALL, False, None),
+	("2310", "Витрати (доходи), які зменшують (збільшують) фінансовий результат після оподаткування", "0", SECTION_SMALL, True, None),
+	("2350", "Чистий прибуток (збиток)", "[2290] − [2300] − [2310]", SECTION_SMALL, False, None),
 ]

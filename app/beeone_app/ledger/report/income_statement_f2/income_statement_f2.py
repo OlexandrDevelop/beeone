@@ -146,30 +146,47 @@ SMALL_TITLE = "Звіт про фінансові результати (Звіт
 SMALL_FORM_NUMBER = {"small": "2-м", "micro": "2-мс"}
 
 
-def small_rows(organization, report_date, unit):
-    """Rows of forms 2-м and 2-мс (same codes): the lines of ``F2_SMALL_LINES`` folded from the section I lines.
+def small_rows(organization, report_date, unit, statement_form="micro"):
+    """Rows of the form 2-м (J0901107) or 2-мс (J0901205), the lines of НП(С)БО 25 folded from the section I lines.
 
-    Section II–IV are not shown. The result lines are computed from the rounded components (no adjustment of the
-    differences); 2290 and 2350 are signed single lines (a loss is negative).
+    2-мс: the lines of ``F2_SMALL_LINES``; 2-м: ``F2_M_LINES`` (the other lines are the sums of ``FOLDS_2M``). Section II–IV are
+    not shown. The result lines are computed from the rounded components (no adjustment of the differences); 2290 and 2350 are
+    signed single lines (a loss is negative).
     """
     from beeone_app.ledger.data.f2_lines_section1 import F2_SECTION1_LINES
-    from beeone_app.ledger.data.f2_lines_section2_3 import F2_SMALL_LINES
+    from beeone_app.ledger.data.f2_lines_section2_3 import F2_M_LINES, F2_SMALL_LINES, FOLDS_2M
     from beeone_app.ledger.report.income_statement_f2.formulas import evaluate
     from beeone_app.ledger.report.income_statement_f2.rounding import round_amount
 
+    micro = statement_form != "small"
     small_codes = {line[0] for line in F2_SMALL_LINES}
-    # the small lines replace the lines of section I with the same code (2290 and 2350 are signed here)
+    # the 2-мс lines replace the lines of section I with the same code (2290 and 2350 are signed here)
     lines = list(F2_SMALL_LINES) + [line for line in F2_SECTION1_LINES if line[0] not in small_codes]
+    if not micro:
+        lines = list(F2_SECTION1_LINES)
     current_from, current_to, previous_from, previous_to = period_range(report_date)
     columns = {}
     for column, date_from, date_to in (("current", current_from, current_to), ("previous", previous_from, previous_to)):
         exact = evaluate(lines, organization, date_from, date_to)
-        values = {code: round_amount(exact[code], unit) for code in ("2000", "2160", "2050", "2165", "2300")}
-        values["2280"] = values["2000"] + values["2160"]
-        values["2285"] = values["2050"] + values["2165"]
+        if micro:
+            values = {code: round_amount(exact[code], unit) for code in ("2000", "2160", "2050", "2165", "2300")}
+            values["2310"] = 0
+            values["2280"] = values["2000"] + values["2160"]
+            values["2285"] = values["2050"] + values["2165"]
+        else:
+            values = {
+                code: round_amount(sum(exact[part] for part in parts), unit) for code, parts in FOLDS_2M.items()
+            }
+            values["2280"] = values["2000"] + values["2120"] + values["2240"]
+            values["2285"] = values["2050"] + values["2180"] + values["2270"]
         values["2290"] = values["2280"] - values["2285"]
-        values["2350"] = values["2290"] - values["2300"]
+        values["2350"] = values["2290"] - values["2300"] - values["2310"] if micro else values["2290"] - values["2300"]
         columns[column] = values
+    catalog = (
+        [(code, name, brackets) for code, name, _formula, _section, brackets, _item in F2_SMALL_LINES]
+        if micro
+        else F2_M_LINES
+    )
     return [
         {
             "line_name": _(name),
@@ -178,7 +195,7 @@ def small_rows(organization, report_date, unit):
             "previous": float(columns["previous"][code]),
             "brackets": 1 if brackets else 0,
         }
-        for code, name, _formula, _section, brackets, _item in F2_SMALL_LINES
+        for code, name, brackets in catalog
     ]
 
 
@@ -459,7 +476,7 @@ def execute(filters=None):
     section1_values = None
     # section IV (2600–2650) is never filled
     if filters.statement_form != "full":
-        data = small_rows(filters.organization, report_date, filters.unit)
+        data = small_rows(filters.organization, report_date, filters.unit, filters.statement_form)
         message = _(SMALL_TITLE).format(SMALL_FORM_NUMBER[filters.statement_form])
     else:
         data = section1_rows(filters.organization, report_date)

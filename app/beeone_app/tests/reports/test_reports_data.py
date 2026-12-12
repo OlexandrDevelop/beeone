@@ -417,18 +417,35 @@ class TestLedgerReports(ReportsDataCase):
 
     def test_income_statement_f2_small_form(self):
         """docs/бухоблік/звіт-ф2-фінансові-результати.md (the 2-м folding of § Варіанти звіту): 2000 = ЧК(702) = 864 − 144 = 720;
-        2050 = ЧД(902) = 400; 2165 = ЧД(92) = 12 300; 2285 = 2050 + 2165 = 12 700; 2290 = 2280 − 2285 = −11 980."""
+        2050 = ЧД(902) = 400; 2180 + 2270 = ЧД(92) = 12 300; 2285 = 2050 + 2180 + 2270 = 12 700; 2290 = 2280 − 2285 = −11 980 (the dataset policy is
+        the small form: the lines of 2-м, T-2833)."""
         _cols, rows, _msg = self.run_report("ledger.report.income_statement_f2.income_statement_f2",
                                             organization=self.ds.organization, report_date="2026-12-31", unit="грн")
         lines = {r["line_code"]: d(r["current"]) for r in rows}
-        self.assertEqual({k: lines[k] for k in ("2000", "2050", "2165", "2285", "2290", "2350")},
-                         {"2000": d(720), "2050": d(400), "2165": d(12300), "2285": d(12700), "2290": d(-11980),
-                          "2350": d(-11980)})
+        self.assertEqual({k: lines[k] for k in ("2000", "2050", "2285", "2290", "2350")},
+                         {"2000": d(720), "2050": d(400), "2285": d(12700), "2290": d(-11980), "2350": d(-11980)})
+        self.assertEqual(lines["2180"] + lines["2270"], d(12300))
+        self.assertNotIn("2165", lines)
 
-    def f1_lines(self):
+    def f1_lines(self, statement_form="full"):
         _cols, rows, message = self.run_report("ledger.report.balance_sheet_f1.balance_sheet_f1",
-                                               organization=self.ds.organization, report_date="2026-12-31", unit="грн")
+                                               organization=self.ds.organization, report_date="2026-12-31", unit="грн",
+                                               statement_form=statement_form)
         return {r["line_code"]: d(r["closing"]) for r in rows}, message
+
+    def test_balance_sheet_f1_small_form_has_the_lines_of_the_form_only(self):
+        """T-2833, НП(С)БО 25 Додаток 1: the lines of the form always, the others folded, the balance still equal."""
+        lines, message = self.f1_lines("small")
+        for code in ("1101", "1104", "1130", "1166", "1167", "1510", "1515", "1635", "1640", "1660"):
+            self.assertNotIn(code, lines)
+        for code in ("1000", "1010", "1103", "1165", "1195", "1695"):
+            self.assertIn(code, lines)
+        self.assertAmount(lines["1100"], 600, "«Ф1-м»: Запаси")
+        self.assertAmount(lines["1300"], lines["1900"], "«Ф1-м»: Баланс активу ≠ пасиву")
+        self.assertNotIn("Актив не дорівнює пасиву", message or "")
+        micro, _message = self.f1_lines("micro")
+        self.assertEqual([c for c in micro if c in ("1000", "1001", "1621", "1136")], [])
+        self.assertAmount(micro["1300"], lines["1300"], "«Ф1-мс»: Баланс")
 
     def test_balance_sheet_f1_lines(self):
         """docs/бухоблік/звіт-ф1-баланс.md § Рядки: 1011 = СД(10) = 1 200; 1012 = СК(131) = 100; 1010 = 1 100; 1104 = СД(28) = 600;

@@ -16,7 +16,13 @@ from frappe.utils import getdate, today
 
 from beeone_app.ledger.data.f1_lines_asset import F1_ASSET_LINES
 from beeone_app.ledger.data.f1_lines_liability import F1_LIABILITY_LINES
-from beeone_app.ledger.data.f1_small_forms import FULL_FORM_TITLE, SMALL_FORM_ALWAYS_SHOWN, SMALL_FORM_NUMBERS
+from beeone_app.ledger.data.f1_small_forms import (
+    FULL_FORM_TITLE,
+    SMALL_FORM_LINES,
+    SMALL_FORM_NAMES,
+    SMALL_FORM_NUMBERS,
+    fold_columns,
+)
 from beeone_app.ledger.enums import STATEMENT_FORM
 from beeone_app.ledger.policy import ledger_enabled_on, policy_on
 from beeone_app.ledger.report.balance_sheet_f1 import checks
@@ -242,30 +248,28 @@ def get_report_title(statement_form):
     return f"{title} — {_('форма №')} {number}" if number else title
 
 
-def _is_shown(statement_form, code, values):
-    """Full form: every line. Small/micro: non-zero lines and the always shown totals and dividers."""
-    if statement_form not in SMALL_FORM_NUMBERS or code in SMALL_FORM_ALWAYS_SHOWN:
-        return True
-    return bool(values[code]["opening"] or values[code]["closing"])
-
-
 def get_data(filters):
     """Asset (BUH-151) and liability (BUH-152) lines of the catalog with both columns, in the unit (BUH-156).
 
-    The small and micro forms (BUH-157) keep the codes and drop the zero lines.
+    The small and micro forms (BUH-157) keep the codes, show the lines of the form (НП(С)БО 25) and fold the others.
     """
     return _rows(filters, evaluate_columns(F1_LINES, filters.organization, filters.report_date))
 
 
 def _rows(filters, exact):
     values = round_columns(F1_LINES, exact, filters.unit)
+    form = filters.get("statement_form")
+    shown = SMALL_FORM_LINES.get(form)
+    if shown:
+        values = fold_columns(values, form)
+    names = SMALL_FORM_NAMES.get(form, {})
     data = []
     for code, name, _formula, _section, _brackets in F1_LINES:
-        if not _is_shown(filters.get("statement_form"), code, values):
+        if shown is not None and code not in shown:
             continue
         data.append(
             {
-                "line_name": _(name),
+                "line_name": _(names.get(code, name)),
                 "line_code": code,
                 "opening": _number(values[code]["opening"], filters.unit),
                 "closing": _number(values[code]["closing"], filters.unit),

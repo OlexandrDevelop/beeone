@@ -7,6 +7,11 @@ Every entry of the period between a cash account (30, 31, 33) and another accoun
 corresponding account (the first matching prefix of RECEIPTS / PAYMENTS), the taxes paid by the tax kind of the debit
 of 64. The transfers between the cash accounts are not flows; the exchange differences of the cash (Дт 3х Кт 714,
 Дт 945 Кт 3х) are line 3410. Thousands of hryvnias, the payments positive (in the form they are in brackets).
+
+The VAT refunded by the budget (a receipt against 64 of the tax kind VAT) is in 3005 and in its «у тому числі» line 3006. The
+interest received (732) is classified by the accounting policy of the organization — the activity of the cash flow item
+of the receipt (T-2833): «операційна» → 3035 «відсотки за залишками коштів на поточних рахунках»; any other, or no item →
+3215 «інвестиційна» (the default).
 """
 
 import frappe
@@ -28,9 +33,11 @@ PAYMENTS = [("945", "3410"), ("63", "3100"), ("20", "3100"), ("28", "3100"), ("6
 LINES = [
     (OPERATING, "3000", "Надходження від реалізації продукції (товарів, робіт, послуг)"),
     (OPERATING, "3005", "Повернення податків і зборів"),
+    (OPERATING, "3006", "у т. ч. податку на додану вартість"),
     (OPERATING, "3010", "Цільового фінансування"),
     (OPERATING, "3020", "Надходження авансів від покупців і замовників"),
     (OPERATING, "3025", "Надходження від повернення авансів"),
+    (OPERATING, "3035", "Надходження від відсотків за залишками коштів на поточних рахунках"),
     (OPERATING, "3095", "Інші надходження"),
     (OPERATING, "3100", "Витрачання на оплату товарів (робіт, послуг)"),
     (OPERATING, "3105", "Витрачання на оплату праці"),
@@ -89,12 +96,32 @@ def _tax_line(row):
     return "3117" if (row.account_dr or "").startswith("6412") else "3118"
 
 
+def _is_vat_refund(row):
+    """A receipt against 64 of the tax kind VAT (the credit of 64: the kind, or the VAT subaccount 6412)."""
+    for n in (1, 2, 3):
+        if row.get(f"subconto_cr_kind_{n}") == "tax_kind":
+            code = (row.get(f"subconto_cr_{n}") or "").lower()
+            if code == "vat" or "пдв" in code:
+                return True
+    return (row.account_cr or "").startswith("6412")
+
+
+def interest_line(row):
+    """3035 when the cash flow item of the interest received (732) is an operating one, else 3215 (the investing default)."""
+    for n in (1, 2, 3):
+        if row.get(f"subconto_dr_kind_{n}") == "cash_flow_item" and row.get(f"subconto_dr_{n}"):
+            activity = frappe.db.get_value("Cash Flow Item", row.get(f"subconto_dr_{n}"), "cash_flow_activity")
+            return "3035" if activity == "operating" else "3215"
+    return "3215"
+
+
 def flows(organization, date_from, date_to) -> dict:
     """{line: hryvnias} of the period."""
     out = {}
     rows = frappe.db.sql(
         """select account_dr, account_cr, amount, subconto_dr_kind_1, subconto_dr_1, subconto_dr_kind_2, subconto_dr_2,
-                  subconto_dr_kind_3, subconto_dr_3
+                  subconto_dr_kind_3, subconto_dr_3, subconto_cr_kind_1, subconto_cr_1, subconto_cr_kind_2, subconto_cr_2,
+                  subconto_cr_kind_3, subconto_cr_3
            from `tabLedger Entry` where organization = %s and posting_date between %s and %s
              and (left(account_dr, 2) in %s or left(account_cr, 2) in %s)""",
         (organization, getdate(date_from), getdate(date_to), CASH, CASH), as_dict=True)
@@ -105,6 +132,10 @@ def flows(organization, date_from, date_to) -> dict:
         amount = c.flt(r.amount)
         if dr_cash:
             code = _line(r.account_cr, RECEIPTS, "3095")
+            if code == "3215" and (r.account_cr or "").startswith("732"):
+                code = interest_line(r)
+            elif code == "3005" and _is_vat_refund(r):
+                out["3006"] = out.get("3006", 0) + amount
         else:
             code = _line(r.account_dr, PAYMENTS, "3190")
             if code == "3410":
@@ -118,7 +149,7 @@ def flows(organization, date_from, date_to) -> dict:
 def compute(organization, date_from, date_to) -> dict:
     v = {k: c.thousands(x) for k, x in flows(organization, date_from, date_to).items()}
     get = lambda *codes: sum(v.get(k, 0) for k in codes)  # noqa: E731
-    v["3195"] = get("3000", "3005", "3010", "3020", "3025", "3095") - get("3100", "3105", "3110", "3115", "3135", "3140", "3190")
+    v["3195"] = get("3000", "3005", "3010", "3020", "3025", "3035", "3095") - get("3100", "3105", "3110", "3115", "3135", "3140", "3190")
     v["3295"] = get("3200", "3205", "3215", "3220") - get("3255", "3260")
     v["3395"] = get("3300", "3305") - get("3345", "3350", "3355", "3360", "3370")
     v["3400"] = get("3195", "3295", "3395")

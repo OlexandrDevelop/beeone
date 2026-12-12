@@ -27,6 +27,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from beeone_app.ledger.data import f1_small_forms
 from beeone_app.tax_reporting import xml_export
 from beeone_app.tax_reporting.blanks.forms import fin_common as fc
 from beeone_app.tax_reporting.blanks.forms import fin_statement as blank
@@ -39,24 +40,11 @@ PERIOD_NAMES = {3: "I квартал", 6: "I півріччя", 9: "9 місяц
 CITY_KOATUU = (("київ", "8000000000"), ("севастопол", "8500000000"))
 # the forms of the statement form: (C_DOC_SUB, C_DOC_VER) of Ф1 (or Ф1+Ф2 in one) and of Ф2
 FORMS = {"full": (("001", "08"), ("002", "07")), "small": (("011", "07"),), "micro": (("012", "05"),)}
-# the lines of the full balance the small form has not: folded into the line of its section that takes them (НП(С)БО
-# 25: «інша поточна дебіторська заборгованість» 1155, «інші оборотні активи» 1190, «інші поточні зобов'язання» 1690 …),
-# so every total of the form is the sum of its lines; (line, sign) — the withdrawn capital is subtracted as the unpaid
-_OTHER_NONCURRENT = {c: "1090" for c in ("1015", "1035", "1040", "1045", "1050", "1060", "1065")}
-# Ф1-м: the long-term receivables 1035 go with the long-term financial investments 1030, the line of the form (T-2814)
-_SMALL_NONCURRENT = {**_OTHER_NONCURRENT, "1035": "1030"}
-_OTHER_LIABILITIES = {c: "1690" for c in ("1605", "1635", "1640", "1645", "1650", "1660", "1670")}
-FOLDS = {
-    "small": {**_SMALL_NONCURRENT, "1115": "1190", "1180": "1190", **{c: "1155" for c in ("1120", "1130", "1140", "1145")},
-              "1405": "1410", "1430": "1425", "1435": "1415", **_OTHER_LIABILITIES},
-    "micro": {**_OTHER_NONCURRENT, **{c: "1090" for c in ("1000", "1005", "1020", "1030")}, "1110": "1100",
-              **{c: "1190" for c in ("1115", "1160", "1170", "1180", "1200")},
-              **{c: "1155" for c in ("1120", "1125", "1130", "1135", "1140", "1145")},
-              **{c: "1400" for c in ("1405", "1410", "1415", "1435")}, "1430": "1425",
-              **_OTHER_LIABILITIES, **{c: "1690" for c in ("1610", "1665", "1700")}},
-}
-# a fold across the totals (micro: 1200 into 1195, 1700 into 1695)
-FOLDED_TOTALS = {"1200": "1195", "1700": "1695"}
+# the lines of the full balance the small form has not are folded (ledger/data/f1_small_forms: FOLDS, the lists of the lines
+# are those of the appendices to НП(С)БО 25) into the line of their section that takes them, so every total is the sum of
+# the lines of the form
+FOLDS = f1_small_forms.FOLDS
+FOLDED_TOTALS = f1_small_forms.FOLDED_TOTALS
 
 
 class Version(str):
@@ -152,17 +140,28 @@ def lines(xsd, data, columns=(3, 4), negate=()):
 
 def fold(balance, form):
     """{code: [opening, closing]} of the balance with the lines the small (micro) form has not added to the line that
-    takes them (FOLDS); a fold out of a total (1200, 1700 of the micro form) is added to the total it moves to."""
+    takes them (FOLDS); a fold across a total (1200, 1700 of the micro form) is added to the total it moves to."""
     out = {code: [fc.dec(v[0]), fc.dec(v[1])] for code, v in balance.items()}
+    totals = FOLDED_TOTALS.get(form, {})
     for code, target in FOLDS.get(form, {}).items():
         values = out.pop(code, None)
         if not values:
             continue
-        for column in (0, 1):
-            out.setdefault(target, [Decimal(0), Decimal(0)])[column] += values[column]
-            if code in FOLDED_TOTALS and form == "micro":
-                out.setdefault(FOLDED_TOTALS[code], [Decimal(0), Decimal(0)])[column] += values[column]
+        for name in (target, totals.get(code)):
+            if name:
+                for column in (0, 1):
+                    out.setdefault(name, [Decimal(0), Decimal(0)])[column] += values[column]
     return out
+
+
+def check_folded(balance, xsd):
+    """A line with an amount the XSD of the form has not would be dropped by `lines`: refuse to build such a package."""
+    names = body_names(xsd)
+    lost = sorted(c for c, v in balance.items()
+                  if (fc.dec(v[0]) or fc.dec(v[1])) and not c.startswith("2") and f"R{c}G3" not in names)
+    lost = [c for c in lost if c not in f1_small_forms.INFORMATIONAL]
+    if lost:
+        raise xml_export.XmlExportError(_("Рядки балансу {0} відсутні у формі {1}: їхні суми загубилися б").format(", ".join(lost), xsd))
 
 
 def documents(doc):
@@ -180,6 +179,7 @@ def documents(doc):
     ((sub, ver),) = FORMS["micro" if micro else "small"]
     xsd = f"J09{sub}{ver}.xsd"
     balance = fold(blank.balance(doc, 1), form)
+    check_folded(balance, xsd)
     results = blank.results_small(doc, micro, 1)
     body = {
         **header(doc, xsd, headcount=True),
