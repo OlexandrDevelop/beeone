@@ -282,10 +282,12 @@ def finance_documents(g):
             contract_name=f"Договір про участь у товаристві {i + 1}")
         g.post("Dividend Accrual", **at(g, "10:00:00", i + 1), decision=f"Протокол загальних зборів № {i + 1}",
             founders=[{"founder": founder.name, "amount": 10000 + i * 2500, "pit_rate": 9, "military_levy_rate": 5}])
-    for i, kind in enumerate(("vacation",) * 3):
+    # Резерв відпусток — щомісяця від початку демоперіоду, у т. ч. за поточний місяць (інакше К0 його закриття: «Не нараховано»);
+    # поточний місяць ще не закінчився, тож нарахування йде сьогоднішнім днем
+    for i, back in enumerate((3, 2, 1, 0)):
         customer = d.customers[i % 2]
-        g.post("Provision Accrual", **{**at(g, "23:00:00"), "posting_date": str(get_last_day(add_months(d.today, -(i % 3 + 1))))},
-            operation_kind=kind,
+        header = {**at(g, "23:00:00"), "posting_date": str(get_last_day(add_months(d.today, -back)))} if back else at(g, "00:01:00", 0)
+        g.post("Provision Accrual", **header, operation_kind="vacation",
             rows=[{"counterparty": customer.name, "contract": customer.contract, "income_expense_item": expense,
                 "expense_account": frappe.db.get_value("Ledger Account", {"code": "92"}, "name"),
                 "department": d.c.department, "base_amount": 10000 + i * 1000, "percent": 10, "amount": 1000 + i * 100}])
@@ -339,8 +341,10 @@ def purchase_extras(g):
     carrier = d.suppliers[1]
     receipts = frappe.get_all("Purchase Receipt", filters={"organization": d.org, "docstatus": 1, "operation_kind": "from_supplier"},
         pluck="name", order_by="posting_date asc, posting_time asc, name asc", limit_page_length=10)
-    # Платники ПДВ: ІПН постачальників потрібен для податкового кредиту за отриманими ПН
-    for supplier in sorted({frappe.db.get_value("Purchase Receipt", n, "counterparty") for n in receipts}):
+    # Платники ПДВ: ІПН постачальників потрібен для податкового кредиту за отриманими ПН (T-2848: за всіма надходженнями)
+    all_receipts = frappe.get_all("Purchase Receipt", filters={"organization": d.org, "docstatus": 1, "operation_kind": "from_supplier",
+        "vat_taxation": "taxable"}, pluck="name", order_by="posting_date asc, posting_time asc, name asc", limit_page_length=0)
+    for supplier in sorted({frappe.db.get_value("Purchase Receipt", n, "counterparty") for n in all_receipts}):
         doc = frappe.get_doc("Counterparty", supplier)
         if not doc.itn:
             doc.itn = f"90{supplier[-10:]}"
@@ -370,17 +374,30 @@ def purchase_extras(g):
                 "customs_code": "0409000000", "customs_value": float(line.amount), "duty_rate": 10,
                 "duty_amount": round(float(line.amount) * 0.1, 2), "vat_rate": d.vat,
                 "vat_amount": round(float(line.amount) * 0.22, 2)}])
-    # Податкові накладні постачальників (отримані): реєстрація права на податковий кредит
-    for i, name in enumerate(receipts[:10]):
+    # Податкові накладні постачальників (отримані): реєстрація права на податковий кредит. Отримано за більшістю надходжень:
+    # кожне восьме лишається без ПН (постачальник ще не зареєстрував), тому непідтверджений кредит (6442) — лише частка
+    issued = 0
+    for i, name in enumerate(all_receipts):
+        if i % 8 == 7:
+            continue
         receipt = frappe.get_doc("Purchase Receipt", name)
-        base = float(receipt.document_amount or 0) / 1.2 if receipt.document_amount else float(receipt.inventory[0].amount)
-        g.post("Incoming Tax Invoice", **at(g, "16:00:00", 1), operation_kind="invoice",
-            counterparty=receipt.counterparty, contract=receipt.contract,
-            supplier_invoice_number=f"ДЕМО-ПН-{i + 1}", supplier_invoice_date=str(add_days(d.today, -2)),
-            erpn_reg_number=f"{9000000 + i}", erpn_reg_date=str(add_days(d.today, -2)),
-            purchase_document_type="Purchase Receipt", credit_kind="full", currency=d.currency, exchange_rate=1,
-            items=[{"item_description": "Продукція пасіки за накладною " + name, "vat_rate": d.vat,
-                "base": round(base, 2), "vat_amount": round(base * 0.2, 2)}])
+        base = round(sum(float(row.amount or 0) for row in receipt.inventory), 2)
+        date = str(receipt.posting_date)
+        frappe.db.savepoint("incoming_tax_invoice")
+        try:
+            g.post("Incoming Tax Invoice", organization=d.org, posting_date=date, posting_time="16:00:00", operation_kind="invoice",
+                counterparty=receipt.counterparty, contract=receipt.contract,
+                supplier_invoice_number=f"ДЕМО-ПН-{i + 1}", supplier_invoice_date=date,
+                erpn_reg_number=f"{9000000 + i}", erpn_reg_date=date,
+                purchase_document_type="Purchase Receipt", purchase_document=name, credit_kind="full",
+                currency=d.currency, exchange_rate=1,
+                items=[{"item_description": "Продукція пасіки за накладною " + name, "vat_rate": d.vat,
+                    "base": base, "vat_amount": round(base * 0.2, 2)}])
+            issued += 1
+        except frappe.ValidationError as error:
+            frappe.db.rollback(save_point="incoming_tax_invoice")
+            print(f"Демо: вхідну ПН за {name} не створено: {error}", flush=True)
+    print(f"Демо: вхідні ПН — {issued} з {len(all_receipts)} надходжень", flush=True)
 
 
 def vat_documents(g):

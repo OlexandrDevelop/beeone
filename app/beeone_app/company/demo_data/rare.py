@@ -1,10 +1,10 @@
 """Періодичні та рідкісні операції: змістовні проєкти без закриття періодів."""
 
 import frappe
-from frappe.utils import add_months, get_first_day, get_last_day, nowdate
+from frappe.utils import add_months, get_last_day, nowdate
 
 DOCUMENTS = ['Asset Disposal', 'Asset Revaluation', 'Depreciation', 'Rent Accrual', 'Leased Asset Return',
-    'Leased Asset Receipt', 'Special Wear Issue', 'Month Closing', 'Ledger Period Closing', 'Timesheet',
+    'Leased Asset Receipt', 'Special Wear Issue', 'Timesheet',
     'Payroll Advance', 'Time Sheet Entry', 'Piecework Order', 'Other Expenses']
 CATALOGS = ['Provision Settings', 'Loan']
 
@@ -27,10 +27,7 @@ def generate(g):
         g.insert('Asset Disposal', **g.header(), operation_kind='write_off', reason='Проєкт списання зношеного майна',
             income_expense_item=expense, business_line=d.business_line,
             assets=[{'asset':asset, 'department':d.c.department}])
-    for month in range(3):
-        period = get_first_day(add_months(nowdate(), -month))
-        g.insert('Month Closing', **g.header(), period_month=period, lock_after=0, transfer_to_ledger=0)
-        g.insert('Ledger Period Closing', **g.header(), period=period)
+    # закриття завершених місяців і амортизація (її нараховує крок закриття) — `closing.py`, останнім кроком демо (T-2848)
     g.insert('Provision Settings', organization=d.org, doubtful_method='classification',
         reserve_release_item=frappe.db.get_value('Income Expense Item', {'predefined_id':'surplus_income'}), vacation_expense_item=expense, vacation_reserve=1,
         ssc_rate=22,
@@ -82,14 +79,6 @@ def generate(g):
             currency=d.currency, principal=100000+i*25000, annual_rate=12,
             ledger_account=frappe.db.get_value('Ledger Account', {'code':'6851'}, 'name'),
             start_date=d.start, end_date=add_months(d.start, 12))
-    assets = []
-    for asset in frappe.get_all('Fixed Asset', filters={'asset_group':['!=','land']}, pluck='name', limit_page_length=5):
-        cost = frappe.db.get_value('Asset Acquisition Item', {'asset':asset}, 'cost')
-        assets.append({'asset':asset, 'cost':cost, 'residual_before':cost, 'accumulated_before':0, 'amount':round(cost/60, 2),
-            'depreciation_method':'straight_line', 'useful_life_months':60, 'department':d.c.department,
-            'income_expense_item':expense, 'business_line':d.business_line})
-    g.insert('Depreciation', **{**g.header(), 'posting_date':get_last_day(nowdate())},
-        period_month=d.start, assets=assets)
     for i in range(5):
         wear = g.insert('Item', item_name=f'Рукавички пасічника, розмір {i+6}', item_type='stock',
             stock_uom=d.items[0].uom, vat_rate=d.vat)

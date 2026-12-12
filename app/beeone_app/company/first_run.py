@@ -387,9 +387,11 @@ from beeone_app.company.demo_data.rare import DOCUMENTS as RARE_DOCUMENTS, CATAL
 from beeone_app.company.demo_data.commercial import DOCUMENTS as COMMERCIAL_DOCUMENTS, CATALOGS as COMMERCIAL_CATALOGS
 
 from beeone_app.company.demo_data.extra import CATALOGS as EXTRA_CLASSIFIER_CATALOGS
+from beeone_app.company.demo_data.closing import DOCUMENTS as CLOSING_DOCUMENTS
 from beeone_app.company.demo_data.extra_docs import DOCUMENTS as EXTRA_DOCUMENTS, ORDER_WAREHOUSE_CHAIN
 
-DEMO_DOCUMENTS = EXTRA_DOCUMENTS + COMMERCIAL_DOCUMENTS + RARE_DOCUMENTS + MORE_DOCUMENTS + ["Reconciliation Act", "POS Receipt", "POS Shift", "Tax Invoice", "Incoming Tax Invoice", "Sales Invoice for Payment", "Supplier Invoice for Payment", "Task Entry", "CRM Event", "Budget", "Price Setting", "Payment Request",
+# T-2848: закриття місяців скасовуються першими (спершу бухгалтерське, найновіший місяць раніше), потім їхні документи
+DEMO_DOCUMENTS = CLOSING_DOCUMENTS + EXTRA_DOCUMENTS + COMMERCIAL_DOCUMENTS + RARE_DOCUMENTS + MORE_DOCUMENTS + ["Reconciliation Act", "POS Receipt", "POS Shift", "Tax Invoice", "Incoming Tax Invoice", "Sales Invoice for Payment", "Supplier Invoice for Payment", "Task Entry", "CRM Event", "Budget", "Price Setting", "Payment Request",
 	"Cash Payment", "Bank Payment", "Cash Receipt", "Bank Receipt", "Delivery Registry", "Express Waybill", "Payroll Statement", "Payroll Accrual",
 	"Vacation", "Sick Leave", "Business Trip", "Vacation Schedule", "Staffing Table", "Hire Transfer Dismissal",
 	*ORDER_WAREHOUSE_CHAIN, "Asset Acquisition", "Service Act", "Purchase Receipt",

@@ -81,6 +81,11 @@ def generate(demo, seed):
     cash_gap(generator)
     from .lead_capture import generate as lead_capture
     lead_capture(generator)
+    # T-2848: ПН і закриття — після всіх документів демо: ПН охоплюють усі відвантаження й надходження, закритий місяць не змінюється
+    from .vat_bulk import generate as vat_bulk
+    vat_bulk(generator)
+    from .closing import generate as closing
+    closing(generator)
     return {"documents": generator.posted}
 
 
@@ -89,6 +94,10 @@ class Scenarios:
         self.demo = demo
         self.posted = []
         self.date = str(demo.start)
+        # початок обліку: ОЗ вводяться в перший день демоперіоду, щоб амортизація йшла щомісяця (T-2848)
+        from beeone_app.company.settings import get_setting
+        accounting_start = get_setting("accounting_start_date")
+        self.begin = min(getdate(demo.start), getdate(accounting_start)) if accounting_start else getdate(demo.start)
 
     def insert(self, doctype, **values):
         return frappe.get_doc({"doctype": doctype, **values}).insert(ignore_permissions=True)
@@ -169,9 +178,11 @@ class Scenarios:
                 asset_group="vehicles" if i == 2 else "machinery", depreciation_method="straight_line",
                 useful_life_months=60, asset_state="not_accepted")
             expense = frappe.db.get_value("Income Expense Item", {"predefined_id": "payroll"})
-            self.post("Asset Acquisition", **self.header(), operation_kind="surplus", department=self.demo.c.department,
+            # амортизація стартує з місяця після введення в експлуатацію: день до початку обліку дає нарахування вже за перший місяць
+            self.post("Asset Acquisition", organization=self.demo.org, posting_date=str(self.begin), posting_time="09:00:00",
+                operation_kind="surplus", department=self.demo.c.department,
                 assets=[{"asset": asset.name, "qty": 1, "cost": 15000 + i * 12000,
-                    "commissioning_date": self.date, "depreciation_method": "straight_line", "useful_life_months": 60,
+                    "commissioning_date": str(add_days(self.begin, -1)), "depreciation_method": "straight_line", "useful_life_months": 60,
                     "income_expense_item": expense, "business_line": self.demo.business_line}])
 
     def crm(self):
