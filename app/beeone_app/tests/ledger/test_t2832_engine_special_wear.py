@@ -100,7 +100,7 @@ class TestEngine(BeeOneTestCase):
     def test_required_kinds_of_the_chart(self):
         self.assertEqual(is_required("361", "counterparty"), 1)
         self.assertEqual(is_required("631", "counterparty"), 1)
-        self.assertEqual(is_required("3721", "counterparty"), 0)
+        self.assertEqual(is_required("3721", "employee"), 0)
         self.assertEqual(is_required("281", "item"), 1)
         self.assertEqual(is_required("281", "batch"), 0)
         self.assertEqual(is_required("661", "employee"), 1)
@@ -121,8 +121,7 @@ class TestEngine(BeeOneTestCase):
         (row,) = self.rows()
         self.assertEqual((Decimal(str(row.amount)), row.currency_dr, row.currency_amount_dr), (Decimal("0"), "USD", 50))
 
-    def test_currency_amount_without_hryvnia_on_a_plain_account_is_not_written_as_money(self):
-        write_entries(self.doc, [self.entry(amount=0, currency_dr="USD", currency_amount_dr=50)]) if False else None
+    def test_currency_amount_without_hryvnia_on_a_plain_account_is_refused(self):
         with self.assertRaises(frappe.ValidationError):
             write_entries(self.doc, [self.entry(amount=0, currency_dr="USD", currency_amount_dr=50)])
 

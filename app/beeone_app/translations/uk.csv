@@ -5460,3 +5460,4 @@ natural_resources_tangible,Природні ресурси
 returnable_containers,Інвентарна тара
 rental_items,Предмети прокату
 other_tangible,Інші необоротні матеріальні активи
+An entry written by a posting rule must have a value of this subconto.,Проводка правила документа повинна мати значення цього субконто.
