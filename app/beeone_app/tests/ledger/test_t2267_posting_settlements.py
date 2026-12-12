@@ -152,20 +152,22 @@ class TestDebtAdjustmentPostings(DebtCase):
     def _customer_row(self, direction="expense"):
         return {"Customer Settlements": [self.row("customer", 90, direction)]}
 
-    def test_kb_1_write_off_receivable_to_bad_debt(self):
-        entry = by_code(entries(self._doc("write_off_receivable"), self._customer_row()))["КБ-1"]
-        self.assertEntry(entry, "944", "361", 90, dr__counterparty=self.customer, cr__counterparty=self.customer)
+    def test_kb_1_write_off_receivable_to_bad_debt_and_071(self):
+        result = entries(self._doc("write_off_receivable"), self._customer_row())
+        self.assertEqual(codes(result), ["КБ-1", "КБ-1"])
+        self.assertEntry(result[0], "944", "361", 90, dr__counterparty=self.customer, cr__counterparty=self.customer)
+        self.assertEntry(result[1], "071", None, 90, dr__counterparty=self.customer)
 
-    def test_kb_2_write_off_against_the_reserve_and_off_balance_071(self):
+    def test_kb_2_without_a_reserve_balance_all_to_944_and_071(self):  # the balance of 38 is checked in T-2825
         result = entries(self._doc("write_off_receivable", reserve_created=1), self._customer_row())
         self.assertEqual(codes(result), ["КБ-2", "КБ-2"])
-        self.assertEntry(result[0], "38", "361", 90, dr__counterparty=self.customer)
+        self.assertEntry(result[0], "944", "361", 90, dr__counterparty=self.customer)
         self.assertEntry(result[1], "071", None, 90, dr__counterparty=self.customer)
 
     def test_kb_3_write_off_payable(self):
         rows = {"Supplier Settlements": [self.row("supplier", 60, "expense")]}
         entry = by_code(entries(self._doc("write_off_payable"), rows))["КБ-3"]
-        self.assertEntry(entry, "631", "719", 60, dr__counterparty=self.supplier)
+        self.assertEntry(entry, "631", "717", 60, dr__counterparty=self.supplier)
 
     def test_kb_4_manual_by_the_sign(self):
         grows = by_code(entries(self._doc("manual"), self._customer_row("receipt")))["КБ-4"]

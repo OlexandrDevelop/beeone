@@ -10,11 +10,13 @@ Source of truth: docs/бухоблік/проводки-документів.md 
   (`advance_offset`): the advance side is the debit for a customer and the credit for a supplier.
   ВЗЛ-1 counter claims and advance offset, ВЗЛ-2 transfer of a debt, ВЗЛ-3 between organizations (the entries of the
   organization of the document: the mirror side of the second organization is its own document set).
-- Debt Adjustment: КБ-1 write-off of a receivable, КБ-2 the same at the expense of the reserve (+ off-balance 071),
-  КБ-3 write-off of a payable, КБ-4 manual correction (949 / 719 by the sign).
+- Debt Adjustment: КБ-1 write-off of a receivable, КБ-2 the same at the expense of the reserve (not over the balance of 38, the rest 944), both with off-balance 071,
+  КБ-3 write-off of a payable (717), КБ-4 manual correction (949 / 719 by the sign).
 """
 
 from decimal import ROUND_HALF_UP, Decimal
+
+import frappe
 
 from beeone_app.ledger.postings import PostingContext, rule
 from beeone_app.ledger.postings import common as c
@@ -24,6 +26,7 @@ OFFSET = "Debt Offset"
 ADJUSTMENT = "Debt Adjustment"
 CUSTOMERS, SUPPLIERS = "Customer Settlements", "Supplier Settlements"
 RESERVE, BAD_DEBT, WRITTEN_OFF = "38", "944", "071"
+PAYABLE_INCOME = "717"  # T-2825: written-off payable is 717 (Інструкція № 291), not 719
 
 
 def _half(doc, register: str, row: dict, side: str) -> dict:
@@ -120,28 +123,78 @@ def _with_half(doc, register: str, row: dict, side: str, other: dict, content: s
     return [{**half, **other, "content": content}]
 
 
+def _scaled(entry: dict, part: Decimal, total: Decimal) -> dict:
+    """The entry for `part` of the `total` amount: the currency amounts follow the share."""
+    result = {**entry, "amount": part}
+    for key, value in entry.items():
+        if key.startswith("currency_amount_") and total:
+            result[key] = (c.d(value) * part / total).quantize(c.CENT, rounding=ROUND_HALF_UP)
+    return result
+
+
+def _off_balance(row: dict) -> dict:
+    """Дт 071 (one-sided): every written-off bad debt is kept off the balance sheet (НП(С)БО 10, Інструкція № 291)."""
+    return {
+        "dr": WRITTEN_OFF,
+        "dr_subconto": c.lenient(WRITTEN_OFF, counterparty=row.get("counterparty")),
+        "amount": row["amount"],
+        "content": "Облік списаної заборгованості на забалансі (071)",
+    }
+
+
+def _reserve_part(ctx: PostingContext, row: dict) -> Decimal:
+    """The part of the write-off covered by the balance of 38 of the counterparty: the earlier rows of the same document
+    take their share of the balance first (the rows are posted one by one, in the order of the register)."""
+    from beeone_app.ledger import provisions
+
+    doc = ctx.doc
+    rows = c.register_rows(doc, CUSTOMERS)
+    flags = getattr(doc, "flags", None)
+    if flags is None:
+        flags = frappe._dict()
+        doc.flags = flags
+    seen = flags.get("write_off_rows") or []
+    if len(seen) >= len(rows):  # the previous posting of the document has passed all its rows
+        seen = []
+    if not any(item is ctx.row for item in seen):
+        seen.append(ctx.row)
+    flags.write_off_rows = seen
+    index = next(i for i, item in enumerate(seen) if item is ctx.row)
+    counterparty = row.get("counterparty")
+    exclude = (doc.doctype, doc.name) if doc.get("name") else None
+    balance = c.d(provisions.reserve_balances(doc.organization, doc.posting_date, exclude).get(counterparty) or 0)
+    for earlier in rows[:index]:
+        if earlier.get("counterparty") == counterparty:
+            balance -= min(c.d(earlier["amount"]), max(balance, Decimal(0)))
+    return min(c.d(row["amount"]), max(balance, Decimal(0)))
+
+
 @rule("КБ-1", ADJUSTMENT, source="register:Customer Settlements", when=lambda ctx: c.kind(ctx.doc) == "write_off_receivable" and not ctx.doc.get("reserve_created") and bool(ctx.row))
 def rule_kb_1(ctx: PostingContext) -> list[dict]:
     row = c.plain(ctx.row)
     other = {"dr": BAD_DEBT, "dr_subconto": c.lenient(BAD_DEBT, counterparty=row.get("counterparty"))}
-    return _with_half(ctx.doc, CUSTOMERS, row, "cr", other, "Списання безнадійної заборгованості")
+    entries = _with_half(ctx.doc, CUSTOMERS, row, "cr", other, "Списання безнадійної заборгованості")
+    return [*entries, _off_balance(row)] if entries else []
 
 
 @rule("КБ-2", ADJUSTMENT, source="register:Customer Settlements", when=lambda ctx: c.kind(ctx.doc) == "write_off_receivable" and bool(ctx.doc.get("reserve_created")) and bool(ctx.row))
 def rule_kb_2(ctx: PostingContext) -> list[dict]:
+    """Дт 38 Кт 361 not over the balance of 38 of the counterparty, the excess Дт 944 Кт 361; Дт 071 on the whole sum."""
     row = c.plain(ctx.row)
-    other = {"dr": RESERVE, "dr_subconto": c.lenient(RESERVE, counterparty=row.get("counterparty"))}
-    entries = _with_half(ctx.doc, CUSTOMERS, row, "cr", other, "Списання за рахунок резерву")
-    if entries:
-        entries.append(
-            {
-                "dr": WRITTEN_OFF,
-                "dr_subconto": c.lenient(WRITTEN_OFF, counterparty=row.get("counterparty")),
-                "amount": row["amount"],
-                "content": "Облік списаної заборгованості на забалансі (071)",
-            }
-        )
-    return entries
+    counterparty = row.get("counterparty")
+    covered = _reserve_part(ctx, row)
+    total = c.d(row["amount"])
+    entries = []
+    for account, part, content in (
+        (RESERVE, covered, "Списання за рахунок резерву"),
+        (BAD_DEBT, total - covered, "Списання безнадійної заборгованості понад резерв"),
+    ):
+        if part <= 0:
+            continue
+        other = {"dr": account, "dr_subconto": c.lenient(account, counterparty=counterparty)}
+        for entry in _with_half(ctx.doc, CUSTOMERS, row, "cr", other, content):
+            entries.append(_scaled(entry, part, total))
+    return [*entries, _off_balance(row)] if entries else []
 
 
 @rule("КБ-3", ADJUSTMENT, source="register:Supplier Settlements", when=lambda ctx: c.kind(ctx.doc) == "write_off_payable" and bool(ctx.row))
@@ -149,7 +202,7 @@ def rule_kb_3(ctx: PostingContext) -> list[dict]:
     doc = ctx.doc
     row = c.plain(ctx.row)
     item = c.predefined_item("payable_write_off_income")
-    other = {"cr": "719", "cr_subconto": c.lenient("719", income_expense_item=item)}
+    other = {"cr": PAYABLE_INCOME, "cr_subconto": c.lenient(PAYABLE_INCOME, income_expense_item=item)}
     return _with_half(doc, SUPPLIERS, row, "dr", other, "Списання кредиторської заборгованості")
 
 
