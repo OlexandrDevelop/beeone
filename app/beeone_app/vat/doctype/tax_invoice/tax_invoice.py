@@ -21,6 +21,9 @@ from beeone_app.core.numbering import name_for
 DEFAULT_PREFIX = "ПДВН"
 DOCTYPE = "Tax Invoice"
 
+SELF_REASONS = (
+    "own_nonproduction", "asset_liquidation", "free_supply", "non_business_use", "below_purchase_price", "below_residual_value"
+)  # = beeone_app.ledger.postings.vat.SELF_REASONS
 VAT_LIABILITIES = "VAT Liabilities"
 VAT_FIRST_EVENT = "VAT First Event"
 MOVEMENT_REGISTERS = [VAT_LIABILITIES, VAT_FIRST_EVENT]
@@ -31,6 +34,9 @@ SENT_STATUSES = ("sent", "registered", "suspended")
 # are added together with their DocTypes
 BASE_DOCUMENT_TYPES = ("Sales Shipment", "Service Act", "Bank Receipt", "Cash Receipt")
 SUMMARY_DOCUMENT_TYPES = ("Sales Shipment", "Service Act")
+# T-2836: the summary invoice «на себе» of the compensating liabilities and the minimum base (Дт 949 Кт 643 → Дт 643 Кт 641): the write-off,
+# the transfer to a department, the disposal of an asset; a sales shipment is in it by its own reason (the minimum base)
+SELF_DOCUMENT_TYPES = ("Stock Write-off", "Stock Transfer", "Asset Disposal")
 
 
 def _check(document_type, allowed, label):
@@ -114,9 +120,9 @@ class TaxInvoice(BeeOneDocument):
         self.check_invoice_number_unchanged()
         _check(self.get("base_document_type"), BASE_DOCUMENT_TYPES, "Base Document Type")
         for row in self.get("items") or []:
-            _check(row.get("event_document_type"), BASE_DOCUMENT_TYPES, "Event Document Type")
+            _check(row.get("event_document_type"), BASE_DOCUMENT_TYPES + SELF_DOCUMENT_TYPES, "Event Document Type")
         for row in self.get("bases") or []:
-            _check(row.get("document_type"), SUMMARY_DOCUMENT_TYPES, "Document Type")
+            _check(row.get("document_type"), SUMMARY_DOCUMENT_TYPES + SELF_DOCUMENT_TYPES, "Document Type")
 
     def before_submit(self):
         ensure_movement_registers()
@@ -420,14 +426,17 @@ class TaxInvoice(BeeOneDocument):
             frappe.throw(_("У рядку {0} вкажіть код пільги").format(n))
 
     def check_bases(self):
-        """A document is included in one summary invoice only."""
+        """A document is included in one summary invoice only; an invoice «на себе» is counted by its reason (a sales shipment is
+        in a retail summary and in an invoice «на себе» at once)."""
         if self.tax_invoice_kind != "summary":
             return
+        reason = self.get("no_invoice_reason") if self.get("no_invoice_reason") in SELF_REASONS else ""
         for entry in self.get("bases") or []:
             other = frappe.db.sql(
                 """select b.parent from `tabTax Invoice Base` b join `tabTax Invoice` t on t.name = b.parent
-                   where b.document_type = %s and b.document = %s and b.parent != %s and t.docstatus < 2 limit 1""",
-                (entry.get("document_type"), entry.get("document"), self.name or ""),
+                   where b.document_type = %s and b.document = %s and b.parent != %s and t.docstatus < 2
+                     and (case when t.no_invoice_reason in %s then t.no_invoice_reason else '' end) = %s limit 1""",
+                (entry.get("document_type"), entry.get("document"), self.name or "", SELF_REASONS, reason),
             )
             if other:
                 frappe.throw(_("Документ „{0}“ уже включено у зведену ПН {1}").format(entry.document, other[0][0]))

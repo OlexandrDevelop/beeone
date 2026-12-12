@@ -101,9 +101,11 @@ def other_expenses_debit(doc, department=None) -> tuple[str, dict]:
     return OTHER_EXPENSES_ACCOUNT, c.lenient(OTHER_EXPENSES_ACCOUNT, income_expense_item=item, department=department)
 
 
-def liability_on_expenses(doc, vat: Decimal, content: str, *, department=None, counterparty=None) -> list[dict]:
+def liability_on_expenses(doc, vat: Decimal, content: str, *, department=None, counterparty=None, line=None) -> list[dict]:
     """Дт 949 (СДВ = «Інші витрати») Кт 643 (К; ДР = цей документ): the compensating liability (ст. 198.5) or the VAT from
-    the minimum base (ст. 188.1). The liability waits on 643 for its tax invoice, as the VAT of a shipment does."""
+    the minimum base (ст. 188.1). The liability waits on 643 for its tax invoice «на себе» (T-2836), as the VAT of a shipment
+    does. `line` (`base`, `vat_rate`, `item` / `asset`, `qty`, `reason`) is not written to the ledger: the row of the tax invoice
+    «на себе» is built from it (`self_vat_lines`)."""
     if not vat:
         return []
     dr, dr_subconto = other_expenses_debit(doc, department)
@@ -119,8 +121,13 @@ def liability_on_expenses(doc, vat: Decimal, content: str, *, department=None, c
             ),
             "amount": vat,
             "content": content,
+            "vat_line": line,
         }
     ]
+
+
+def _line(base, vat_rate, *, item=None, asset=None, qty=None, reason=None) -> dict:
+    return {"base": c.d(base), "vat_rate": vat_rate, "item": item, "asset": asset, "qty": qty, "reason": reason}
 
 
 def compensating_applies(doc) -> bool:
@@ -177,6 +184,8 @@ def _payer(doc) -> bool:
 @rule("ПДВ-1", INVOICE, when=lambda ctx: c.kind(ctx.doc) in ("shipment", "summary_month") and _payer(ctx.doc))
 def rule_pdv_1(ctx: PostingContext) -> list[dict]:
     doc = ctx.doc
+    if is_self_invoice(doc):
+        return _self_liability(doc)
     return _liability(doc, c.d(doc.get("total_vat")), _document(doc, "base_document_type", "base_document"), "Податкове зобов'язання з ПДВ")
 
 
@@ -366,10 +375,79 @@ def rule_sm_5(ctx: PostingContext) -> list[dict]:
         vat = vat_of(residual - net, rate_of(doc, row_rate=row_rate))
         warn(doc, _("Необоротний актив {0} продано нижче залишкової вартості ({1} < {2}): ПДВ нараховано від мінімальної "
                     "бази (ст. 188.1 ПКУ)").format(asset, net, residual))
-        return liability_on_expenses(doc, vat, "ПДВ з мінімальної бази (ст. 188.1 ПКУ)", department=department)
-    vat = vat_of(residual, rate_of(doc))
+        return liability_on_expenses(
+            doc, vat, "ПДВ з мінімальної бази (ст. 188.1 ПКУ)", department=department,
+            line=_line(residual - net, rate_of(doc, row_rate=row_rate), asset=asset, reason="below_residual_value"),
+        )
+    rate = rate_of(doc)
+    vat = vat_of(residual, rate)
     if kind == "free_transfer":
         warn(doc, _("Безоплатна передача необоротного активу {0}: ПДВ нараховано від залишкової вартості {1} "
                     "(ст. 188.1 ПКУ)").format(asset, residual))
-        return liability_on_expenses(doc, vat, "ПДВ з безоплатної передачі (ст. 188.1 ПКУ)", department=department)
-    return liability_on_expenses(doc, vat, "Компенсуюче податкове зобов'язання (ст. 189.9, 198.5 ПКУ)", department=department)
+        return liability_on_expenses(
+            doc, vat, "ПДВ з безоплатної передачі (ст. 188.1 ПКУ)", department=department,
+            line=_line(residual, rate, asset=asset, reason="free_supply"),
+        )
+    reason = "non_business_use" if kind == "shortage" else "asset_liquidation"
+    return liability_on_expenses(
+        doc, vat, "Компенсуюче податкове зобов'язання (ст. 189.9, 198.5 ПКУ)", department=department,
+        line=_line(residual, rate, asset=asset, reason=reason),
+    )
+
+
+# ---------------------------------------------------------------- the tax invoice «на себе» (T-2836)
+
+# the rules whose Дт 949 Кт 643 waits for the tax invoice «на себе» / the summary one (ПКУ ст. 188.1, 198.5)
+SELF_RULES = ("СЗ-4", "ПЗ-3", "СМ-5", "ВН-9")
+# `no_invoice_reason` of such an invoice -> the document types it is made on
+SELF_REASONS = (
+    "own_nonproduction", "asset_liquidation", "free_supply", "non_business_use", "below_purchase_price", "below_residual_value"
+)
+
+
+def is_self_invoice(doc) -> bool:
+    """A summary tax invoice made on the compensating liabilities / the minimum base of the documents of «Основи»."""
+    return c.kind(doc) == "summary_month" and doc.get("no_invoice_reason") in SELF_REASONS
+
+
+def self_vat_lines(doc) -> list[dict]:
+    """The lines of the liability Дт 949 Кт 643 of a posted document: {base, vat_rate, item, asset, qty, reason, vat, content}.
+    They are the entries of the rules СЗ-4, ПЗ-3, СМ-5 and ВН-9 as they are posted now, so the VAT of the tax invoice «на себе»
+    is the VAT of the entries to a kopeck."""
+    from beeone_app.ledger.postings.engine import ledger_entries
+
+    lines = []
+    for entry in ledger_entries(doc):
+        line = entry.get("vat_line")
+        if line and entry.get("rule_code") in SELF_RULES and entry.get("account_cr") == c.VAT_LIABILITY:
+            lines.append({**line, "vat": c.d(entry["amount"]), "content": entry.get("content")})
+    return lines
+
+
+def _self_liability(doc) -> list[dict]:
+    """ПДВ-1 of a tax invoice «на себе»: Дт 643 Кт 641 per document of «Основи» with the counterparty and the document of the
+    entry 949 / 643 it settles, so 643 of every document is closed by its own invoice."""
+    amounts = {}
+    for row in doc.get("items") or []:
+        key = (c.field(row, "event_document_type"), c.field(row, "event_document"))
+        amounts[key] = amounts.get(key, Decimal(0)) + c.d(c.field(row, "vat_amount"))
+    out = []
+    for (document_type, document), amount in amounts.items():
+        if not amount:
+            continue
+        counterparty = None
+        if document_type and document and frappe.get_meta(document_type).has_field("counterparty"):
+            counterparty = frappe.db.get_value(document_type, document, "counterparty")
+        out.append(
+            {
+                "dr": c.VAT_LIABILITY,
+                "dr_subconto": c.lenient(
+                    c.VAT_LIABILITY, counterparty=counterparty, settlement_document=_settlement_document(document_type, document)
+                ),
+                "cr": TAX_ACCOUNT,
+                "cr_subconto": build(TAX_ACCOUNT, tax_kind=_vat_tax()),
+                "amount": amount,
+                "content": "Податкове зобов'язання з ПДВ (ПН «на себе»)",
+            }
+        )
+    return out

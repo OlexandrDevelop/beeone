@@ -285,6 +285,8 @@ def on_change_bases(doc, row=None):
 def _regroup_summary(doc):
     if _get(doc, "operation_kind") != "summary_month":
         return
+    if _get(doc, "no_invoice_reason") in server.SELF_REASONS:
+        return  # the rows of an invoice «на себе» come from the entries of the documents (tax_invoice_self), not from the sale rows
     bases = [
         {"document_type": _get(b, "document_type"), "document": _get(b, "document")}
         for b in _get(doc, "bases", []) or []

@@ -181,7 +181,7 @@
    "fieldname": "no_invoice_reason",
    "fieldtype": "Select",
    "label": "No Invoice Reason",
-   "options": "\nnone\nbuyer_not_payer\nbelow_threshold\nretail_fiscal\nother",
+   "options": "\nnone\nbuyer_not_payer\nbelow_threshold\nretail_fiscal\nown_nonproduction\nasset_liquidation\nfree_supply\nnon_business_use\nbelow_purchase_price\nbelow_residual_value\nother",
    "mandatory_depends_on": "eval:doc.tax_invoice_kind=='summary'"
   },
   {

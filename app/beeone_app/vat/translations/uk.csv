@@ -179,3 +179,9 @@ decrease,Зменшення,Tax Invoice Adjustment
 increase,Збільшення,Tax Invoice Adjustment
 cancellation,Скасування операції,Tax Invoice Adjustment
 Number,Номер
+own_nonproduction,На себе: передача у підрозділ невиробничого призначення (тип причини 04),Tax Invoice
+asset_liquidation,На себе: ліквідація основних засобів (тип причини 05),Tax Invoice
+free_supply,На себе: безоплатна передача за звичайною ціною (тип причини 12),Tax Invoice
+non_business_use,"На себе: використання не в господарській діяльності, нестача, списання (тип причини 13)",Tax Invoice
+below_purchase_price,На себе: перевищення ціни придбання над ціною постачання (тип причини 15),Tax Invoice
+below_residual_value,На себе: перевищення залишкової вартості активів над ціною постачання (тип причини 16),Tax Invoice

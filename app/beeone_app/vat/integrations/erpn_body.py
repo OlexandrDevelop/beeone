@@ -63,7 +63,13 @@ TAXABLE_RATES = {Decimal(20): RATE_MAIN, Decimal(7): RATE_7, Decimal(14): RATE_1
 
 # `no_invoice_reason` -> the DPS «тип причини» (DGPNtypr of common_types.xsd): 02 «Постачання неплатнику податку»,
 # 11 «Виписана за щоденними підсумками операцій». «Інше» has no code: the export is blocked (xml-формати.md).
-REASON_CODES = {"buyer_not_payer": "02", "below_threshold": "02", "retail_fiscal": "11"}
+# T-2836, the invoices «на себе»: 04 transfer within the balance for non-production use, 05 liquidation of fixed assets, 12 free supply,
+# 13 use not in the business activity, 15 / 16 the excess of the purchase price / the residual value over the price of the supply.
+REASON_CODES = {
+    "buyer_not_payer": "02", "below_threshold": "02", "retail_fiscal": "11", "own_nonproduction": "04",
+    "asset_liquidation": "05", "free_supply": "12", "non_business_use": "13", "below_purchase_price": "15",
+    "below_residual_value": "16",
+}
 # A tax invoice that is not given to the buyer carries the conventional buyer of Порядок № 1307 (п. 16).
 NON_PAYER_NAME = "Неплатник"
 NON_PAYER_TIN = "100000000000"

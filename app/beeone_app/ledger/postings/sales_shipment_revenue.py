@@ -371,7 +371,8 @@ def rule_vn_9(ctx: PostingContext) -> list[dict]:
     if cost <= 0 or net >= cost:
         return []
     item = _field(row, "item")
-    amount = vat.vat_of(cost - net, vat.rate_of(doc, item=item, row_rate=_field(row, "vat_rate")))
+    rate = vat.rate_of(doc, item=item, row_rate=_field(row, "vat_rate"))
+    amount = vat.vat_of(cost - net, rate)
     if not amount:
         return []
     if net <= 0:
@@ -379,7 +380,12 @@ def rule_vn_9(ctx: PostingContext) -> list[dict]:
     else:
         vat.warn(doc, frappe._("{0} продано нижче ціни придбання ({1} < {2}): ПДВ нараховано від мінімальної бази "
                                "(ст. 188.1 ПКУ)").format(item, net, cost))
-    return vat.liability_on_expenses(doc, amount, "ПДВ з мінімальної бази (ст. 188.1 ПКУ)", department=doc.get("department"))
+    line = vat._line(
+        cost - net, rate, item=item, qty=abs(_d(_field(row, "qty"))), reason="free_supply" if net <= 0 else "below_purchase_price"
+    )
+    return vat.liability_on_expenses(
+        doc, amount, "ПДВ з мінімальної бази (ст. 188.1 ПКУ)", department=doc.get("department"), line=line
+    )
 
 
 def _free_row(ctx: PostingContext) -> bool:

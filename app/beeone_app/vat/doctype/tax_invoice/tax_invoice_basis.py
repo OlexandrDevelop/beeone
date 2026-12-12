@@ -60,6 +60,18 @@ def basis_entries() -> list[dict]:
         }
         for source in PAYMENT_TYPES
     ]
+    # T-2836: the invoice «на себе» of the compensating liability / the minimum base of a posted document
+    entries += [
+        {
+            "source": source,
+            "target": TAX_INVOICE,
+            "label": "ПН «на себе»",
+            "method": "beeone_app.vat.doctype.tax_invoice.tax_invoice_self.make_self_invoice",
+            "args": {"source_doctype": "{doctype}", "source_name": "{name}"},
+            "submitted": 1,
+        }
+        for source in ("Stock Write-off", "Stock Transfer", "Asset Disposal", "Sales Shipment")
+    ]
     entries.append(
         {
             "source": TAX_INVOICE,

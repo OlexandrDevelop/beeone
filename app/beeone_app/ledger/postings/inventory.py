@@ -129,8 +129,13 @@ def _compensating(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
     item = c.field(row, "item")
     cost = abs(c.d(c.field(row, "amount")))
-    amount = vat.vat_of(cost, vat.rate_of(doc, item=item))
-    return vat.liability_on_expenses(doc, amount, "Компенсуюче податкове зобов'язання (ст. 198.5 ПКУ)", department=doc.get("department"))
+    rate = vat.rate_of(doc, item=item)
+    amount = vat.vat_of(cost, rate)
+    reason = "own_nonproduction" if c.kind(doc) == "to_department" else "non_business_use"
+    line = vat._line(cost, rate, item=item, qty=abs(c.d(c.field(row, "qty"))), reason=reason)
+    return vat.liability_on_expenses(
+        doc, amount, "Компенсуюче податкове зобов'язання (ст. 198.5 ПКУ)", department=doc.get("department"), line=line
+    )
 
 
 def _when_compensating(kinds):
