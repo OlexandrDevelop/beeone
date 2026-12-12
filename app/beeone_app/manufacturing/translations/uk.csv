@@ -204,3 +204,10 @@ Remaining To Produce,Залишилось випустити
 WIP Closing,НЗВ на кінець
 WIP Opening,НЗВ на початок
 Number,Номер
+Bill of Materials Operation,Специфікація: операції
+Production Order Operation,Замовлення на виробництво: операції
+Production Operation,Виробництво: операції
+Operations,Операції
+Operation Norm Hours,"Норма часу, год"
+Operation Rate,Розцінка
+Auto Filled,Заповнено автоматично

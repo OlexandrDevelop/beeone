@@ -17,7 +17,8 @@
   "valid_to",
   "comment",
   "deletion_mark",
-  "materials"
+  "materials",
+  "operations"
  ],
  "fields": [
   {
@@ -107,6 +108,12 @@
    "fieldtype": "Table",
    "label": "Materials",
    "options": "Bill of Materials Item"
+  },
+  {
+   "fieldname": "operations",
+   "fieldtype": "Table",
+   "label": "Operations",
+   "options": "Bill of Materials Operation"
   }
  ],
  "index_web_pages_for_search": 1,

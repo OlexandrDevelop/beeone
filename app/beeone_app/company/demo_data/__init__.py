@@ -103,8 +103,8 @@ class Scenarios:
         return {"organization": self.demo.org, "posting_date": self.demo.day(n), "posting_time": "09:00:00"}
 
     def run(self):
-        for method in ("orders", "cash", "personnel", "contacts", "assets", "crm", "production", "budgets",
-                "services", "logistics", "stock", "price_documents", "extra_documents", "invoices", "vat", "retail", "settlements", "classification", "product_details"):
+        for method in ("orders", "cash", "personnel", "contacts", "assets", "crm", "services", "production", "budgets",
+                "logistics", "stock", "price_documents", "extra_documents", "invoices", "vat", "retail", "settlements", "classification", "product_details"):
             print(f"Демо: {method}", flush=True)
             getattr(self, method)()
 
@@ -254,6 +254,8 @@ class Scenarios:
 
     def production(self):
         d = self.demo
+        # the norm of the operations (T-2844) gives the labour cost; the orders and productions fill it from the bill
+        operation = frappe.db.get_value("Operation", {"title": "Пакування"}, "name")
         for i in range(5):
             material = d.items[i]
             product_doc = self.insert("Item", item_name=f"Набір «Пасіка»: колекція {i+1}", item_type="stock",
@@ -261,7 +263,8 @@ class Scenarios:
             product = frappe._dict(name=product_doc.name, uom=material.uom)
             bom = self.insert("Bill of Materials", title=f"Пакування: {product.name}", item=product.name,
                 qty=1, uom=product.uom, state="active", materials=[{"item": material.name, "qty": 1,
-                    "uom_doctype": "UOM", "uom": material.uom, "conversion_factor": 1}])
+                    "uom_doctype": "UOM", "uom": material.uom, "conversion_factor": 1}],
+                operations=[{"operation": operation, "qty": 2, "norm_hours": 0.25, "rate": 100}] if operation else [])
             order = self.post("Production Order", **self.header(), department=d.c.department,
                 warehouse_output=d.c.warehouse, warehouse_materials=d.c.warehouse,
                 start_date=nowdate(), finish_date=add_days(nowdate(), 7), business_line=d.business_line,

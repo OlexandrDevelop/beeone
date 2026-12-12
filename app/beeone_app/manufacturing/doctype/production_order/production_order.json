@@ -29,10 +29,21 @@
   "planned_cost",
   "deletion_mark",
   "products",
-  "materials"
+  "materials",
+  "operations"
  ],
  "fields": [
-  {"fieldname": "number", "fieldtype": "Data", "length": 30, "label": "Number", "in_list_view": 1, "in_standard_filter": 1, "bold": 1, "search_index": 1, "no_copy": 1},
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "length": 30,
+   "label": "Number",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "posting_date",
    "fieldtype": "Date",
@@ -155,6 +166,12 @@
    "fieldtype": "Table",
    "label": "Materials",
    "options": "Production Order Material"
+  },
+  {
+   "fieldname": "operations",
+   "fieldtype": "Table",
+   "label": "Operations",
+   "options": "Production Order Operation"
   }
  ],
  "permissions": [

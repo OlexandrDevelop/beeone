@@ -22,6 +22,14 @@ class ProductionOrder(BeeOneDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    def validate(self):
+        from beeone_app.manufacturing import operations
+
+        operations.renumber_product_rows(self)
+        operations.autofill(self)
+        operations.process(self)
+        self.planned_cost = float(operations.planned_materials_cost(self) + operations.total(self))
+
     def before_submit(self):
         from beeone_app.manufacturing.doctype.production_order import production_order_movements as movements
 

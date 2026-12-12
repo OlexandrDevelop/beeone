@@ -44,3 +44,9 @@ class Operation(BeeOneCatalog):
                 frappe.throw(_("Розцінка не може бути від'ємною"), title=_("Operation"))
             else:
                 raise ValueError("Розцінка не може бути від'ємною")
+
+    def on_trash(self):
+        if frappe:
+            from beeone_app.manufacturing.operations import check_operation_unused
+
+            check_operation_unused(self.name)

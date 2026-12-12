@@ -36,6 +36,9 @@ class BillOfMaterials(BeeOneCatalog):
         if self.valid_from and self.valid_to and getdate(self.valid_to) < getdate(self.valid_from):
             frappe.throw(_("Кінець строку дії раніше за початок"))
         self.validate_materials()
+        from beeone_app.manufacturing import operations
+
+        operations.process(self, with_rows=False)
         if self.state == "active" and not self.materials:
             frappe.throw(_("У специфікації немає матеріалів"))
 

@@ -23,6 +23,11 @@ class Production(BeeOneDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        from beeone_app.manufacturing import operations
+
+        operations.renumber_product_rows(self)
+        operations.autofill(self)
+        operations.process(self)
         from beeone_app.manufacturing.doctype.production.production_costs import calculate
 
         calculate(self)
