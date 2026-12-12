@@ -42,3 +42,12 @@ def on_change_intangible_tax_group(doc, row=None):
     if minimum:
         _set(doc, "useful_life_months", minimum)
 
+
+
+@on_change(DOCTYPE, "asset_group")
+def on_change_asset_group_tax_group(doc, row=None):
+    """T-2828: the group of the fixed asset by ПКУ ст. 138.3.3 follows the accounting group unless it still fits it."""
+    group = _get(doc, "asset_group")
+    allowed = enums.ASSET_GROUP_TAX_GROUPS.get(group, ())
+    if _get(doc, "tax_group") not in allowed:
+        _set(doc, "tax_group", allowed[0] if allowed else None)

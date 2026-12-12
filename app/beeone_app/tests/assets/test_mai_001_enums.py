@@ -45,6 +45,15 @@ ASSETS_ENUMS: dict[str, list[tuple[str, str]]] = {
         ("other_fixed", "Інші основні засоби"),
         ("low_value", "Малоцінні необоротні матеріальні активи"),
         ("intangible", "Нематеріальні активи"),
+        ("land_improvements", "Капітальні витрати на поліпшення земель"),
+        ("animals", "Робоча й продуктивна худоба"),
+        ("perennials", "Багаторічні насадження"),
+        ("library", "Бібліотечні фонди"),
+        ("temporary_structures", "Тимчасові (нетитульні) споруди"),
+        ("natural_resources_tangible", "Природні ресурси"),
+        ("returnable_containers", "Інвентарна тара"),
+        ("rental_items", "Предмети прокату"),
+        ("other_tangible", "Інші необоротні матеріальні активи"),
     ],
     # 2. Метод амортизації
     "depreciation_method": [
@@ -107,6 +116,15 @@ SYNONYMS: dict[str, set[str]] = {
     "other_fixed": {"інші основні засоби", "інші оз", "інші"},
     "low_value": {"малоцінні необоротні матеріальні активи", "мнма"},
     "intangible": {"нематеріальні активи", "нма"},
+    "land_improvements": {"капітальні витрати на поліпшення земель"},
+    "animals": {"робоча й продуктивна худоба", "тварини"},
+    "perennials": {"багаторічні насадження"},
+    "library": {"бібліотечні фонди"},
+    "temporary_structures": {"тимчасові (нетитульні) споруди"},
+    "natural_resources_tangible": {"природні ресурси"},
+    "returnable_containers": {"інвентарна тара"},
+    "rental_items": {"предмети прокату"},
+    "other_tangible": {"інші необоротні матеріальні активи"},
     # depreciation_method
     "straight_line": {"прямолінійний", "прямолінійна"},
     "linear": {"прямолінійний", "прямолінійна"},
@@ -506,11 +524,13 @@ class TestMai001Enums(BeeOneTestCase):
     # -------------------------------------------------------------------------
 
     def test_asset_group_enum(self):
-        """test_asset_group_enum — 8 груп активів; default = machinery."""
+        """test_asset_group_enum — 8 основних груп активів і 9 груп рахунків 102, 107, 108, 111, 113–117 (T-2828); default = machinery."""
         self._require_enums()
         expected = [
             "land", "buildings", "machinery", "vehicles",
-            "tools_furniture", "other_fixed", "low_value", "intangible"
+            "tools_furniture", "other_fixed", "low_value", "intangible",
+            "land_improvements", "animals", "perennials", "library", "temporary_structures",
+            "natural_resources_tangible", "returnable_containers", "rental_items", "other_tangible",
         ]
         resolved = self._resolve_enum_name("asset_group")
         actual_ids = self._get_enum_ids(resolved)

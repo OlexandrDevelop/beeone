@@ -78,3 +78,4 @@ beeone_app.patches.t2813_chart_of_accounts
 beeone_app.patches.t2829_average_excluded
 beeone_app.patches.t2830_payroll_parameters
 beeone_app.patches.t2824_interest_currency_account
+beeone_app.patches.t2828_tax_assets

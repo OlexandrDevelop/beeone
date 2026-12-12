@@ -251,6 +251,10 @@ def check_acquisition_rows(doc):
             check_method_allowed(asset.asset_group, method)
             if method == "reducing_balance" and not (flt(row.get("liquidation_value")) or flt(asset.liquidation_value)) > 0:
                 frappe.throw(_(REDUCING_BALANCE_MESSAGE), frappe.ValidationError)
+        if row.get("asset"):
+            from beeone_app.assets import norms
+
+            norms.warn(row.get("asset"), cost, doc.get("posting_date") or frappe.utils.nowdate())
         total += cost
     doc.total_cost = float(total)
     doc.total_opening_depreciation = float(sum((money(r.get("opening_depreciation")) for r in rows_of(doc)), ZERO))

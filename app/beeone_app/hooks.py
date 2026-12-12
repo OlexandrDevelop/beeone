@@ -754,3 +754,7 @@ _handlers.append("beeone_app.mobile.events.on_approval_needed")
 # T-2788: the delivery section — the predefined service «Нова Пошта», the role «Менеджер доставки», the defaults of the new fields
 # of the orders and the shipments (idempotent, the data stays); the demo data are made by the demo generator
 after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate), "beeone_app.delivery.install.execute"]
+
+# T-2828: the initial norms of the fixed asset groups by ПКУ ст. 138.3.3 (register «Asset Group Norm», idempotent)
+after_install = [*after_install, "beeone_app.assets.norms.ensure_defaults"]
+after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate), "beeone_app.assets.norms.ensure_defaults"]

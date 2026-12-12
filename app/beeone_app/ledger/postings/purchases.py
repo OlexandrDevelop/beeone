@@ -267,6 +267,16 @@ INVESTMENT_ACCOUNTS = {
     "other_fixed": "152",
     "low_value": "153",
     "intangible": "154",
+    # T-2828
+    "land_improvements": "152",
+    "animals": "152",
+    "perennials": "152",
+    "library": "153",
+    "temporary_structures": "153",
+    "natural_resources_tangible": "153",
+    "returnable_containers": "153",
+    "rental_items": "153",
+    "other_tangible": "153",
 }
 
 

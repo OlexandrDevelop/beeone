@@ -27,7 +27,10 @@ ALLOWED_METHODS = {
 }
 # «100 % при введенні» and «50 % + 50 %» are the methods of low-value assets only (НП(С)БО 7 п. 27; T-2827)
 LOW_VALUE_ONLY_METHODS = ("once_100", "once_50_50")
-FIXED_GROUPS = ("buildings", "machinery", "vehicles", "tools_furniture", "other_fixed")
+FIXED_GROUPS = (
+    "buildings", "machinery", "vehicles", "tools_furniture", "other_fixed", "land_improvements", "animals", "perennials",
+    "temporary_structures", "natural_resources_tangible", "other_tangible",
+)
 REDUCING_BALANCE_MESSAGE = "Для методу зменшення залишкової вартості ліквідаційна вартість має бути більшою за нуль"
 
 
@@ -43,7 +46,7 @@ def check_method_allowed(group, method):
             )
         )
 ELEMENT_FIELDS = (
-    "asset_group", "intangible_tax_group", "full_name", "inventory_number", "serial_number", "manufacture_year", "manufacturer",
+    "asset_group", "intangible_tax_group", "tax_group", "full_name", "inventory_number", "serial_number", "manufacture_year", "manufacturer",
     "depreciation_method", "useful_life_months", "passport",
 )
 
@@ -159,6 +162,7 @@ class FixedAsset(BeeOneCatalog):
             frappe.throw(_("Групу змінити не можна: актив прийнято до обліку"))
 
         self.validate_intangible_tax_group(previous)
+        self.validate_tax_group()
 
         year = cint(self.manufacture_year)
         if year and not 1900 <= year <= getdate(nowdate()).year:
@@ -195,6 +199,19 @@ class FixedAsset(BeeOneCatalog):
             and previous.asset_state != "not_accepted"
         ):
             frappe.throw(_("Групу НМА за ПКУ змінити не можна: актив прийнято до обліку"))
+
+    def validate_tax_group(self):
+        """T-2828: the group of the fixed asset by ПКУ ст. 138.3.3 belongs to the accounting group; empty → the default one
+        (the minimum useful life of the tax depreciation is taken from it); an intangible has no such group."""
+        if self.asset_group == "intangible":
+            self.tax_group = None
+            return
+        allowed = enums.ASSET_GROUP_TAX_GROUPS.get(self.asset_group, ())
+        if not self.tax_group:
+            self.tax_group = allowed[0] if allowed else None
+        elif self.tax_group not in allowed:
+            frappe.throw(_("Група ОЗ за ПКУ „{0}“ не відповідає групі НА „{1}“").format(
+                enums.label("tax_fixed_group", self.tax_group), enums.label("asset_group", self.asset_group)))
 
     def validate_deletion_mark(self):
         if self.deletion_mark and self.asset_state == "in_use":

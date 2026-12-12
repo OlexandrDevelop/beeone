@@ -45,6 +45,16 @@ ASSET_ACCOUNTS = {
     "other_fixed": ("109", "131"),
     "low_value": ("112", "132"),
     "intangible": ("127", "133"),
+    # T-2828: the other groups of the accounts 10, 11 (wear: 131 for the accounts 10, 132 for the accounts 11)
+    "land_improvements": ("102", "131"),
+    "animals": ("107", "131"),
+    "perennials": ("108", "131"),
+    "library": ("111", "132"),
+    "temporary_structures": ("113", "132"),
+    "natural_resources_tangible": ("114", "132"),
+    "returnable_containers": ("115", "132"),
+    "rental_items": ("116", "132"),
+    "other_tangible": ("117", "132"),
 }
 DEFAULT_ASSET_GROUP = "machinery"
 

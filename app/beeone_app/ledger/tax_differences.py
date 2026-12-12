@@ -10,7 +10,9 @@ every kind returns zero amounts and no components.
 """
 
 import frappe
-from frappe.utils import flt, get_first_day, getdate
+from frappe.utils import add_days, flt, get_first_day, getdate
+
+from beeone_app.assets import enums, norms
 
 
 def _zero(organization, date_from, date_to):
@@ -31,33 +33,16 @@ def _minus_tax(book, tax):
 
 # ---------------------------------------------------------------- amortization (BUH-253, ПКУ ст. 138)
 
-# minimum useful life in months by the asset group (ПКУ ст. 138.3.3); the data of the register «Asset Group Norm»
-# win when the register exists, these are its initial values of docs/майно/необоротні-активи.md › А1
-DEFAULT_MIN_LIFE = {"buildings": 240, "machinery": 60, "vehicles": 60, "tools_furniture": 48, "other_fixed": 144}
-# minimum useful life of an intangible by the group of ПКУ ст. 138.3.4 (groups 1, 2 follow the term of the right)
-INTANGIBLE_MIN_LIFE = {
-    "natural_resources": 0,
-    "property_use": 0,
-    "trademarks": 24,
-    "industrial_property": 24,
-    "copyright": 24,
-    "other_intangible": 24,
-}
-NORM_DOCTYPE = "Asset Group Norm"
+# minimum useful life in months of an intangible by the group of ПКУ ст. 138.3.4: groups 1–3 follow the term of the
+# right (no minimum), the group 4 (industrial property) — 5 years, groups 5, 6 — 2 years
+INTANGIBLE_MIN_LIFE = {key: value or 0 for key, value in enums.INTANGIBLE_TAX_GROUP_MIN_MONTHS.items()}
+# the minimum life of the fixed assets: the register «Asset Group Norm» by the ПКУ group of the asset
+# (beeone_app.assets.norms; the initial values — enums.TAX_FIXED_GROUPS, ст. 138.3.3)
+NORM_DOCTYPE = norms.NORM_DOCTYPE
 
 
-def _group_min_life(asset_group, on_date):
-    if frappe.db.exists("DocType", NORM_DOCTYPE):
-        found = frappe.db.get_all(
-            NORM_DOCTYPE,
-            filters={"asset_group": asset_group, "valid_from": ("<=", on_date)},
-            fields=["min_life_months"],
-            order_by="valid_from desc",
-            limit_page_length=1,
-        )
-        if found:
-            return int(found[0].min_life_months or 0)
-    return DEFAULT_MIN_LIFE.get(asset_group, 0)
+def _tax_group_of(asset_group, tax_group):
+    return tax_group or enums.default_tax_group(asset_group)
 
 
 def _params_on(organization, asset, month):
@@ -89,37 +74,81 @@ def _book_rows(organization, date_from, date_to):
     )
 
 
-def _disposal_residuals(organization, date_from, date_to):
-    """Residual value of the assets disposed in the period (СМ-2, СМ-3), by asset."""
-    rows = frappe.db.sql(
-        """select i.asset, sum(i.residual_value) as residual
+def _disposals(organization, date_from, date_to):
+    """Items of the assets disposed in the period (СМ-2, СМ-3): cost, wear before, final depreciation, residual value."""
+    return frappe.db.sql(
+        """select i.asset, d.posting_date, sum(i.cost) as cost, sum(i.depreciation_before) as depreciation_before,
+          sum(i.final_depreciation) as final_depreciation, sum(i.residual_value) as residual
         from "tabAsset Disposal Item" i join "tabAsset Disposal" d on d.name = i.parent
         where d.docstatus = 1 and d.deletion_mark = 0 and d.organization = %s
           and d.posting_date >= %s and d.posting_date <= %s
-        group by i.asset""",
+        group by i.asset, d.posting_date""",
         (organization, getdate(date_from), getdate(date_to)),
         as_dict=True,
     )
-    return {row.asset: flt(row.residual, 2) for row in rows}
 
 
-def _tax_amortization(organization, asset, date_from, date_to):
-    """Tax depreciation of the asset for the period: the same method, the term not below the minimum, the straight line
-    instead of the production method, 0 for a non-production asset. The months before the period only feed the
-    accumulated amount."""
+def _revaluation_cost(organization, asset, up_to):
+    """Σ of the change of the cost by the revaluation / write-down of the asset up to the date (inclusive): the tax cost
+    does not include it (ст. 138.1, 138.2), so it is taken out of the cost of the book depreciation (the cost of a row
+    is the balance at the beginning of its month, so the revaluations before the month are taken)."""
+    value = frappe.db.sql(
+        """select sum(new_cost - old_cost) from "tabAsset Revaluation"
+        where docstatus = 1 and deletion_mark = 0 and organization = %s and asset = %s and posting_date <= %s""",
+        (organization, asset, getdate(up_to)),
+    )[0][0]
+    return flt(value, 2)
+
+
+def _revaluation_results(organization, date_from, date_to):
+    """{asset: (expense 975, income 746)} of the revaluation (МП-4) in the period: the result of a revaluation is not a
+    tax expense or income, so it is a difference."""
+    rows = frappe.db.sql(
+        """select r.asset,
+          sum(case when e.account_dr like '975%%' then e.amount else 0 end) as expense,
+          sum(case when e.account_cr like '746%%' then e.amount else 0 end) as income
+        from "tabLedger Entry" e join "tabAsset Revaluation" r on r.name = e.registrar
+        where e.registrar_type = 'Asset Revaluation' and e.rule_code = 'МП-4' and e.organization = %s
+          and e.posting_date >= %s and e.posting_date <= %s group by r.asset""",
+        (organization, getdate(date_from), getdate(date_to)),
+        as_dict=True,
+    )
+    return {row.asset: (flt(row.expense, 2), flt(row.income, 2)) for row in rows}
+
+
+def _opening_depreciation(organization, asset):
+    """The wear accepted with the asset: the tax accumulated amortization starts from the same amount."""
+    value = frappe.db.sql(
+        """select sum(i.opening_depreciation) from "tabAsset Acquisition Item" i
+        join "tabAsset Acquisition" d on d.name = i.parent
+        where d.docstatus = 1 and d.deletion_mark = 0 and d.organization = %s and i.asset = %s""",
+        (organization, asset),
+    )[0][0]
+    return flt(value, 2)
+
+
+def _tax_amortization_detail(organization, asset, date_from, date_to):
+    """Tax depreciation of the asset: the same method, the term not below the minimum of the group, the straight line
+    instead of the production method, 0 for a non-production asset; the cost without the revaluation. The months before
+    the period only feed the accumulated amount. Returns the amount for the period, the accumulated amount up to the end
+    of the period and the ratio of the tax to the book amount of the last month."""
     from beeone_app.assets.doctype.depreciation.depreciation import calculate_amount, money, months_between
 
     months = frappe.db.sql(
-        """select d.period_month, r.cost
+        """select d.period_month, r.cost, r.amount
         from "tabDepreciation Row" r join "tabDepreciation" d on d.name = r.parent
         where d.docstatus = 1 and d.deletion_mark = 0 and d.organization = %s and r.asset = %s
           and d.period_month <= %s order by d.period_month""",
         (organization, asset, getdate(date_to)),
         as_dict=True,
     )
+    result = {"period": 0.0, "accumulated": money(0), "ratio": 1.0}
     if not months:
-        return 0.0
-    asset_group, tax_group = frappe.db.get_value("Fixed Asset", asset, ["asset_group", "intangible_tax_group"])
+        return result
+    asset_group, intangible_group, tax_group = frappe.db.get_value(
+        "Fixed Asset", asset, ["asset_group", "intangible_tax_group", "tax_group"]
+    )
+    tax_group = _tax_group_of(asset_group, tax_group)
     first = getdate(months[0].period_month)
     accumulated, year_start, year, total = money(0), money(0), first.year, money(0)
     for row in months:
@@ -129,17 +158,18 @@ def _tax_amortization(organization, asset, date_from, date_to):
         values = _params_on(organization, asset, month)
         if values.get("non_production"):
             continue
+        cost = money(row.cost) - money(_revaluation_cost(organization, asset, add_days(month, -1)))
         if asset_group == "intangible":
-            minimum = INTANGIBLE_MIN_LIFE.get(tax_group, 0)
+            minimum = INTANGIBLE_MIN_LIFE.get(intangible_group, 0)
         else:
-            minimum = _group_min_life(asset_group, month)
+            minimum = norms.min_life(tax_group, month, cost)
         method = values.get("depreciation_method")
         if method == "production":
             method = "straight_line"
         life = max(int(values.get("useful_life_months") or 0), minimum)
         amount = calculate_amount(
             method,
-            money(row.cost),
+            cost,
             accumulated,
             liquidation_value=values.get("liquidation_value"),
             life_months=life,
@@ -147,9 +177,31 @@ def _tax_amortization(organization, asset, date_from, date_to):
             year_start_accumulated=year_start,
         )
         accumulated += amount
+        if flt(row.amount) > 0:
+            result["ratio"] = min(float(amount) / flt(row.amount), 1.0)
         if month >= get_first_day(getdate(date_from)):
             total += amount
-    return flt(total, 2)
+    result.update(period=flt(total, 2), accumulated=accumulated)
+    return result
+
+
+def _tax_amortization(organization, asset, date_from, date_to):
+    return _tax_amortization_detail(organization, asset, date_from, date_to)["period"]
+
+
+def _tax_residual(organization, asset, item, date_to):
+    """Tax residual value of a disposed asset (ст. 138.2): the cost without the revaluation less the tax wear (the
+    opening wear, the tax amortization and the final depreciation of the disposal at the ratio of the last month). A
+    non-production asset has none (its cost was not a tax expense)."""
+    from beeone_app.assets.doctype.depreciation.depreciation import money
+
+    if _params_on(organization, asset, get_first_day(getdate(item.posting_date))).get("non_production"):
+        return 0.0, 0.0
+    detail = _tax_amortization_detail(organization, asset, getdate(date_to), getdate(date_to))
+    final = flt(item.final_depreciation, 2) * detail["ratio"]
+    cost = flt(item.cost, 2) - _revaluation_cost(organization, asset, item.posting_date)
+    wear = flt(_opening_depreciation(organization, asset) + flt(detail["accumulated"]) + final, 2)
+    return flt(max(cost - wear, 0), 2), flt(final, 2)
 
 
 _CACHE = {}
@@ -163,15 +215,23 @@ def _amortization_by_asset(organization, date_from, date_to):
 
 
 def _calculate_amortization(organization, date_from, date_to):
-    book = {}
+    """Per asset: the book amount — the depreciation, the final depreciation and the residual value of the disposal, the
+    expense (975) less the income (746) of the revaluation; the tax amount — the tax amortization, the tax final
+    depreciation and the tax residual value of the disposal."""
+    book, tax = {}, {}
     for row in _book_rows(organization, date_from, date_to):
         book[row.asset] = book.get(row.asset, 0) + flt(row.amount, 2)
-    for asset, residual in _disposal_residuals(organization, date_from, date_to).items():
-        book[asset] = book.get(asset, 0) + residual
-    return {
-        asset: {"book_amount": flt(amount, 2), "tax_amount": _tax_amortization(organization, asset, date_from, date_to)}
-        for asset, amount in book.items()
-    }
+    for item in _disposals(organization, date_from, date_to):
+        book[item.asset] = book.get(item.asset, 0) + flt(item.residual, 2) + flt(item.final_depreciation, 2)
+        residual, final = _tax_residual(organization, item.asset, item, date_to)
+        tax[item.asset] = tax.get(item.asset, 0) + residual + final
+    for asset, (expense, income) in _revaluation_results(organization, date_from, date_to).items():
+        book[asset] = book.get(asset, 0) + expense - income
+    result = {}
+    for asset in sorted(set(book) | set(tax)):
+        amount = _tax_amortization(organization, asset, date_from, date_to) if asset in book else 0.0
+        result[asset] = {"book_amount": flt(book.get(asset, 0), 2), "tax_amount": flt(amount + tax.get(asset, 0), 2)}
+    return result
 
 
 def amortization_book(organization, date_from, date_to):

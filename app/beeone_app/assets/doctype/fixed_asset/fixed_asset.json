@@ -13,6 +13,7 @@
   "full_name",
   "asset_group",
   "intangible_tax_group",
+  "tax_group",
   "inventory_number",
   "serial_number",
   "manufacture_year",
@@ -67,7 +68,7 @@
    "fieldname": "asset_group",
    "fieldtype": "Select",
    "label": "Asset Group",
-   "options": "land\nbuildings\nmachinery\nvehicles\ntools_furniture\nother_fixed\nlow_value\nintangible",
+   "options": "land\nbuildings\nmachinery\nvehicles\ntools_furniture\nother_fixed\nlow_value\nintangible\nland_improvements\nanimals\nperennials\nlibrary\ntemporary_structures\nnatural_resources_tangible\nreturnable_containers\nrental_items\nother_tangible",
    "default": "machinery",
    "in_list_view": 1
   },
@@ -78,6 +79,13 @@
    "options": "\nnatural_resources\nproperty_use\ntrademarks\nindustrial_property\ncopyright\nother_intangible",
    "depends_on": "eval:doc.asset_group=='intangible'",
    "mandatory_depends_on": "eval:doc.asset_group=='intangible'"
+  },
+  {
+   "fieldname": "tax_group",
+   "fieldtype": "Select",
+   "label": "Fixed Asset Tax Group",
+   "options": "\npku_1\npku_2\npku_3_buildings\npku_3_structures\npku_3_transmission\npku_4_machinery\npku_4_computers\npku_5\npku_6\npku_7\npku_8\npku_9\npku_10\npku_11\npku_12\npku_13\npku_14\npku_15\npku_16",
+   "depends_on": "eval:doc.asset_group!='intangible'"
   },
   {
    "fieldname": "inventory_number",

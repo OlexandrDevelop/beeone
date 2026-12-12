@@ -7,7 +7,7 @@ frappe.query_reports["Fixed Asset Card"] = {
 			fieldname: "asset_group",
 			label: __("Asset Group"),
 			fieldtype: "Select",
-			options: "\nland\nbuildings\nmachinery\nvehicles\ntools_furniture\nother_fixed\nlow_value\nintangible",
+			options: "\nland\nbuildings\nmachinery\nvehicles\ntools_furniture\nother_fixed\nlow_value\nintangible\nland_improvements\nanimals\nperennials\nlibrary\ntemporary_structures\nnatural_resources_tangible\nreturnable_containers\nrental_items\nother_tangible",
 		},
 		{ fieldname: "department", label: __("Department"), fieldtype: "Link", options: "Business Unit" },
 		{ fieldname: "responsible", label: __("Accountable Person"), fieldtype: "Link", options: "Employee" },

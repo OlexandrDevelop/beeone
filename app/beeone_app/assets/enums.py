@@ -10,6 +10,52 @@
 
 from typing import List, Tuple
 
+# Групи ОЗ за ПКУ ст. 138.3.3: (id, назва, мінімальний строк, міс. — None: не встановлено, поріг вартості, грн).
+# Групи 3 і 4 розділені за видами: будівлі 20, споруди 15, передавальні пристрої 10 років; комп'ютери, телефони тощо
+# вартістю понад поріг — 2 роки. Це початкові значення реєстру «Asset Group Norm» (діють, поки в реєстрі немає запису).
+FIXED_ASSET_TAX_THRESHOLD = 20000
+TAX_FIXED_GROUPS: list[tuple[str, str, int | None, int | None]] = [
+    ("pku_1", "1. Земельні ділянки", None, None),
+    ("pku_2", "2. Капітальні витрати на поліпшення земель", 180, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_3_buildings", "3. Будівлі", 240, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_3_structures", "3. Споруди", 180, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_3_transmission", "3. Передавальні пристрої", 120, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_4_machinery", "4. Машини та обладнання", 60, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_4_computers", "4. Комп'ютери, телефони, інформаційні системи", 24, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_5", "5. Транспортні засоби", 60, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_6", "6. Інструменти, прилади, інвентар (меблі)", 48, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_7", "7. Тварини", 72, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_8", "8. Багаторічні насадження", 120, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_9", "9. Інші основні засоби", 144, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_10", "10. Бібліотечні фонди", None, None),
+    ("pku_11", "11. Малоцінні необоротні матеріальні активи", None, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_12", "12. Тимчасові (нетитульні) споруди", 60, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_13", "13. Природні ресурси", None, None),
+    ("pku_14", "14. Інвентарна тара", 72, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_15", "15. Предмети прокату", 60, FIXED_ASSET_TAX_THRESHOLD),
+    ("pku_16", "16. Довгострокові біологічні активи", 84, FIXED_ASSET_TAX_THRESHOLD),
+]
+TAX_FIXED_GROUP_MIN_MONTHS: dict[str, int | None] = {ident: months for ident, _n, months, _t in TAX_FIXED_GROUPS}
+# групи ПКУ, які допускає група обліку (перша — за замовчуванням); для НМА групу ПКУ задає intangible_tax_group
+ASSET_GROUP_TAX_GROUPS: dict[str, tuple[str, ...]] = {
+    "land": ("pku_1",),
+    "land_improvements": ("pku_2",),
+    "buildings": ("pku_3_buildings", "pku_3_structures", "pku_3_transmission"),
+    "machinery": ("pku_4_machinery", "pku_4_computers"),
+    "vehicles": ("pku_5",),
+    "tools_furniture": ("pku_6",),
+    "animals": ("pku_7", "pku_16"),
+    "perennials": ("pku_8", "pku_16"),
+    "other_fixed": ("pku_9",),
+    "library": ("pku_10",),
+    "low_value": ("pku_11",),
+    "temporary_structures": ("pku_12",),
+    "natural_resources_tangible": ("pku_13",),
+    "returnable_containers": ("pku_14",),
+    "rental_items": ("pku_15",),
+    "other_tangible": ("pku_9",),
+}
+
 # 5 переліків підсистеми «майно» згідно з docs/майно/перерахування.md
 ENUMS: dict[str, list[tuple[str, str]]] = {
     # 1. Група необоротних активів
@@ -22,6 +68,16 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
         ("other_fixed", "Інші основні засоби"),
         ("low_value", "Малоцінні необоротні матеріальні активи"),
         ("intangible", "Нематеріальні активи"),
+        # T-2828: the rest of the groups of the accounts 10, 11 (docs/майно/необоротні-активи.md › А4)
+        ("land_improvements", "Капітальні витрати на поліпшення земель"),
+        ("animals", "Робоча й продуктивна худоба"),
+        ("perennials", "Багаторічні насадження"),
+        ("library", "Бібліотечні фонди"),
+        ("temporary_structures", "Тимчасові (нетитульні) споруди"),
+        ("natural_resources_tangible", "Природні ресурси"),
+        ("returnable_containers", "Інвентарна тара"),
+        ("rental_items", "Предмети прокату"),
+        ("other_tangible", "Інші необоротні матеріальні активи"),
     ],
     # 2. Метод амортизації
     "depreciation_method": [
@@ -73,6 +129,8 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
         ("copyright", "5. Авторське право та суміжні з ним права"),
         ("other_intangible", "6. Інші нематеріальні активи"),
     ],
+    # 9. Група основних засобів за ПКУ (ст. 138.3.3), T-2828
+    "tax_fixed_group": [(ident, name) for ident, name, _months, _threshold in TAX_FIXED_GROUPS],
 }
 
 # Значення за замовчуванням
@@ -85,6 +143,7 @@ _DEFAULTS: dict[str, str] = {
     "lease_kind": "operating",
     "special_wear_writeoff_method": "at_once",
     "intangible_tax_group": "natural_resources",
+    "tax_fixed_group": "pku_4_machinery",
 }
 
 # Мінімальний строк групи НМА за ПКУ ст. 138.3.4, міс.; None — за правовстановлювальним документом
@@ -92,7 +151,7 @@ INTANGIBLE_TAX_GROUP_MIN_MONTHS: dict[str, int | None] = {
     "natural_resources": None,
     "property_use": None,
     "trademarks": None,
-    "industrial_property": 60,
+    "industrial_property": 60,  # ПКУ 138.3.4: не менше 5 років
     "copyright": 24,
     "other_intangible": 24,
 }
@@ -141,3 +200,9 @@ def default(name: str) -> str:
     if name in _DEFAULTS:
         return _DEFAULTS[name]
     return ENUMS[name][0][0]
+
+
+def default_tax_group(asset_group: str) -> str | None:
+    """Група ОЗ за ПКУ за замовчуванням для групи обліку (None — для НМА)."""
+    groups = ASSET_GROUP_TAX_GROUPS.get(asset_group)
+    return groups[0] if groups else None

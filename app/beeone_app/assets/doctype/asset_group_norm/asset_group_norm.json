@@ -1,0 +1,104 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-12 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "tax_group",
+  "valid_from",
+  "depreciation_method",
+  "useful_life_months",
+  "min_life_months",
+  "cost_threshold",
+  "comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "tax_group",
+   "fieldtype": "Select",
+   "label": "Fixed Asset Tax Group",
+   "options": "pku_1\npku_2\npku_3_buildings\npku_3_structures\npku_3_transmission\npku_4_machinery\npku_4_computers\npku_5\npku_6\npku_7\npku_8\npku_9\npku_10\npku_11\npku_12\npku_13\npku_14\npku_15\npku_16",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "valid_from",
+   "fieldtype": "Date",
+   "label": "Valid From",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "depreciation_method",
+   "fieldtype": "Select",
+   "label": "Depreciation Method",
+   "options": "straight_line\nreducing_balance\naccelerated_reducing\ncumulative\nproduction\nnone\nonce_100\nonce_50_50",
+   "default": "straight_line"
+  },
+  {
+   "fieldname": "useful_life_months",
+   "fieldtype": "Int",
+   "label": "Useful Life (Months)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "min_life_months",
+   "fieldtype": "Int",
+   "label": "Minimum Useful Life (Months)",
+   "in_list_view": 1,
+   "description": "PKU 138.3.3; 0 — not set"
+  },
+  {
+   "fieldname": "cost_threshold",
+   "fieldtype": "Currency",
+   "label": "Cost Threshold",
+   "precision": "2",
+   "in_list_view": 1,
+   "description": "PKU 14.1.138"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment"
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Assets",
+ "name": "Asset Group Norm",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "valid_from",
+ "sort_order": "DESC",
+ "title_field": "tax_group"
+}
