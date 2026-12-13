@@ -13,9 +13,13 @@ the official «Опис АРІ фіскального сервера контр�
   given by `DstuServerSignature` of the signing service;
 - there is no test server: the test mode puts <TESTING>true</TESTING> into every document.
 
-The key and its password live only for one call: they are never stored, logged or shown in `repr`. The offline session
-of the API (OfflineBegin / OfflineEnd, `/pck`) is not implemented: when the server is not reachable a receipt raises
-`FiscalOffline` and the cash module keeps it.
+The key and its password live only for one call: they are never stored, logged or shown in `repr`.
+
+Offline session (T-2852): when the server is not reachable a receipt of a device with `allow_offline` and a reserved
+session (the answer to «Відкриття зміни») becomes an offline document with the fiscal number `<session>.<number>.<control>`
+and the chain `PREVDOCHASH`; the session starts with the document 102 and, after the connection is back, goes to `/pck`
+together with the document 103 (see `dps_offline`). Without a reserve or without `allow_offline` a receipt raises
+`FiscalOffline` as before and the cash module keeps it.
 """
 
 import json
@@ -23,13 +27,16 @@ import uuid
 
 import frappe
 from frappe import _
+from datetime import timedelta
+
 from frappe.utils import get_datetime, now_datetime
 
 from frappe.beeone.providers import log_call
 from frappe.beeone.providers.fiscal import CARD, CASH, FiscalError, FiscalOffline
 from frappe.beeone.providers.signature import ProviderKey, SignatureError
-from beeone_app.retail.fiscal import dps_xml
+from beeone_app.retail.fiscal import dps_offline, dps_xml
 from beeone_app.retail.fiscal.base import BaseFiscalDevice
+from beeone_app.retail.fiscal.dps_offline import OfflineStore
 from beeone_app.retail.fiscal.http import TransportDown
 
 DEFAULT_URL = "https://fs.tax.gov.ua:8643/fs"
@@ -47,6 +54,9 @@ HEADER_TTL = 12 * 3600
 CHECK_URL = "https://cabinet.tax.gov.ua/cashregs/check?fn={registrar}&id={fiscal}&date={date}&time={time}&sm={sum}"
 
 OFFLINE_MESSAGE = "Немає зв'язку з сервером ПРРО"
+OFFLINE_TOO_LONG = "Офлайн-режим триває понад {0} год: з'єднайтеся з провайдером"
+# the limit of one offline session by the Order of the DPS (the parameter prro_offline_limit_hours), hours
+DEFAULT_OFFLINE_LIMIT = 36
 # CheckDocumentSubType names of DocumentInfoByLocalNum
 SUB_TYPE_NAMES = {dps_xml.CHECK_GOODS: "CheckGoods", dps_xml.CHECK_RETURN: "CheckReturn"}
 
@@ -83,6 +93,7 @@ class DpsDevice(BaseFiscalDevice):
     def __init__(self, config: dict, transport, signature=None):
         super().__init__(config, transport)
         self.signature = signature or default_signature()
+        self._lost_number = None
 
     def __repr__(self):
         return f"<DpsDevice {self.config.get('fiscal_number')}>"
@@ -226,9 +237,9 @@ class DpsDevice(BaseFiscalDevice):
     def _keep_offline_session(self, ticket):
         """The offline session and its secret number of the answer to «Відкриття зміни», for the offline mode."""
         if ticket.get("offline_session_id"):
-            frappe.cache().set_value(
-                self._cache_key("offline_session"), {"id": ticket["offline_session_id"], "seed": ticket.get("offline_seed")}
-            )
+            reserve = {"id": ticket["offline_session_id"], "seed": ticket.get("offline_seed")}
+            frappe.cache().set_value(self._cache_key("offline_session"), reserve)
+            self._keep_reserve(reserve)
 
     # --- documents -------------------------------------------------------------------------------------------------
 
@@ -243,8 +254,12 @@ class DpsDevice(BaseFiscalDevice):
                 frappe.cache().set_value(self._receipt_key(receipt_id), number)
             uid = str(receipt_id or uuid.uuid4())
             values = dps_xml.head_values(header, number, moment, uid, self.testing, **head)
+            self._lost_number = None
             try:
                 return self._send(build(values), offline_ok)
+            except FiscalOffline:
+                self._lost_number = number  # sent, the answer is unknown: the document may be registered
+                raise
             except DpsTicketError as exc:
                 if exc.code != LOCAL_NUMBER_INVALID or attempt == 2:
                     raise
@@ -267,21 +282,189 @@ class DpsDevice(BaseFiscalDevice):
     def _receipt(self, receipt: dict, sub_type: int) -> dict:
         receipt_id = receipt.get("id")
         moment = get_datetime(receipt["created_at"]).replace(tzinfo=None) if receipt.get("created_at") else now_datetime()
-        ticket = self._registered(receipt_id, SUB_TYPE_NAMES[sub_type], offline_ok=True)
-        if ticket is None:
-            head = {"ORDERRETNUM": str(receipt["related_id"])} if sub_type == dps_xml.CHECK_RETURN else {}
-            ticket = self._register(
-                lambda values: dps_xml.receipt_check(values, sub_type, receipt), receipt_id, offline_ok=True, moment=moment, **head
-            )
-        when = ticket["datetime"] or moment
-        return {
-            "fiscal_code": ticket["fiscal_number"],
+        stored = self._store.find(receipt_id) if self._store else None
+        if stored:
+            # an offline document of this receipt: it goes with its package, the fiscal number stays
+            self.send_offline(offline_ok=True)
+            return self._receipt_result(stored["fiscal_number"], stored["moment"], receipt)
+        if self._offline_session():
+            try:
+                self.send_offline(offline_ok=True)  # the documents of the session go before the new online ones
+            except FiscalOffline:
+                return self._offline_receipt(receipt, sub_type, moment)
+        self._lost_number = None
+        try:
+            ticket = self._registered(receipt_id, SUB_TYPE_NAMES[sub_type], offline_ok=True)
+            if ticket is None:
+                head = {"ORDERRETNUM": str(receipt["related_id"])} if sub_type == dps_xml.CHECK_RETURN else {}
+                ticket = self._register(
+                    lambda values: dps_xml.receipt_check(values, sub_type, receipt), receipt_id, offline_ok=True, moment=moment, **head
+                )
+        except FiscalOffline:
+            return self._offline_receipt(receipt, sub_type, moment)
+        return self._receipt_result(ticket["fiscal_number"], ticket["datetime"] or moment, receipt)
+
+    def _receipt_result(self, fiscal_number, when, receipt, offline=False) -> dict:
+        result = {
+            "fiscal_code": fiscal_number,
             "fiscal_datetime": when.isoformat(),
             "qr": CHECK_URL.format(
-                registrar=self.fiscal_number, fiscal=ticket["fiscal_number"], date=when.strftime("%Y%m%d"),
+                registrar=self.fiscal_number, fiscal=fiscal_number, date=when.strftime("%Y%m%d"),
                 time=when.strftime("%H:%M:%S"), sum=dps_xml.money(receipt.get("total")),
             ),
         }
+        if offline:
+            result["fiscal_mode"] = "offline"
+        return result
+
+    # --- offline session ---------------------------------------------------------------------------------------------
+
+    @property
+    def _store(self):
+        setting = self.config.get("setting")
+        return OfflineStore(setting) if setting else None
+
+    def _keep_reserve(self, reserve):
+        store = self._store
+        if store:
+            state = store.load()
+            state["reserve"] = reserve
+            store.save(state)
+
+    def _offline_session(self) -> dict | None:
+        store = self._store
+        return store.load()["session"] if store else None
+
+    @property
+    def offline_limit_hours(self) -> int:
+        return int(self.config.get("offline_limit_hours") or DEFAULT_OFFLINE_LIMIT)
+
+    def _begin_session(self, store, state) -> dict:
+        """The document 102 is made when the session is sent, its numbers are fixed here: the reserve of the session
+        and the head of the documents come from the time when the connection was there."""
+        reserve = state["reserve"]
+        header = frappe.cache().get_value(self._cache_key("header"))
+        if not reserve or not header:
+            raise FiscalOffline(_(OFFLINE_MESSAGE))  # no reserve: the receipt is kept by the cash module as before
+        if self._lost_number:
+            local = self._lost_number  # the lost online document is revoked by 102 if the server has registered it
+        else:
+            local = frappe.cache().get_value(self._cache_key("local_number"))
+            if not local:
+                raise FiscalOffline(_(OFFLINE_MESSAGE))
+        moment = now_datetime()
+        return {
+            "id": str(reserve["id"]), "seed": str(reserve["seed"]), "header": header, "begin_local": int(local),
+            "begin_at": moment.isoformat(), "begin_uid": str(uuid.uuid4()), "next_local": int(local) + 1, "last_hash": None,
+            "count": 0, "last_online_local": int(self._lost_number) if self._lost_number else None, "sent": 0, "end_local": None,
+        }
+
+    def _offline_receipt(self, receipt: dict, sub_type: int, moment) -> dict:
+        """The receipt as an offline document of the session: the offline fiscal number and the hash chain."""
+        store = self._store
+        if not store or not self.config.get("allow_offline"):
+            raise FiscalOffline(_(OFFLINE_MESSAGE))
+        store.lock()
+        state = store.load()
+        session = state["session"]
+        if session is None:
+            session = self._begin_session(store, state)
+            state["reserve"] = None
+            state["session"] = session
+        limit = self.offline_limit_hours
+        if now_datetime() > get_datetime(session["begin_at"]) + timedelta(hours=limit):
+            raise FiscalError(_(OFFLINE_TOO_LONG).format(limit))
+        number = session["count"] + 1
+        local = session["next_local"]
+        header = session["header"]
+        total = dps_xml.money(receipt.get("total"))
+        control = dps_offline.control_number(
+            session["seed"], moment, local, self.fiscal_number, header["CASHDESKNUM"], total, session["last_hash"]
+        )
+        fiscal = dps_offline.fiscal_number_of(session["id"], number, control)
+        extra = {"ORDERRETNUM": str(receipt["related_id"])} if sub_type == dps_xml.CHECK_RETURN else {}
+        values = dps_xml.head_values(
+            header, local, moment, str(receipt.get("id") or uuid.uuid4()), self.testing,
+            OFFLINE=True, ORDERTAXNUM=fiscal, PREVDOCHASH=session["last_hash"], **extra,
+        )
+        signed = self._sign(dps_xml.receipt_check(values, sub_type, receipt))
+        store.add_document(fiscal, moment, receipt.get("id") or values["UID"], signed)
+        session.update(count=number, next_local=local + 1, last_hash=dps_offline.document_hash(signed))
+        store.save(state)
+        return self._receipt_result(fiscal, moment, receipt, offline=True)
+
+    def _lost_registered(self, session, offline_ok) -> bool:
+        """The last online document, whose answer was lost, is registered on the server: 102 revokes it."""
+        lost = session.get("last_online_local")
+        if not lost:
+            return False
+        answer = self._command("DocumentInfoByLocalNum", offline_ok, NumFiscal=_number(self.fiscal_number), NumLocal=int(lost))
+        return bool(answer.get("NumFiscal")) and answer.get("Revoked") not in (True, "true")
+
+    def send_offline(self, offline_ok=False) -> bool:
+        """Sends the offline session: 102, the offline documents, 103 in packages `/pck`. True if a session was sent.
+        A package not confirmed (no connection) stays; the session goes on from the first unconfirmed document."""
+        store = self._store
+        if not store:
+            return False
+        store.lock()
+        state = store.load()
+        session = state["session"]
+        if not session:
+            return False
+        header = session["header"]
+        documents = []
+        if session["sent"] == 0:
+            revoke = self._lost_registered(session, offline_ok)
+            begin = dps_xml.service_check(
+                dps_xml.head_values(
+                    header, session["begin_local"], get_datetime(session["begin_at"]), session["begin_uid"], self.testing,
+                    OFFLINE=True, REVOKELASTONLINEDOC=True if revoke else None,
+                ),
+                dps_xml.OFFLINE_BEGIN,
+            )
+            documents.append(self._sign(begin))
+        documents += store.signed_documents(session["id"])[max(session["sent"] - 1, 0):]
+        if session["end_local"] is None:
+            session["end_local"] = session["next_local"]
+            store.save(state)
+        end = dps_xml.service_check(
+            dps_xml.head_values(header, session["end_local"], now_datetime(), str(uuid.uuid4()), self.testing, OFFLINE=True),
+            dps_xml.OFFLINE_END,
+        )
+        documents.append(self._sign(end))
+        answer = {}
+        for package in dps_offline.split_packages(documents):
+            log_call(self.name, "pck", url=f"{self.base_url}/pck", documents=len(package))
+            answer = self._package_answer(self._request("/pck", self._sign(dps_offline.pack(package)), offline_ok))
+            session["sent"] += len(package)
+            store.save(state)
+        reserve = None
+        if answer.get("OfflineSessionId"):
+            reserve = {"id": str(answer["OfflineSessionId"]), "seed": str(answer.get("OfflineSeed"))}
+            frappe.cache().set_value(self._cache_key("offline_session"), reserve)
+        store.save({"reserve": reserve, "session": None})
+        # the local numbers go on from the server again
+        frappe.cache().delete_value(self._cache_key("local_number"))
+        return True
+
+    def _package_answer(self, response) -> dict:
+        """«OK», or the JSON with the next session and its secret number (the package had the document 103)."""
+        body = (response.json if isinstance(response.json, dict) else None)
+        if body is None:
+            text = _answer_bytes(response).decode("utf-8", "replace").strip()
+            try:
+                body = json.loads(text) if text.startswith("{") else {}
+            except ValueError:
+                body = {}
+        if body.get("ErrorCode"):
+            raise FiscalError(self._scrub(body.get("ErrorMessage") or _("Помилка ПРРО ДПС: код {0}").format(body["ErrorCode"])))
+        return body
+
+    def _flush_before(self):
+        """Documents of a shift or a service operation go after the offline session has been sent."""
+        if self._offline_session():
+            self.send_offline(offline_ok=False)
 
     # --- contract --------------------------------------------------------------------------------------------------
 
@@ -291,6 +474,7 @@ class DpsDevice(BaseFiscalDevice):
         return {"fiscal_number": self.fiscal_number, "serial_number": str(header["CASHDESKNUM"])}
 
     def open_shift(self) -> dict:
+        self._flush_before()
         self._state()
         ticket = self._register(lambda values: dps_xml.service_check(values, dps_xml.OPEN_SHIFT))
         try:
@@ -309,6 +493,7 @@ class DpsDevice(BaseFiscalDevice):
         return self._receipt(receipt, dps_xml.CHECK_RETURN)
 
     def _service(self, sub_type, amount) -> dict:
+        self._flush_before()
         ticket = self._register(lambda values: dps_xml.cash_check(values, sub_type, int(amount)))
         return {"fiscal_code": ticket["fiscal_number"]}
 
@@ -330,6 +515,7 @@ class DpsDevice(BaseFiscalDevice):
     def close_shift(self) -> dict:
         """Z report of the totals of the server, then «Закриття зміни». A Z report registered by an earlier attempt
         (the closing failed after it) is not sent again."""
+        self._flush_before()
         answer = self._totals()
         totals = answer.get("Totals")
         z_number = answer.get("ZRepFiscalNum") if answer.get("ZRepPresent") in (True, "true") else None

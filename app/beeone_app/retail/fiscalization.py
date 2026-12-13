@@ -261,11 +261,15 @@ def fiscalize(receipt, tax=None, pay=None, session_id=None):
         if answer.get("fiscal_datetime")
         else now_datetime()
     )
+    # a provider with its own offline mode (the DPS offline session) gives the offline fiscal number at once
+    offline = answer.get("fiscal_mode") == "offline"
     _apply_fiscal_answer(
-        doc, answer.get("fiscal_code"), moment, answer.get("qr"), "online", "fiscalized"
+        doc, answer.get("fiscal_code"), moment, answer.get("qr"),
+        "offline" if offline else "online", "offline_pending" if offline else "fiscalized",
     )
     _log_outcome(doc, setting, started, session_id)
-    _send_email(doc, device, setting)
+    if not offline:
+        _send_email(doc, device, setting)
     return _result(doc)
 
 

@@ -99,6 +99,8 @@ def resolve_device(setting_name, transport=None):
             "api_url",
             "test_mode",
             "kep_setting",
+            "allow_offline",
+            "offline_limit_hours",
         ],
         as_dict=True,
     )
@@ -139,6 +141,9 @@ def resolve_device(setting_name, transport=None):
         "api_url": setting.api_url,
         "test_mode": setting.test_mode,
         "kep_setting": setting.kep_setting,
+        "setting": setting_name,
+        "allow_offline": setting.allow_offline,
+        "offline_limit_hours": setting.offline_limit_hours,
     }
     return frappe.get_attr(PROVIDERS[provider])(config, transport or HttpTransport())
 

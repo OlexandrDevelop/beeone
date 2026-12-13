@@ -21,7 +21,7 @@ XSI = "http://www.w3.org/2001/XMLSchema-instance"
 
 # CheckDocumentType / CheckDocumentSubType of the API
 SALE_GOODS = 0
-OPEN_SHIFT, CLOSE_SHIFT = 100, 101
+OPEN_SHIFT, CLOSE_SHIFT, OFFLINE_BEGIN, OFFLINE_END = 100, 101, 102, 103
 CHECK_GOODS, CHECK_RETURN, SERVICE_DEPOSIT, SERVICE_ISSUE = 0, 1, 2, 4
 
 # PAYFORMCD: 0 — cash, 1 — bank card
