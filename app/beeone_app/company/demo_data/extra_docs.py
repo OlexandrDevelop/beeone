@@ -283,10 +283,10 @@ def finance_documents(g):
         g.post("Dividend Accrual", **at(g, "10:00:00", i + 1), decision=f"Протокол загальних зборів № {i + 1}",
             founders=[{"founder": founder.name, "amount": 10000 + i * 2500, "pit_rate": 9, "military_levy_rate": 5}])
     # Резерв відпусток — щомісяця від початку демоперіоду, у т. ч. за поточний місяць (інакше К0 його закриття: «Не нараховано»);
-    # поточний місяць ще не закінчився, тож нарахування йде сьогоднішнім днем
+    # резерв нараховується лише на останній день місяця, тож нарахування поточного місяця датоване його останнім днем
     for i, back in enumerate((3, 2, 1, 0)):
         customer = d.customers[i % 2]
-        header = {**at(g, "23:00:00"), "posting_date": str(get_last_day(add_months(d.today, -back)))} if back else at(g, "00:01:00", 0)
+        header = {**at(g, "23:00:00"), "posting_date": str(get_last_day(add_months(d.today, -back)))}
         g.post("Provision Accrual", **header, operation_kind="vacation",
             rows=[{"counterparty": customer.name, "contract": customer.contract, "income_expense_item": expense,
                 "expense_account": frappe.db.get_value("Ledger Account", {"code": "92"}, "name"),

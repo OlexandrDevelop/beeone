@@ -9,9 +9,10 @@ from datetime import timedelta
 
 from frappe.utils import add_days, getdate, now_datetime, nowdate
 
+# T-2848: операція раніше за специфікацію, що її використовує (видалення — у зворотному порядку)
 # T-2796: видалення йде у зворотному порядку: журнал прийому → ліди → форми й підключення Meta → джерела
 CATALOGS = ["Contact Person", "Fixed Asset", "Lead Source", "Lead Stage", "Meta Lead Ads Settings", "Lead Capture Form", "Lead", "Lead Capture Log", "Resource Kind",
-    "Work Kind", "Enterprise Resource", "Bill of Materials", "Planning Scenario", "Operation", "Driver", "Vehicle", "Discount Type", "Discount Card Type", "Discount Card", "Item Barcode", "Fiscal Device Setting", "POS Register", "Item Category", "Counterparty Segment", "Additional Attribute Kind", "Item UOM", "Responsible Person", "Item Variant", "Item Batch", "Item Bundle", "Serial Number", "Storage Bin"]
+    "Work Kind", "Enterprise Resource", "Operation", "Bill of Materials", "Planning Scenario", "Driver", "Vehicle", "Discount Type", "Discount Card Type", "Discount Card", "Item Barcode", "Fiscal Device Setting", "POS Register", "Item Category", "Counterparty Segment", "Additional Attribute Kind", "Item UOM", "Responsible Person", "Item Variant", "Item Batch", "Item Bundle", "Serial Number", "Storage Bin"]
 DOCUMENTS = ["Task Entry", "CRM Event", "Budget", "Production Order", "Vacation", "Sick Leave", "Business Trip", "Payroll Statement", "Customer Order", "Supplier Order", "Stock Transfer", "Price Setting", "Asset Acquisition", "Staffing Table", "Vacation Schedule", "Payment Request", "Service Act"]
 
 
@@ -178,11 +179,11 @@ class Scenarios:
                 asset_group="vehicles" if i == 2 else "machinery", depreciation_method="straight_line",
                 useful_life_months=60, asset_state="not_accepted")
             expense = frappe.db.get_value("Income Expense Item", {"predefined_id": "payroll"})
-            # амортизація стартує з місяця після введення в експлуатацію: день до початку обліку дає нарахування вже за перший місяць
+            # введення в експлуатацію — у перший день обліку; амортизація (з наступного місяця, на вартість із залишку на початок місяця) — щомісяця далі
             self.post("Asset Acquisition", organization=self.demo.org, posting_date=str(self.begin), posting_time="09:00:00",
                 operation_kind="surplus", department=self.demo.c.department,
                 assets=[{"asset": asset.name, "qty": 1, "cost": 15000 + i * 12000,
-                    "commissioning_date": str(add_days(self.begin, -1)), "depreciation_method": "straight_line", "useful_life_months": 60,
+                    "commissioning_date": str(self.begin), "depreciation_method": "straight_line", "useful_life_months": 60,
                     "income_expense_item": expense, "business_line": self.demo.business_line}])
 
     def crm(self):
