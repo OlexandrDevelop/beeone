@@ -891,11 +891,13 @@ class TestFinanceReports(ReportsDataCase):
     def test_management_trial_balance(self):
         """Independent count of D1–D15 management entries (регістр-управлінський.md).
 
-        Turnovers: purchase 1200 + supplier bank payment 400 + shipment 864 +
+        Turnovers (Дт = Кт = 18 514): purchase 1200 + supplier bank payment 400 + shipment 864 +
         customer bank receipt 500 + cash receipt 300 + cash payment 100 + payroll
         payment 150 + depreciation 100 + cost of the shipment 400 (70/20.1 at
-        posting, T-2542) = 4014 on each side. Closing debit: 40:1200 + 10.1:50 +
-        10.2:100 + 20.1:600 + 30.1:64 + 33:150 + 34:56 + 70:500 = 2720. The source documents and per-account checks below
+        posting, T-2542) + the payroll accrual D9 (УП-НЗ-1 Дт 70 Кт 33 10 000; УП-НЗ-2 Дт 33 Кт 34
+        1 800 + 500; УП-НЗ-3 Дт 70 Кт 34 2 200 = 14 500; T-2840). The asset acquisition D11 credits 45
+        (УП-ПОМ-2, T-2842), not 60. Closing debit: 40:1200 + 10.1:50 + 10.2:100 + 20.1:600 + 30.1:64 +
+        70:12 700 = 14 714. The source documents and per-account checks below
         keep this independent of the report's actual totals.
         """
         _cols, rows, _msg = self.management("finance.report.trial_balance.trial_balance")
@@ -906,12 +908,13 @@ class TestFinanceReports(ReportsDataCase):
             "20.1": (0, 0, 1000, 400),
             "30.1": (0, 0, 864, 800),
             "31.1": (0, 0, 500, 1200),
-            "33": (0, 0, 150, 0),
-            "34": (0, 0, 200, 144),
+            "33": (0, 0, 2450, 10000),  # УП-НЗ-1 Кт 10 000; УП-НЗ-2 Дт 1 800 + 500; УП-ВКО-4 Дт 150
+            "34": (0, 0, 200, 4644),  # Дт ПДВ-4 200; Кт ПДВ-1 144 + УП-НЗ-2 2 300 + УП-НЗ-3 2 200
             "40": (1200, 0, 0, 0),
             "41": (0, 0, 0, 100),
-            "60": (0, 1200, 0, 720),
-            "70": (0, 0, 500, 0),
+            "45": (0, 1200, 0, 0),  # УП-ПОМ-2 Кт 45 (T-2842, замість 60): капітальне вкладення 1 200 у жовтні
+            "60": (0, 0, 0, 720),
+            "70": (0, 0, 12700, 0),  # собівартість 400 + амортизація 100 + УП-НЗ-1 10 000 + УП-НЗ-3 2 200
         }
         for account, (op_dr, op_cr, turn_dr, turn_cr) in expected.items():
             row = by_account[account]
@@ -921,13 +924,15 @@ class TestFinanceReports(ReportsDataCase):
         for stage in ("opening", "turnover", "closing"):
             self.assertAmount(total[f"{stage}_debit"], total[f"{stage}_credit"], f"«ОСВ (управлінська)» Разом: {stage} Дт ≠ Кт")
         self.assertEqual((d(total["opening_debit"]), d(total["turnover_debit"]), d(total["closing_debit"])),
-                         (d(1200), d(4014), d(2720)))
+                         (d(1200), d(18514), d(14714)))
 
     def test_management_balance_sheet_is_balanced(self):
         """docs/фінанси/звіт-баланс.md: net assets 1100 + stock 600 (1000 − the cost
-        of the shipment 400) + cash 150 + receivables 64 + VAT 56 = 1970; liabilities 700 + capital/result 1270 = 1970.
+        of the shipment 400) + cash 150 + receivables 64 = 1914 (34 «Розрахунки з бюджетом» is active-passive and, after the
+        payroll withholdings and ESC, has a credit balance 4 444, so it is a liability, not the VAT asset 56, звіт-баланс.md
+        line 30); liabilities 700 + 33: 7 550 + 34: 4 444 + 45: 1 200 + 60: 720 − the expenses 12 700 = 1914.
         """
         _cols, rows, _msg = self.management("finance.report.management_balance_sheet.management_balance_sheet")
         # the ledger report rows carry no bold (T-2579): the totals and the control row are found by their labels
         by_label = {r["label"]: d(r["balance"]) for r in rows if r.get("label") in ("Σ Актив", "Σ Пасив", "Актив − Пасив")}
-        self.assertEqual((by_label["Σ Актив"], by_label["Σ Пасив"], by_label["Актив − Пасив"]), (d(1970), d(1970), d(0)))
+        self.assertEqual((by_label["Σ Актив"], by_label["Σ Пасив"], by_label["Актив − Пасив"]), (d(1914), d(1914), d(0)))
