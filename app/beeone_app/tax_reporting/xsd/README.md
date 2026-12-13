@@ -95,3 +95,13 @@ with 7-Zip, folder `xsd`): the bytes are **identical**, so no file changed — t
 
 The v10 forms of a legal entity and of FOP (J05…10 / F05…10, from СКЗ 1.34.0.0) are MONTHLY (HZM, one column G3): FOP files
 them monthly up to the II quarter 2026; the quarterly F05 (HZKV, three columns) exists from v11 only.
+
+## T-2853 — the notice of hiring of an individual entrepreneur (F30)
+
+Unmodified bytes from the same СКЗ **1.34.0.0** package (627351.zip), folder `xsd` of the installer. They differ from the
+J3001004 / J3001005 kept here only in `C_DOC` (`F30`) and `HTIN` (`DGHTINF`, РНОКПП).
+
+| File | Form | SHA-256 |
+|---|---|---|
+| F3001004.xsd | Повідомлення про прийняття працівника, 01.12.2024–30.04.2025 | a79e51eb3bc4fe5118162612ed19779fbe0f17337b62296bbc4782d7c71a9403 |
+| F3001005.xsd | Повідомлення про прийняття працівника, from 01.05.2025 | e82636b3beb77eb7d0f736660ad3cf38cfe437796e763140721175e3b55ce6c9 |

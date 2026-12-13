@@ -8,6 +8,9 @@
 A row per employee hired by the posted «Прийом, переведення, звільнення» of the period, from the blank module
 (blanks/forms/hire_notice.py): category (5), РНОКПП (6), the name (8), the citizenship (9, v5: 1 — Україна), the number
 (10) and the date (11) of the order, the first day of the work (12). Column 7 (УНЗР, v5) is not kept in BeeOne.
+An individual entrepreneur files the same form with the code F30 (F3001005 / F3001004): the XSD differ from J30 only in
+C_DOC and in HTIN (РНОКПП, not ЄДРПОУ); HNAME is the full name of the entrepreneur, the head and the accountant are not
+required — without a responsible person the footer (HKBOS / HBOS) is the entrepreneur.
 The notice has no reporting period: PERIOD_TYPE is the month of the end of the period of the report.
 """
 
@@ -22,6 +25,7 @@ from beeone_app.tax_reporting.xml_export import Document, XmlExportError
 from beeone_app.tax_reporting.xml_forms.tax_calc_pit import fill_date
 
 C_DOC, C_DOC_SUB = "J30", "010"
+C_DOC_FOP = "F30"  # the same form of an individual entrepreneur: F3001005 / F3001004, HTIN is the РНОКПП
 # (first day of the version, version of the file name, C_DOC_VER of the XSD — one digit there)
 VERSIONS = ((date(2024, 12, 1), "04", "4"), (date(2025, 5, 1), "05", "5"))
 
@@ -54,10 +58,11 @@ def documents(doc) -> list[Document]:
     fill = fill_date(doc)
     version, fixed = version_of(fill)
     info = staff.org_info(doc.organization)
-    if info.individual:
-        raise XmlExportError(_("Повідомлення фізичної особи — підприємця (F30) ще не формується в XML"))
     head_name, head_tin = staff.person(doc.organization, "head")
     buh_name, buh_tin = staff.person(doc.organization, "chief_accountant")
+    if info.individual and not (head_name and head_tin):
+        # F30 has the same footer: the entrepreneur signs (no head or accountant is required of him)
+        head_name, head_tin = info.name, info.code
     if not (head_name and head_tin):
         raise XmlExportError(_("Не вказано керівника організації з РНОКПП (відповідальні особи)"))
     body = {"HPAGES": 1, "H01": True, "HTIN": info.code, "HNAME": info.name}
@@ -88,5 +93,5 @@ def documents(doc) -> list[Document]:
     body.update({"HFILL": fill, "HKBOS": head_tin, "HBOS": head_name})
     if buh_name and buh_tin:
         body.update({"HKBUH": buh_tin, "HBUH": buh_name})
-    return [Document(C_DOC, C_DOC_SUB, version, body, title=_("Повідомлення про прийняття працівника на роботу"),
+    return [Document(C_DOC_FOP if info.individual else C_DOC, C_DOC_SUB, version, body, title=_("Повідомлення про прийняття працівника на роботу"),
                      head={"C_DOC_VER": fixed})]

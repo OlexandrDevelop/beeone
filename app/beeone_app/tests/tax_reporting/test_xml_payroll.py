@@ -174,3 +174,30 @@ class TestXmlPayroll(BeeOneTestCase):
         self.assertEqual((body["T1RXXXXG9"][1], body["T1RXXXXG10S"][1], body["T1RXXXXG11D"][1],
                           body["T1RXXXXG12D"][1]), ("1", "6-25", "21102025", "22102025"))
         self.assertEqual(body["HFILL"], "20112026")
+
+    def _fop_notice(self, with_head):
+        frappe.db.set_value("Organization", self.org, {"legal_entity_kind": "individual_entrepreneur", "edrpou": None,
+                                                     "rnokpp": self.man.tax_id, "full_name": "Крайн Євгеній Едкарович"})
+        if not with_head:
+            frappe.db.delete("Responsible Person", {"organization": self.org})
+        rows = [{"G4": "1", "G5": "1", "G6S": self.woman.tax_id, "G81S": "Павлюк", "G82S": "Яна", "G83S": "Михайлівна",
+                 "G9S": "7-25", "G10D": "21.10.2025", "G11D": "22.10.2025"}]
+        doc = frappe._dict(name=None, organization=self.org, report_kind="hire_notice", periodicity="custom",
+                           period_from="2025-10-01", period_to="2025-10-31", report_type="original",
+                           flags=frappe._dict())
+        with patch.object(hire_notice.blank, "rows", return_value=rows):
+            (name, data), = xml_export.report_files(doc, FILL)
+        return name, xml_export.parse(data)
+
+    def test_the_hire_notice_of_an_entrepreneur_is_f30(self):
+        name, (xsd, head, body) = self._fop_notice(with_head=False)
+        self.assertIn("F3001005", name)
+        self.assertEqual((xsd, head["C_DOC"], head["C_DOC_VER"], head["TIN"]), ("F3001005.xsd", "F30", "5", self.man.tax_id))
+        self.assertEqual((body["HTIN"], body["HNAME"]), (self.man.tax_id, "Крайн Євгеній Едкарович"))
+        self.assertEqual((body["HKBOS"], body["HBOS"]), (self.man.tax_id, "Крайн Євгеній Едкарович"))
+        self.assertEqual((body["T1RXXXXG6S"][1], body["T1RXXXXG10S"][1]), (self.woman.tax_id, "7-25"))
+        self.assertNotIn("HKBUH", body)
+
+    def test_the_hire_notice_of_an_entrepreneur_keeps_the_responsible_person(self):
+        _name, (_xsd, _head, body) = self._fop_notice(with_head=True)
+        self.assertEqual((body["HKBOS"], body["HBOS"]), (self.boss_tin, "Владислав ЧОРНОБАЙ"))
