@@ -4,7 +4,7 @@
 """
 
 import frappe
-from frappe.utils import add_days, add_months, get_first_day, get_last_day, getdate, nowdate
+from frappe.utils import add_days, add_months, flt, get_first_day, get_last_day, getdate, nowdate
 
 # Залежні документи перед основними: порядок скасування й видалення демо
 DOCUMENTS = ["Processor Report", "Toller Report", "Material Allocation", "Tax Invoice Adjustment", "Payroll Deposit", "Special Wear Monthly Writeoff", "Special Wear Writeoff",
@@ -508,6 +508,22 @@ def management_and_opening(g):
             "currency": d.currency, "exchange_rate": 1, "exchange_multiplicity": 1,
             "amount": 2000 + i * 100, "amount_currency": 2000 + i * 100}
             for i, s in enumerate(d.suppliers[:5])])
+    capital_from_opening_balances(g, g.begin)
+
+
+def capital_from_opening_balances(g, date):
+    """Власний капітал як різниця на 000: фіксується бухгалтерською операцією Дт 000 Кт 401 (docs введення залишків)."""
+    from beeone_app.ledger.queries import balance
+
+    d = g.demo
+    total = sum(row["amount"] for row in balance(d.org, ["000"], d.today))
+    if not flt(total, 2):
+        return
+    entry = {"account_dr": "000", "account_cr": "401", "amount": abs(total), "content": "Власний капітал за початковими залишками"}
+    if total > 0:
+        entry.update(account_dr="401", account_cr="000")
+    g.post("Ledger Operation", posting_date=date, posting_time="09:00:00", organization=d.org,
+        operation_content="Власний капітал за початковими залишками", entries=[entry])
 
 
 def reporting(g):
