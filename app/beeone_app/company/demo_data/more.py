@@ -3,7 +3,7 @@
 import frappe
 from frappe.utils import nowdate
 
-DOCUMENTS = ['Stock Count', 'Stock Write-off', 'Stock Surplus', 'Customer Return', 'Supplier Return',
+DOCUMENTS = ['Inventory Writedown', 'Stock Count', 'Stock Write-off', 'Stock Surplus', 'Customer Return', 'Supplier Return',
     'Production', 'Asset Transfer', 'Asset Modernization', 'Asset Count', 'Ledger Operation', 'Employee Certificate']
 CATALOGS = ['Lease Agreement', 'Recurring Payment']  # T-2790: регулярні платежі cash_gap.py
 
@@ -23,6 +23,7 @@ def generate(g):
             inventory=[{**row, 'price': item.buy, 'amount': item.buy}])
         g.post('Stock Write-off', **common, operation_kind='spoilage', expense_item=expense,
             inventory=[{**row, 'reason': 'Пошкодження пакування при транспортуванні'}])
+    writedown(g)
     for dt, source, op, basis in [('Customer Return', 'Sales Shipment', 'from_customer', 'base_shipment'),
             ('Supplier Return', 'Purchase Receipt', 'to_supplier', 'base_receipt')]:
         for name in frappe.get_all(source, filters={'organization': d.org, 'docstatus': 1}, pluck='name',
@@ -95,3 +96,36 @@ def investment(g, asset, amount):
             entry[f'subconto_{side}_doctype_{number}'] = dt
             entry[f'subconto_{side}_{number}'] = values[dt]
     g.post('Ledger Operation', **g.header(), operation_content='Капітальні витрати на модернізацію', entries=[entry])
+
+
+def writedown(g):
+    """T-2851: уцінка запасів до чистої вартості реалізації — НП(С)БО 9, Дт 946 Кт 281 за партіями. Документ вимагає
+    політики «Собівартість у бухобліку — партіями при проведенні»: нова редакція політики діє з початку поточного місяця,
+    тож закриті місяці демо (К1) і проведені в них відвантаження не змінюються."""
+    d = g.demo
+    from beeone_app.company.policy import last_values
+
+    date = str(d.today)
+    first = str(frappe.utils.get_first_day(d.today))
+    if not (last_values(d.org, date) or {}).get('ledger_cost_on_posting'):
+        base = frappe.get_doc('Accounting Policy', frappe.get_all('Accounting Policy', filters={'organization': d.org},
+            order_by='valid_from desc', pluck='name', limit=1)[0])
+        values = base.as_dict()
+        for field in ('name', 'owner', 'creation', 'modified', 'modified_by', 'docstatus', 'idx'):
+            values.pop(field, None)
+        values.update(valid_from=first, ledger_cost_on_posting=1)
+        policy = frappe.get_doc(values)
+        policy.flags.system_fill = True
+        policy.insert(ignore_permissions=True)
+    for part in range(3):
+        doc = frappe.get_doc({'doctype': 'Inventory Writedown', 'organization': d.org, 'posting_date': date,
+            'posting_time': f'{18 + part}:00:00', 'operation_kind': 'writedown', 'warehouse': d.c.warehouse,
+            'comment': 'Уцінка залишків із сумнівним терміном придатності до чистої вартості реалізації'})
+        doc.fill_batches()
+        rows = [row for row in doc.items if row.book_value > 0][part * 3: part * 3 + 2]
+        doc.set('items', rows)
+        for number, row in enumerate(rows):
+            row.net_realizable_value = round(row.book_value * (0.9 - number * 0.05), 2)
+        doc.insert(ignore_permissions=True)
+        doc.submit()
+        g.posted.append({'doctype': 'Inventory Writedown', 'name': doc.name})

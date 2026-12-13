@@ -210,8 +210,12 @@ def generate_volume(demo, cfg: dict, seed: int, start) -> list[dict]:
 			while unpaid and bank >= unpaid[0].document_amount:
 				receipt = unpaid.pop(0)
 				supplier = frappe._dict(name=receipt.counterparty, contract=receipt.contract)
-				demo.money("Bank Payment", n, "17:00:00", supplier, receipt.document_amount,
-					operation_kind="supplier_payment", cash_flow_item=demo.cf_out, payment_purpose="Оплата за товар")
+				# оплата двома платежами за договором надходження (T-2851): так у medium-демо банківських оплат ≥ 10
+				first = round(receipt.document_amount / 2, 2)
+				for part, amount in enumerate((first, round(receipt.document_amount - first, 2))):
+					demo.money("Bank Payment", n, f"17:{part * 30:02d}:00", supplier, amount,
+						operation_kind="supplier_payment", cash_flow_item=demo.cf_out,
+						payment_purpose=f"Оплата за товар, платіж {part + 1} з 2")
 				bank -= receipt.document_amount
 		return demo.documents
 	finally:
