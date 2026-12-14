@@ -149,7 +149,19 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 		rows = [{ qty: 1, price: 0 }];
 		renderRows();
 		bankAccount();
+		takeDraft();
 	});
+
+	// ?draft=<key>: the draft of the AI assistant fills the form once; the invoice is created by the user
+	function takeDraft() {
+		const key = (frappe.route_options || {}).draft || frappe.utils.get_query_params().draft;
+		if (!key) return;
+		call("take_draft", { key: key }).then((draft) => {
+			if (!draft || !draft.rows) return;
+			fill({ counterparty: draft.counterparty, new_counterparty: draft.new_counterparty, currency: draft.currency || undefined, rows: draft.rows });
+			frappe.show_alert({ message: draft.comment ? __("Чернетку заповнено: {0}", [draft.comment]) : __("Чернетку заповнено — перевірте і створіть рахунок"), indicator: "blue" });
+		});
+	}
 
 	page.fop_invoice = { fill: fill, get_data: data };
 };

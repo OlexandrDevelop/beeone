@@ -609,8 +609,8 @@ jinja = {
 
 # 2026-11-25: the AI assistant of BeeOne (frappe.beeone.ai): help pages from docs/, checks and data tools
 beeone_ai_help = ["beeone_app.ai.help.pages"]
-beeone_ai_tools = ["beeone_app.ai.tools.tools"]
-beeone_ai_context = ["beeone_app.ai.context.context"]
+beeone_ai_tools = ["beeone_app.ai.tools.tools", "beeone_app.ai.fop.tools"]
+beeone_ai_context = ["beeone_app.ai.context.context", "beeone_app.ai.fop.context"]
 beeone_ai_views = ["beeone_app.ai.views.views"]
 beeone_ai_sql_guard = ["beeone_app.ai.views.sql_guard"]
 beeone_ai_personal_fields = {
