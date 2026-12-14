@@ -248,25 +248,49 @@ def _match(code, debits, credits, exchange=False):
     return pairs, rest
 
 
+def _foreign_legs(legs) -> bool:
+    """Whether a leg is in a foreign currency (the contract currency differs from the accounting currency)."""
+    from beeone_app.company.settings import get_setting
+
+    base = get_setting("accounting_currency")
+    return any(item["currency"] and item["currency"][0] != base for item in legs)
+
+
 def debt_offset_entries(doc, movements) -> list[dict]:
+    """УП-ВЗЛ-1…6. A one-sided document (only one table of debts is filled: a half of the document of 1С that the loader
+    split in two) posts its side against the auxiliary account 00 (Дт 31.1 Кт 00 / Дт 00 Кт 30.1), the pair of halves
+    closes 00 to zero and writes nothing to «Доходи і витрати». Two sides of different amounts are the exchange difference
+    only when a leg is in a foreign currency (А1); in the accounting currency the difference is an error (T-2864)."""
     kind = doc.get("operation_kind")
     groups: dict[tuple, dict] = {}
     for supplier, register in ((False, CUSTOMER), (True, SUPPLIER)):
         ledger = "supplier" if supplier else "customer"
         for item in _legs(movements, register, supplier):
+            item["register"] = register
             code, name = OFFSET_RULES.get((kind, ledger)) or OFFSET_RULES.get((kind, "any")) or (None, None)
             if code:
                 groups.setdefault((code, name, item["organization"] or doc.get("organization")), {"debit": [], "credit": []})[
                     item["side"]
                 ].append(item)
     chart, rows = _chart(), []
+    legs = [item for sides in groups.values() for side in sides.values() for item in side]
+    one_sided = len({item["register"] for item in legs}) == 1
+    exchange = _foreign_legs(legs)
     for (code, name, organization), sides in groups.items():
-        pairs, rest = _match(code, sides["debit"], sides["credit"], exchange=code in EXCHANGE_CODES)
+        if one_sided and code in EXCHANGE_CODES:
+            for item in sides["debit"] + sides["credit"]:
+                debit = item["side"] == "debit"
+                rows.append(_post(doc, chart, code, f"{name} (допоміжний рахунок)", item["account"] if debit else "00",
+                    "00" if debit else item["account"], item["amount"], item["values"] if debit else (),
+                    () if debit else item["values"], item["currency"] if debit else None,
+                    None if debit else item["currency"], organization=organization))
+            continue
+        pairs, rest = _match(code, sides["debit"], sides["credit"], exchange=exchange and code in EXCHANGE_CODES)
         for debit, credit, amount, debit_currency, credit_currency in pairs:
             rows.append(_post(doc, chart, code, name, debit["account"], credit["account"], amount, debit["values"],
                 credit["values"], debit_currency, credit_currency, prefer="debit", organization=organization))
-        # the sides differ (the documents of 1С: the amounts in the accounting currency of the debts are not equal):
-        # the difference is the exchange difference, as in the closing of the month (УП-ЗМ-3/4)
+        # the sides of a foreign-currency document differ (А1): the difference is the exchange difference, as in the closing
+        # of the month (УП-ЗМ-3/4); `_match` raises on a difference of the accounting currency
         result_values = (_predefined_item("exchange_loss"), doc.get("business_line"), None)
         gain_values = (_predefined_item("exchange_gain"), doc.get("business_line"))
         for leg_, amount, currency in rest:

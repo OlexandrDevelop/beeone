@@ -66,6 +66,6 @@ class DebtOffset(BeeOneDocument):
         from beeone_app.finance.management_postings import debt_offset_entries, debt_offset_income_expense
 
         result["Management Entry"] = debt_offset_entries(self, result)
-        # the difference between the sides (УП-ВЗЛ-1/6, А1) is the exchange difference: 60/70 and the register agree (T-2857)
+        # the difference between the sides (УП-ВЗЛ-1/6, А1) of a foreign-currency document is the exchange difference, a one-sided one posts via 00 (T-2864)
         result["Income Expense"] = debt_offset_income_expense(self, result["Management Entry"])
         return result
