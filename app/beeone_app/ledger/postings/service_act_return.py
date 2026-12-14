@@ -113,6 +113,33 @@ def _act_bases(doc) -> dict:
     return common.allocate(doc, "АВР-1", parts, register="Customer Settlements")
 
 
+def _absorbed_by_rows(doc) -> dict:
+    """{row idx: the part of the row (without VAT) covered by the revenue recognized by the degree of completion}: the rows
+    take it in their order (`services_deferred_income.absorbed_by_act`)."""
+    from beeone_app.ledger.postings import common
+    from beeone_app.ledger.postings.services_deferred_income import absorbed_by_act
+
+    flags = getattr(doc, "flags", None)
+    cache = flags.get("ledger_absorbed") if flags is not None else None
+    if cache is not None:
+        return cache
+    left = absorbed_by_act(doc)
+    result = {}
+    for row in doc.get("services") or []:
+        if left <= 0:
+            break
+        total = _row_total(doc, row)
+        if not _field(row, "item") or total <= 0:
+            continue
+        net = common.base(doc, total - _d(_field(row, "vat_amount")))
+        part = min(net, left)
+        result[int(_field(row, "idx") or 0)] = part
+        left -= part
+    if flags is not None:
+        flags.ledger_absorbed = result
+    return result
+
+
 @rule("АВР-1", ACT, source="table:services")
 def rule_avr_1(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
@@ -121,12 +148,17 @@ def rule_avr_1(ctx: PostingContext) -> list[dict]:
         return []
     dr, dr_subconto, currency = _settlements(doc, (doc.doctype, doc.name))
     cr, cr_subconto = _revenue(doc, _field(row, "item"))
+    amount = _act_bases(doc).get(int(_field(row, "idx") or 0), _base(doc, total))
+    # П(С)БО 15 п. 10 (T-2867): the revenue already recognized by the degree of completion is not posted again
+    amount -= _absorbed_by_rows(doc).get(int(_field(row, "idx") or 0), Decimal(0))
+    if amount <= 0:
+        return []
     entry = {
         "dr": dr,
         "dr_subconto": dr_subconto,
         "cr": cr,
         "cr_subconto": cr_subconto,
-        "amount": _act_bases(doc).get(int(_field(row, "idx") or 0), _base(doc, total)),
+        "amount": amount,
         "content": "Дохід від робіт і послуг",
     }
     if currency:

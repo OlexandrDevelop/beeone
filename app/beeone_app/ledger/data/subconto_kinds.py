@@ -39,6 +39,9 @@ SETTLEMENT_DOCTYPES = [
     "Customs Import Declaration",
     # T-2788: the advance of an order paid by cash on delivery has the waybill as its settlement document (ЕН-2)
     "Express Waybill",
+    # T-2867: the prepayment of services of several periods (69) and the revenue by the degree of completion
+    "Deferred Income",
+    "Revenue Recognition",
 ]
 
 CASH_BOX_DOCTYPES = ["Cash Box", "POS Register"]

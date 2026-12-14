@@ -9,6 +9,9 @@ the document that credits the stock account is posted again with the same accoun
 adjustment (negative — a storno). The cost of the output of production (ВР-2, ВР-4) is corrected the same way (Дт stock Кт 23).
 АВР-4 is not in the list: the act posts nothing, the cost of works is closed by К3.
 
+The step also moves the deferred income of services from 69 to 703 by the schedule of the documents «Доходи майбутніх
+періодів» (`deferred_income_entries`, T-2867).
+
 With the policy «партіями при проведенні» the step first restores the sequence of the ledger batches of the month
 (`beeone_app.ledger.batch_sequence`, T-2822): a document posted back-dated changes the batches of the later ones, their entries
 are posted again in the order of the moment.
@@ -210,6 +213,16 @@ def build_entries(doc) -> tuple[list[dict], list[str]]:
     return entries, messages
 
 
+def deferred_income_entries(doc) -> list[dict]:
+    """Дт 69 Кт 703: the share of the month of the deferred income of services (П(С)БО 15 п. 5, 10), rule code К1."""
+    from beeone_app.ledger.postings.services_deferred_income import transfer_entries
+
+    entries = transfer_entries(doc.organization, getdate(get_first_day(getdate(doc.period))))
+    for entry in entries:
+        entry["rule_code"] = RULE_CODE
+    return entries
+
+
 def _kept_entries(doc) -> list[dict]:
     """The entries of the other steps of the document: write_entries replaces the whole set of the registrar."""
     fields = [
@@ -252,6 +265,7 @@ def run_k1(doc) -> StepResult:
     first_day = getdate(get_first_day(getdate(doc.period)))
     restored = batch_sequence.restore(doc.organization, first_day, get_last_day(first_day))
     entries, messages = build_entries(doc)
+    entries += deferred_income_entries(doc)
     write_entries(doc, _kept_entries(doc) + entries)
     state = "warning" if messages else "done"
     if restored:

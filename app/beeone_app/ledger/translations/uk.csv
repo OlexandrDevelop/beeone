@@ -771,3 +771,21 @@ Policy Change,Зміна облікової політики,Ledger Operation
 Error Correction,Виправлення помилки минулих років,Ledger Operation
 Policy Change,Зміна облікової політики,Ledger Entry
 Error Correction,Виправлення помилки минулих років,Ledger Entry
+Deferred Income,Доходи майбутніх періодів
+Revenue Recognition,Визнання доходу за ступенем завершеності
+Service,Послуга,Deferred Income
+Service,Послуга,Revenue Recognition
+Prepaid Amount,Сума передоплати,Deferred Income
+First Month Of Recognition,Перший місяць визнання,Deferred Income
+Number Of Months,Кількість місяців,Deferred Income
+Monthly Amount,Сума за місяць,Deferred Income
+Contract Price Without VAT,Ціна договору без ПДВ,Revenue Recognition
+Completion Method,Метод визначення ступеня завершеності,Revenue Recognition
+works_share,Частка виконаних робіт (обсягу послуг),Revenue Recognition
+cost_share,Частка понесених витрат,Revenue Recognition
+Done To The Date,Виконано на дату балансу,Revenue Recognition
+Total Expected,Загалом за договором,Revenue Recognition
+Completion Percent,Ступінь завершеності, %,Revenue Recognition
+Revenue Since The Start,Дохід з початку договору,Revenue Recognition
+Revenue Already Recognized,Уже визнано доходу,Revenue Recognition
+Revenue Of The Period,Дохід періоду,Revenue Recognition

@@ -237,3 +237,9 @@ import beeone_app.ledger.postings.special_wear  # noqa: F401  # BUH-224
 import beeone_app.ledger.postings.loans  # noqa: F401  # BUH-220
 import beeone_app.delivery.settlement  # noqa: F401  # T-2788: ЕН-1, ЕН-2, НД-1…НД-3 of the delivery section
 import beeone_app.ledger.postings.inventory_writedown  # noqa: F401  # T-2834: УЦ-1, УЦ-2 of «Уцінка запасів»
+# T-2867: Deferred Income (69) and Revenue Recognition by the degree of completion (П(С)БО 15)
+POSTED_EDITABLE.append("Deferred Income")
+POSTED_EDITABLE.append("Revenue Recognition")
+DESK["ledger"].append({"doctype": "Deferred Income", "subsection": "Операції"})
+DESK["ledger"].append({"doctype": "Revenue Recognition", "subsection": "Операції"})
+import beeone_app.ledger.postings.services_deferred_income  # noqa: F401  # T-2867
