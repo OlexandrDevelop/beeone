@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Money",
+ "name": "fop_bank",
+ "page_name": "fop_bank",
+ "roles": [
+  {"role": "Бухгалтер-обліковець"},
+  {"role": "Керівник"},
+  {"role": "Адміністратор"}
+ ],
+ "standard": "Yes",
+ "title": "Підключити банк"
+}

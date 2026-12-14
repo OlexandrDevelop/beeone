@@ -1,0 +1,4 @@
+.fop-bank-cards { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+.fop-bank-card { flex: 1 1 220px; padding: 24px; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; text-align: center; font-size: var(--text-lg); }
+.fop-bank-card:hover { border-color: var(--primary); }
+.fop-bank-form { max-width: 480px; margin-top: 16px; }
