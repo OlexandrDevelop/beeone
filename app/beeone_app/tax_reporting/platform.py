@@ -14,3 +14,8 @@ DESK = {
         {"doctype": "Regulated Report", "subsection": "Реєстр і звіти з ПДВ"},
     ],
 }
+
+SCHEDULED_JOBS = [
+    *globals().get("SCHEDULED_JOBS", []),
+    {"cron": "0 8 * * *", "method": "beeone_app.tax_reporting.fop_reminders.run_daily"},
+]
