@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Режим ФОП — макети</title>
+<style>
+/* Макети режиму ФОП (етап 0). Токени — з core/frappe/public/scss/beeone/shell/_tokens.scss (Ink & Cobalt). Цифри умовні. */
+:root{--bg:#f6f7f9;--s:#fff;--s2:#f2f4f7;--s3:#e9ecf1;--b:#e4e7ec;--b2:#d0d5dd;--t:#0e1525;--t2:#475467;--t3:#8a94a6;--a:#2f54eb;--a-soft:#edf1fe;--a-soft2:#dde5fd;--a-t:#2343d6;--ok:#0f9f8f;--ok-s:#e3f6f3;--ok-t:#0b7a6e;--warn:#e8590c;--warn-s:#fff0e6;--warn-t:#c2410c;--bad:#e5484d;--bad-s:#fdecec;--side:#1f2533}
+*{box-sizing:border-box}body{margin:0;background:#cfd4dc;font:14px/1.45 Inter,"InterVariable",system-ui,sans-serif;color:var(--t)}
+.frame{width:1440px;height:900px;display:flex;background:var(--bg);margin:0 0 40px;overflow:hidden;position:relative}
+.side{width:208px;background:var(--side);color:#e6e9f0;padding:14px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{font-weight:800;font-size:22px;padding:4px 8px 18px;letter-spacing:-.02em}.logo span{color:#7d9bff}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-weight:600;color:#cfd5e2}
+.nav.on{background:#2f3a52;color:#fff}.nav i{width:18px;height:18px;border:2px solid currentColor;border-radius:5px;opacity:.8}
+.side .grow{flex:1}.mode{margin:8px 4px;padding:10px;border:1px solid #39435a;border-radius:10px;font-size:12px;color:#aab3c5}
+.mode b{color:#fff;display:block;margin-bottom:6px}.tog{display:inline-block;width:30px;height:16px;border-radius:9px;background:#475069;vertical-align:middle;margin-right:6px;position:relative}.tog:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:56px;display:flex;align-items:center;gap:14px;padding:0 28px;border-bottom:1px solid var(--b);background:var(--s)}
+.top h1{font-size:18px;margin:0;font-weight:700}.top .sp{flex:1}.chip{padding:4px 10px;border-radius:999px;background:var(--s2);color:var(--t2);font-size:12px;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:9px;font-weight:600;border:1px solid var(--b2);background:var(--s);color:var(--t)}
+.btn.p{background:var(--a);border-color:var(--a);color:#fff}.btn.g{background:var(--ok);border-color:var(--ok);color:#fff}.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.body{padding:24px 28px;overflow:hidden;flex:1}
+.hello{font-size:26px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}.sub{color:var(--t2);margin:0 0 20px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1.4fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--s);border:1px solid var(--b);border-radius:14px;padding:18px}
+.card h3{margin:0 0 10px;font-size:13px;color:var(--t2);font-weight:600;text-transform:none}
+.big{font-size:28px;font-weight:750;letter-spacing:-.02em}.muted{color:var(--t3);font-size:12.5px}.up{color:var(--ok-t);font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:6px;height:42px;margin-top:12px}.bars i{flex:1;background:var(--a-soft2);border-radius:4px}.bars i.on{background:var(--a)}
+.gauge{height:10px;border-radius:6px;background:var(--s3);overflow:hidden;margin:14px 0 8px}.gauge b{display:block;height:100%;background:var(--a);border-radius:6px}
+.pay{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--b)}.pay:first-of-type{border-top:0}
+.pay .n{flex:1;font-weight:600}.pay .d{color:var(--t2);font-size:12.5px}.pay .sum{font-weight:700;margin-right:6px}
+.tag{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}.t-ok{background:var(--ok-s);color:var(--ok-t)}.t-w{background:var(--warn-s);color:var(--warn-t)}.t-a{background:var(--a-soft);color:var(--a-t)}.t-n{background:var(--s2);color:var(--t2)}.t-b{background:var(--bad-s);color:#c62a2f}
+.acts{display:flex;gap:12px;margin:20px 0}.qa{flex:1;display:flex;align-items:center;gap:12px;background:var(--s);border:1px solid var(--b);border-radius:12px;padding:14px 16px;font-weight:650}
+.qa i{width:34px;height:34px;border-radius:9px;background:var(--a-soft);display:grid;place-items:center;color:var(--a);font-style:normal;font-weight:800}
+table{width:100%;border-collapse:collapse}th{font-size:12px;color:var(--t2);text-align:left;font-weight:600;padding:9px 10px;background:#fbfbfc;border-bottom:1px solid var(--b)}
+td{padding:11px 10px;border-bottom:1px solid var(--b);vertical-align:middle}td.r,th.r{text-align:right}td b{font-weight:700}
+.sw{display:inline-flex;border:1px solid var(--b2);border-radius:8px;overflow:hidden;font-size:12.5px;font-weight:600}.sw span{padding:4px 10px;color:var(--t2)}.sw span.on{background:var(--ok-s);color:var(--ok-t)}.sw span.off{background:var(--s2);color:var(--t)}
+.q{background:var(--warn-s);border:1px solid #f9d2b8;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-weight:600;color:var(--warn-t)}
+.ex{font-size:12.5px;color:var(--t2);background:var(--s2);border-radius:8px;padding:8px 10px;margin-top:10px}
+.qr{width:150px;height:150px;border:8px solid #fff;outline:1px solid var(--b);background:
+ repeating-linear-gradient(90deg,#111 0 6px,#fff 6px 11px),repeating-linear-gradient(0deg,#111 0 7px,#fff 7px 12px);background-blend-mode:screen;position:relative}
+.qr:before,.qr:after{content:"";position:absolute;width:38px;height:38px;border:7px solid #111;background:#fff;top:0;left:0}.qr:after{left:auto;right:0}
+.kv{display:grid;grid-template-columns:180px 1fr;gap:8px 14px;font-size:13.5px}.kv dt{color:var(--t2)}.kv dd{margin:0;font-weight:600}
+.steps{display:flex;gap:10px;margin-bottom:18px}.st{flex:1;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid var(--b);background:var(--s);font-weight:650;color:var(--t2)}
+.st b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--s3);color:var(--t2);font-size:13px}.st.on{border-color:var(--a);color:var(--t)}.st.on b{background:var(--a);color:#fff}.st.done b{background:var(--ok);color:#fff}
+.field{margin-bottom:12px}.field label{display:block;font-size:12.5px;color:var(--t2);font-weight:600;margin-bottom:5px}.inp{height:38px;border:1px solid var(--b2);border-radius:9px;background:var(--s);display:flex;align-items:center;padding:0 12px}
+.bank{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--b);border-radius:12px;background:var(--s);margin-bottom:10px;font-weight:650}.bank.on{border:2px solid var(--a);background:var(--a-soft)}
+.bank i{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff}
+.how{font-size:12.5px;color:var(--a-t);font-weight:600}
+.caption{font:600 13px Inter,sans-serif;color:#344054;margin:0 0 8px}
+.phone{width:390px;height:844px;border-radius:44px;background:var(--bg);border:10px solid #111;overflow:hidden;display:flex;flex-direction:column}
+.ph-top{padding:18px 20px 10px;background:var(--s);border-bottom:1px solid var(--b)}.ph-body{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.tabs{display:flex;justify-content:space-around;border-top:1px solid var(--b);background:var(--s);padding:10px 0 22px;font-size:11px;color:var(--t2);font-weight:600}.tabs .on{color:var(--a)}
+</style></head><body>
+
+<!-- 1. Мій ФОП -->
+<div class="frame" id="s1">
+ <aside class="side"><div class="logo">Bee<span>One</span></div>
+  <div class="nav on"><i></i>Мій ФОП</div><div class="nav"><i></i>Доходи</div><div class="nav"><i></i>Рахунки й акти</div><div class="nav"><i></i>Податки</div><div class="nav"><i></i>Звіти</div><div class="nav"><i></i>Налаштування</div>
+  <div class="grow"></div><div class="mode"><b>Простий режим ФОП</b><span class="tog"></span>Розширений режим</div><div class="nav"><i></i>AI-помічник</div></aside>
+ <section class="main"><div class="top"><h1>Мій ФОП</h1><span class="chip">ФОП Коваленко О. М. · 3 група, 5 %</span><span class="sp"></span><span class="chip">IV квартал 2026</span></div>
+ <div class="body">
+  <p class="hello">Добрий день, Олено</p><p class="sub">Найближче: сплатити ЄСВ до 20 січня. Решта — під контролем.</p>
+  <div class="grid g4">
+   <div class="card"><h3>Дохід за IV квартал</h3><div class="big">248 000 ₴</div><div class="muted"><span class="up">+12 %</span> до III кварталу · за рік 914 300 ₴</div><div class="bars"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:62%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:66%"></i><i style="height:74%"></i><i style="height:69%"></i><i class="on" style="height:80%"></i><i class="on" style="height:72%"></i><i class="on" style="height:90%"></i></div></div>
+   <div class="card"><h3>Ліміт 3 групи на 2026 рік</h3><div class="big">9 %</div><div class="gauge"><b style="width:9%"></b></div><div class="muted">914 300 ₴ з 10 091 049 ₴ · залишилось 9,18 млн ₴</div><div class="ex">Попередимо на 80 % і 95 %.</div></div>
+   <div class="card"><h3>До сплати</h3>
+    <div class="pay"><span class="n">ЄСВ за IV кв.<div class="d">до 20.01</div></span><span class="sum">5 188 ₴</span><span class="btn sm p">Сплатити</span></div>
+    <div class="pay"><span class="n">ЄП 5 %<div class="d">до 19.02</div></span><span class="sum">12 400 ₴</span><span class="btn sm">QR</span></div>
+    <div class="pay"><span class="n">ВЗ 1 %<div class="d">до 19.02</div></span><span class="sum">2 480 ₴</span><span class="btn sm">QR</span></div></div>
+   <div class="card"><h3>Звіти</h3><div style="font-weight:650">Декларація за 2026 рік</div><div class="muted" style="margin:4px 0 12px">подати до 09.02.2027 · з додатком ЄСВ</div><span class="tag t-a">Готова до перевірки</span><div style="margin-top:14px"><span class="btn sm p">Перевірити і подати</span></div></div>
+  </div>
+  <div class="acts"><div class="qa"><i>+</i>Виставити рахунок</div><div class="qa"><i>₴</i>Додати дохід</div><div class="qa"><i>⇄</i>Оновити з monobank</div><div class="qa"><i>↗</i>Подати декларацію</div></div>
+  <div class="card"><h3>Останні надходження</h3><table><tr><th>Дата</th><th>Від кого</th><th>Джерело</th><th class="r">Сума</th><th>У книгу доходів</th></tr>
+   <tr><td>12.12</td><td><b>Acme Inc.</b> · за грудень</td><td>monobank USD</td><td class="r"><b>82 140 ₴</b><div class="muted">2 000 $ × 41,07</div></td><td><span class="sw"><span class="on">Дохід ✓</span><span>Не дохід</span></span></td></tr>
+   <tr><td>10.12</td><td><b>ТОВ «Смачна крамниця»</b> · рах. №14</td><td>monobank</td><td class="r"><b>18 000 ₴</b></td><td><span class="sw"><span class="on">Дохід ✓</span><span>Не дохід</span></span></td></tr>
+   <tr><td>08.12</td><td>Коваленко О. М. · поповнення</td><td>monobank</td><td class="r"><b>5 000 ₴</b></td><td><span class="sw"><span>Дохід</span><span class="off">Не дохід ✓</span></span> <span class="muted">власні кошти</span></td></tr></table></div>
+ </div></section></div>
+
+<!-- 2. Доходи -->
+<div class="frame" id="s2">
+ <aside class="side"><div class="logo">Bee<span>One</span></div><div class="nav"><i></i>Мій ФОП</div><div class="nav on"><i></i>Доходи</div><div class="nav"><i></i>Рахунки й акти</div><div class="nav"><i></i>Податки</div><div class="nav"><i></i>Звіти</div><div class="nav"><i></i>Налаштування</div><div class="grow"></div></aside>
+ <section class="main"><div class="top"><h1>Доходи</h1><span class="chip">IV квартал 2026</span><span class="sp"></span><span class="btn">Книга обліку доходів</span><span class="btn">Завантажити виписку</span><span class="btn p">+ Додати дохід</span></div>
+ <div class="body">
+  <div class="grid g3" style="margin-bottom:16px"><div class="card"><h3>Дохід за квартал</h3><div class="big">248 000 ₴</div></div><div class="card"><h3>Не дохід (власні, повернення)</h3><div class="big">7 500 ₴</div></div><div class="card"><h3>Потребують відповіді</h3><div class="big" style="color:var(--warn-t)">1</div></div></div>
+  <div class="q" style="margin-bottom:14px">⚠ 03.12 · ФОП Петренко І. В. · 3 500 ₴ · «повернення коштів» — це оплата від клієнта? <span class="sp" style="flex:1"></span><span class="btn sm">Так, дохід</span><span class="btn sm">Ні, не дохід</span></div>
+  <div class="card" style="padding:0"><table><tr><th>Дата</th><th>Від кого</th><th>Призначення</th><th>Джерело</th><th class="r">Сума</th><th>Книга доходів</th></tr>
+   <tr><td>12.12</td><td><b>Acme Inc.</b></td><td>Invoice 2026-12</td><td>monobank USD</td><td class="r"><b>82 140 ₴</b><div class="muted">2 000 $ за курсом НБУ 41,07</div></td><td><span class="sw"><span class="on">Дохід ✓</span><span>Не дохід</span></span></td></tr>
+   <tr><td>10.12</td><td><b>ТОВ «Смачна крамниця»</b></td><td>Оплата за рах. №14 від 01.12</td><td>monobank</td><td class="r"><b>18 000 ₴</b><div class="muted">рахунок №14 → оплачено</div></td><td><span class="sw"><span class="on">Дохід ✓</span><span>Не дохід</span></span></td></tr>
+   <tr><td>08.12</td><td>Коваленко О. М.</td><td>Поповнення власного рахунку</td><td>monobank</td><td class="r"><b>5 000 ₴</b></td><td><span class="sw"><span>Дохід</span><span class="off">Не дохід ✓</span></span></td></tr>
+   <tr><td>05.12</td><td><b>ТОВ «Діджитал Хаб»</b></td><td>Оплата за акт №11</td><td>ПриватБанк</td><td class="r"><b>45 000 ₴</b></td><td><span class="sw"><span class="on">Дохід ✓</span><span>Не дохід</span></span></td></tr>
+   <tr><td>01.12</td><td>Готівка</td><td>Консультація, чек ПРРО №118</td><td>вручну</td><td class="r"><b>2 400 ₴</b></td><td><span class="sw"><span class="on">Дохід ✓</span><span>Не дохід</span></span></td></tr>
+   <tr><td>28.11</td><td>ПриватБанк</td><td>Продаж 500 $ (курсова різниця)</td><td>ПриватБанк</td><td class="r"><b>20 650 ₴</b></td><td><span class="sw"><span>Дохід</span><span class="off">Не дохід ✓</span></span> <span class="how">чому?</span></td></tr></table></div>
+ </div></section></div>
+
+<!-- 3. Підключити банк -->
+<div class="frame" id="s3">
+ <aside class="side"><div class="logo">Bee<span>One</span></div><div class="nav"><i></i>Мій ФОП</div><div class="nav on"><i></i>Доходи</div><div class="nav"><i></i>Рахунки й акти</div><div class="nav"><i></i>Податки</div><div class="nav"><i></i>Звіти</div><div class="nav"><i></i>Налаштування</div><div class="grow"></div></aside>
+ <section class="main"><div class="top"><h1>Підключити банк</h1><span class="sp"></span><span class="chip">Крок 2 з 2</span></div>
+ <div class="body" style="display:grid;grid-template-columns:420px 1fr;gap:28px">
+  <div><p class="sub" style="font-weight:600;color:var(--t)">1. Ваш банк</p>
+   <div class="bank on"><i style="background:#111">m</i>monobank<span style="flex:1"></span><span class="tag t-a">обрано</span></div>
+   <div class="bank"><i style="background:#3d8b37">П</i>ПриватБанк (Приват24 для бізнесу)</div>
+   <div class="bank"><i style="background:#8a94a6">↥</i>Інший банк — завантажу файл виписки</div></div>
+  <div class="card" style="align-self:start"><p class="sub" style="font-weight:600;color:var(--t);margin-bottom:12px">2. Токен monobank</p>
+   <ol style="margin:0 0 14px 18px;padding:0;color:var(--t2);line-height:1.8"><li>Відкрийте <b>api.monobank.ua</b> і відскануйте QR у застосунку monobank.</li><li>Скопіюйте особистий токен.</li><li>Вставте його нижче — BeeOne лише читає виписку, платити не може.</li></ol>
+   <div class="field"><label>Особистий токен</label><div class="inp">uQ9w••••••••••••••••••••••Rk2</div></div>
+   <div class="field"><label>Рахунки ФОП, які підтягувати</label><div class="inp">✓ ФОП UAH ···4417 &nbsp;&nbsp; ✓ ФОП USD ···9020</div></div>
+   <div style="display:flex;gap:10px;align-items:center;margin-top:16px"><span class="btn p">Підключити і завантажити 90 днів</span><span class="muted">Далі — щогодини, автоматично (Преміум)</span></div></div>
+ </div></section></div>
+
+<!-- 4. Податки + квитанція -->
+<div class="frame" id="s4">
+ <aside class="side"><div class="logo">Bee<span>One</span></div><div class="nav"><i></i>Мій ФОП</div><div class="nav"><i></i>Доходи</div><div class="nav"><i></i>Рахунки й акти</div><div class="nav on"><i></i>Податки</div><div class="nav"><i></i>Звіти</div><div class="nav"><i></i>Налаштування</div><div class="grow"></div></aside>
+ <section class="main"><div class="top"><h1>Податки</h1><span class="chip">2026 рік</span><span class="sp"></span><span class="chip">3 група · 5 % · ЄСВ мінімальний</span></div>
+ <div class="body" style="display:grid;grid-template-columns:1fr 470px;gap:20px">
+  <div class="card" style="padding:0;align-self:start"><table><tr><th>Період</th><th>Податок</th><th class="r">Нараховано</th><th class="r">Сплачено</th><th>Строк</th><th>Стан</th></tr>
+   <tr><td rowspan="3"><b>IV кв.</b></td><td>ЄП 5 %</td><td class="r">12 400</td><td class="r">—</td><td>19.02</td><td><span class="tag t-n">до сплати</span></td></tr>
+   <tr><td>ВЗ 1 %</td><td class="r">2 480</td><td class="r">—</td><td>19.02</td><td><span class="tag t-n">до сплати</span></td></tr>
+   <tr style="background:var(--a-soft)"><td><b>ЄСВ</b></td><td class="r"><b>5 188</b></td><td class="r">—</td><td>20.01</td><td><span class="tag t-w">скоро строк</span></td></tr>
+   <tr><td rowspan="3"><b>III кв.</b></td><td>ЄП 5 %</td><td class="r">11 050</td><td class="r">11 050</td><td>19.11</td><td><span class="tag t-ok">сплачено</span></td></tr>
+   <tr><td>ВЗ 1 %</td><td class="r">2 210</td><td class="r">2 210</td><td>19.11</td><td><span class="tag t-ok">сплачено</span></td></tr>
+   <tr><td>ЄСВ</td><td class="r">5 188</td><td class="r">5 188</td><td>20.10</td><td><span class="tag t-ok">сплачено</span></td></tr>
+   <tr><td><b>Разом 2026</b></td><td></td><td class="r"><b>73 516</b></td><td class="r"><b>53 448</b></td><td></td><td class="muted">залишок 20 068</td></tr></table></div>
+  <div class="card"><h3>Квитанція · ЄСВ за IV квартал 2026</h3><div class="big">5 188,00 ₴</div><div class="muted" style="margin-bottom:14px">до 20 січня 2027</div>
+   <div style="display:flex;gap:16px"><div class="qr"></div><dl class="kv" style="grid-template-columns:96px 1fr;flex:1;font-size:12.5px"><dt>Отримувач</dt><dd>ГУ ДПС у Київській обл.</dd><dt>Код</dt><dd>44096797</dd><dt>IBAN</dt><dd>UA56 8999 9800 0036 ···· ···· ·6 01</dd><dt>Призначення</dt><dd>*;101;3215501234;ЄСВ за IV кв. 2026</dd></dl></div>
+   <div class="ex">Як пораховано: мінімальна зарплата × 22 % × 3 місяці. Наведіть камеру банківського застосунку на QR — усе заповниться само.</div>
+   <div style="display:flex;gap:8px;margin-top:14px"><span class="btn p">Копіювати реквізити</span><span class="btn">PDF</span><span class="btn">Позначити сплаченим</span></div></div>
+ </div></section></div>
+
+<!-- 5. Рахунок -->
+<div class="frame" id="s5">
+ <aside class="side"><div class="logo">Bee<span>One</span></div><div class="nav"><i></i>Мій ФОП</div><div class="nav"><i></i>Доходи</div><div class="nav on"><i></i>Рахунки й акти</div><div class="nav"><i></i>Податки</div><div class="nav"><i></i>Звіти</div><div class="nav"><i></i>Налаштування</div><div class="grow"></div></aside>
+ <section class="main"><div class="top"><h1>Рахунок №15</h1><span class="tag t-a">Надіслано</span><span class="sp"></span><span class="btn">Створити акт</span><span class="btn">PDF</span><span class="btn">Копіювати посилання</span><span class="btn p">Надіслати клієнту</span></div>
+ <div class="body" style="display:grid;grid-template-columns:1fr 430px;gap:20px">
+  <div class="card"><div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label>Клієнт</label><div class="inp">ТОВ «Смачна крамниця» · 41234567</div></div><div class="field"><label>Дата</label><div class="inp">14.12.2026</div></div><div class="field"><label>Оплатити до</label><div class="inp">21.12.2026</div></div><div class="field"><label>Валюта</label><div class="inp">Гривня · без ПДВ</div></div></div>
+   <table style="margin-top:6px"><tr><th>Послуга</th><th class="r">К-сть</th><th class="r">Ціна</th><th class="r">Сума</th></tr><tr><td>Розробка лендингу, грудень</td><td class="r">1</td><td class="r">18 000</td><td class="r"><b>18 000</b></td></tr><tr><td>Підтримка сайту, год</td><td class="r">6</td><td class="r">800</td><td class="r"><b>4 800</b></td></tr><tr><td colspan="3" class="r">Разом, без ПДВ</td><td class="r"><b style="font-size:16px">22 800 ₴</b></td></tr></table>
+   <div class="ex" style="margin-top:14px">Коли оплата надійде на monobank, рахунок сам стане «Оплачено», а дохід потрапить у книгу.</div></div>
+  <div class="card" style="background:#fbfbfc"><h3>Що побачить клієнт за посиланням</h3><div style="background:#fff;border:1px solid var(--b);border-radius:12px;padding:16px"><div style="font-weight:700">Рахунок №15 від 14.12.2026</div><div class="muted">ФОП Коваленко О. М. → ТОВ «Смачна крамниця»</div><div class="big" style="margin:12px 0">22 800,00 ₴</div><div style="display:flex;gap:14px;align-items:center"><div class="qr" style="width:120px;height:120px"></div><div class="muted">Скануйте в застосунку банку — реквізити й сума заповняться самі.<br><br><span class="btn sm">Завантажити PDF</span></div></div></div></div>
+ </div></section></div>
+
+<!-- 6. Звіти -->
+<div class="frame" id="s6">
+ <aside class="side"><div class="logo">Bee<span>One</span></div><div class="nav"><i></i>Мій ФОП</div><div class="nav"><i></i>Доходи</div><div class="nav"><i></i>Рахунки й акти</div><div class="nav"><i></i>Податки</div><div class="nav on"><i></i>Звіти</div><div class="nav"><i></i>Налаштування</div><div class="grow"></div></aside>
+ <section class="main"><div class="top"><h1>Декларація платника ЄП за 2026 рік</h1><span class="chip">подати до 09.02.2027</span><span class="sp"></span><span class="btn">Завантажити XML</span></div>
+ <div class="body">
+  <div class="steps"><div class="st done"><b>✓</b>Перевірте цифри</div><div class="st on"><b>2</b>Підпишіть КЕП</div><div class="st"><b>3</b>Надішліть до ДПС</div></div>
+  <div class="grid g2"><div class="card"><h3>Що піде в декларацію</h3><dl class="kv"><dt>Дохід за рік (рядок 02)</dt><dd>914 300,00 ₴ <span class="how">з книги доходів →</span></dd><dt>Єдиний податок 5 %</dt><dd>45 715,00 ₴</dd><dt>Сплачено за I–III кв.</dt><dd>33 315,00 ₴</dd><dt>До сплати за IV кв.</dt><dd>12 400,00 ₴</dd><dt>Військовий збір 1 %</dt><dd>9 143,00 ₴</dd><dt>Додаток 1 (ЄСВ)</dt><dd>12 місяців · 20 752,00 ₴</dd></dl><div class="ex">Перевірено: ліміт не перевищено, усі надходження розібрані, реквізити ФОП заповнені.</div></div>
+   <div class="card"><h3>Підпис</h3><div class="field"><label>Файл ключа КЕП</label><div class="inp">Key-6.dat · Коваленко О. М. · дійсний до 03.2027</div></div><div class="field"><label>Пароль ключа</label><div class="inp">••••••••••</div></div><label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--t2);margin:4px 0 16px"><input type="checkbox" checked> Зберегти ключ зашифрованим для наступних звітів</label><span class="btn g">Підписати й надіслати</span><div class="muted" style="margin-top:12px">Квитанції ДПС з'являться тут і прийдуть на пошту.</div></div></div>
+  <div class="card" style="margin-top:16px;padding:0"><table><tr><th>Звіт</th><th>Період</th><th>Подано</th><th>Стан</th></tr><tr><td>Декларація ЄП</td><td>9 місяців 2026</td><td>03.11.2026</td><td><span class="tag t-ok">Прийнято · квитанція №2</span></td></tr><tr><td>Декларація ЄП</td><td>Півріччя 2026</td><td>05.08.2026</td><td><span class="tag t-ok">Прийнято · квитанція №2</span></td></tr></table></div>
+ </div></section></div>
+
+<!-- 7. Мобільний -->
+<div class="frame" id="s7" style="width:520px;height:900px;background:#cfd4dc;justify-content:center;align-items:center">
+ <div class="phone"><div class="ph-top"><div class="muted">ФОП Коваленко О. М.</div><div style="font-size:22px;font-weight:750">Мій ФОП</div></div>
+  <div class="ph-body"><div class="card"><h3>Дохід за IV квартал</h3><div class="big">248 000 ₴</div><div class="gauge"><b style="width:9%"></b></div><div class="muted">ліміт 3 групи: використано 9 %</div></div>
+   <div class="card"><h3>Найближчий платіж</h3><div style="font-weight:700;font-size:18px">ЄСВ · 5 188 ₴</div><div class="muted" style="margin-bottom:12px">до 20 січня</div><span class="btn p" style="width:100%;justify-content:center">Сплатити в банку</span></div>
+   <div class="card"><h3>Декларація за 2026 рік</h3><span class="tag t-a">Готова до перевірки</span><div class="muted" style="margin-top:8px">до 09.02.2027</div></div>
+   <div class="card"><h3>Нове надходження</h3><div style="font-weight:650">Acme Inc. · 82 140 ₴</div><div style="margin-top:10px"><span class="sw"><span class="on">Дохід ✓</span><span>Не дохід</span></span></div></div></div>
+  <div class="tabs"><span class="on">Мій ФОП</span><span>Доходи</span><span>Рахунки</span><span>Податки</span><span>Ще</span></div></div></div>
+</body></html>
