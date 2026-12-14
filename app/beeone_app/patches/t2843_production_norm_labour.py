@@ -33,6 +33,6 @@ def execute():
         else:
             frappe.db.release_savepoint(savepoint)
     if changed:
-        from frappe.beeone.registers import totals
+        from frappe.beeone import accounting_totals
 
-        totals.rebuild_totals(frappe.get_doc("Register", "Management Entry"))
+        accounting_totals.rebuild("Management Entry")

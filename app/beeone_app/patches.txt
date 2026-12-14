@@ -86,3 +86,4 @@ beeone_app.patches.t2840_management_entries_payroll_retail_production
 beeone_app.patches.t2842_management_result_registers
 beeone_app.patches.t2843_production_norm_labour
 beeone_app.patches.t2845_opening_balance_ledger_entries
+beeone_app.patches.t2856_rebuild_management_totals
