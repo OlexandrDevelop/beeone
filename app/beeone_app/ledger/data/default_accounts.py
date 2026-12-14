@@ -20,7 +20,7 @@ DEFAULT_INCOME_MAPPINGS = {
     "commission_income": "703",
 }
 DEFAULT_EXPENSE_MAPPINGS = {
-    "cost_of_assets_sold": ("972", "other"),
+    "cost_of_assets_sold": ("943", "other"),
     "asset_write_off": ("976", "other"),
     "shortage": ("947", "other"),
     "bank_services": ("949", "other"),
