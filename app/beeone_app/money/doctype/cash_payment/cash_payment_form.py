@@ -147,7 +147,7 @@ def _fill_vat_rate(doc, row):
     «Ставка ПДВ»: the rate is required only of a VAT payer, but it is filled for every row); only when the row has none."""
     if row.get("vat_rate"):
         return
-    row.vat_rate = default_vat_rate(row)
+    row.vat_rate = default_vat_rate(row, doc)
 
 
 def _recalculate_vat(row):
@@ -769,13 +769,31 @@ def is_vat_payer(organization, date):
     )
 
 
-def default_vat_rate(row):
-    """The VAT rate of the contract of the row, else of its order, when the field exists there; else the constant default_vat_rate."""
+def _document_of(row, doc=None):
+    """The document of the row: the given one, else the parent the row was appended to."""
+    return doc if doc is not None else getattr(row, "parent_doc", None)
+
+
+def default_vat_rate(row, doc=None):
+    """The VAT rate of the contract of the row, else of its order, when the field exists there; else «Без ПДВ» for an
+    organization that is not a VAT payer on the date of the document; else the constant default_vat_rate."""
     for doctype, name in (("Counterparty Contract", row.get("contract")), (row.get("order_type"), row.get("order"))):
         if name and frappe.db.exists("DocType", doctype) and frappe.get_meta(doctype).has_field("vat_rate"):
             value = frappe.db.get_value(doctype, name, "vat_rate")
             if value:
                 return value
+    parent = _document_of(row, doc)
+    organization = parent.get("organization") if parent is not None else None
+    if organization:
+        from beeone_app.company.policy import policy_on_date
+
+        policy = policy_on_date(organization, parent.get("posting_date") or frappe.utils.today())
+        if policy is not None and not policy.get("vat_payer"):
+            exempt = frappe.db.get_value("VAT Rate", "vat_exempt") or frappe.db.get_value(
+                "VAT Rate", {"vat_kind": "exempt", "rate": 0, "disabled": 0}
+            )
+            if exempt:
+                return exempt
     return frappe.db.get_single_value("BeeOne Settings", "default_vat_rate") or None
 
 

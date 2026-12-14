@@ -845,8 +845,12 @@ class BankReceipt(BeeOneDocument):
         if kind == "customer_payment":
             entry_kind = "income"
             item = frappe.db.get_value("Income Expense Item", {"predefined_id": "sales_revenue"})
-            vat = sum(float(row.get("vat_amount") or 0) for row in self.get("payment_details") or [])
-            amount -= vat
+            from beeone_app.money.doctype.cash_payment.cash_payment_form import is_vat_payer
+
+            # a non-payer's income is all the money received (ПКУ п. 292.1); only a payer's income is net of VAT
+            if is_vat_payer(self.organization, self.posting_date):
+                vat = sum(float(row.get("vat_amount") or 0) for row in self.get("payment_details") or [])
+                amount -= vat
         elif kind == "other":
             predefined = frappe.db.get_value("Income Expense Item", self.get("income_expense_item"), "predefined_id")
             if predefined != "owner_contribution":
