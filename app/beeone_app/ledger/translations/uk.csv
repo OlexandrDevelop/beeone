@@ -752,3 +752,12 @@ With Amount,Сума
 "Увімкніть хоча б один показник звіту: «Сума», «Кількість» або «Валюта»","Увімкніть хоча б один показник звіту: «Сума», «Кількість» або «Валюта»"
 retained_earnings_not_netted,Не згорнуто 441 і 442
 Ставку податку на прибуток не задано: податок на прибуток не нараховано,Ставку податку на прибуток не задано: податок на прибуток не нараховано
+Production Overhead,Загальновиробничі витрати
+Overhead Cost Kinds,Постійні і змінні витрати (за статтями)
+Normal Capacity,Нормальна потужність
+Ledger Policy Capacity,Нормальна потужність (рядок)
+Ledger Policy Overhead Item,Вид загальновиробничих витрат (рядок)
+Normal Capacity Output,Нормальний обсяг випуску за місяць
+Overhead Cost Kind,Вид витрат
+fixed,Постійні,Ledger Policy Overhead Item
+variable,Змінні,Ledger Policy Overhead Item

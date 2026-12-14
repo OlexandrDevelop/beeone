@@ -379,3 +379,65 @@ class TestManagementClosing(BeeOneTestCase):
         step_lock.cancel_lock(june)
 
         self.assertEqual(str(frappe.db.get_value("Period Lock", lock.name, "lock_date")), "2026-04-30")
+
+
+class TestNormalCapacity(ClosingAuditCase):
+    """T-2866: НП(С)БО 16 п. 16 — the fixed overhead above actual output / normal capacity is the cost of sales."""
+
+    def _set_capacity(self, quantity, variable_items=()):
+        policy = frappe.get_all("Ledger Policy", {"organization": self.org}, pluck="name")[0]
+        doc = frappe.get_doc("Ledger Policy", policy)
+        if quantity:
+            doc.append("normal_capacity", {"item_category": self.group, "quantity": quantity})
+        for item in variable_items:
+            doc.append("overhead_items", {"income_expense_item": item, "cost_kind": "variable"})
+        doc.flags.ignore_links = True  # the subconto values of the scenario are plain codes
+        doc.save(ignore_permissions=True)
+
+    def _month_with_output(self, overhead=300, produced=10):
+        self._overhead(overhead)
+        production = _sub("dr", "23", item_category=self.group, income_expense_item=self.item, department=self.department)
+        self._entry("23", "201", 1000, production)
+        product = {"item": self.product, "warehouse": self.warehouse}
+        self._entry("26", "23", 1000, _sub("dr", "26", **product), _sub("cr", "23", item_category=self.group), qty_dr=produced)
+
+    def test_output_below_normal_leaves_the_unallocated_fixed_overhead_in_the_cost_of_sales(self):
+        """AC1, AC2: output 10 of the normal 40 — a quarter of the fixed 91 goes to 23, the rest Дт 901 Кт 91."""
+        self._set_capacity(40)
+        self._month_with_output()
+
+        step_k3.run_k3(self.closing)
+
+        entries = self._own("К3")
+        self.assertEqual(entries.get(("23", "91")), Decimal("75"), entries)
+        self.assertEqual(entries.get(("901", "91")), Decimal("225"), entries)
+        self.assertEqual(self._balances(lambda code: code in ("91", "23")), {})
+
+    def test_variable_overhead_is_allocated_by_the_fact(self):
+        """AC1: an item marked variable is allocated in full whatever the output against the normal capacity."""
+        self._set_capacity(40, variable_items=[self.item])
+        self._month_with_output()
+
+        entries, _messages = step_k3.build_entries(self.closing)
+
+        self.assertEqual([(e["account_dr"], e["account_cr"], e["amount"]) for e in entries if e["account_cr"] == "91"], [("23", "91", Decimal("300"))])
+
+    def test_output_at_or_above_normal_allocates_everything(self):
+        self._set_capacity(10)
+        self._month_with_output(produced=12)
+        entries, _messages = step_k3.build_entries(self.closing)
+        self.assertEqual([(e["account_dr"], e["account_cr"], e["amount"]) for e in entries if e["account_cr"] == "91"], [("23", "91", Decimal("300"))])
+
+    def test_without_normal_capacity_the_result_is_the_same_as_before(self):
+        """AC3: no normal capacity in the policy — the whole 91 goes to 23 as before the change."""
+        self._month_with_output()
+        before = step_k3.build_entries(self.closing)
+
+        self._set_capacity(0, variable_items=[self.item])
+        after = step_k3.build_entries(self.closing)
+
+        self.assertEqual(before, after)
+        self.assertEqual(
+            [(e["account_dr"], e["account_cr"], e["amount"]) for e in after[0] if e["account_cr"] == "91"],
+            [("23", "91", Decimal("300"))],
+        )

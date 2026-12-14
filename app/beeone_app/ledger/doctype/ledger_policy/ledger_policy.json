@@ -10,6 +10,9 @@
   "ledger_enabled",
   "statement_form",
   "result_closing_period",
+  "overhead_section",
+  "overhead_items",
+  "normal_capacity",
   "comment"
  ],
  "fields": [
@@ -52,6 +55,24 @@
    "in_list_view": 1,
    "label": "Result Closing Period",
    "options": "month\nquarter\nyear"
+  },
+  {
+   "fieldname": "overhead_section",
+   "fieldtype": "Section Break",
+   "depends_on": "eval:doc.ledger_enabled",
+   "label": "Production Overhead"
+  },
+  {
+   "fieldname": "overhead_items",
+   "fieldtype": "Table",
+   "label": "Overhead Cost Kinds",
+   "options": "Ledger Policy Overhead Item"
+  },
+  {
+   "fieldname": "normal_capacity",
+   "fieldtype": "Table",
+   "label": "Normal Capacity",
+   "options": "Ledger Policy Capacity"
   },
   {
    "fieldname": "comment",

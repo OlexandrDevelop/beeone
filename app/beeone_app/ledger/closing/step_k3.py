@@ -7,7 +7,9 @@
 the direct costs of the month (the debit turnover of 23 by group without the entries of К3); the share of a group goes on
 to the cost of its output (Дт 26 Кт 23, by the products of the output of the month) and the part of the products sold goes
 to the cost of sales (Дт 90х Кт 26, НП(С)БО 16 п. 11); (2) the overhead that is not allocated (no output, no base, a credit
-balance) is the cost of sales of the month: Дт 901 / 903 Кт 91 (НП(С)БО 16 п. 16), so 91 has no balance after the step;
+balance) is the cost of sales of the month: Дт 901 / 903 Кт 91 (НП(С)БО 16 п. 16), so 91 has no balance after the step; with a normal
+capacity in the Ledger Policy the fixed overhead of a group is allocated within the share actual output / normal capacity
+and the rest goes the same way (п. 16); the variable overhead is allocated in full;
 (3) the balance of 23 of the service groups with the income 703 in the month is closed to 903; (4) the balance of 23 of
 the production groups without output stays as work in progress.
 """
@@ -104,6 +106,54 @@ def _split(total: Decimal, bases: list[tuple]) -> list[tuple]:
     return shares
 
 
+def _policy_capacity(doc, last_day) -> tuple[dict, set]:
+    """({group: normal output}, {variable expense items}) of the Ledger Policy valid at the end of the month (НП(С)БО 16 п. 16);
+    no normal capacity in the policy gives ({}, set()) and К3 allocates the whole overhead."""
+    name = frappe.db.get_value(
+        "Ledger Policy", {"organization": doc.organization, "period": ["<=", last_day]}, "name", order_by="period desc"
+    )
+    if not name:
+        return {}, set()
+    filters = {"parent": name, "parenttype": "Ledger Policy"}
+    capacity = {
+        row.item_category: _d(row.quantity)
+        for row in frappe.get_all("Ledger Policy Capacity", filters, ["item_category", "quantity"])
+        if _d(row.quantity) > 0
+    }
+    if not capacity:
+        return {}, set()
+    variable = set(
+        frappe.get_all("Ledger Policy Overhead Item", {**filters, "cost_kind": "variable"}, pluck="income_expense_item")
+    )
+    return capacity, variable
+
+
+def _output_quantities(doc, first_day, last_day) -> dict:
+    """{group: quantity} of the output of the month: the quantity of Дт 26 Кт 23 by the group of 23."""
+    group_slot = _slot(PRODUCTION, GROUP)
+    rows = frappe.db.sql(
+        f"""select subconto_cr_{group_slot}, sum(qty_dr) from `tabLedger Entry`
+        where organization = %(org)s and account_dr = %(fin)s and account_cr = %(prod)s
+        and posting_date between %(first)s and %(last)s and {_own_k3(doc)} group by subconto_cr_{group_slot}""",
+        {**_params(doc, first_day, last_day), "fin": FINISHED, "prod": PRODUCTION},
+    )
+    return {group: _d(quantity) for group, quantity in rows if group}
+
+
+def _load_factors(doc, first_day, last_day, groups) -> tuple[dict, set]:
+    """({group: share of the fixed overhead that goes to 23}, {variable items}): the actual output / the normal capacity of
+    the group, at most 1 (НП(С)БО 16 п. 16); a group without a normal capacity has no entry (the whole overhead goes to 23)."""
+    capacity, variable = _policy_capacity(doc, last_day)
+    if not capacity:
+        return {}, set()
+    output = _output_quantities(doc, first_day, last_day)
+    factors = {}
+    for group in groups:
+        if group in capacity:
+            factors[group] = min(Decimal(1), output.get(group, Decimal(0)) / capacity[group])
+    return factors, variable
+
+
 def _allocation_entries(doc, first_day, last_day, messages) -> tuple[list[dict], set, list[tuple]]:
     """(1) 91 -> 23 between the groups with an output in the month; also returns those groups and the balances of 91 that
     are not allocated [((СДВ, П), balance)]."""
@@ -123,7 +173,8 @@ def _allocation_entries(doc, first_day, last_day, messages) -> tuple[list[dict],
         if key[0] in released and amount > 0
     }
     bases = sorted(direct.items())
-    entries, unallocated = [], []
+    factors, variable = _load_factors(doc, first_day, last_day, [group for group, _base in bases])
+    entries, unallocated, unabsorbed = [], [], {}
     for (item, department), balance in sorted(overhead.items(), key=lambda pair: tuple(str(v) for v in pair[0])):
         if not balance:
             continue
@@ -139,6 +190,14 @@ def _allocation_entries(doc, first_day, last_day, messages) -> tuple[list[dict],
             unallocated.append(((item, department), balance))
             continue
         for group, share in _split(balance, bases):
+            factor = factors.get(group, Decimal(1)) if item not in variable else Decimal(1)
+            if factor < 1:
+                # the fixed overhead above the actual output / normal capacity is not allocated: the cost of sales
+                absorbed = (share * factor).quantize(CENT, rounding=ROUND_HALF_UP)
+                unabsorbed[(item, department)] = unabsorbed.get((item, department), Decimal(0)) + share - absorbed
+                share = absorbed
+                if not share:
+                    continue
             entries.append(
                 {
                     "account_dr": PRODUCTION,
@@ -150,6 +209,7 @@ def _allocation_entries(doc, first_day, last_day, messages) -> tuple[list[dict],
                     "rule_code": RULE_CODE,
                 }
             )
+    unallocated += [(key, amount) for key, amount in sorted(unabsorbed.items(), key=str) if amount]
     return entries, released, unallocated
 
 
