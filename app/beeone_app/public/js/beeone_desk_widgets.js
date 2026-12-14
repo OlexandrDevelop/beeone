@@ -333,4 +333,65 @@
 				: `<section class="bo-dw-sec is-grow"><div class="bo-dw-scroll"><table class="bo-dw-table"><thead><tr><th>${esc(__("Counterparty"))}</th><th>${esc(__("Document"))}</th><th class="num">${esc(__("Overdue"))}</th><th class="num">${esc(__("Rest"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` +
 				  `<span class="bo-dw-link"${open_attr(d.open)}>${esc(__("Payment schedule"))} ›</span></section>`);
 	};
+
+	// ------------------------------------------------------------------ «Мій ФОП» (T-2887, docs/фоп/режим-фоп.md §6.1)
+
+	const full = (v) => `${fmt(v, 2)} ${cur()}`.trim();
+	const dm = (s) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)}` : "");
+	const dmy = (s) => (s ? `${dm(s)}.${s.slice(0, 4)}` : "");
+	// a link to a page of the mode: the shell opens the route of data-route (frappe.set_route)
+	const go = (route) => ` data-route="${esc(JSON.stringify([route]))}"`;
+
+	W.fop_actions = function (el, d) {
+		el.innerHTML = `<div class="bo-dw-actions">${(d.items || [])
+			.map((a) => `<button type="button" class="bo-dw-action is-${esc(a.key)}"${go(a.route)}>${icon(a.icon)}<span>${esc(__(a.label))}</span></button>`)
+			.join("")}</div>`;
+	};
+
+	W.fop_income = function (el, d) {
+		currency = d.currency || "";
+		const max = Math.max(1, ...d.months);
+		const bars = d.months
+			.map((v, i) => `<i class="bo-dw-bar${i + 1 === d.month ? " is-now" : ""}" style="height:${Math.max(2, (v / max) * 100)}%" title="${esc(full(v))}"></i>`)
+			.join("");
+		const change = d.change == null ? "" : `<span class="bo-dw-chip is-${d.change >= 0 ? "good" : "warn"}">${d.change >= 0 ? "+" : ""}${esc(pct(d.change))}</span> <span class="bo-dw-muted">${esc(__("до минулого кварталу"))}</span>`;
+		el.innerHTML =
+			`<div class="bo-dw-fop-big"${open_attr(d.open)}><span class="bo-dw-muted">${esc(d.quarter_label)}</span><b>${esc(full(d.quarter))}</b><div>${change}</div></div>` +
+			`<div class="bo-dw-bars" aria-hidden="true">${bars}</div>` +
+			`<div class="bo-dw-stats is-row">${stat(__("Минулий квартал"), full(d.previous))}${stat(d.year_label, full(d.year))}</div>`;
+	};
+
+	W.fop_limit = function (el, d, w) {
+		currency = d.currency || "";
+		const share = d.share == null ? 0 : d.share;
+		const tone = d.level || "ok";
+		el.innerHTML =
+			`<div class="bo-dw-limit is-${esc(tone)}"><div class="bo-dw-limit-h"><b>${esc(pct(d.share))}</b><span>${esc(__("використано з"))} ${esc(full(d.limit))}</span></div>` +
+			`<div class="bo-dw-scale" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${esc(Math.min(100, share))}"><i style="width:${Math.min(100, share)}%"></i></div>` +
+			`<span class="bo-dw-muted">${esc(__("Залишок"))}: ${esc(full(d.left))}</span></div>` +
+			(size_of(w) === "m" ? "" : `<p class="bo-dw-hint">${esc(d.hint)}</p>`);
+	};
+
+	W.fop_due = function (el, d, w) {
+		currency = d.currency || "";
+		const rows = (d.items || [])
+			.map((r) => `<li class="${r.overdue ? "is-bad" : ""}"><span class="bo-dw-ell">${esc(r.label)} <span class="bo-dw-muted">${esc(r.period)}</span></span><b>${esc(full(r.amount))}</b><span class="bo-dw-muted">${esc(__("до"))} ${esc(dm(r.deadline))}</span></li>`)
+			.join("");
+		el.innerHTML = `<ul class="bo-dw-due">${rows}</ul><button type="button" class="bo-btn bo-btn--sm bo-btn--primary bo-dw-pay"${go(d.route)}>${esc(__("Сплатити"))}</button>`;
+	};
+
+	W.fop_reports = function (el, d) {
+		const tone = { accepted: "good", sent: "plan", rejected: "bad", expired: "bad" }[d.state] || "warn";
+		el.innerHTML =
+			`<div class="bo-dw-report"${go(d.route)}><b class="bo-dw-ell" title="${esc(d.title)}">${esc(d.title)}${d.period ? ` <span class="bo-dw-muted">${esc(d.period)}</span>` : ""}</b>` +
+			`<span>${esc(__("подати до"))} ${esc(dmy(d.deadline))}</span><span class="bo-dw-chip is-${tone}">${esc(__(d.state_label))}</span></div>`;
+	};
+
+	W.fop_receipts = function (el, d) {
+		currency = d.currency || "";
+		const rows = (d.items || [])
+			.map((r) => `<tr><td>${esc(dm(r.date))}</td><td class="bo-dw-ell" title="${esc(r.from)}">${esc(r.from)}</td><td class="num">${esc(full(r.amount))}</td><td class="num"><span class="bo-dw-chip is-${r.income ? "good" : "none"}">${esc(r.income ? __("дохід") : __("не дохід"))}</span></td></tr>`)
+			.join("");
+		el.innerHTML = `<div class="bo-dw-scroll"><table class="bo-dw-table"><tbody>${rows}</tbody></table></div>`;
+	};
 })();
