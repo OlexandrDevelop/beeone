@@ -89,3 +89,4 @@ beeone_app.patches.t2845_opening_balance_ledger_entries
 beeone_app.patches.t2856_rebuild_management_totals
 beeone_app.patches.t2857_debt_offset_exchange_difference
 beeone_app.patches.t2864_debt_offset_one_sided_via_auxiliary
+beeone_app.patches.t2865_deferred_tax_accounts

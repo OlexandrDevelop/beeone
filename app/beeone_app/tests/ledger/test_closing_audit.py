@@ -148,7 +148,9 @@ class TestClosingSteps(ClosingAuditCase):
         step_k4.run_k4(self.closing)
         self.assertEqual(self._own("К4").get(("791", "901")), Decimal("520"))
         step_k5.run_k5(self.closing)
-        self.assertEqual(self._own("К5"), {("791", "441"): Decimal("380")})
+        # March is the end of a quarter: the profit 380 bears the profit tax 18 % (T-2865), 79 → 441 is the profit after tax
+        self.assertEqual(self._own("К4").get(("981", frappe.db.get_value("Tax Kind", {"code": "income_tax"}, "account"))), Decimal("68.4"))
+        self.assertEqual(self._own("К5"), {("791", "441"): Decimal("311.6")})
         self.assertEqual(self._balances(lambda code: code[:1] in "79"), {})
 
     def test_overhead_of_earlier_output_goes_with_the_sale_of_a_later_month(self):

@@ -165,8 +165,15 @@ def run_k4(doc) -> StepResult:
     The entries of К4 are replaced, those of the other steps stay. The set without К4 is written first, so that the
     turnover read for the step does not include its own earlier entries.
     """
+    from beeone_app.ledger.closing import profit_tax
+
     kept = _kept_entries(doc)
     write_entries(doc, kept)
-    entries = build_entries(doc)
+    # the profit tax is accrued first: its entries on 981 are closed below with the other expenses of the month
+    tax_entries, messages = profit_tax.build_entries(doc)
+    if tax_entries:
+        write_entries(doc, kept + tax_entries)
+    entries = tax_entries + build_entries(doc)
     write_entries(doc, kept + entries)
-    return StepResult("done", [], len(entries), sum((entry["amount"] for entry in entries), Decimal(0)))
+    state = "warning" if messages else "done"
+    return StepResult(state, messages, len(entries), sum((entry["amount"] for entry in entries), Decimal(0)))

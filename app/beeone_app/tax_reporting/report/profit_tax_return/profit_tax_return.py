@@ -233,6 +233,11 @@ def previous_values(filters, end):
             fields=["row_code", "value"], limit_page_length=0)}
         if "15" in rows:
             return {"15": rows["15"], "av_6": rows.get("av_6", 0.0)}
+    from beeone_app.ledger.policy import ledger_enabled_on
+
+    if not ledger_enabled_on(filters.organization, previous_end):
+        # the ledger started after that period (T-2865): there is nothing to calculate it from
+        return {}
     values, _remaining, av = _calculate(frappe._dict(
         filters, year=previous_end.year, periodicity="quarter", period_number=previous_end.month // 3, cumulative=1,
         report_type="original"))
