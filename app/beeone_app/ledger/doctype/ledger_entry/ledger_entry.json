@@ -40,7 +40,8 @@
   "currency_amount_cr",
   "content",
   "rule_code",
-  "is_manual"
+  "is_manual",
+  "equity_change_kind"
  ],
  "fields": [
   {
@@ -299,6 +300,14 @@
    "label": "Is Manual",
    "default": "0",
    "read_only": 1
+  },
+  {
+   "fieldname": "equity_change_kind",
+   "fieldtype": "Select",
+   "label": "Equity Change Kind",
+   "options": "\nPolicy Change\nError Correction",
+   "read_only": 1,
+   "search_index": 1
   }
  ],
  "permissions": [

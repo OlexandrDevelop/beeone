@@ -765,3 +765,9 @@ Deferred Expense,Витрати майбутніх періодів
 Months,Кількість місяців
 Writeoff Start Date,Початок списання
 Writeoff End Date,Кінець списання
+Equity Change Kind,Ознака зміни капіталу,Ledger Operation
+Equity Change Kind,Ознака зміни капіталу,Ledger Entry
+Policy Change,Зміна облікової політики,Ledger Operation
+Error Correction,Виправлення помилки минулих років,Ledger Operation
+Policy Change,Зміна облікової політики,Ledger Entry
+Error Correction,Виправлення помилки минулих років,Ledger Entry

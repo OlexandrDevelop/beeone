@@ -120,6 +120,7 @@ def _row(doc, chart, entry: dict, line_no: int) -> dict:
         "content": entry.get("content"),
         "rule_code": entry.get("rule_code"),
         "is_manual": entry.get("is_manual") or 0,
+        "equity_change_kind": entry.get("equity_change_kind") or None,
     }
     for side, suffix in _SIDES:
         part = normalized[side]

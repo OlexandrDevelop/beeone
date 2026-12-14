@@ -57,6 +57,13 @@ class LedgerOperation(BeeOneDocument):
         rows = list(self.get("entries") or [])
         if not rows:
             frappe.throw("Не заповнено жодної проводки")
+        if self.get("equity_change_kind") and not any(
+            (row.get(f"account_{side}") or "").startswith("44") for row in rows for side, _title in SIDES
+        ):
+            frappe.throw(
+                "Ознаку «Зміна облікової політики / Виправлення помилки» можна ставити лише на операцію "
+                "з рахунком 44 «Нерозподілений прибуток»"
+            )
         date = getdate(self.posting_date or frappe.utils.today())
         from beeone_app.ledger.policy import ledger_enabled_on
 
@@ -83,6 +90,7 @@ class LedgerOperation(BeeOneDocument):
                 "content": row.get("content") or self.operation_content,
                 "rule_code": RULE_CODE,
                 "is_manual": 1,
+                "equity_change_kind": self.get("equity_change_kind") or None,
                 "amount": flt(row.amount),
                 "subconto_dr": _subconto(row, "dr"),
                 "subconto_cr": _subconto(row, "cr"),

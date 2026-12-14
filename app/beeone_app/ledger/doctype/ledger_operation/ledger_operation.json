@@ -21,6 +21,7 @@
   "posting_time",
   "organization",
   "operation_content",
+  "equity_change_kind",
   "document_amount",
   "responsible",
   "comment",
@@ -59,6 +60,12 @@
    "length": 250,
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "equity_change_kind",
+   "fieldtype": "Select",
+   "label": "Equity Change Kind",
+   "options": "\nPolicy Change\nError Correction"
   },
   {
    "fieldname": "document_amount",
