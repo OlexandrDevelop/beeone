@@ -1,0 +1,14 @@
+{
+ "doctype": "Page",
+ "module": "Tax Reporting",
+ "name": "fop-reports",
+ "page_name": "fop-reports",
+ "roles": [
+  {"role": "Бухгалтер-обліковець"},
+  {"role": "Головний бухгалтер"},
+  {"role": "Керівник"},
+  {"role": "Адміністратор"}
+ ],
+ "standard": "Yes",
+ "title": "Звіти"
+}

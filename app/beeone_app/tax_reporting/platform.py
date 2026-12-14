@@ -18,4 +18,5 @@ DESK = {
 SCHEDULED_JOBS = [
     *globals().get("SCHEDULED_JOBS", []),
     {"cron": "0 8 * * *", "method": "beeone_app.tax_reporting.fop_reminders.run_daily"},
+    {"cron": "30 8 * * *", "method": "beeone_app.tax_reporting.fop_declaration.notify_accepted"},
 ]

@@ -1,0 +1,10 @@
+.fop-reports-row { display: flex; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+.fop-reports-row .fop-reports-title { flex: 1 1 auto; }
+.fop-reports-state { padding: 2px 10px; border-radius: 12px; background: var(--control-bg); white-space: nowrap; }
+.fop-reports-state[data-state="accepted"] { background: var(--green-100, #e4f5e9); }
+.fop-reports-state[data-state="rejected"] { background: var(--red-100, #fde8e8); }
+.fop-reports-steps { max-width: 720px; margin-top: 16px; }
+.fop-reports-step { padding: 16px; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px; }
+.fop-reports-step h4 { margin-top: 0; }
+.fop-reports-line { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
+.fop-reports-how { color: var(--text-muted); font-size: var(--text-sm); }
