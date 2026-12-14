@@ -1,0 +1,7 @@
+.fop-invoice { max-width: 860px; margin: 0 auto; padding: var(--padding-md, 12px); }
+.fop-invoice-rows { margin-top: var(--margin-md, 12px); }
+.fop-invoice-rows input.form-control { min-width: 80px; }
+.fop-invoice-sum { text-align: right; white-space: nowrap; vertical-align: middle; }
+.fop-invoice-total { margin-top: var(--margin-sm, 8px); font-weight: 600; text-align: right; }
+.fop-invoice-result { margin-top: var(--margin-lg, 20px); }
+.fop-invoice-link input { margin-bottom: var(--margin-sm, 8px); }

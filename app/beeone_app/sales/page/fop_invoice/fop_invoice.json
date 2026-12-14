@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Sales",
+ "name": "fop-invoice",
+ "page_name": "fop-invoice",
+ "roles": [
+  {"role": "Менеджер з продажу"},
+  {"role": "Керівник"},
+  {"role": "Адміністратор"}
+ ],
+ "standard": "Yes",
+ "title": "Виставити рахунок"
+}
