@@ -78,7 +78,7 @@ PREDEFINED: list[dict] = [
         "title": "Податкова декларація платника єдиного податку — фізичної особи — підприємця (1–3 групи)",
         "is_submitted": 1, "recipient": "ДПС",
         "form_code": "F01", "form_sub": "033", "form_version": "09", "xsd_name": "F0103309.xsd",
-        "periodicity": "year", "deadline_days": 60, "payment_days": None,
+        "periodicity": "year", "deadline_days": 60, "payment_days": 10,
         "generator": GEN + "ep_fop_return", "signer_role": "Керівник чи ФОП",
     },
     {

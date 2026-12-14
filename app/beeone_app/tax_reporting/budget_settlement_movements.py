@@ -22,6 +22,7 @@ SINGLE_AMOUNT_KINDS = {
 }
 # «Декларація про майновий стан»: the rows «ПДФО до доплати» (10) and «ВЗ до доплати» (11)
 PROPERTY_KIND = "property_income_return"
+EP_FOP_KIND = "ep_fop"
 PROPERTY_ROWS = {"10": "pit", "11": "military_levy"}
 # statuses «≥ Заповнено» that keep the accrual (a rejected or outdated report is not accrued)
 ACCRUING_STATUSES = ("filled", "checked", "signed", "sent", "accepted")
@@ -50,6 +51,16 @@ def accrual(doc, charge_kind, tax_period, amount, deadline, line_no):
     }
 
 
+def ep3_levy(doc):
+    """The military levy of the 3rd group single tax payer: the line R025G3 of the declaration (only above zero)."""
+    from beeone_app.tax_reporting.xml_forms.ep_fop import groups_of, military_levy
+
+    groups = groups_of(doc)
+    if 3 not in groups:
+        return []
+    return [("military_levy", flt(military_levy(doc, groups).get("R025G3")))]
+
+
 def report_rows(doc):
     """Receipts of the Regulated Report: one per charge with an amount to pay above zero."""
     if doc.get("status") not in ACCRUING_STATUSES:
@@ -67,6 +78,8 @@ def report_rows(doc):
         ]
     else:
         amounts = []
+    if code == EP_FOP_KIND:
+        amounts += ep3_levy(doc)
     return [
         accrual(doc, charge, period, amount, deadline, number)
         for number, (charge, amount) in enumerate(amounts, start=1)

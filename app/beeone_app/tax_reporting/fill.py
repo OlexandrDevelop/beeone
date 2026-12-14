@@ -89,6 +89,8 @@ def set_deadlines(doc, kind):
     _periodicity, deadline_days = periodicity_for(kind.get("code") or kind.get("name"), doc.get("organization"))
     if deadline_days is None:
         deadline_days = kind.get("deadline_days")
+    if (kind.get("code") or kind.get("name")) == "ep_fop" and doc.get("periodicity") == "quarter":
+        deadline_days = 40  # the 3rd group files quarterly: 40 days after the quarter (ПКУ п. 296.3), not the annual 60
     if not doc.get("period_to") or not deadline_days:
         return
     filing = _working_day(add_days(getdate(doc.period_to), cint(deadline_days)))
