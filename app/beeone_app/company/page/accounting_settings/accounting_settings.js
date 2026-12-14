@@ -157,6 +157,8 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 					frappe.show_alert({ message: __("Налаштування обліку: помилка журналу змін"), indicator: "orange" });
 				}
 				frappe.show_alert({ message: __("Збережено"), indicator: "green" });
+				// the menu of the FOP mode changes with the option
+				if ((res.changed || []).includes("use_fop_mode")) setTimeout(() => window.location.reload(), 800);
 				frappe.call(AS_API + "get_state").then((s) => {
 					render(s.message);
 					show_dirty([]);

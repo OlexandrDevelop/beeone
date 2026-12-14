@@ -1,0 +1,31 @@
+/* «Сповіщення»: кольори з теми оболонки (--bo-*), запасні значення — змінні Frappe. */
+.fop-notifications {
+	padding: var(--bo-s-3, 12px) 0 var(--bo-s-4, 24px);
+	color: var(--bo-text, var(--text-color));
+}
+
+.fop-notifications-card {
+	border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: var(--bo-radius, 8px);
+	padding: 16px;
+	margin-bottom: 16px;
+	max-width: 640px;
+}
+
+.fop-notifications-buttons {
+	display: flex;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.fop-notifications-link {
+	margin-top: 12px;
+}
+
+.fop-notifications-qr {
+	display: block;
+	width: 200px;
+	height: 200px;
+	image-rendering: pixelated;
+	margin-bottom: 8px;
+}

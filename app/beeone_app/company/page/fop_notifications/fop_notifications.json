@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "module": "Company",
+ "name": "fop-notifications",
+ "page_name": "fop-notifications",
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Сповіщення"
+}

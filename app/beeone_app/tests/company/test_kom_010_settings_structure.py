@@ -228,6 +228,8 @@ class TestKom010SettingsStructure(BeeOneTestCase):
         doctype_fields = [
             f.fieldname for f in self._meta().fields
             if f.fieldtype not in ("Tab Break", "Section Break", "Column Break")
+            # the own Telegram bot of the FOP mode (T-2897) is kept by the page «Сповіщення», not by a constant
+            and not f.fieldname.startswith("telegram_")
         ]
         self.assertCountEqual(listed, doctype_fields)
 

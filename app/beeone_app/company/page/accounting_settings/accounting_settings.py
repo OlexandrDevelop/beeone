@@ -409,7 +409,9 @@ def save(values=None, confirmed=None) -> dict:
         return _rejected(result, errors)
 
     for name in changed:
-        doc.set(name, new.get(name))
+        # the mode of the FOP goes through fop_mode.set_mode: it checks, remembers and restores the options
+        if name != FOP_OPTION:
+            doc.set(name, new.get(name))
     errors = _validation_errors(doc, saved, changed)
     if errors:
         return _rejected(result, errors)
@@ -436,6 +438,11 @@ def save(values=None, confirmed=None) -> dict:
     doc.save_version = save_version
     try:
         doc.save()
+        if FOP_OPTION in changed:
+            from beeone_app.company import fop_mode
+
+            # runs after the other options are written: enable() remembers them as they are now
+            fop_mode.set_mode(1 if _flag(new.get(FOP_OPTION)) else 0)
     except Exception:
         frappe.db.rollback(save_point="accounting_settings_save")
         raise
@@ -443,6 +450,7 @@ def save(values=None, confirmed=None) -> dict:
     return result
 
 
+FOP_OPTION = "use_fop_mode"
 LOG_ERROR_TITLE = "Налаштування обліку: помилка журналу змін"
 
 # Settings validation stops at the first violation; to report all of them the failing element is
