@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Money",
+ "name": "fop_income",
+ "page_name": "fop_income",
+ "roles": [
+  {"role": "Бухгалтер-обліковець"},
+  {"role": "Керівник"},
+  {"role": "Адміністратор"}
+ ],
+ "standard": "Yes",
+ "title": "Доходи"
+}

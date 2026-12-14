@@ -374,6 +374,47 @@ def cash_basis_rows(doc) -> list[dict]:
     return rows
 
 
+def tax_book_rows(doc) -> list[dict]:
+    """«Книга обліку доходів і витрат» (docs/звітність/регістр-книга-обліку.md): the same rule as the Bank Receipt.
+    «Оплата від покупця» is «Дохід» (a non-payer's income is all the money received, ПКУ п. 292.1; a payer's is net of VAT),
+    the contribution of the owner (item `owner_contribution` of the kind «Інше») is «Не дохід»; the rest is not written."""
+    from beeone_app.retail import tax_adapter
+
+    kind = doc.get("operation_kind")
+    if kind not in (CUSTOMER_PAYMENT, OTHER) or tax_adapter.book_kind(doc.organization, doc.posting_date) is None:
+        return []
+    item = None
+    vat = 0.0
+    amount = float(doc.get("document_amount") or 0)
+    if kind == CUSTOMER_PAYMENT:
+        entry_kind = "income"
+        item = frappe.db.get_value("Income Expense Item", {"predefined_id": REVENUE_ITEM})
+        from beeone_app.money.doctype.cash_payment.cash_payment_form import is_vat_payer
+
+        if is_vat_payer(doc.organization, doc.posting_date):
+            vat = sum(float(row.get("vat_amount") or 0) for row in doc.get("payment_details") or [])
+            amount -= vat
+    else:
+        if frappe.db.get_value("Income Expense Item", doc.get("income_expense_item"), "predefined_id") != "owner_contribution":
+            return []
+        entry_kind = "non_income"
+    return [
+        {
+            "organization": doc.organization,
+            "entry_kind": entry_kind,
+            "source_document_type": "Cash Receipt",
+            "source_document": doc.get("name"),
+            "counterparty": doc.get("counterparty"),
+            "item": item or doc.get("income_expense_item"),
+            "amount": base_amount(doc, amount),
+            "vat_amount": base_amount(doc, vat),
+            "entry_date": doc.posting_date,
+            "is_manual": 0,
+            "direction": "receipt",
+        }
+    ]
+
+
 def make_movements(doc) -> dict:
     return {
         "Customer Settlements": settlement_rows(doc) if doc.get("operation_kind") == CUSTOMER_PAYMENT else [],
@@ -384,4 +425,5 @@ def make_movements(doc) -> dict:
         "Advance Holder Settlements": advance_holder_rows(doc),
         "Income Expense": income_expense_rows(doc),
         "Income Expense Cash Basis": cash_basis_rows(doc),
+        "Tax Book Entry": tax_book_rows(doc),
     }

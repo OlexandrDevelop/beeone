@@ -50,6 +50,7 @@ MOVEMENT_REGISTERS = [
     "Advance Holder Settlements",
     "Income Expense",
     "Income Expense Cash Basis",
+    "Tax Book Entry",
     "Management Entry",
 ]
 
@@ -419,6 +420,11 @@ class CashReceipt(BeeOneDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def tax_book_movements(self) -> list[dict]:
+        from beeone_app.money.doctype.cash_receipt import movements
+
+        return movements.tax_book_rows(self)
 
     def make_movements(self):
         from beeone_app.money.doctype.cash_receipt import movements

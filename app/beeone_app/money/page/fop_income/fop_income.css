@@ -1,0 +1,6 @@
+.fop-income-total { font-size: var(--text-xl); margin: 12px 0; }
+.fop-income-table { width: 100%; border-collapse: collapse; }
+.fop-income-table td, .fop-income-table th { padding: 8px; border-bottom: 1px solid var(--border-color); text-align: left; }
+.fop-income-check { background: var(--yellow-100, #fff6d6); }
+.fop-income-badge { display: inline-block; padding: 2px 8px; border-radius: 8px; background: var(--yellow-300, #f5d76e); }
+.fop-income-actions button { margin-right: 4px; }

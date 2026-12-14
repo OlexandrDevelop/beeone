@@ -2,7 +2,7 @@
 
 The rate of the contract / order stays first; then «Без ПДВ» for a non-payer (policy on the date of the document); else
 the constant. The income of a non-payer is all the money received (ПКУ п. 292.1); a payer's income is net of VAT.
-Cash Receipt writes no Tax Book Entry (it has no `tax_book_movements`), so it has no income to correct.
+T-2895: the Cash Receipt writes the book like the Bank Receipt (docs/звітність/регістр-книга-обліку.md).
 """
 from unittest.mock import patch
 
@@ -14,8 +14,8 @@ from beeone_app.money.doctype.cash_payment.cash_payment_form import default_vat_
 from beeone_app.money.doctype.cash_receipt import cash_receipt
 from beeone_app.sales import fop_invoice
 from beeone_app.tests.base import BeeOneTestCase
-from beeone_app.tests.factories.company import make_bank_account, make_organization
-from beeone_app.tests.factories.money import make_bank_statement_line
+from beeone_app.tests.factories.company import make_bank_account, make_cash_box, make_organization
+from beeone_app.tests.factories.money import make_bank_statement_line, make_cash_receipt
 from beeone_app.tests.reports.dataset import make_report_policy
 
 CLIENT_CODE = "32855961"  # a valid ЄДРПОУ
@@ -97,5 +97,11 @@ class TestFopReceiptVat(BeeOneTestCase):
         doc = frappe._dict(organization=self.org, posting_date=frappe.utils.nowdate())
         self.assertEqual(default_vat_rate(row, doc), "vat_20")
 
-    def test_cash_receipt_writes_no_tax_book_entry(self):
-        self.assertFalse(hasattr(cash_receipt.CashReceipt, "tax_book_movements"))
+    def test_cash_receipt_writes_the_tax_book_like_the_bank_receipt(self):
+        self.assertTrue(hasattr(cash_receipt.CashReceipt, "tax_book_movements"))
+        self.site(vat_payer=0)
+        box = make_cash_box(organization=self.org).name
+        receipt = make_cash_receipt(organization=self.org, cash_box=box, posting_date=frappe.utils.nowdate(), document_amount=100)
+        self.assertEqual([(r["entry_kind"], r["amount"]) for r in receipt.tax_book_movements()], [("income", 100)])
+        other = make_cash_receipt(organization=self.org, cash_box=box, posting_date=frappe.utils.nowdate(), kind="other")
+        self.assertEqual(other.tax_book_movements(), [])  # «other» without the item owner_contribution is not in the book
