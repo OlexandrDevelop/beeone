@@ -12,7 +12,9 @@ from frappe.utils import flt, getdate
 
 from beeone_app.company.dashboard import params as dashboard_params
 from beeone_app.company.dashboard import widgets_money, widgets_sales
+from beeone_app.company import fop_mode
 from beeone_app.desk_widgets import common, debts, payments, sales
+from beeone_app.desk_widgets import fop as fop_widgets
 
 REQUEST = "Payment Request"
 SALES_PERIODS = ("day", "week", "month")
@@ -24,7 +26,10 @@ PAYMENT_ROWS = 8
 def screens() -> list:
     """The hook `beeone_mobile_screens`: the screens of the app (the tab, the DocType whose read right opens the screen)."""
     prefix = "beeone_app.mobile.screens."
+    fop = [{"id": "fop", "label": "Мій ФОП", "tab": "today", "data": prefix + "fop_screen", "requires": "Tax Book Entry"}] \
+        if fop_mode.is_fop_mode() else []
     return [
+        *fop,
         {"id": "today", "label": _("Сьогодні"), "tab": "today", "data": prefix + "today", "requires": "Cash Balance"},
         {"id": "money", "label": _("Гроші"), "tab": "money", "data": prefix + "money", "requires": "Cash Balance"},
         {"id": "sales", "label": _("Продажі"), "tab": "sales", "data": prefix + "sales_screen", "requires": "Sales Register"},
@@ -93,6 +98,55 @@ def _gap_block(plan: dict, days: int) -> dict:
     return {"type": "kpi", "label": _("Перший касовий розрив: {0}").format(frappe.utils.formatdate(gap["date"])),
             "value": flt(gap["shortfall"], 2), "currency": plan["currency"], "tone": "bad",
             "hint": _("не вистачає; розривів: {0}").format(gap["gaps"])}
+
+
+# --------------------------------------------------------------------------- Мій ФОП
+
+PAY_HREF = "/app/fop-taxes"
+
+
+def fop_screen(params=None) -> dict:
+    """The screen «Мій ФОП» (T-2900): the figures of the desktop widgets of `desk_widgets/fop.py`, nothing counted here."""
+    blocks = []
+
+    def income_part():
+        data = fop_widgets.income()
+        if data.get("empty"):
+            return []
+        cur = data["currency"]
+        return [{"type": "kpis", "items": [
+            {"label": "Дохід: " + data["quarter_label"], "value": data["quarter"], "currency": cur},
+            {"label": "Дохід: " + data["year_label"], "value": data["year"], "currency": cur}]}]
+
+    def limit_part():
+        data = fop_widgets.limit()
+        if data.get("empty"):
+            return []
+        tone = {"danger": "bad", "warning": "warn"}.get(data["level"])
+        return [{"type": "kpi", "label": "Ліміт доходу, " + data["year_label"], "text": f"{data['share']:g}%", "tone": tone,
+                 "hint": f"Залишок: {data['left']:,.2f} {data['currency']}".replace(",", " ")}]
+
+    def due_part():
+        data = fop_widgets.due()
+        if data.get("empty"):
+            return [{"type": "list", "title": "До сплати", "items": [], "empty": "Платежів до сплати немає"}]
+        items = [{"title": i["label"], "subtitle": f"{i['period']} · до {frappe.utils.formatdate(i['deadline'])}",
+                  "value": i["amount"], "currency": data["currency"], "tone": "bad" if i["overdue"] else None,
+                  "href": PAY_HREF} for i in data["items"]]
+        items.append({"title": "Сплатити", "subtitle": "Квитанція з QR-кодом", "value": data["total"],
+                      "currency": data["currency"], "href": PAY_HREF})
+        return [{"type": "list", "title": "До сплати", "items": items, "empty": ""}]
+
+    def reports_part():
+        data = fop_widgets.reports()
+        if data.get("empty"):
+            return []
+        return [{"type": "kpi", "label": data["title"] or "Звіт", "text": data["state_label"],
+                 "hint": f"{data['period']} · до {frappe.utils.formatdate(data['deadline'])}".strip(" ·")}]
+
+    for title, part in (("Дохід", income_part), ("Ліміт", limit_part), ("До сплати", due_part), ("Звіти", reports_part)):
+        blocks += _guard(title, part)
+    return {"blocks": blocks}
 
 
 # --------------------------------------------------------------------------- Сьогодні
