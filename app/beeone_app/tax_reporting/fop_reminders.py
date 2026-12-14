@@ -3,7 +3,8 @@
 Daily (`run_daily`): for every organization on the single tax with the site option use_fop_mode the events of the day go
 to the enabled users with the role «Адміністратор» or «Керівник»: an e-mail in the queue and a Notification Log. A
 reminder is sent once: its key is a part of the Notification Log subject (as settlements/reminders.py).
-`notify` is the one place that delivers an event; the Telegram channel (T18) hooks into it.
+`notify` is the one place that delivers an event; the same text also goes to Telegram (T-2899) right after the
+Notification Log is created, for the Premium plan and a linked channel.
 """
 
 import frappe
@@ -60,10 +61,11 @@ def _already_sent(user, key):
 def notify(event):
     """Deliver the event {key, title, text, link} to the recipients not yet told; returns how many got it.
 
-    The e-mail goes to the queue; a Notification Log with the key in the subject stays as the record. A new channel
-    (Telegram, T18) is called here after the Notification Log is created.
+    The e-mail goes to the queue; a Notification Log with the key in the subject stays as the record. The same text
+    goes to Telegram only when the Notification Log is new (no separate dedup); its failure stops nobody.
     """
     sent = 0
+    telegram = _telegram_ready()
     for user, email in recipients().items():
         if _already_sent(user, event["key"]):
             continue
@@ -73,8 +75,29 @@ def notify(event):
             "subject": subject[:SUBJECT_LIMIT], "email_content": frappe.utils.escape_html(event["text"]),
         }).insert(ignore_permissions=True)
         frappe.sendmail(recipients=[email], subject=event["title"], message=event["text"], delayed=True)
+        if telegram:
+            _telegram(user, event)
         sent += 1
     return sent
+
+
+def _telegram_ready():
+    from beeone_app.company import fop_mode, fop_telegram
+
+    try:
+        return bool(fop_mode.fop_premium() and fop_telegram.channel())
+    except Exception:
+        frappe.log_error(title="ФОП Telegram: нагадування")
+        return False
+
+
+def _telegram(user, event):
+    from beeone_app.company import fop_telegram
+
+    try:
+        fop_telegram.send(user, event["text"], event.get("link"))
+    except Exception:
+        frappe.log_error(title="ФОП Telegram: нагадування")
 
 
 def _link(path):
@@ -97,6 +120,7 @@ def payment_events(org, today):
                 "title": f"Платіж {SHORT.get(row['charge_kind'], row['charge_kind'])}: строк {_date(row['deadline'])}",
                 "text": f"До {_date(row['deadline'])} сплатити {SHORT.get(row['charge_kind'], row['charge_kind'])} "
                         f"{_money(row['due'])} грн. Квитанція: {url}",
+                "link": url,
             })
     return events
 
@@ -122,6 +146,7 @@ def report_events(org, today):
             "title": f"Звіт «{item}»: строк {_date(row['deadline'])}",
             "text": f"До {_date(row['deadline'])} подати звіт «{item}» за {row.get('period_label') or ''}. "
                     f"Звіти: {_link('/app/fop-reports')}",
+            "link": _link("/app/fop-reports"),
         })
     return events
 
@@ -145,6 +170,7 @@ def limit_events(org, today):
         "title": f"Ліміт доходу: {level} %",
         "text": f"Дохід за {today.year} рік досяг {level} % ліміту єдиного податку ({_money(cap)} грн), "
                 f"зараз {share:g} %. Доходи: {_link('/app/fop-income')}",
+        "link": _link("/app/fop-income"),
     }]
 
 
