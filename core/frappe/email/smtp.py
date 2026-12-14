@@ -99,8 +99,13 @@ class SMTPServer:
 				if res[0] != 235:
 					frappe.msgprint(res[1], raise_exception=frappe.OutgoingEmailError)
 
-			# Re-issue EHLO after AUTH to refresh server capabilities
-			if not frappe.conf.smtp_no_ehlo_after_auth:
+			# EHLO resets the session state (RFC 5321), and some relays (e.g. Brevo) then
+			# drop the authentication ("502 Please authenticate first"). So no EHLO after
+			# AUTH by default; esmtp_features from the EHLO after STARTTLS are kept.
+			# Site/common config keys:
+			#   smtp_ehlo_after_auth: 1     - re-issue EHLO after AUTH (opt-in)
+			#   smtp_no_ehlo_after_auth: 1  - legacy key, always wins: no EHLO after AUTH
+			if frappe.conf.smtp_ehlo_after_auth and not frappe.conf.smtp_no_ehlo_after_auth:
 				_session.ehlo()
 
 			self._session = _session

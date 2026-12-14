@@ -9,7 +9,7 @@ from frappe.tests import IntegrationTestCase
 
 
 class FakeBrevoSMTP:
-	"""SMTP server that drops the authentication after NOOP (like Brevo)."""
+	"""SMTP server that drops the authentication on EHLO after login (like Brevo); NOOP keeps it."""
 
 	instances: list = []
 	drop_auth_on_mail = 0  # make the next N MAIL commands fail with 502 regardless of NOOP
@@ -19,9 +19,15 @@ class FakeBrevoSMTP:
 		self.noops = 0
 		self.sent = []
 		self.esmtp_features = {}
+		self.ehlos = 0
+		self.ehlos_after_login = 0
 		FakeBrevoSMTP.instances.append(self)
 
 	def ehlo(self):
+		self.ehlos += 1
+		if self.authed:
+			self.ehlos_after_login += 1
+		self.authed = False
 		return (250, b"ok")
 
 	def starttls(self):
@@ -36,7 +42,6 @@ class FakeBrevoSMTP:
 
 	def noop(self):
 		self.noops += 1
-		self.authed = False
 		return (250, b"OK")
 
 	def close(self):
@@ -111,6 +116,26 @@ class TestSMTPNoopAuth(IntegrationTestCase):
 		p.start()
 		self.addCleanup(p.stop)
 		self.server = SMTPServer("smtp.example.com", login="u", password="p", port=587, use_tls=1)
+
+	def test_no_ehlo_after_login_by_default_and_mail_sent(self):
+		s1 = self.server.session
+		self.assertEqual(s1.ehlos_after_login, 0)
+		self.assertTrue(s1.authed)
+		doc = make_queue(7)
+		doc.send(smtp_server_instance=self.server, force_send=True)
+		self.assertEqual(frappe.db.get_value("Email Queue", doc.name, "status"), "Sent")
+		self.assertEqual(len(FakeBrevoSMTP.instances), 1)
+
+	def test_ehlo_after_auth_opt_in(self):
+		with patch.object(frappe.local, "conf", frappe._dict(frappe.conf, smtp_ehlo_after_auth=1)):
+			s1 = SMTPServer("smtp.example.com", login="u", password="p", port=587, use_tls=1).session
+		self.assertEqual(s1.ehlos_after_login, 1)
+
+	def test_legacy_no_ehlo_key_wins(self):
+		conf = frappe._dict(frappe.conf, smtp_ehlo_after_auth=1, smtp_no_ehlo_after_auth=1)
+		with patch.object(frappe.local, "conf", conf):
+			s1 = SMTPServer("smtp.example.com", login="u", password="p", port=587, use_tls=1).session
+		self.assertEqual(s1.ehlos_after_login, 0)
 
 	def test_session_not_probed_right_after_login(self):
 		s1 = self.server.session
