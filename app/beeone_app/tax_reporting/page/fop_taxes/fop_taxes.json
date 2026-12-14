@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Tax Reporting",
+ "name": "fop-taxes",
+ "page_name": "fop-taxes",
+ "roles": [
+  {"role": "Бухгалтер"},
+  {"role": "Керівник"},
+  {"role": "Адміністратор"}
+ ],
+ "standard": "Yes",
+ "title": "Податки"
+}

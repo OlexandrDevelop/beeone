@@ -1,0 +1,200 @@
+// Copyright (c) 2026, BeeOne contributors
+// License: MIT. See LICENSE
+
+const FOP_TAXES_METHOD = "beeone_app.tax_reporting.page.fop_taxes.fop_taxes.";
+
+frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
+	const page = frappe.ui.make_app_page({ parent: wrapper, title: "Податки", single_column: true });
+	const esc = frappe.utils.escape_html;
+	const this_year = new Date().getFullYear();
+	const years = [];
+	for (let y = this_year + 1; y >= this_year - 4; y--) years.push(String(y));
+	const year_field = page.add_field({
+		fieldname: "year",
+		label: "Рік",
+		fieldtype: "Select",
+		options: years,
+		default: String(this_year),
+		change: () => load(),
+	});
+	const body = $(page.body);
+	body.html(`
+		<div class="fop-taxes-wrap"><div class="fop-taxes">
+			<div class="fop-taxes-left">
+				<div class="fop-card fop-table-card"></div>
+				<div class="fop-card fop-history"></div>
+				<div class="fop-cabinet" id="fop-cabinet-state"></div>
+			</div>
+			<div class="fop-card fop-receipt"><div class="fop-empty">Оберіть суму в таблиці — відкриється квитанція</div></div>
+		</div></div>`);
+	const table_card = body.find(".fop-table-card");
+	const history_card = body.find(".fop-history");
+	const receipt_card = body.find(".fop-receipt");
+	let current = null;
+
+	const money = (value) => new Intl.NumberFormat("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
+	const plain = (value) => (value ? new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 2 }).format(value) : "—");
+	const parts = (value) => String(value).slice(0, 10).split("-");
+	const date_short = (value) => (value ? `${parts(value)[2]}.${parts(value)[1]}` : "");
+	const date_long = (value) =>
+		new Date(value + "T00:00:00").toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" });
+	const date_full = (value) => `${parts(value)[2]}.${parts(value)[1]}.${parts(value)[0]}`;
+	const group4 = (iban) => String(iban).replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim();
+	const SHORT = { single_tax: "ЄП", military_levy: "ВЗ", ssc_self: "ЄСВ" };
+	const short = (row) => (row.charge_kind === "ssc_self" ? SHORT.ssc_self : `${SHORT[row.charge_kind]} ${row.rate} %`);
+
+	function year_value() {
+		return year_field.get_value() || String(this_year);
+	}
+
+	function load(selected) {
+		frappe.call({
+			method: FOP_TAXES_METHOD + "get_taxes",
+			args: { year: year_value() },
+			callback: (r) => {
+				current = r.message;
+				render_table(current, selected);
+				render_history(current);
+			},
+		});
+	}
+
+	function render_table(data, selected) {
+		if (!data.rows.length) {
+			table_card.html(`<div class="fop-empty">За ${esc(String(data.year))} рік ще немає нарахувань</div>`);
+			receipt_card.html('<div class="fop-empty">Немає що сплачувати</div>');
+			return;
+		}
+		let last_period = null;
+		const rows = data.rows.map((row) => {
+			const period = last_period === row.period_label ? "" : esc(row.period_label);
+			last_period = row.period_label;
+			return `<tr class="fop-row" data-kind="${row.charge_kind}" data-period="${row.tax_period}">
+				<td>${period}</td>
+				<td title="${esc(row.label)}">${esc(short(row))}</td>
+				<td class="num">${plain(row.amount)}<span class="fop-hint" title="${esc(row.explain)}">ⓘ</span></td>
+				<td class="num">${plain(row.paid)}</td>
+				<td class="col-deadline">${date_short(row.deadline)}</td>
+				<td class="col-state"><span class="fop-badge ${row.state}">${esc(row.state_label)}</span></td>
+			</tr>`;
+		});
+		table_card.html(`<table class="fop-taxes-table">
+			<thead><tr><th class="col-period">Період</th><th class="col-tax">Податок</th><th class="num">Нараховано</th><th class="num">Сплачено</th>
+			<th class="col-deadline">Строк</th><th class="col-state">Стан</th></tr></thead>
+			<tbody>${rows.join("")}
+			<tr class="fop-total"><td colspan="2">Разом ${esc(String(data.year))}</td><td class="num">${plain(data.totals.amount)}</td>
+			<td class="num">${plain(data.totals.paid)}</td><td class="col-deadline"></td>
+			<td class="col-state"><span class="fop-badge">залишок ${plain(data.totals.due)}</span></td></tr></tbody></table>`);
+		table_card.find("tr.fop-row").on("click", function () {
+			open_receipt($(this).data("kind"), $(this).data("period"));
+		});
+		const target = selected || first_due(data);
+		if (target) open_receipt(target.charge_kind, target.tax_period);
+	}
+
+	function first_due(data) {
+		const due = data.rows.filter((r) => r.due > 0);
+		return due.length ? due[due.length - 1] : data.rows[0];
+	}
+
+	function render_history(data) {
+		if (!data.history.length) {
+			history_card.html('<h6>Історія сплат</h6><div class="fop-empty">У цьому році сплат ще не було</div>');
+			return;
+		}
+		const rows = data.history.map(
+			(h) => `<tr><td>${date_full(h.posting_date)}</td><td>${esc(h.label)}</td>
+				<td>${esc(h.period_label)}</td><td class="num">${money(h.amount)}</td></tr>`
+		);
+		history_card.html(`<h6>Історія сплат</h6><table class="fop-taxes-table"><thead><tr><th>Дата</th><th>Податок</th>
+			<th>Період</th><th class="num">Сума</th></tr></thead><tbody>${rows.join("")}</tbody></table>`);
+	}
+
+	function open_receipt(charge_kind, tax_period) {
+		table_card.find("tr.fop-row").removeClass("active");
+		table_card.find(`tr.fop-row[data-kind="${charge_kind}"][data-period="${tax_period}"]`).addClass("active");
+		frappe.call({
+			method: FOP_TAXES_METHOD + "get_receipt",
+			args: { charge_kind, tax_period },
+			callback: (r) => {
+				if (r.message.need_requisites) return render_need_requisites(r.message, charge_kind, tax_period);
+				render_receipt(r.message, charge_kind, tax_period);
+			},
+		});
+	}
+
+	function render_need_requisites(info, charge_kind, tax_period) {
+		receipt_card.html(`<div class="fop-receipt-title">Квитанція · ${esc(info.tax_name)}</div>
+			<div class="fop-explain">Щоб сформувати квитанцію, вкажіть рахунок казначейства для «${esc(info.title)}».
+			Реквізити беруться в кабінеті ДПС або на сторінці «Реквізити для сплати» вашого ГУ ДПС.</div>
+			<div class="fop-actions"><button class="btn btn-primary btn-sm fop-requisites">Реквізити сплати</button></div>`);
+		receipt_card.find(".fop-requisites").on("click", () => requisites_form(info, charge_kind, tax_period));
+	}
+
+	function requisites_form(info, charge_kind, tax_period) {
+		frappe.prompt(
+			[
+				{ fieldname: "iban", fieldtype: "Data", label: "IBAN казначейства (UA..899998..)", reqd: 1 },
+				{ fieldname: "recipient", fieldtype: "Data", label: "Одержувач (назва ГУ ДПС)", reqd: 1 },
+				{ fieldname: "recipient_code", fieldtype: "Data", label: "ЄДРПОУ ГУ ДПС", reqd: 1 },
+			],
+			(values) => {
+				frappe.call({
+					method: FOP_TAXES_METHOD + "save_requisites",
+					args: { charge_kind, ...values },
+					freeze: true,
+					callback: () => open_receipt(charge_kind, tax_period),
+				});
+			},
+			`Реквізити сплати · ${info.title}`,
+			"Зберегти"
+		);
+	}
+
+	function render_receipt(data, charge_kind, tax_period) {
+		const paid = data.due <= 0;
+		receipt_card.html(`
+			<div class="fop-receipt-title">Квитанція · ${esc(data.label)} за ${esc(data.period_label)}</div>
+			<div class="fop-receipt-amount">${money(data.amount)} ₴</div>
+			<div class="fop-receipt-sub">${paid ? "сплачено" : "до " + date_long(data.deadline)}</div>
+			<div class="fop-receipt-body">
+				<img class="fop-receipt-qr" alt="QR НБУ" src="${esc(data.qr_svg)}">
+				<dl class="fop-receipt-fields">
+					<dt>Отримувач</dt><dd>${esc(data.recipient)}</dd>
+					<dt>Код</dt><dd>${esc(data.recipient_code)}</dd>
+					<dt>IBAN</dt><dd>${esc(group4(data.iban))}</dd>
+					<dt>Призначення</dt><dd>${esc(data.purpose)}</dd>
+				</dl>
+			</div>
+			<div class="fop-explain">Як пораховано: ${esc(data.explain)}</div>
+			<div class="fop-actions">
+				<button class="btn btn-primary btn-sm fop-copy">Копіювати реквізити</button>
+				<button class="btn btn-default btn-sm fop-paid" ${paid ? "disabled" : ""}>Позначити сплаченим</button>
+			</div>`);
+		receipt_card.find(".fop-copy").on("click", () => {
+			const text = [
+				`Отримувач: ${data.recipient}`,
+				`Код: ${data.recipient_code}`,
+				`IBAN: ${data.iban}`,
+				`Сума: ${data.amount.toFixed(2)} грн`,
+				`Призначення: ${data.purpose}`,
+			].join("\n");
+			frappe.utils.copy_to_clipboard(text);
+		});
+		receipt_card.find(".fop-paid").on("click", () => {
+			frappe.confirm(`Позначити сплаченим ${money(data.amount)} грн? Буде проведено платіж із основного рахунку.`, () => {
+				frappe.call({
+					method: FOP_TAXES_METHOD + "mark_paid",
+					args: { charge_kind, tax_period },
+					freeze: true,
+					callback: (r) => {
+						frappe.show_alert({ message: `Платіж ${r.message.payment} проведено`, indicator: "green" });
+						load({ charge_kind, tax_period });
+					},
+				});
+			});
+		});
+	}
+
+	load();
+};
