@@ -99,6 +99,7 @@ PAGE_LAYOUT = [
             {"fieldname": 'use_cash_basis_reporting', "label": 'Доходи і витрати касовим методом', "kind": 'check'},
             {"fieldname": 'use_budgeting', "label": 'Бюджетування', "kind": 'check'},
             {"fieldname": 'use_vat_accounting', "label": 'Регламентований облік ПДВ', "kind": 'check'},
+            {"fieldname": 'use_fop_mode', "label": 'Простий режим ФОП', "kind": 'check'},
             {"fieldname": 'default_business_line', "label": 'Основний напрям діяльності', "kind": 'link'},
         ],
     },

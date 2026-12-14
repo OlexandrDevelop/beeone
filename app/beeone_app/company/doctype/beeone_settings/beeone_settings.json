@@ -67,6 +67,7 @@
   "use_cash_basis_reporting",
   "use_budgeting",
   "use_vat_accounting",
+  "use_fop_mode",
   "tax_invoice_numbering",
   "regulated_reporting_from",
   "number_prefix",
@@ -454,6 +455,13 @@
    "fieldtype": "Check",
    "label": "Регламентований облік ПДВ",
    "default": "0"
+  },
+  {
+   "fieldname": "use_fop_mode",
+   "fieldtype": "Check",
+   "label": "Простий режим ФОП",
+   "default": "0",
+   "description": "Меню з 6 розділів для ФОП на єдиному податку 1–3 групи без ПДВ; «Розширений режим» повертає звичайне меню"
   },
   {
    "fieldname": "tax_invoice_numbering",

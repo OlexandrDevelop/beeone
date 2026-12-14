@@ -75,6 +75,7 @@ SECTIONS = {
         "use_cash_basis_reporting",
         "use_budgeting",
         "use_vat_accounting",
+        "use_fop_mode",
         "tax_invoice_numbering",
         "regulated_reporting_from",
         "number_prefix",

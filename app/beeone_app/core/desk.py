@@ -726,6 +726,56 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
     return commands
 
 
+# Режим ФОП (docs/фоп/режим-фоп.md §5): 6 розділів замість HUBS, коли ввімкнено use_fop_mode.
+# Сторінки fop-* з'являться в наступних задачах; ціль, якої немає на сайті, меню пропускає.
+FOP_HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
+    ("dashboard", "Мій ФОП", "dashboard", []),
+    ("fop-income", "Доходи", "money", [
+        ("Доходи", [
+            ("Доходи", "fop-income"),
+            ("Книга обліку доходів", "Income Book"),
+            ("Обмін з банком", "bank_exchange"),
+            ("Надходження на рахунок", "Bank Receipt"),
+            ("Надходження в касу", "Cash Receipt"),
+        ]),
+    ]),
+    ("fop-invoices", "Рахунки й акти", "sales", [
+        ("Рахунки й акти", [
+            ("Виставити рахунок", "fop-invoice"),
+            ("Рахунки на оплату", "Sales Invoice for Payment"),
+            ("Акти виконаних робіт", "Service Act"),
+            ("Клієнти", "counterparty-catalog"),
+            ("Послуги", "item-catalog"),
+        ]),
+    ]),
+    ("fop-taxes", "Податки", "finance", [
+        ("Податки", [
+            ("Податки до сплати", "fop-taxes"),
+            ("Розрахунок ЄСВ за себе", "SSC Self Calculation"),
+            ("Розрахунки з бюджетом", "Budget Settlements Report"),
+        ]),
+    ]),
+    ("fop-reports", "Звіти", "reports", [
+        ("Звіти", [
+            ("Звіти ФОП", "fop-reports"),
+            ("Регламентовані звіти", "Regulated Report"),
+            ("Календар звітності", "Reporting Calendar"),
+            ("Декларація платника ЄП", "EP FOP Return"),
+        ]),
+    ]),
+    ("settings", "Налаштування", "settings", [
+        ("Налаштування", [
+            ("Розширений режим", "accounting-settings"),
+            ("Організація", "Organization"),
+            ("Облікова політика", "Accounting Policy"),
+            ("Налаштування звітності", "Reporting Setting"),
+            ("Параметри податків", "Tax Parameter"),
+            ("Банк", "fop-bank"),
+        ]),
+    ]),
+]
+
+
 # об'єкти, які в меню відкриває сторінка: «Номенклатура» і «Контрагенти» — каталоги замість списків Item і Counterparty
 REPLACED_BY_PAGE = {("doctype", "Item"): "item-catalog", ("doctype", "Counterparty"): "counterparty-catalog"}
 
@@ -749,10 +799,14 @@ def _home_command() -> dict[str, Any]:
 
 def beeone_sections(user: str | None = None) -> list[dict[str, Any]]:
     """Адаптер до контракту beeone: 9 розділів інтерфейсу (HUBS) {id, label, icon, order, commands}."""
-    desk = get_desk_sections(user=user)
+    from beeone_app.company.fop_mode import is_fop_mode
+
+    fop = is_fop_mode()
+    # у режимі ФОП розділи — лише явні пункти FOP_HUBS, без решти об'єктів підсистем
+    desk = {} if fop else get_desk_sections(user=user)
     listed = _listed_targets()
     result: list[dict[str, Any]] = []
-    for idx, (hub_id, label, icon, groups) in enumerate(HUBS):
+    for idx, (hub_id, label, icon, groups) in enumerate(FOP_HUBS if fop else HUBS):
         commands = _hub_commands(hub_id, groups, desk, listed, user)
         if not commands:
             continue

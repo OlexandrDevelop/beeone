@@ -14,7 +14,7 @@ from beeone_app.core import desk
 
 def _targets(disabled):
 	frappe.local.beeone_target_sections = None
-	with mock.patch("beeone_app.company.settings.is_enabled", side_effect=lambda option: option not in disabled):
+	with mock.patch("beeone_app.company.settings.is_enabled", side_effect=lambda option: option not in disabled and option != "use_fop_mode"):
 		return {c["target"] for s in desk.beeone_sections("Administrator") for c in s["commands"]}
 
 
