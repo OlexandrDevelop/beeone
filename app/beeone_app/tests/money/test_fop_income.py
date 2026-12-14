@@ -41,8 +41,9 @@ class TestFopIncome(BeeOneTestCase):
         values.setdefault("counterparty_name", "ТОВ Замовник")
         return make_bank_statement_line(bank_account=account or self.account, amount=amount, operation_date=self.day, **values)
 
-    def book(self, document, kinds=("income", "non_income")):
-        return frappe.get_all("Tax Book Entry", filters={"source_document": document, "entry_kind": ["in", list(kinds)]},
+    def book(self, document, kinds=("income", "non_income"), doctype="Bank Receipt"):
+        # the numbers of the receipts of the two doctypes can coincide: the registrar is the pair
+        return frappe.get_all("Tax Book Entry", filters={"source_document_type": doctype, "source_document": document, "entry_kind": ["in", list(kinds)]},
                               fields=["entry_kind", "amount", "organization", "counterparty"])
 
     def income(self):
@@ -131,13 +132,13 @@ class TestFopIncome(BeeOneTestCase):
         receipt = frappe.get_doc("Cash Receipt", result["document"])
         self.assertEqual((receipt.docstatus, receipt.operation_kind, receipt.document_amount), (1, "customer_payment", 500))
         self.assertEqual(receipt.counterparty, frappe.db.get_value("Counterparty", {"predefined_id": "retail_customer"}))
-        self.assertEqual([(e.entry_kind, e.amount) for e in self.book(receipt.name)], [("income", 500)])
+        self.assertEqual([(e.entry_kind, e.amount) for e in self.book(receipt.name, doctype="Cash Receipt")], [("income", 500)])
         self.assertEqual(self.income(), 500)
         kinds = [r for r in fop_income.get_feed(self.org, self.day, self.day)["rows"] if r["document"] == receipt.name]
         self.assertEqual((kinds[0]["source"], kinds[0]["income"]), ("Каса", True))
         fop_income.switch("Cash Receipt", receipt.name, "non_income", fop_income.OWNER)
         self.assertEqual(self.income(), 0)
-        self.assertEqual([e.entry_kind for e in self.book(receipt.name)], ["non_income"])
+        self.assertEqual([e.entry_kind for e in self.book(receipt.name, doctype="Cash Receipt")], ["non_income"])
 
     def test_manual_bank_income_for_a_client(self):
         client = make_cp()
