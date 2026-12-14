@@ -210,9 +210,14 @@ OFFSET_RULES = {
 }
 
 
-def _match(code, debits, credits) -> list[tuple]:
+EXCHANGE_CODES = ("УП-ВЗЛ-1", "УП-ВЗЛ-6")
+
+
+def _match(code, debits, credits, exchange=False):
     """Pairs of (debit leg, credit leg, amount, debit currency, credit currency): the legs of one group are matched
-    in the order of the movements, a leg that is larger than its counterpart is split between several entries."""
+    in the order of the movements, a leg that is larger than its counterpart is split between several entries.
+    Returns (pairs, rest): `rest` is [(leg, amount, currency)] of what is left unmatched. With `exchange` (УП-ВЗЛ-1, УП-ВЗЛ-6)
+    the rest is the exchange difference between the sides (А1 of the document); otherwise it is an error."""
     debits = [dict(item, rest=item["amount"], rest_currency=(item["currency"] or (None, 0))[1]) for item in debits]
     credits = [dict(item, rest=item["amount"], rest_currency=(item["currency"] or (None, 0))[1]) for item in credits]
 
@@ -232,10 +237,15 @@ def _match(code, debits, credits) -> list[tuple]:
             i += 1
         if credits[j]["rest"] <= 0.005:
             j += 1
-    left = sum(item["rest"] for item in debits[i:]) + sum(item["rest"] for item in credits[j:])
-    if left > TOLERANCE * (len(debits) + len(credits)):
+    rest = [
+        (item, item["rest"], (item["currency"][0], item["rest_currency"]) if item["currency"] else None)
+        for item in debits[i:] + credits[j:]
+        if item["rest"] > 0.005
+    ]
+    left = sum(amount for _item, amount, _currency in rest)
+    if left > TOLERANCE * (len(debits) + len(credits)) and not exchange:
         frappe.throw(f"Не вдалося сформувати управлінську проводку {code}: суми боргів сторін не збігаються на {left:.2f}")
-    return pairs
+    return pairs, rest
 
 
 def debt_offset_entries(doc, movements) -> list[dict]:
@@ -251,9 +261,38 @@ def debt_offset_entries(doc, movements) -> list[dict]:
                 ].append(item)
     chart, rows = _chart(), []
     for (code, name, organization), sides in groups.items():
-        for debit, credit, amount, debit_currency, credit_currency in _match(code, sides["debit"], sides["credit"]):
+        pairs, rest = _match(code, sides["debit"], sides["credit"], exchange=code in EXCHANGE_CODES)
+        for debit, credit, amount, debit_currency, credit_currency in pairs:
             rows.append(_post(doc, chart, code, name, debit["account"], credit["account"], amount, debit["values"],
                 credit["values"], debit_currency, credit_currency, prefer="debit", organization=organization))
+        # the sides differ (the documents of 1С: the amounts in the accounting currency of the debts are not equal):
+        # the difference is the exchange difference, as in the closing of the month (УП-ЗМ-3/4)
+        result_values = (_predefined_item("exchange_loss"), doc.get("business_line"), None)
+        gain_values = (_predefined_item("exchange_gain"), doc.get("business_line"))
+        for leg_, amount, currency in rest:
+            text = f"{name} (курсова різниця)"
+            if leg_["side"] == "debit":
+                rows.append(_post(doc, chart, code, text, leg_["account"], "60", amount, leg_["values"], gain_values,
+                    currency, None, organization=organization))
+            else:
+                rows.append(_post(doc, chart, code, text, "70", leg_["account"], amount, result_values, leg_["values"],
+                    None, currency, organization=organization))
+    return rows
+
+
+def debt_offset_income_expense(doc, entries) -> list[dict]:
+    """«Доходи і витрати» of the exchange difference of a Debt Offset: income `exchange_gain` (Кт 60) and expense
+    `exchange_loss` (Дт 70) are the turnover of those entries, so that 60/70 and the register agree."""
+    gain = round(sum(float(row.get("amount") or 0) for row in entries if row.get("credit_account") == "60"), 2)
+    loss = round(sum(float(row.get("amount") or 0) for row in entries if row.get("debit_account") == "70"), 2)
+    base = {"organization": doc.get("organization"), "department": None, "business_line": doc.get("business_line")}
+    rows = []
+    if gain:
+        rows.append({**base, "income_expense_item": _predefined_item("exchange_gain"), "income": gain, "expense": 0,
+            "direction": "receipt"})
+    if loss:
+        rows.append({**base, "income_expense_item": _predefined_item("exchange_loss"), "income": 0, "expense": loss,
+            "direction": "expense"})
     return rows
 
 

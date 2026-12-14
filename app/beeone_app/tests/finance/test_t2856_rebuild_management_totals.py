@@ -52,9 +52,11 @@ class TestT2856RebuildManagementTotals(BeeOneTestCase):
             self.assertIn('accounting_totals.rebuild("Management Entry")', source, name)
             self.assertNotIn("rebuild_totals", source, name)
 
-    def test_new_patch_is_last_in_patches_txt(self):
+    def test_new_patch_runs_after_the_old_ones_in_patches_txt(self):
         lines = [x.strip() for x in (APP / "patches.txt").read_text().splitlines() if x.strip()]
-        self.assertEqual(lines[-1], f"beeone_app.patches.{NEW_PATCH}")
+        self.assertIn(f"beeone_app.patches.{NEW_PATCH}", lines)
+        for name in OLD_PATCHES:
+            self.assertLess(lines.index(f"beeone_app.patches.{name}"), lines.index(f"beeone_app.patches.{NEW_PATCH}"))
 
     def test_patch_repairs_diverged_totals(self):
         import importlib

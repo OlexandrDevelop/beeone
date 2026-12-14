@@ -63,7 +63,9 @@ class DebtOffset(BeeOneDocument):
     def make_movements(self):
         result = collect_movements(self)
         # УП-ВЗЛ-1…6: the amounts are those of the settlement movements (in each organization of the document)
-        from beeone_app.finance.management_postings import debt_offset_entries
+        from beeone_app.finance.management_postings import debt_offset_entries, debt_offset_income_expense
 
         result["Management Entry"] = debt_offset_entries(self, result)
+        # the difference between the sides (УП-ВЗЛ-1/6, А1) is the exchange difference: 60/70 and the register agree (T-2857)
+        result["Income Expense"] = debt_offset_income_expense(self, result["Management Entry"])
         return result
