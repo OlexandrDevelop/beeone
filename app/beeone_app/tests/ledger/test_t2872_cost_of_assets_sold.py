@@ -33,7 +33,7 @@ class TestCostOfAssetsSold(PostingCase):
         return {"account_purpose": "income_expense", "organization": ["is", "not set"], "warehouse": ["is", "not set"],
             "object_type": "Income Expense Item", "object": item}
 
-    def item(self):
+    def sold_item(self):
         item = frappe.db.get_value("Income Expense Item", {"predefined_id": "cost_of_assets_sold"}, "name")
         self.assertTrue(item)
         return item
@@ -44,7 +44,7 @@ class TestCostOfAssetsSold(PostingCase):
     def test_patch_replaces_only_the_default_972(self):
         from beeone_app.patches import t2872_cost_of_assets_sold_943 as patch
 
-        item = self.item()
+        item = self.sold_item()
         frappe.db.delete("Ledger Account Mapping", self.mapping_filters(item))
         row = frappe.get_doc({"doctype": "Ledger Account Mapping", "account_purpose": "income_expense",
             "object_type": "Income Expense Item", "object": item, "account": "972", "expense_element": "other"})
