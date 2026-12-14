@@ -134,6 +134,7 @@ DOCUMENTS = [
     "beeone_app.retail.doctype.pos_cash_movement.pos_cash_movement_movements.ensure_movement_registers",
     "beeone_app.assets.doctype.asset_modernization.asset_modernization.ensure_movement_registers",
     "beeone_app.assets.doctype.asset_revaluation.asset_revaluation.ensure_movement_registers",
+    "beeone_app.assets.doctype.asset_impairment.asset_impairment.ensure_movement_registers",
     "beeone_app.assets.doctype.lease_interest_accrual.lease_interest_accrual.ensure_movement_registers",
     "beeone_app.assets.doctype.leased_asset_receipt.leased_asset_receipt.ensure_movement_registers",
     "beeone_app.assets.doctype.rent_accrual.rent_accrual.ensure_movement_registers",

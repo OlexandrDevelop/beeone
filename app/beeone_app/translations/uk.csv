@@ -5472,3 +5472,11 @@ Operation Norm Hours,"Норма часу, год"
 Operation Rate,Розцінка
 Auto Filled,Заповнено автоматично
 Ставку податку на прибуток не задано: податок на прибуток не нараховано,Ставку податку на прибуток не задано: податок на прибуток не нараховано
+Asset Impairment,Зменшення корисності майна
+Asset Impairment Item,Рядок зменшення корисності майна
+Carrying Amount,Балансова вартість
+Recoverable Amount,Сума очікуваного відшкодування
+Impairment Loss,Втрата від зменшення корисності
+Impairment Reversal,Відновлення корисності
+Total Impairment Loss,Разом втрати від зменшення корисності
+Total Impairment Reversal,Разом відновлення корисності

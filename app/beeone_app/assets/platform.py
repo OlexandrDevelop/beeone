@@ -486,6 +486,7 @@ for _doctype, _sub, _col in (
     ("Asset Transfer", "Необоротні активи", None),
     ("Asset Modernization", "Необоротні активи", None),
     ("Asset Revaluation", "Необоротні активи", None),
+    ("Asset Impairment", "Необоротні активи", None),
     ("Depreciation", "Амортизація", None),
     ("Asset Disposal", "Необоротні активи", None),
     ("Asset Count", "Необоротні активи", None),

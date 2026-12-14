@@ -75,6 +75,7 @@ import beeone_app.ledger.postings.other_settlements  # noqa: F401  # BUH-221
 import beeone_app.ledger.postings.provisions  # noqa: F401  # BUH-228
 import beeone_app.ledger.postings.vacation_reserve  # noqa: F401  # BUH-264
 import beeone_app.ledger.postings.asset_revaluation  # noqa: F401  # BUH-225
+import beeone_app.ledger.postings.asset_impairment  # noqa: F401  # T-2869
 import beeone_app.ledger.postings.first_event_vat  # noqa: F401  # T-2717
 
 

@@ -112,8 +112,11 @@ def _movement(org, d1, d2, gross, wear, exact):
         4: -balance(org, before, wear, assets),
         5: flow(org, d1, d2, dr=gross, not_cr=gross, exact=exact),
         8: flow(org, d1, d2, cr=gross, not_dr=gross, exact=exact),
-        9: flow(org, d1, d2, dr=wear, not_cr=wear, dr_assets=assets),
-        10: flow(org, d1, d2, cr=wear, not_dr=wear, cr_assets=assets),
+        # the impairment (Дт 972 Кт 13x) and its reversal (Дт 13x Кт 742) are not the depreciation and not the disposal: column 11
+        9: flow(org, d1, d2, dr=wear, not_cr=[*wear, "742"], dr_assets=assets),
+        10: flow(org, d1, d2, cr=wear, not_dr=[*wear, "972"], cr_assets=assets),
+        11: (flow(org, d1, d2, cr=wear, dr=["972"], cr_assets=assets)
+             - flow(org, d1, d2, dr=wear, cr=["742"], dr_assets=assets)),
         14: balance(org, d2, gross, exact=exact),
         15: -balance(org, d2, wear, assets),
     }
