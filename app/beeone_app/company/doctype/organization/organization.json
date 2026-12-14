@@ -35,6 +35,7 @@
   "main_cash_box",
   "own_counterparty",
   "consolidation_parent",
+  "consolidation_share",
   "pfu_counterparty",
   "tab_policy",
   "current_tax_system",
@@ -217,6 +218,13 @@
    "label": "Parent Organization (for consolidation)",
    "options": "Organization",
    "description": "Материнська організація групи: консолідована фінзвітність складається за нею"
+  },
+  {
+   "fieldname": "consolidation_share",
+   "fieldtype": "Percent",
+   "label": "Parent Ownership Share (%)",
+   "depends_on": "consolidation_parent",
+   "description": "Частка володіння материнської організації в капіталі цієї організації; порожньо — 100 %. Решта — частка неконтрольованих власників"
   },
   {
    "fieldname": "pfu_counterparty",

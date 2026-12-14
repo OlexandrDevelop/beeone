@@ -86,10 +86,8 @@ def _signature(head):
 
 
 def pages(doc, head):
-    from beeone_app.ledger.report.balance_sheet_f1.balance_sheet_f1 import F1_LINES
-
     f1 = balance(doc)
-    rows = [(str(line[0]), line[1], _amount(f1[str(line[0])][0]), _amount(f1[str(line[0])][1])) for line in F1_LINES]
+    rows = [(str(line[0]), line[1], _amount(f1[str(line[0])][0]), _amount(f1[str(line[0])][1])) for line in fk.f1k_lines()]
     page1 = (_head(doc, head, "Форма № 1-к", "Консолідований баланс (Звіт про фінансовий стан)",
                    fc.balance_date_text(doc))
              + _table("Ф1-к", ("Код рядка", "Показник", "На початок звітного періоду", "На кінець звітного періоду"), rows)

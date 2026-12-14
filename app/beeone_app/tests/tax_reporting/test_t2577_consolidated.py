@@ -5,6 +5,8 @@
 Ф4-к J0902102) and Ф6 «Інформація за сегментами» (fin_segments, S0106007) — the kinds, the group by «Материнська
 організація», the intragroup sales and balances excluded, the segments by the business lines, the XML by the XSD."""
 
+from decimal import Decimal
+
 import frappe
 from frappe.utils import getdate
 
@@ -135,11 +137,14 @@ class TestConsolidated(BeeOneTestCase):
         # the registered capital of the parent (the result of the year is not closed to 44)
         self.assertEqual(rows[("Ф4-к", "4300")]["value"], 300)
 
-    def test_minority_share_is_a_warning(self):
+    def test_minority_share_unset_is_a_warning(self):
         checks = {c["check_code"]: c for c in fin_consolidated.run_controls(self.filters)}
         self.assertEqual(checks["ФК-1"]["result"], "Попередження")
-        self.assertEqual(checks["ФК-1"]["check_text"], "Частка неконтрольованих власників не розраховується")
+        self.assertEqual(checks["ФК-1"]["check_text"], fin_consolidated.MINORITY)
         self.assertEqual(checks["ФК-2"]["result"], "Пройдено")
+        self.assertEqual(checks["ФК-5"]["result"], "Попередження")
+        rows = _rows(self.filters, fin_consolidated)
+        self.assertEqual(rows[("Ф1-к", "1490")]["value"], 0)  # 100 % owned: no minority
 
     def test_xml_passes_the_xsd(self):
         rows = [{"section": r["section"], "row_code": r["row_code"], "value": r["value"], "formula": r["formula"],
@@ -151,7 +156,7 @@ class TestConsolidated(BeeOneTestCase):
         self.assertEqual((f1["HKATOTTG"], f1["HZY"]), (KATOTTG, "2026"))
         self.assertEqual(f1["R1125G4"], "1800")
         self.assertEqual(f1["R1300G4"], f1["R1900G4"])
-        self.assertNotIn("R1490G4", f1)
+        self.assertIn(f1.get("R1490G4"), (None, "0"))
         f2 = xml_export.parse(files[1][1])[2]
         self.assertEqual((f2["R2000G3"], f2["R2050G3"]), ("1800", "700"))
         f4 = xml_export.parse(files[3][1])[2]
@@ -190,6 +195,85 @@ class TestConsolidated(BeeOneTestCase):
         self.assertIn("Консолідований баланс", pages[0])
         self.assertIn("Дебіторська заборгованість за продукцію, товари, роботи, послуги", pages[0])
         self.assertIn("За аналогічний період попереднього року", pages[1])
+
+
+def _group_sale(org, buyer_cp, price, cost):
+    """One document of the seller: Дт 36 Кт 702 by the buyer and Дт 902 Кт 281 of the cost (one registrar)."""
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+
+    base = {"organization": org, "posting_date": "2026-05-10", "amount": price}
+    rows = [{**base, "account_dr": "361", "account_cr": "702", "subconto_dr_kind_1": "counterparty",
+             "subconto_dr_1": buyer_cp},
+            {**base, "account_dr": "902", "account_cr": "281", "amount": cost}]
+    with register_write():
+        RecordSet("Ledger Entry", "Ledger Operation", f"TEST-LO-{frappe.generate_hash(length=8)}").replace(rows)
+
+
+class TestUnrealizedProfitAndMinority(BeeOneTestCase):
+    """The subsidiary (80 % owned) sold goods for 500 (cost 300) to the parent, which holds them all, and goods for 400
+    (cost 100) outside the group: the markup 200 stays in the stock of the parent."""
+
+    def setUp(self):
+        super().setUp()
+        from datetime import date, datetime, timedelta
+
+        from frappe.beeone.registers.posting import Moment
+
+        from beeone_app.tests.factories.company import make_business_unit
+        from beeone_app.tests.factories.inventory import put_record
+        from beeone_app.tests.factories.products import make_item_batch
+
+        self.parent = make_organization().name
+        self.child = make_organization(consolidation_parent=self.parent, consolidation_share=80).name
+        cp_parent, cp_child = _counterparty_of(self.parent), _counterparty_of(self.child)
+        outside = make_counterparty().name
+        p, s = self.parent, self.child
+        _entry(p, "311", "401", 300000)
+        _entry(s, "311", "401", 1000000)
+        _entry(s, "281", "631", 400000, cr_cp=outside)
+        _group_sale(s, cp_parent, 500000, 300000)
+        _entry(s, "361", "702", 400000, dr_cp=outside)
+        _entry(s, "902", "281", 100000)
+        _entry(p, "281", "631", 500000, cr_cp=cp_child)
+        batch = make_item_batch(supplier=cp_child)
+        moment = Moment(date(2026, 6, 20), timedelta(0), datetime(2026, 6, 20), "AAB")
+        put_record("Stock", "receipt", moment=moment, amount=500000, organization=p,
+                   warehouse=make_business_unit(unit_type="warehouse").name, item=batch.item, qty=10, batch=batch.name)
+
+    def test_unrealized_profit_is_excluded_from_the_stock(self):
+        by_seller, total = fin_consolidated.unrealized_profit([self.parent, self.child], "2026-12-31")
+        self.assertEqual((by_seller, total), ({self.child: 200000}, 200000))
+        values, excluded = fin_consolidated.balance(self.parent, "2026-12-31")
+        self.assertEqual((values["1104"]["closing"], values["1100"]["closing"]), (300, 300))
+        self.assertEqual(excluded["1100"]["closing"], 200000)
+        self.assertEqual(values["1300"]["closing"], values["1900"]["closing"])
+        results, _sales = fin_consolidated.results(self.parent, "2026-12-31")
+        self.assertEqual((results["2000"]["current"], results["2050"]["current"], results["2090"]["current"]),
+                         (400, 100, 300))
+        self.assertEqual(results["2350"]["current"], 300)
+
+    def test_minority_share_in_the_balance_and_the_result(self):
+        values, _excluded = fin_consolidated.balance(self.parent, "2026-12-31")
+        # 20 % of the equity of the subsidiary 1 500 less the markup of its sales 200
+        self.assertEqual(values["1490"]["closing"], 260)
+        self.assertEqual(values["1420"]["closing"], 40)
+        self.assertEqual(values["1495"]["closing"], 1600)
+        results, _sales = fin_consolidated.results(self.parent, "2026-12-31")
+        # 20 % of the result of the subsidiary 500 less the markup 200
+        self.assertEqual((results["2470"]["current"], results["2480"]["current"]), (60, 0))
+        rows = _rows(dict(organization=self.parent, **FILTERS), fin_consolidated)
+        self.assertEqual((rows[("Ф1-к", "1490")]["value"], rows[("Ф2-к", "2470")]["value"]), (260, 60))
+        checks = {c["check_code"]: c for c in fin_consolidated.run_controls(dict(organization=self.parent, **FILTERS))}
+        self.assertEqual(checks["ФК-1"]["result"], "Пройдено")
+
+    def test_share_is_validated(self):
+        org = frappe.get_doc("Organization", self.child)
+        org.consolidation_share = 120
+        self.assertRaises(frappe.ValidationError, org.save)
+        org.consolidation_share = -5
+        self.assertRaises(frappe.ValidationError, org.save)
+        self.assertEqual(fin_consolidated.share_of(self.child), Decimal("0.8"))
+        self.assertEqual(fin_consolidated.share_of(self.parent), Decimal(1))
 
 
 class TestSegments(BeeOneTestCase):

@@ -220,6 +220,15 @@ class Organization(BeeOneCatalog):
         self._check_main_cash_box()
         self._check_own_counterparty()
         self._check_consolidation_parent()
+        self._check_consolidation_share()
+
+    def _check_consolidation_share(self):
+        """The ownership share of the parent: not more than 100 %; empty (0) means 100 %."""
+        share = float(self.get("consolidation_share") or 0)
+        if not self.get("consolidation_parent"):
+            self.consolidation_share = None
+        elif not 0 <= share <= 100:
+            frappe.throw(_("Частка володіння материнської організації має бути від 0 до 100 %"))
 
     def _check_consolidation_parent(self):
         """The group of the consolidated statements is one level: the parent is not the organization itself and has
