@@ -330,7 +330,7 @@ class TestTransferRecognition(MoneyCase):
 
 class TestReport(MoneyCase):
     def run_report(self, **filters):
-        from beeone_app.sales.report.delivery_cash_on_delivery import delivery_cash_on_delivery as report
+        from beeone_app.sales.report.delivery_cash_on_delivery_report import delivery_cash_on_delivery_report as report
 
         columns, data, _m, _c, summary = report.execute({"organization": self.org, **filters})
         return data, {s["label"]: s["value"] for s in summary}
@@ -364,7 +364,7 @@ class TestReport(MoneyCase):
 
     def test_the_draft_of_the_receipt_of_services_for_the_act(self):
         """М5: the delivery cost for our account comes with the act — a draft «Прибуткова накладна» with the item of expenses (ЕН-4)."""
-        from beeone_app.sales.report.delivery_cash_on_delivery import delivery_cash_on_delivery as report
+        from beeone_app.sales.report.delivery_cash_on_delivery_report import delivery_cash_on_delivery_report as report
 
         from beeone_app.tests.factories.products import make_item
 

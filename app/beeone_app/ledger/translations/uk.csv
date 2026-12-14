@@ -785,7 +785,7 @@ works_share,Частка виконаних робіт (обсягу послу�
 cost_share,Частка понесених витрат,Revenue Recognition
 Done To The Date,Виконано на дату балансу,Revenue Recognition
 Total Expected,Загалом за договором,Revenue Recognition
-Completion Percent,Ступінь завершеності, %,Revenue Recognition
+Completion Percent,"Ступінь завершеності, %",Revenue Recognition
 Revenue Since The Start,Дохід з початку договору,Revenue Recognition
 Revenue Already Recognized,Уже визнано доходу,Revenue Recognition
 Revenue Of The Period,Дохід періоду,Revenue Recognition

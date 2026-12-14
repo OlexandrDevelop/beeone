@@ -36,6 +36,7 @@ OTHER_POSTING_TESTS = (
     "delivery/test_t2788_money.py",  # ЕН-1, ЕН-2, НД-1…НД-3 (T-2788)
     "ledger/test_t2824_fx_loans_leases.py",  # СР-6б, СР-6в, НР-7б, НР-7в (T-2824)
     "ledger/test_t2867_deferred_income.py",  # ДМП-1, ВД-1 (T-2867)
+    "assets/test_t2869_asset_impairment.py",  # ЗК-1…ЗК-4 (T-2869)
 )
 
 

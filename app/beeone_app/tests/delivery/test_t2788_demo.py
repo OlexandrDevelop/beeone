@@ -86,7 +86,7 @@ class TestDemoDelivery(DeliveryCase):
         lines = frappe.get_all("Bank Statement Line", filters={"line_state": "new"}, fields=["recognition_note"])
         self.assertTrue(any("різниця" in (line.recognition_note or "") for line in lines), lines)
         # an overdue transfer for the report
-        from beeone_app.sales.report.delivery_cash_on_delivery import delivery_cash_on_delivery as report
+        from beeone_app.sales.report.delivery_cash_on_delivery_report import delivery_cash_on_delivery_report as report
 
         _c, data, _m, _x, summary = report.execute({"organization": self.demo.org, "variant": "overdue_transfers"})
         self.assertEqual(len(data), 1)

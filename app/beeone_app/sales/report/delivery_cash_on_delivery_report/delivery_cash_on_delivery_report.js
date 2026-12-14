@@ -18,7 +18,7 @@ frappe.query_reports["Delivery Cash On Delivery Report"] = {
 			const names = (report.data || []).map((row) => row.waybill).filter(Boolean);
 			if (!names.length) return frappe.msgprint(__("Немає ЕН для акта"));
 			frappe.call({
-				method: "beeone_app.sales.report.delivery_cash_on_delivery.delivery_cash_on_delivery.create_purchase_receipt_draft",
+				method: "beeone_app.sales.report.delivery_cash_on_delivery_report.delivery_cash_on_delivery_report.create_purchase_receipt_draft",
 				args: { organization: values.organization, provider: values.provider || "nova_poshta", waybills: names },
 				freeze: true,
 			}).then((r) => frappe.set_route("Form", "Purchase Receipt", r.message.document));
