@@ -14,7 +14,8 @@ from frappe.utils import flt, getdate
 from beeone_app.tax_reporting import enums
 
 MIN_DATE = "2000-01-01"
-ORG_OVERRIDE_PARAMETERS = ("deadline_days", "pn_register_days", "ssc_rate")
+# ep1_rate / ep2_rate: the rate of groups 1-2 is set by the local council (PKU art. 293.2), so it depends on the organization
+ORG_OVERRIDE_PARAMETERS = ("deadline_days", "pn_register_days", "ssc_rate", "ep1_rate", "ep2_rate")
 PERCENT_PARAMETERS = (
     "ssc_rate",
     "pit_rate",

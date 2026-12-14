@@ -93,7 +93,7 @@ AMOUNT_PARAMETERS = [
     "profit_diff_income_threshold",
 ]
 # Docs: перевизначення для організації дозволено лише для цих параметрів.
-ORG_OVERRIDE_PARAMETERS = ["deadline_days", "pn_register_days", "ssc_rate"]
+ORG_OVERRIDE_PARAMETERS = ["deadline_days", "pn_register_days", "ssc_rate", "ep1_rate", "ep2_rate"]
 NATIONWIDE_PARAMETERS = ["min_wage", "living_wage", "pit_rate", "profit_tax_rate", "vat_registration_limit"]
 
 
@@ -262,9 +262,9 @@ class TestZvt004TaxParameterStructure(BeeOneTestCase):
         self.assertIn("значення вже задано", message)
 
     def test_organization_override_restricted(self):
-        """AC3: перевизначення для організації лише для deadline_days, pn_register_days, ssc_rate."""
+        """AC3: перевизначення для організації лише для deadline_days, pn_register_days, ssc_rate, ep1_rate, ep2_rate (T-2886)."""
         org = self._org()
-        values = {"deadline_days": 30, "pn_register_days": 10, "ssc_rate": 8}
+        values = {"deadline_days": 30, "pn_register_days": 10, "ssc_rate": 8, "ep1_rate": 5, "ep2_rate": 15}
         for parameter in ORG_OVERRIDE_PARAMETERS:
             with self.subTest(parameter=parameter):
                 doc = self._insert(parameter=parameter, value=values[parameter], organization=org)

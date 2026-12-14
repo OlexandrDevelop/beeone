@@ -44,6 +44,10 @@ KIND_LABELS = {"legal_entity": "Юридична особа (ТОВ)", "individu
 TAX_LABELS = {"general": "Загальна система", "simplified_1": "Єдиний податок, 1 група",
 	"simplified_2": "Єдиний податок, 2 група", "simplified_3": "Єдиний податок, 3 група",
 	"simplified_4": "Єдиний податок, 4 група"}
+MODE_LABELS = {"simple": "Простий режим ФОП (рекомендовано)", "full": "Повний облік"}
+# єдиний податок 1–2 групи: ставку встановлює місцева рада (ПКУ п. 293.2), не більше граничної з Tax Parameter
+COUNCIL_PARAMETERS = {"simplified_1": "ep1_rate", "simplified_2": "ep2_rate"}
+COUNCIL_COMMENT = "Рішення місцевої ради"
 PERIOD_LABELS = {"month": "Щомісяця", "quarter": "Щокварталу"}
 DEMO = {
 	"kind": "legal_entity",
@@ -146,6 +150,20 @@ def validate(values) -> frappe._dict:
 	v.iban = _digits(v.iban).upper() or None
 	if v.iban:
 		v.iban = validate_iban(v.iban)
+	v.mode = _code(MODE_LABELS, v.mode) if v.mode else "full"
+	if v.mode not in MODE_LABELS:
+		frappe.throw(_("Невідомий режим обліку: {0}").format(v.mode))
+	# простий режим — лише ФОП на єдиному податку 1–3 групи без ПДВ (docs/фоп/режим-фоп.md)
+	if not (fop and v.tax_system in ("simplified_1", "simplified_2", "simplified_3") and not v.vat_payer):
+		v.mode = "full"
+	# порожньо (0) — ставка не перевизначається, діє гранична
+	v.council_rate = (flt(v.council_rate) or None) if fop and v.tax_system in COUNCIL_PARAMETERS else None
+	if v.council_rate is not None:
+		from beeone_app.company.tax_parameters import tax_parameter
+
+		limit = tax_parameter(COUNCIL_PARAMETERS[v.tax_system], None, v.accounting_start_date)
+		if v.council_rate < 0 or v.council_rate > flt(limit if limit is not None else 100):
+			frappe.throw(_("Ставка за рішенням ради має бути від 0 до {0} %").format(flt(limit if limit is not None else 100)))
 	options = v.options or []
 	if isinstance(options, str):
 		options = json.loads(options)
@@ -239,6 +257,15 @@ def _create(v) -> dict:
 		settings.set(option, 1)
 	settings.save(ignore_permissions=True)
 	clear_settings_cache()
+	if v.mode == "simple":
+		# T-2886: простий режим вимикає опції кроку 5 (вони ігноруються)
+		from beeone_app.company import fop_mode
+
+		fop_mode.enable(org.name)
+	if v.council_rate is not None:
+		frappe.get_doc({"doctype": "Tax Parameter", "parameter": COUNCIL_PARAMETERS[v.tax_system], "organization": org.name,
+			"valid_from": v.accounting_start_date, "value": v.council_rate, "comment": COUNCIL_COMMENT}).insert(
+			ignore_permissions=True)
 	frappe.db.set_default(ANSWERS_KEY, None)
 	return {"organization": org.name, "warehouse": warehouse, "department": department, "cash_box": cash_box,
 		"bank_account": bank_account}
@@ -268,7 +295,7 @@ def _code(labels: dict, label):
 def _defaults() -> dict:
 	return {"kind": "legal_entity", "tax_system": "general", "vat_return_periodicity": "month",
 		"accounting_start_date": str(get_first_day(nowdate())), "accounting_currency": "UAH",
-		"warehouse": _("Основний склад"), "department": _("Основний підрозділ"), "cash_box": _("Основна каса")}
+		"mode": "simple", "warehouse": _("Основний склад"), "department": _("Основний підрозділ"), "cash_box": _("Основна каса")}
 
 
 def _merged(values=None) -> dict:
@@ -277,6 +304,7 @@ def _merged(values=None) -> dict:
 	data["kind"] = _code(KIND_LABELS, data.get("kind"))
 	data["tax_system"] = _code(TAX_LABELS, data.get("tax_system"))
 	data["vat_return_periodicity"] = _code(PERIOD_LABELS, data.get("vat_return_periodicity"))
+	data["mode"] = _code(MODE_LABELS, data.get("mode"))
 	return data
 
 
@@ -284,7 +312,7 @@ def load_answers() -> dict:
 	"""Значення кроку: відповіді, підписи списків."""
 	data = _merged()
 	return {**data, "kind": KIND_LABELS.get(data["kind"]), "tax_system": TAX_LABELS.get(data["tax_system"]),
-		"vat_return_periodicity": PERIOD_LABELS.get(data["vat_return_periodicity"]),
+		"vat_return_periodicity": PERIOD_LABELS.get(data["vat_return_periodicity"]), "mode": MODE_LABELS.get(data["mode"]),
 		**{o: cint(o in (data.get("options") or [])) for o in OPTION_FIELDS}}
 
 
@@ -293,7 +321,7 @@ ERROR_FIELDS = (
 	("Вкажіть назву", "title"), ("ЄДРПОУ", "code"), ("РНОКПП", "code"), ("Код ЄДРПОУ", "code"), ("Вкажіть ПІБ", "proprietor_name"),
 	("Невідомий вид", "kind"), ("Невідома система", "tax_system"), ("Ставка єдиного", "single_tax_rate"), ("Юридична особа не може", "tax_system"),
 	("Єдиний податок 4", "tax_system"), ("Платник єдиного", "vat_payer"), ("ІПН", "vat_number"), ("Квартальна", "vat_return_periodicity"), ("Немає валюти", "accounting_currency"),
-	("IBAN", "iban"),
+	("IBAN", "iban"), ("Ставка за рішенням", "council_rate"), ("Невідомий режим", "mode"),
 )
 
 
@@ -327,6 +355,15 @@ def setup_needed() -> bool:
 	return _empty()
 
 
+def fop_mode_needed() -> bool:
+	"""Крок «Як вам зручніше?»: порожня база і ФОП на єдиному податку 1–3 групи без ПДВ у збережених відповідях."""
+	if not _empty():
+		return False
+	data = _merged()
+	return (data.get("kind") == "individual_entrepreneur" and data.get("tax_system") in ("simplified_1", "simplified_2",
+		"simplified_3") and not cint(data.get("vat_payer")))
+
+
 def setup_steps() -> list[dict]:
 	common = {"load": "beeone_app.company.first_run.load_answers", "needed": "beeone_app.company.first_run.setup_needed",
 		"validate": "beeone_app.company.first_run.check_answers",
@@ -353,6 +390,13 @@ def setup_steps() -> list[dict]:
 				{"fieldname": "vat_payer", "fieldtype": "Check", "label": _("Платник ПДВ")},
 				{"fieldname": "vat_number", "fieldtype": "Data", "label": _("ІПН платника ПДВ")},
 				select("vat_return_periodicity", _("Декларація з ПДВ"), PERIOD_LABELS, reqd=0),
+			]},
+		{**common, "id": "beeone_app.fop_mode", "order": 35, "title": _("Як вам зручніше?"),
+			"description": _("Простий режим лишає в меню лише потрібне ФОП; його можна змінити пізніше"),
+			"needed": "beeone_app.company.first_run.fop_mode_needed", "fields": [
+				select("mode", _("Режим обліку"), MODE_LABELS),
+				{"fieldname": "council_rate", "fieldtype": "Percent",
+					"label": _("Ставка ЄП за рішенням ради, % (лише 1–2 групи; порожньо — гранична)")},
 			]},
 		{**common, "id": "beeone_app.start", "order": 40, "title": _("Початок обліку"),
 			"description": _("Залишки вводяться на день перед цією датою"), "fields": [

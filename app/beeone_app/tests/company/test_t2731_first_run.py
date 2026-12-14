@@ -57,10 +57,10 @@ class TestFirstRun(BeeOneTestCase):
 		from frappe.beeone import demo, setup
 
 		ids = [step["id"] for step in setup.get_steps()]
-		mine = ["beeone_app.organization", "beeone_app.taxes", "beeone_app.start", "beeone_app.places", "beeone_app.options"]
+		mine = ["beeone_app.organization", "beeone_app.taxes", "beeone_app.fop_mode", "beeone_app.start", "beeone_app.places", "beeone_app.options"]
 		self.assertEqual([i for i in ids if i.startswith("beeone_app.")], mine)
 		self.assertLess(ids.index("frappe.regional"), ids.index(mine[0]))
-		self.assertEqual([s["id"] for s in setup._needed_steps() if s["id"] in mine], mine)
+		self.assertEqual([s["id"] for s in setup._needed_steps() if s["id"] in mine], [i for i in mine if i != "beeone_app.fop_mode"])
 		with patch.object(first_run, "_empty", return_value=False):
 			self.assertFalse([s for s in setup._needed_steps() if s["id"] in mine], "a base with an organization needs no steps")
 		provider = demo.get_providers()["beeone_app"]
