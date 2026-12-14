@@ -9,6 +9,7 @@
   "expense_item",
   "income_expense_item",
   "expense_account",
+  "deferred_expense",
   "qty",
   "price",
   "amount",
@@ -40,6 +41,13 @@
    "label": "Expense Account",
    "options": "Ledger Account",
    "description": "Як «Счет затрат» 1С: рахунок дебету витрат; порожній — за «Рахунками обліку» статті"
+  },
+  {
+   "fieldname": "deferred_expense",
+   "fieldtype": "Link",
+   "label": "Deferred Expense",
+   "options": "Deferred Expense",
+   "description": "Витрати майбутніх періодів: надходження відноситься на рахунок 39 і списується в закритті місяця"
   },
   {
    "fieldname": "qty",

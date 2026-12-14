@@ -1,0 +1,101 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "organization",
+  "income_expense_item",
+  "expense_account",
+  "department",
+  "amount",
+  "start_date",
+  "months",
+  "end_date",
+  "comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "length": 140,
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1
+  },
+  {
+   "fieldname": "income_expense_item",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Income Expense Item",
+   "options": "Income Expense Item",
+   "reqd": 1
+  },
+  {
+   "description": "Порожній — за «Рахунками обліку» статті витрат",
+   "fieldname": "expense_account",
+   "fieldtype": "Link",
+   "label": "Expense Account",
+   "options": "Ledger Account"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount",
+   "reqd": 1
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Writeoff Start Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "months",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Months",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Writeoff End Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment"
+  }
+ ],
+ "module": "Ledger",
+ "name": "Deferred Expense",
+ "naming_rule": "Random",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "Адміністратор", "write": 1},
+  {"create": 1, "delete": 1, "read": 1, "role": "Бухгалтер", "write": 1},
+  {"create": 0, "delete": 0, "read": 1, "role": "Керівник", "write": 0}
+ ],
+ "sort_field": "start_date",
+ "sort_order": "DESC",
+ "title_field": "title"
+}

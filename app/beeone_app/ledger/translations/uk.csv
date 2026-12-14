@@ -761,3 +761,7 @@ Normal Capacity Output,Нормальний обсяг випуску за мі�
 Overhead Cost Kind,Вид витрат
 fixed,Постійні,Ledger Policy Overhead Item
 variable,Змінні,Ledger Policy Overhead Item
+Deferred Expense,Витрати майбутніх періодів
+Months,Кількість місяців
+Writeoff Start Date,Початок списання
+Writeoff End Date,Кінець списання

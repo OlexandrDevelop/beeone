@@ -36,6 +36,7 @@
   "currency_cr",
   "currency_amount_cr",
   "amount",
+  "deferred_expense",
   "content"
  ],
  "fields": [
@@ -216,6 +217,13 @@
    "precision": "2",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "deferred_expense",
+   "fieldtype": "Link",
+   "label": "Deferred Expense",
+   "options": "Deferred Expense",
+   "description": "Рядок Дт 39: елемент довідника «Витрати майбутніх періодів»"
   },
   {
    "fieldname": "content",

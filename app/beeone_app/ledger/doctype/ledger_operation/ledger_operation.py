@@ -69,6 +69,9 @@ class LedgerOperation(BeeOneDocument):
         chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Ledger Account"})
         for row in rows:
             _check_row(chart, row)
+        from beeone_app.ledger.postings.deferred_expense import check_operation
+
+        check_operation(self)
 
     def make_movements(self):
         """BUH-105: every row of «Проводки» is one entry of the ledger, no collapsing, no balance control."""

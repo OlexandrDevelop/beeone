@@ -44,6 +44,8 @@ LOAN_GAIN, LOAN_LOSS = "744", "974"
 CENT = Decimal("0.01")
 SLOTS = (1, 2, 3)
 TRANSFER_CODE = "К2б"
+# the writeoff of the expenses of the future periods (39) is a part of the step: T-2868, postings/deferred_expense.py
+DEFERRED_CODE = "К2в"
 # the long-term obligation account -> the account of its current portion (national / foreign currency)
 CURRENT_PORTION = {"501": "611", "502": "612", "505": "611", "506": "612", "55": "611", "531": "611"}
 CURRENT_ACCOUNTS = ("611", "612")
@@ -201,7 +203,7 @@ def _kept_entries(doc) -> list[dict]:
             fields += [f"subconto_{side}_{slot}", f"subconto_{side}_kind_{slot}", f"subconto_{side}_doctype_{slot}"]
     rows = frappe.get_all(
         LEDGER_ENTRY,
-        filters={"registrar_type": doc.doctype, "registrar": doc.name, "rule_code": ["not in", [RULE_CODE, TRANSFER_CODE]]},
+        filters={"registrar_type": doc.doctype, "registrar": doc.name, "rule_code": ["not in", [RULE_CODE, TRANSFER_CODE, DEFERRED_CODE]]},
         fields=fields,
         order_by="line_no",
     )
@@ -322,6 +324,14 @@ def build_transfers(doc) -> list[dict]:
     return entries
 
 
+def build_deferred(doc) -> list[dict]:
+    """К2в: the monthly writeoff of the expenses of the future periods, Дт expenses Кт 39, before К3 and К4 (П(С)БО 16 п. 7)."""
+    from beeone_app.ledger.postings.deferred_expense import build_entries as deferred_entries
+
+    last_day = _last_day(doc)
+    return deferred_entries(doc, getdate(last_day).replace(day=1), last_day)
+
+
 def run_k2(doc) -> StepResult:
     """Carry the current portion of the long-term obligations, revalue the monetary currency balances at the end of the
     month and write the differences as entries of the document.
@@ -333,6 +343,8 @@ def run_k2(doc) -> StepResult:
     transfers = build_transfers(doc)
     if transfers:
         write_entries(doc, kept + transfers)
+    deferred = build_deferred(doc)
     entries = build_entries(doc)
-    write_entries(doc, kept + transfers + entries)
-    return StepResult("done", [], len(entries) + len(transfers), sum((entry["amount"] for entry in entries + transfers), Decimal(0)))
+    write_entries(doc, kept + transfers + deferred + entries)
+    written = entries + transfers + deferred
+    return StepResult("done", [], len(written), sum((entry["amount"] for entry in written), Decimal(0)))

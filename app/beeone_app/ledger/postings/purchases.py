@@ -22,6 +22,7 @@ import frappe
 
 from beeone_app.ledger.postings import PostingContext, rule
 from beeone_app.ledger.postings import common as c
+from beeone_app.ledger.postings import deferred_expense
 from beeone_app.ledger.postings.subconto import build
 from beeone_app.ledger.resolver import account_for
 
@@ -181,8 +182,13 @@ def rule_pn_2(ctx: PostingContext) -> list[dict]:
         return []
     item = c.field(row, "income_expense_item")
     department = c.field(row, "department") or doc.get("department")
-    dr = c.expense_account(doc, item, row)
-    entry = {"dr": dr, "dr_subconto": c.lenient(dr, income_expense_item=item, department=department)}
+    deferred = deferred_expense.receipt_debit(doc, row, amount)
+    if deferred:
+        dr, dr_subconto = deferred
+    else:
+        dr = c.expense_account(doc, item, row)
+        dr_subconto = c.lenient(dr, income_expense_item=item, department=department)
+    entry = {"dr": dr, "dr_subconto": dr_subconto}
     return [_settlements_credit(ctx, amount, entry, "Послуги постачальника", part=("expenses", _position(doc, "expenses", row)))]
 
 

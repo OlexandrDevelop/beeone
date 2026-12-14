@@ -61,7 +61,7 @@ SUBCONTO_KIND = [f"subconto_{s}_kind_{n}" for s in SIDES for n in NUMBERS]
 SUBCONTO_DOCTYPE = [f"subconto_{s}_doctype_{n}" for s in SIDES for n in NUMBERS]
 CHILD_COLUMNS = (
     {"account_dr", "account_cr", "qty_dr", "qty_cr", "currency_dr", "currency_cr", "currency_amount_dr",
-     "currency_amount_cr", "amount", "content"}
+     "currency_amount_cr", "amount", "content", "deferred_expense"}  # deferred_expense: T-2868
     | set(SUBCONTO) | set(SUBCONTO_KIND) | set(SUBCONTO_DOCTYPE)
 )
 
