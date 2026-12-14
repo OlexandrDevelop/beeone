@@ -41,6 +41,10 @@
     "contact_phone",
     "eusign_available",
     "last_key_check",
+    "cabinet_balance_section",
+    "cabinet_balance",
+    "cabinet_balance_at",
+    "cabinet_balance_error",
     "signers_section",
     "signers"
   ],
@@ -292,6 +296,34 @@
       "fieldname": "last_key_check",
       "fieldtype": "Datetime",
       "label": "Остання перевірка ключа",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "cabinet_balance_section",
+      "fieldtype": "Section Break",
+      "label": "Стан у кабінеті ДПС",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "cabinet_balance",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "label": "Знімок стану розрахунків",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "cabinet_balance_at",
+      "fieldtype": "Datetime",
+      "label": "Знімок отримано",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "cabinet_balance_error",
+      "fieldtype": "Small Text",
+      "label": "Помилка запиту до кабінету",
       "read_only": 1,
       "no_copy": 1
     },
