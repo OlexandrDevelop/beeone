@@ -55,6 +55,7 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 				current = r.message;
 				render_table(current, selected);
 				render_history(current);
+				render_cabinet(current.cabinet);
 			},
 		});
 	}
@@ -108,6 +109,62 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 		);
 		history_card.html(`<h6>Історія сплат</h6><table class="fop-taxes-table"><thead><tr><th>Дата</th><th>Податок</th>
 			<th>Період</th><th class="num">Сума</th></tr></thead><tbody>${rows.join("")}</tbody></table>`);
+	}
+
+	function cabinet_amount(value) {
+		if (value === null || value === undefined) return "—";
+		return value < 0 ? `(${plain(-value)})` : plain(value);
+	}
+
+	function cabinet_head(data) {
+		const title = data.as_of ? `Стан у кабінеті ДПС станом на ${date_full(data.as_of)}` : "Стан у кабінеті ДПС";
+		return `<h6>${title}</h6>`;
+	}
+
+	function render_cabinet(data) {
+		const box = body.find("#fop-cabinet-state");
+		box.addClass("fop-card");
+		if (data.locked) {
+			box.html(`${cabinet_head(data)}<div class="fop-empty fop-cabinet-lock">🔒 Доступно в ФОП Преміум</div>`);
+			return;
+		}
+		if (data.key_missing) {
+			box.html(`${cabinet_head(data)}<div class="fop-empty">Завантажте ключ КЕП на кроці 2
+				<a href="/app/fop-reports">„Звітів“</a></div>`);
+			return;
+		}
+		const at = data.at ? `Оновлено ${esc(String(data.at).slice(0, 16))}` : "Ще не оновлювалось";
+		const error = data.error ? `<span class="fop-cabinet-error">${esc(data.error)}</span>` : "";
+		const rows = data.rows.map((row) => {
+			const hint = (row.hints || []).concat(row.note ? [row.note] : []).join(". ");
+			const diff = row.diff === null ? "—" : cabinet_amount(row.diff);
+			const penalty = [row.penalty, row.fine].some((v) => v) ? `${plain(row.penalty)} / ${plain(row.fine)}` : "—";
+			const state = row.status === "match" ? "збігається" : row.status === "mismatch" ? "розбіжність" : "невідомий податок";
+			return `<tr class="fop-cabinet-row ${row.status}">
+				<td>${esc(row.tax_name || row.tax || row.budget_code)}</td>
+				<td class="num">${cabinet_amount(row.cabinet)}</td>
+				<td class="num">${row.ours === null ? "—" : cabinet_amount(row.ours)}</td>
+				<td class="num">${diff}</td>
+				<td class="num">${penalty}</td>
+				<td class="col-state"><span class="fop-badge cabinet-${row.status}" title="${esc(hint)}">${state}</span></td>
+			</tr>`;
+		});
+		const table = rows.length
+			? `<table class="fop-taxes-table fop-cabinet-table"><thead><tr><th>Податок</th><th class="num">У кабінеті</th>
+				<th class="num">У BeeOne</th><th class="num">Різниця</th><th class="num">Пеня / штраф</th><th class="col-state">Стан</th></tr></thead>
+				<tbody>${rows.join("")}</tbody></table>`
+			: '<div class="fop-empty">Знімок із кабінету ще не отримано</div>';
+		box.html(`${cabinet_head(data)}<div class="fop-cabinet-bar"><button class="btn btn-default btn-sm fop-cabinet-refresh">Оновити з кабінету</button>
+			<span class="fop-cabinet-at">${at}</span>${error}</div>${table}
+			<div class="fop-cabinet-legend">Борг — число, переплата — у дужках</div>`);
+		box.find(".fop-cabinet-refresh").on("click", () => {
+			frappe.call({
+				method: "beeone_app.tax_reporting.cabinet_balance.refresh",
+				args: { organization: current.organization },
+				freeze: true,
+				callback: () => load(),
+			});
+		});
 	}
 
 	function open_receipt(charge_kind, tax_period) {
