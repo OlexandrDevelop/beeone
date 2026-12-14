@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import quopri
+import smtplib
 import traceback
 from contextlib import suppress
 from email.parser import Parser
@@ -255,13 +256,20 @@ class EmailQueue(Document):
 						msg_bytes = validate_and_prepare_message(message)
 						mail_options, rcpt_options = get_smtp_options()
 
-						ctx.smtp_server.session.sendmail(
+						send_args = dict(
 							from_addr=self.sender,
 							to_addrs=recipient.recipient,
 							msg=msg_bytes,
 							mail_options=mail_options,
 							rcpt_options=rcpt_options,
 						)
+						try:
+							ctx.smtp_server.session.sendmail(**send_args)
+						except smtplib.SMTPSenderRefused as e:
+							# server dropped authentication: reconnect once and retry this mail
+							if e.smtp_code not in (502, 530) or b"auth" not in (e.smtp_error or b"").lower():
+								raise
+							ctx.smtp_server.reconnect().sendmail(**send_args)
 
 				ctx.update_recipient_status_to_sent(recipient)
 

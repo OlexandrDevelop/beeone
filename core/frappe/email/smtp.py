@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import smtplib
+import time
 from contextlib import suppress
 
 import frappe
@@ -12,6 +13,11 @@ from frappe.utils import cint, cstr, get_traceback
 
 class InvalidEmailCredentials(frappe.ValidationError):
 	pass
+
+
+# Some relays (e.g. Brevo) drop the authenticated state after a NOOP, so a session
+# that was just established or used is trusted without probing it.
+SESSION_IDLE_CHECK_SECONDS = 60
 
 
 class SMTPServer:
@@ -38,6 +44,7 @@ class SMTPServer:
 		self.use_oauth = use_oauth
 		self.access_token = access_token
 		self._session = None
+		self._last_activity = 0
 		self.timeout = timeout
 
 		if not self.server:
@@ -97,6 +104,7 @@ class SMTPServer:
 				_session.ehlo()
 
 			self._session = _session
+			self._last_activity = time.monotonic()
 			self._enqueue_connection_closure()
 			return self._session
 
@@ -121,10 +129,23 @@ class SMTPServer:
 
 			atexit.register(self.quit)
 
+	def reconnect(self):
+		"""Drop the current session and open a new (re-authenticated) one."""
+		old, self._session = self._session, None
+		if old:
+			with suppress(Exception):
+				old.close()
+		return self.session
+
 	def is_session_active(self):
 		if self._session:
+			if time.monotonic() - self._last_activity < SESSION_IDLE_CHECK_SECONDS:
+				return True
 			try:
-				return self._session.noop()[0] == 250
+				active = self._session.noop()[0] == 250
+				if active:
+					self._last_activity = time.monotonic()
+				return active
 			except Exception:
 				return False
 
