@@ -585,6 +585,10 @@ after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_
                  "beeone_app.tax_reporting.data.report_kinds.ensure_predefined",
                  "beeone_app.tax_reporting.data.reporting_matrix.ensure_tax_rows",
                  "beeone_app.ai.views.ensure_views"]
+# T-2908: the AI views block ALTER of the columns they use on PostgreSQL; dropped before the sync, created in after_migrate
+_prev_before_migrate = globals().get("before_migrate") or []
+before_migrate = [*([_prev_before_migrate] if isinstance(_prev_before_migrate, str) else _prev_before_migrate),
+                  "beeone_app.ai.views.drop_views"]
 
 # ROZ-302: cashier mode — the server lets a user of «Робоче місце касира» reach only the cashier workplace
 before_request = [*globals().get("before_request", []), "beeone_app.retail.kiosk.guard"]

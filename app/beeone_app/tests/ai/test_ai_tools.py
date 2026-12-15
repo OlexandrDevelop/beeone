@@ -229,6 +229,51 @@ class TestAITools(BeeOneTestCase):
         self.assertNotIn("Петренко", frappe.as_json(masked))
 
 
+class TestAIViewsMigrate(BeeOneTestCase):
+    """T-2908: PostgreSQL refuses ALTER of a column a view uses, so before_migrate drops the views."""
+
+    NAMES = [v["name"] for v in hf_views.VIEW_DEFS]
+
+    def _existing(self):
+        return set(frappe.db.sql_list("select viewname from pg_views where viewname like 'v\\_hf\\_%%'"))
+
+    def _alter_posting_time(self):
+        frappe.db.sql("savepoint t2908")
+        try:
+            frappe.db.sql('alter table "tabSales Register" alter column posting_time type time(6)')
+        finally:
+            frappe.db.sql("rollback to savepoint t2908")
+
+    def test_hooks_drop_before_and_create_after_migrate(self):
+        hooks = frappe.get_hooks()
+        self.assertIn("beeone_app.ai.views.drop_views", hooks["before_migrate"])
+        self.assertIn("beeone_app.ai.views.ensure_views", hooks["after_migrate"])
+
+    def test_drop_views_lets_a_used_column_be_altered_and_ensure_views_restores_them(self):
+        if frappe.db.db_type != "postgres":
+            self.skipTest("postgres only")
+        hf_views.ensure_views()
+        self.assertTrue(set(self.NAMES) <= self._existing())
+        with self.assertRaises(Exception) as ctx:
+            self._alter_posting_time()
+        self.assertIn("view or rule", str(ctx.exception))
+
+        hf_views.drop_views()
+        self.assertFalse(set(self.NAMES) & self._existing())
+        self._alter_posting_time()
+
+        hf_views.ensure_views()
+        self.assertTrue(set(self.NAMES) <= self._existing())
+
+    def test_drop_views_does_nothing_on_mariadb(self):
+        from unittest.mock import patch
+
+        with patch.object(frappe.db, "db_type", "mariadb"), patch.object(frappe.db, "sql") as sql:
+            hf_views.drop_views()
+            hf_views.ensure_views()
+        sql.assert_not_called()
+
+
 class TestAIHelpPages(BeeOneTestCase):
     def test_user_guides_are_pages_with_existing_doctypes_or_reports_and_short_sections(self):
         from frappe.beeone.ai.help import MAX_SECTION, split_sections

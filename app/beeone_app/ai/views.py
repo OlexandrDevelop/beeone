@@ -347,6 +347,16 @@ def ensure_views():
 	_ensured_sites.add(frappe.local.site)
 
 
+def drop_views():
+	"""Hook `before_migrate`: PostgreSQL refuses ALTER of a column used by a view, so the views are dropped
+	before the schema sync; `ensure_views` (after_migrate) creates them again."""
+	if frappe.db.db_type != "postgres":
+		return
+	for v in VIEW_DEFS:
+		frappe.db.sql(f'DROP VIEW IF EXISTS "{v["name"]}"')
+	_ensured_sites.discard(frappe.local.site)
+
+
 def _ensure_views_once():
 	if frappe.local.site in _ensured_sites:
 		return
