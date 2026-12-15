@@ -52,7 +52,7 @@ def get_context(context):
 	context["logo"] = get_app_logo()
 	context["brand_logo"] = full_logo()
 	context["app_name"] = (
-		frappe.get_website_settings("app_name") or frappe.get_system_settings("app_name") or _("beeone")
+		frappe.get_website_settings("app_name") or frappe.get_system_settings("app_name") or "BeeOne"
 	)
 
 	signup_form_template = frappe.get_hooks("signup_form_template")
@@ -148,7 +148,7 @@ def send_login_link(email: str):
 		link = _generate_temporary_login_link(email, expiry)
 
 		app_name = (
-			frappe.get_website_settings("app_name") or frappe.get_system_settings("app_name") or _("beeone")
+			frappe.get_website_settings("app_name") or frappe.get_system_settings("app_name") or "BeeOne"
 		)
 
 		subject = _("Login To {0}").format(app_name)

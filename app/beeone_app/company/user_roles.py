@@ -48,6 +48,10 @@ def check_roles(doc):
     previous = None if doc.is_new() else doc.get_doc_before_save()
     before = {row.role for row in (previous.get("roles") if previous else None) or []}
     after = {row.role for row in doc.get("roles") or []}
+    if previous and before == after:
+        # the roles are not touched (a password set by the reset link, the name, the language): nothing to check — the
+        # owner of a new cloud site has System Manager given directly and sets the password as Guest
+        return
     allowed = None
     if before != after:
         allowed = allowed_roles(doc.name)
