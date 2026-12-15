@@ -4,3 +4,18 @@
 .fop-income-check { background: var(--yellow-100, #fff6d6); }
 .fop-income-badge { display: inline-block; padding: 2px 8px; border-radius: 8px; background: var(--yellow-300, #f5d76e); }
 .fop-income-actions button { margin-right: 4px; }
+
+/* A narrow screen (T-2906): a row is a card — the date and the counterparty on top, the amounts and the action below, as in the reports. */
+@media (max-width: 480px) {
+	.fop-income-table, .fop-income-table tbody { display: block; }
+	.fop-income-table tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+	.fop-income-table td { display: block; padding: 0; border: 0; min-width: 0; }
+	.fop-income-table td:empty { display: none; }
+	.fop-income-date { white-space: nowrap; font-weight: 600; }
+	.fop-income-party { overflow-wrap: anywhere; }
+	.fop-income-money, .fop-income-amount { grid-column: 1 / -1; }
+	.fop-income-money { color: var(--text-muted); }
+	.fop-income-amount { font-weight: 600; }
+	.fop-income-source { grid-column: 1 / -1; color: var(--text-muted); font-size: var(--text-sm); }
+	.fop-income-actions { grid-column: 1 / -1; padding-top: 4px; }
+}

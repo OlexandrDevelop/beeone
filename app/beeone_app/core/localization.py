@@ -378,6 +378,11 @@ def apply_number_format():
 def apply_date_format():
     """System Settings.date_format is dd.mm.yyyy (Ukraine); a site that has the stock dd-mm-yyyy gets it (T-2905), another choice stays."""
     current = frappe.db.get_single_value("System Settings", "date_format")
+    default = frappe.db.get_default("date_format")
     if current in (None, "", "dd-mm-yyyy"):
         frappe.db.set_single_value("System Settings", "date_format", "dd.mm.yyyy")
+        current = "dd.mm.yyyy"
+    # boot and frappe.datetime read the default, set_single_value skips System Settings.on_update (T-2906)
+    if current == "dd.mm.yyyy" and default != current:
+        frappe.db.set_default("date_format", current)
         frappe.clear_cache()

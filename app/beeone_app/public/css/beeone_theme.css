@@ -9,10 +9,13 @@
 	color: var(--text-color, #ededed);
 }
 
-/* The demo banner on a narrow screen (T-2905): the text goes, the badge and the button shrink to fit the width. */
+/* The demo banner on a narrow screen (T-2905, T-2906): the badge keeps its icon only, the button says «Спробувати», the task bar list gives way. */
 @media (max-width: 480px) {
-	.bo-demo { gap: 6px; max-width: 100%; min-width: 0; padding-left: 8px; }
+	#bo-task { gap: 4px; padding: 0 6px; }
+	.bo-demo { gap: 4px; flex: 0 1 auto; max-width: 100%; min-width: 0; padding: 0 2px 0 8px; }
 	.bo-demo .bo-demo-text { display: none; }
-	.bo-demo .bo-demo-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.bo-demo .bo-demo-badge { font-size: 0; gap: 0; min-width: 0; }
 	.bo-demo .bo-demo-cta { flex: none; padding: 0 8px; }
+	#bo-demo:not(.bo-trial) .bo-demo-cta { font-size: 0; }
+	#bo-demo:not(.bo-trial) .bo-demo-cta::after { content: "Спробувати"; font-size: 12px; }
 }

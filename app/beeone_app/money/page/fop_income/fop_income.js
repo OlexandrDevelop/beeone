@@ -29,11 +29,11 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 		feed.rows.forEach((row) => {
 			const tr = $(`<tr class="${row.kind === "line" ? "fop-income-check" : ""}"></tr>`).appendTo(table);
 			const money = row.currency && row.currency !== "UAH" && row.amount_currency != null ? format_currency(row.amount_currency, row.currency) : "";
-			tr.append($("<td></td>").text(frappe.datetime.str_to_user(row.date)));
-			tr.append($("<td></td>").text(row.counterparty_name || row.counterparty || ""));
-			tr.append($("<td></td>").text(money));
-			tr.append($("<td></td>").text(row.amount != null ? format_currency(row.amount) : ""));
-			tr.append($("<td></td>").text(row.source));
+			tr.append($('<td class="fop-income-date"></td>').text(frappe.datetime.str_to_user(row.date)));
+			tr.append($('<td class="fop-income-party"></td>').text(row.counterparty_name || row.counterparty || ""));
+			tr.append($('<td class="fop-income-money"></td>').text(money));
+			tr.append($('<td class="fop-income-amount"></td>').text(row.amount != null ? format_currency(row.amount) : ""));
+			tr.append($('<td class="fop-income-source"></td>').text(row.source));
 			const cell = $('<td class="fop-income-actions"></td>').appendTo(tr);
 			if (row.kind === "line") {
 				$('<span class="fop-income-badge"></span>').text(row.label).appendTo(cell);
