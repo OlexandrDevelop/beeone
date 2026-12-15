@@ -19,7 +19,7 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 	});
 	const body = $(page.body);
 	body.html(`
-		<div class="fop-taxes-wrap"><div class="fop-taxes">
+		<div class="fop-taxes-wrap fop-ui"><div class="fop-tx-kpis"></div><div class="fop-taxes">
 			<div class="fop-taxes-left">
 				<div class="fop-card fop-table-card"></div>
 				<div class="fop-card fop-history"></div>
@@ -53,11 +53,25 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 			args: { year: year_value() },
 			callback: (r) => {
 				current = r.message;
+				render_kpis(current);
 				render_table(current, selected);
 				render_history(current);
 				render_cabinet(current.cabinet);
 			},
 		});
+	}
+
+	function render_kpis(data) {
+		const due = data.rows.filter((r) => r.due > 0).sort((a, b) => String(a.deadline).localeCompare(String(b.deadline)));
+		const next = due[0];
+		const left = next ? Math.round((new Date(String(next.deadline).slice(0, 10) + "T00:00:00") - new Date(frappe.datetime.get_today() + "T00:00:00")) / 864e5) : null;
+		const when = left === null ? "" : left < 0 ? `прострочено на ${-left} дн.` : left === 0 ? "сьогодні" : `через ${left} дн.`;
+		body.find(".fop-tx-kpis").html(`
+			<div class="fop-card fop-tx-kpi ${due.length ? (left < 0 ? "is-bad" : "is-due") : "is-clear"}"><span>До сплати</span><b>${money(data.totals.due)} ₴</b>
+				<small>${due.length ? `найближче: ${esc(short(next))} до ${date_long(next.deadline)} · ${when}` : "Усе сплачено — нових податків немає"}</small></div>
+			<div class="fop-card fop-tx-kpi"><span>Сплачено за ${esc(String(data.year))}</span><b>${money(data.totals.paid)} ₴</b><small>нараховано ${money(data.totals.amount)} ₴</small></div>
+			<div class="fop-card fop-tx-kpi fop-tx-year"><span>Рік</span><div class="fop-seg">${years.slice(1, 4).map((y) => `<button type="button" data-y="${y}" class="${y === year_value() ? "is-on" : ""}">${y}</button>`).join("")}</div></div>`);
+		body.find(".fop-tx-kpis [data-y]").on("click", function () { year_field.set_value(this.dataset.y); });
 	}
 
 	function render_table(data, selected) {
@@ -79,7 +93,7 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 				<td class="col-state"><span class="fop-badge ${row.state}">${esc(row.state_label)}</span></td>
 			</tr>`;
 		});
-		table_card.html(`<table class="fop-taxes-table">
+		table_card.html(`<table class="fop-taxes-table fop-tx-main">
 			<thead><tr><th class="col-period">Період</th><th class="col-tax">Податок</th><th class="num">Нараховано</th><th class="num">Сплачено</th>
 			<th class="col-deadline">Строк</th><th class="col-state">Стан</th></tr></thead>
 			<tbody>${rows.join("")}
@@ -100,14 +114,14 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 
 	function render_history(data) {
 		if (!data.history.length) {
-			history_card.html('<h6>Історія сплат</h6><div class="fop-empty">У цьому році сплат ще не було</div>');
+			history_card.html('<h3 class="fop-tx-h">Історія сплат</h3><div class="fop-empty">У цьому році сплат ще не було</div>');
 			return;
 		}
 		const rows = data.history.map(
 			(h) => `<tr><td>${date_full(h.posting_date)}</td><td>${esc(h.label)}</td>
 				<td>${esc(h.period_label)}</td><td class="num">${money(h.amount)}</td></tr>`
 		);
-		history_card.html(`<h6>Історія сплат</h6><table class="fop-taxes-table"><thead><tr><th>Дата</th><th>Податок</th>
+		history_card.html(`<h3 class="fop-tx-h">Історія сплат</h3><table class="fop-taxes-table"><thead><tr><th>Дата</th><th>Податок</th>
 			<th>Період</th><th class="num">Сума</th></tr></thead><tbody>${rows.join("")}</tbody></table>`);
 	}
 
@@ -118,7 +132,7 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 
 	function cabinet_head(data) {
 		const title = data.as_of ? `Стан у кабінеті ДПС станом на ${date_full(data.as_of)}` : "Стан у кабінеті ДПС";
-		return `<h6>${title}</h6>`;
+		return `<h3 class="fop-tx-h">${title}</h3>`;
 	}
 
 	function render_cabinet(data) {
@@ -154,7 +168,7 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 				<th class="num">У BeeOne</th><th class="num">Різниця</th><th class="num">Пеня / штраф</th><th class="col-state">Стан</th></tr></thead>
 				<tbody>${rows.join("")}</tbody></table>`
 			: '<div class="fop-empty">Знімок із кабінету ще не отримано</div>';
-		box.html(`${cabinet_head(data)}<div class="fop-cabinet-bar"><button class="btn btn-default btn-sm fop-cabinet-refresh">Оновити з кабінету</button>
+		box.html(`${cabinet_head(data)}<div class="fop-cabinet-bar"><button class="fop-btn fop-cabinet-refresh">Оновити з кабінету</button>
 			<span class="fop-cabinet-at">${at}</span>${error}</div>${table}
 			<div class="fop-cabinet-legend">Борг — число, переплата — у дужках</div>`);
 		box.find(".fop-cabinet-refresh").on("click", () => {
@@ -184,7 +198,7 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 		receipt_card.html(`<div class="fop-receipt-title">Квитанція · ${esc(info.tax_name)}</div>
 			<div class="fop-explain">Щоб сформувати квитанцію, вкажіть рахунок казначейства для «${esc(info.title)}».
 			Реквізити беруться в кабінеті ДПС або на сторінці «Реквізити для сплати» вашого ГУ ДПС.</div>
-			<div class="fop-actions"><button class="btn btn-primary btn-sm fop-requisites">Реквізити сплати</button></div>`);
+			<div class="fop-actions"><button class="fop-btn fop-btn--primary fop-requisites">Реквізити сплати</button></div>`);
 		receipt_card.find(".fop-requisites").on("click", () => requisites_form(info, charge_kind, tax_period));
 	}
 
@@ -225,8 +239,8 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 			</div>
 			<div class="fop-explain">Як пораховано: ${esc(data.explain)}</div>
 			<div class="fop-actions">
-				<button class="btn btn-primary btn-sm fop-copy">Копіювати реквізити</button>
-				<button class="btn btn-default btn-sm fop-paid" ${paid ? "disabled" : ""}>Позначити сплаченим</button>
+				<button class="fop-btn fop-btn--primary fop-copy">Копіювати реквізити</button>
+				<button class="fop-btn fop-paid" ${paid ? "disabled" : ""}>Позначити сплаченим</button>
 			</div>`);
 		receipt_card.find(".fop-copy").on("click", () => {
 			const text = [

@@ -1,32 +1,51 @@
-.fop-taxes-wrap { container-type: inline-size; }
+.fop-taxes-wrap { container-type: inline-size; width: 100%; box-sizing: border-box; max-width: 1280px; margin: 0 auto; padding: 20px 8px 48px; }
+#page-fop-taxes .page-form { display: none; }
+.fop-tx-kpis { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 16px; margin-bottom: 16px; }
+.fop-tx-kpi { gap: 4px; }
+.fop-tx-kpi span { font-size: 13px; color: var(--fop-ink-2); }
+.fop-tx-kpi b { font-size: 28px; letter-spacing: -.02em; white-space: nowrap; }
+.fop-tx-kpi small { font-size: 12px; color: var(--fop-ink-3); }
+.fop-tx-kpi.is-due { background: linear-gradient(135deg, var(--fop-warn-soft), var(--fop-card) 75%); }
+.fop-tx-kpi.is-bad { background: linear-gradient(135deg, var(--fop-bad-soft), var(--fop-card) 75%); }
+.fop-tx-kpi.is-bad b { color: var(--fop-bad-text); }
+.fop-tx-kpi.is-clear { background: linear-gradient(135deg, var(--fop-good-soft), var(--fop-card) 75%); }
+.fop-tx-kpi.is-clear b { color: var(--fop-good-text); }
+.fop-tx-year .fop-seg { margin: 4px 0 0; }
+.fop-tx-h { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--fop-ink-3); }
+.fop-taxes-wrap .fop-card { gap: 0; padding: 16px; }
 .fop-taxes { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 12px; }
 .fop-taxes-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.fop-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; min-width: 0; }
 .fop-taxes-table { width: 100%; border-collapse: collapse; font-size: var(--text-md); }
-.fop-taxes-table th { color: var(--text-muted); font-weight: 400; text-align: left; padding: 8px; font-size: var(--text-sm); }
-.fop-taxes-table td { padding: 10px 8px; border-top: 1px solid var(--border-color); }
+.fop-taxes-table th { color: var(--fop-ink-3); font-weight: 500; text-align: left; padding: 8px; font-size: 12px; }
+.fop-taxes-table td { padding: 12px 8px; border-top: 1px solid var(--fop-line); }
+.fop-taxes-table tr.fop-row td:first-child { font-weight: 600; }
 .fop-taxes-table .num { text-align: right; white-space: nowrap; }
 .fop-taxes-table tr.fop-row { cursor: pointer; }
-.fop-taxes-table tr.fop-row:hover, .fop-taxes-table tr.fop-row.active { background: var(--control-bg); }
+.fop-taxes-table tr.fop-row:hover { background: var(--fop-bg); }
+.fop-taxes-table tr.fop-row.active { background: var(--fop-accent-soft); box-shadow: inset 3px 0 0 var(--fop-accent); }
+.fop-taxes-table tr.fop-total td { font-weight: 700; border-top: 2px solid var(--fop-line); }
 .fop-taxes-table tr.fop-total td { font-weight: 500; }
 .fop-hint { cursor: help; color: var(--text-muted); margin-left: 4px; }
-.fop-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: var(--text-sm); background: var(--control-bg); color: var(--text-muted); white-space: nowrap; }
-.fop-badge.paid { background: var(--green-100, #e0f5ec); color: var(--green-700, #137a54); }
-.fop-badge.soon { background: var(--orange-100, #fdeedc); color: var(--orange-700, #a8480c); }
-.fop-badge.overdue { background: var(--red-100, #fde8e8); color: var(--red-700, #b42318); }
+.fop-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--fop-bg); color: var(--fop-ink-2); white-space: nowrap; }
+.fop-badge.paid { background: var(--fop-good-soft); color: var(--fop-good-text); }
+.fop-badge.soon { background: var(--fop-warn-soft); color: var(--fop-warn-text); }
+.fop-badge.overdue { background: var(--fop-bad-soft); color: var(--fop-bad-text); }
 [data-theme="dark"] .fop-badge.paid { background: rgba(19, 122, 84, .25); color: var(--green-300, #7fd1ae); }
 [data-theme="dark"] .fop-badge.soon { background: rgba(168, 72, 12, .25); color: var(--orange-300, #f3b27a); }
 [data-theme="dark"] .fop-badge.overdue { background: rgba(180, 35, 24, .25); color: var(--red-300, #f4a3a0); }
-.fop-receipt-title { color: var(--text-muted); font-size: var(--text-md); }
-.fop-receipt-amount { font-size: 28px; font-weight: 600; margin: 4px 0; color: var(--text-color); }
+.fop-taxes-wrap .fop-receipt { position: sticky; top: 12px; padding: 22px; overflow: hidden; }
+.fop-taxes-wrap .fop-receipt::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(90deg, var(--fop-accent), #7c3aed, var(--fop-good)); }
+.fop-receipt-title { color: var(--fop-ink-2); font-size: 13px; font-weight: 600; }
+.fop-receipt-amount { font-size: 36px; font-weight: 700; letter-spacing: -.025em; margin: 6px 0 2px; color: var(--fop-ink); }
 .fop-receipt-sub { color: var(--text-muted); font-size: var(--text-sm); margin-bottom: 12px; }
 .fop-receipt-body { display: flex; gap: 16px; align-items: flex-start; }
-.fop-receipt-qr { width: 150px; height: 150px; flex: none; background: #fff; border: 1px solid var(--border-color); border-radius: 4px; }
+.fop-receipt-qr { width: 156px; height: 156px; flex: none; padding: 8px; background: #fff; border: 1px solid var(--fop-line); border-radius: 14px; box-shadow: var(--fop-shadow); }
 .fop-receipt-fields { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; min-width: 0; font-size: var(--text-md); }
-.fop-receipt-fields dt { color: var(--text-muted); font-weight: 400; }
+.fop-receipt-fields dt { color: var(--fop-ink-3); font-weight: 500; font-size: 12px; padding-top: 2px; }
 .fop-receipt-fields dd { margin: 0; overflow-wrap: anywhere; }
-.fop-explain { background: var(--control-bg); border-radius: 6px; padding: 8px 12px; margin: 12px 0; color: var(--text-muted); font-size: var(--text-sm); }
-.fop-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.fop-explain { background: var(--fop-bg); border-radius: 12px; padding: 12px 14px; margin: 16px 0; color: var(--fop-ink-2); font-size: 12px; line-height: 1.5; }
+.fop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fop-actions .fop-btn { height: 44px; }
 .fop-empty { color: var(--text-muted); padding: 16px 0; }
 .fop-history h6 { margin: 0 0 8px; }
 .fop-cabinet:empty { display: none; }
@@ -43,6 +62,9 @@
 }
 @container (max-width: 760px) {
 	.fop-taxes { grid-template-columns: minmax(0, 1fr); }
+	.fop-tx-kpis { grid-template-columns: 1fr; gap: 10px; }
+	.fop-tx-year { grid-column: 1 / -1; }
+	.fop-taxes-wrap .fop-receipt { position: relative; top: 0; }
 }
 @container (max-width: 560px) {
 	.fop-card { padding: 8px; }
@@ -50,7 +72,9 @@
 	.fop-taxes-table th, .fop-taxes-table td { padding: 8px 3px; overflow-wrap: anywhere; }
 	.fop-taxes-table .col-deadline, .fop-hint { display: none; }
 	.fop-taxes-table th { font-size: 11px; white-space: normal; }
-	.fop-taxes-table .col-period { width: 13%; }
+	.fop-taxes-table .col-period { width: 25%; }
+	.fop-tx-main tr > :nth-child(4) { display: none; }
+	.fop-tx-main .num { width: 28% !important; }
 	.fop-taxes-table .col-tax { width: 17%; white-space: nowrap; }
 	.fop-taxes-table .num { width: 22%; }
 	.fop-taxes-table .col-state { width: 26%; }
