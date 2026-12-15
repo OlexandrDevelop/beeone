@@ -30,7 +30,29 @@
 	const days_to = (s, today) => Math.round((day(s) - day(today)) / 864e5);
 	const in_days = (n) => (n < 0 ? `прострочено на ${-n} дн.` : n === 0 ? "сьогодні" : n === 1 ? "завтра" : `через ${n} дн.`);
 	const initials = (name) => String(name || "?").replace(/^(ТОВ|ФОП|ПП|ПрАТ|АТ)\s*/i, "").replace(/[«»"']/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-	const go = (route) => `data-fop-go="${esc(JSON.stringify(route))}"`;
+	// a link of the home screen: a route, optionally with route options ({name: …} of an invoice)
+	const go = (route, options) => `data-fop-go="${esc(JSON.stringify(options ? { route, options } : route))}"`;
+
+	// «Додати в календар»: an .ics file of one all-day event, any calendar (Google, Apple, Outlook) opens it
+	function ics(title, date, text) {
+		const d = String(date).slice(0, 10).replace(/-/g, "");
+		const next = new Date(String(date).slice(0, 10) + "T00:00:00");
+		next.setDate(next.getDate() + 1);
+		const d2 = `${next.getFullYear()}${String(next.getMonth() + 1).padStart(2, "0")}${String(next.getDate()).padStart(2, "0")}`;
+		const clean = (v) => String(v || "").replace(/[\\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+		const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BeeOne//FOP//UK", "BEGIN:VEVENT", `UID:${d}-${Math.random().toString(36).slice(2)}@beeone`,
+			`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`,
+			`SUMMARY:${clean(title)}`, `DESCRIPTION:${clean(text)}`, "BEGIN:VALARM", "TRIGGER:-P3D", "ACTION:DISPLAY", `DESCRIPTION:${clean(title)}`, "END:VALARM",
+			"END:VEVENT", "END:VCALENDAR"].join("\r\n");
+		const a = document.createElement("a");
+		a.href = URL.createObjectURL(new Blob([body], { type: "text/calendar;charset=utf-8" }));
+		a.download = `${title}.ics`;
+		document.body.appendChild(a);
+		a.click();
+		setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+	}
+	window.beeone_fop = Object.assign(window.beeone_fop || {}, { ics });
+	const cal = (title, date, text) => `<button class="fop-icon-btn" title="Додати в календар (нагадає за 3 дні)" data-fop-ics="${esc(JSON.stringify([title, date, text || ""]))}">${icon("calendar")}</button>`;
 
 	function maximize(el) {
 		const key = el.dataset && el.dataset.key;
@@ -127,20 +149,25 @@
 	function invoices_card(d) {
 		const items = (d && d.items) || [];
 		const tone = (s) => (/оплачен/i.test(s) && !/не/i.test(s) ? "good" : /частк/i.test(s) ? "warn" : /простроч/i.test(s) ? "bad" : "plan");
-		const rows = items.map((r) => `<li ${go(["Form", "Sales Invoice for Payment", r.name])}><span class="fop-ava is-doc">${icon("receipt")}</span><span class="fop-li-main"><b>${esc(r.client)}</b><small>№ ${esc(String(r.number).replace(/^0+/, ""))} · ${esc(nice_date(r.date))}</small></span>
+		const rows = items.map((r) => `<li ${go(["fop-invoice"], { name: r.name })}><span class="fop-ava is-doc">${icon("receipt")}</span><span class="fop-li-main"><b>${esc(r.client)}</b><small>№ ${esc(String(r.number).replace(/^0+/, ""))} · ${esc(nice_date(r.date))}</small></span>
 			<span class="fop-li-end"><b>${esc(money(r.amount, r.currency))}</b><span class="fop-chip is-${tone(r.status)}">${esc(r.status)}</span></span></li>`).join("");
 		return card("fop-c-invoices", "Рахунки",
 			rows ? `<ul class="fop-feed is-click">${rows}</ul>` : `<div class="fop-empty-cta"><p class="fop-muted">Ви ще не виставляли рахунків.</p><button class="fop-btn fop-btn--primary" ${go(["fop-invoice"])}>Виставити перший</button></div>`,
 			`<button class="fop-link" ${go(["List", "Sales Invoice for Payment"])}>Усі ${icon("chevron")}</button>`);
 	}
 
-	function alerts(h) {
-		const out = [];
-		if (h.pending && h.pending.count)
-			out.push(`<button class="fop-alert is-warn" ${go(["fop-income"])}>${icon("alert")}<span><b>${h.pending.count} надходж. чекають відповіді</b> — це дохід чи ні?</span>${icon("chevron")}</button>`);
-		if (h.due && h.due.items.some((r) => r.overdue))
-			out.push(`<button class="fop-alert is-bad" ${go(["fop-taxes"])}>${icon("alert")}<span><b>Є прострочений податок</b> — сплатіть, щоб не нараховувалась пеня</span>${icon("chevron")}</button>`);
-		return out.length ? `<div class="fop-alerts">${out.join("")}</div>` : "";
+	function tasks_card(list) {
+		if (!list || !list.length) return "";
+		const left = list.filter((t) => t.state !== "done" && t.key !== "ok").length;
+		const steps = list.map((t, i) => {
+			const mark = t.state === "done" ? icon("check") : t.state === "bad" ? "!" : String(i + 1);
+			const action = t.state !== "done" && t.cta ? `<button class="fop-btn fop-btn--sm ${t.state === "bad" ? "fop-btn--danger" : "fop-btn--primary"}" ${go(t.route)}>${esc(t.cta)}</button>` : "";
+			return `<li class="fop-step-i is-${esc(t.state)}${t.key === "ok" ? " is-final" : ""}"><span class="fop-step-n">${mark}</span>
+				<div class="fop-step-b"><b>${esc(t.title)}</b><small>${esc(t.text)}</small></div>
+				<div class="fop-step-a">${t.deadline && t.state !== "done" ? cal(`${t.title} (BeeOne)`, t.deadline, t.text) : ""}${action}</div></li>`;
+		}).join("");
+		return `<section class="fop-card fop-tasks"><header class="fop-card-h"><h3>Що зробити зараз</h3>
+			<span class="fop-chip is-${left ? "warn" : "good"}">${left ? `залишилось ${left}` : "усе зроблено"}</span></header><ol class="fop-steps">${steps}</ol></section>`;
 	}
 
 	function render_home(el, h) {
@@ -158,12 +185,13 @@
 					<h1>${esc(greeting())}</h1>
 					<div class="fop-org"><b>${esc(org.title || "")}</b>${org.regime ? `<span class="fop-chip is-plan">Єдиний податок · ${esc(org.regime)}</span>` : ""}</div>
 				</div>
+				${document.querySelector("#bo-demo .bo-demo-cta") ? `<button class="fop-demo-cta" data-fop-demo="1">${icon("sparkle")}<span>Це демо · Спробувати у своїй хмарі</span></button>` : ""}
 				<div class="fop-hero-actions">
 					<button class="fop-btn fop-btn--lg" ${go(["fop-income"])}>${icon("plus")}<span>Додати дохід</span></button>
 					<button class="fop-btn fop-btn--lg fop-btn--primary" ${go(["fop-invoice"])}>${icon("receipt")}<span>Виставити рахунок</span></button>
 				</div>
 			</header>
-			${alerts(h)}
+			${tasks_card(h.tasks)}
 			<div class="fop-grid">
 				${income_card(h.income)}
 				${limit_card(h.limit)}
@@ -202,12 +230,55 @@
 		}
 	}
 
+	// a phone: the task bar becomes the tab bar of the mode (as an app): the home screen, income, invoice, taxes, the menu
+	const TABS = [
+		["home", "Головна", "dashboard", null],
+		["fop-income", "Доходи", "coins", ["fop-income"]],
+		["fop-invoice", "Рахунок", "receipt", ["fop-invoice"]],
+		["fop-taxes", "Податки", "percent", ["fop-taxes"]],
+		["more", "Ще", "menu", null],
+	];
+
+	function tabs() {
+		const bar = document.getElementById("bo-task");
+		if (!bar || bar.querySelector(".fop-tabs")) return;
+		const nav = document.createElement("nav");
+		nav.className = "fop-tabs";
+		nav.innerHTML = TABS.map(([key, label, ic, route]) =>
+			`<button type="button" data-tab="${key}" ${route ? go(route) : ""}>${icon(ic)}<span>${esc(label)}</span></button>`).join("");
+		nav.addEventListener("click", (e) => {
+			const b = e.target.closest("[data-tab]");
+			if (!b) return;
+			if (b.dataset.tab === "home") beeone.shell.windows.show_desktop({ only: true });
+			if (b.dataset.tab === "more") { const m = bar.querySelector(".bo-task-menu"); if (m) m.click(); }
+		});
+		bar.appendChild(nav);
+		mark_tab();
+	}
+
+	function mark_tab() {
+		const route = frappe.get_route ? frappe.get_route() : [];
+		const host = document.getElementById("bo-desk-bg");
+		const key = host && !host.hidden && !(beeone.shell.windows.wins || {}).active ? "home" : route[0];
+		document.querySelectorAll(".fop-tabs [data-tab]").forEach((b) => b.classList.toggle("is-on", b.dataset.tab === (TABS.some((t) => t[0] === key) ? key : "")));
+	}
+
 	function on_click(e) {
+		if (e.target.closest("[data-fop-demo]")) { const cta = document.querySelector("#bo-demo .bo-demo-cta"); if (cta) cta.click(); return; }
+		const c = e.target.closest("[data-fop-ics]");
+		if (c) {
+			e.preventDefault();
+			e.stopPropagation();
+			return ics(...JSON.parse(c.dataset.fopIcs));
+		}
 		const t = e.target.closest("[data-fop-go]");
-		if (!t || !t.closest("#fop-home")) return;
+		if (!t || !t.closest("#fop-home, .fop-tabs")) return;
 		e.preventDefault();
 		e.stopPropagation();
-		frappe.set_route(...JSON.parse(t.dataset.fopGo));
+		const target = JSON.parse(t.dataset.fopGo);
+		if (Array.isArray(target)) return frappe.set_route(...target);
+		frappe.route_options = target.options;
+		frappe.set_route(...target.route);
 	}
 
 	function start() {
@@ -224,14 +295,18 @@
 			const host = document.getElementById("bo-desk-bg");
 			if (!host) return;
 			mount();
+			tabs();
 			// back on the desktop: fresh figures (an invoice or a payment may have been made meanwhile)
 			if (was_hidden && !host.hidden) {
 				const el = host.querySelector("#fop-home");
 				if (el && last) refresh(el);
 			}
+			if (was_hidden !== host.hidden) mark_tab();
 			was_hidden = host.hidden;
 		}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
 		mount();
+		tabs();
+		frappe.router && frappe.router.on("change", () => setTimeout(mark_tab, 50));
 	}
 
 	if (document.body) start();

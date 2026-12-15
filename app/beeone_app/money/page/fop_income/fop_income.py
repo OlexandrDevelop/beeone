@@ -26,3 +26,8 @@ def switch(document_type=None, document=None, target=None, reason=None) -> dict:
 @frappe.whitelist()
 def add_income(amount=None, organization=None, payment="cash", date=None, counterparty=None) -> dict:
     return fop_income.add_income(amount, organization, payment, date, counterparty)
+
+
+@frappe.whitelist()
+def get_operations(organization=None, date_from=None, date_to=None) -> dict:
+    return fop_income.operations(organization, date_from, date_to)

@@ -507,3 +507,52 @@ def _loan(lender, organization, currency, amount, document=None) -> str:
         .insert(ignore_permissions=True)
         .name
     )
+
+
+# --- all the movements of money (the page «Доходи», tab «Усі операції») ----------------------------------------------
+
+MOVES = {"Bank Receipt": 1, "Cash Receipt": 1, "Bank Payment": -1, "Cash Payment": -1}
+KIND_LABELS = {
+    "customer_payment": "Оплата від клієнта", "supplier_refund": "Повернення від постачальника", "currency_sale": "Продаж валюти",
+    "currency_exchange": "Обмін валют", "tax_payment": "Сплата податків", "supplier_payment": "Оплата постачальнику",
+    "customer_refund": "Повернення клієнту", "cash_withdrawal": "Зняття готівки", "collection": "Інкасація",
+    "loan_received": "Отримано позику", "loan_repayment": "Повернення позики", "payroll": "Зарплата",
+    "from_acquirer": "Від еквайра", "other": "Інше", "other_settlements": "Інші розрахунки",
+}
+
+
+def operations(organization=None, date_from=None, date_to=None) -> dict:
+    """Every posted receipt and payment of the period, bank and cash, newest first: in (+) and out (−) in their currency."""
+    fop_bank.check_access()
+    org = fop_bank.organization_of(organization)
+    date_to = getdate(date_to or today())
+    date_from = getdate(date_from or add_days(date_to, -89))
+    rows = []
+    for doctype, sign in MOVES.items():
+        if not frappe.has_permission(doctype, "read"):
+            continue
+        bank = doctype.startswith("Bank")
+        fields = ["name", "posting_date", "operation_kind", "currency", "document_amount", "counterparty", "comment"]
+        fields += ["payment_purpose", "bank_account"] if bank else ["cash_box"]
+        for d in frappe.get_list(doctype, filters={"organization": org, "docstatus": 1, "deletion_mark": 0,
+                                                  "posting_date": ["between", [date_from, date_to]]},
+                                 fields=fields, limit_page_length=0):
+            rows.append({"doctype": doctype, "name": d.name, "date": str(d.posting_date), "sign": sign,
+                         "kind": d.operation_kind, "kind_label": _(KIND_LABELS.get(d.operation_kind, d.operation_kind or "")),
+                         "amount": flt(d.document_amount, 2), "currency": d.currency, "counterparty": d.counterparty,
+                         "purpose": d.get("payment_purpose") or d.comment or "",
+                         "account": d.get("bank_account") or d.get("cash_box") or "", "bank": int(bank)})
+    names = dict(frappe.get_all("Counterparty", filters={"name": ["in", [r["counterparty"] for r in rows if r["counterparty"]] or [""]]},
+                                fields=["name", "counterparty_name"], as_list=True))
+    accounts = dict(frappe.get_all("Bank Account", filters={"name": ["in", [r["account"] for r in rows if r["bank"]] or [""]]},
+                                   fields=["name", "title"], as_list=True)) if rows else {}
+    for r in rows:
+        r["counterparty_name"] = names.get(r["counterparty"]) or ""
+        r["account_name"] = accounts.get(r["account"]) or (_("Каса") if not r["bank"] else r["account"])
+    rows.sort(key=lambda r: (r["date"], r["name"]), reverse=True)
+    totals = {}
+    for r in rows:
+        t = totals.setdefault(r["currency"], {"in": 0.0, "out": 0.0})
+        t["in" if r["sign"] > 0 else "out"] += r["amount"]
+    return {"date_from": str(date_from), "date_to": str(date_to), "rows": rows,
+            "totals": {k: {"in": flt(v["in"], 2), "out": flt(v["out"], 2)} for k, v in totals.items()}}

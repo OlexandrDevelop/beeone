@@ -62,12 +62,78 @@ def _invoices(org):
              "status": (states.get(r.name) or {}).get("status") or ""} for r in rows]
 
 
+def _declaration(org):
+    """The declaration to do now: ready, signed or rejected, of this year or of the last one (IV quarter in January)."""
+    from beeone_app.tax_reporting import fop_declaration
+
+    today = getdate(nowdate())
+    rows = []
+    for year in (today.year - 1, today.year):
+        rows += [r for r in fop_declaration.reports(org, year) if r["wizard"]]
+    todo = [r for r in rows if r["state"] in ("ready", "signed", "rejected")]
+    return todo[0] if todo else None
+
+
+def _profile_missing(org):
+    values = frappe.db.get_value("Organization", org, ["edrpou", "rnokpp"], as_dict=True) or {}
+    missing = [] if values.get("rnokpp") or values.get("edrpou") else ["РНОКПП"]
+    if not frappe.db.get_value("Reporting Setting", {"organization": org, "disabled": 0}, "tax_office_code"):
+        missing.append("код ДПС")
+    return missing
+
+
+def tasks(org, data) -> list[dict]:
+    """«Що зробити зараз» (as the checklist of Taxer): the steps in the order a sole proprietor does them; a step is
+    `bad` (overdue), `todo` or `done`; the last one is «Усе в порядку», done when nothing else is left."""
+    today = nowdate()
+    due = (data.get("due") or {}).get("items") or []
+    overdue = [r for r in due if r.get("overdue")]
+    out = []
+    if overdue:
+        out.append({"key": "debt", "state": "bad", "title": "Закрити борг із податків",
+                    "text": ", ".join(f"{r['label']} {r['period']}" for r in overdue) + " — сплатіть, щоб не нараховувалась пеня",
+                    "route": ["fop-taxes"], "cta": "Сплатити", "deadline": overdue[0]["deadline"]})
+    missing = _safe(lambda: {"items": _profile_missing(org)})
+    out.append({"key": "profile", "state": "todo" if missing and missing["items"] else "done", "title": "Заповнити дані ФОП",
+                "text": ("Не вистачає: " + ", ".join(missing["items"]) + " — без них декларацію не підписати") if missing and missing["items"]
+                else "РНОКПП і податкова вказані",
+                "route": ["Form", "Organization", org] if missing and "РНОКПП" in missing["items"] else ["fop-reports"], "cta": "Заповнити"})
+    connected = (data.get("bank") or {}).get("connected")
+    out.append({"key": "bank", "state": "done" if connected else "todo", "title": "Підключити банк",
+                "text": "Надходження потрапляють у книгу доходів самі" if connected else "Тоді дохід і податки порахуються без ручного введення",
+                "route": ["fop-bank"], "cta": "Підключити"})
+    pending = (data.get("pending") or {}).get("count") or 0
+    if pending:
+        out.append({"key": "answer", "state": "todo", "title": "Розібрати надходження",
+                    "text": f"{pending} надходж. з банку: це дохід чи ні?", "route": ["fop-income"], "cta": "Розібрати"})
+    report = _safe(lambda: _declaration(org))
+    if report:
+        late = report["deadline"] < today
+        out.append({"key": "report", "state": "bad" if late else "todo", "title": "Подати декларацію",
+                    "text": f"{report['item'] or 'Декларація ЄП'} · {report['period_label']} — до {frappe.utils.formatdate(report['deadline'], 'dd.MM.yyyy')}",
+                    "route": ["fop-reports"], "cta": "Подати", "deadline": report["deadline"]})
+    else:
+        out.append({"key": "report", "state": "done", "title": "Подати декларацію", "text": "Усі декларації подано",
+                    "route": ["fop-reports"]})
+    coming = [r for r in due if not r.get("overdue")]
+    if coming:
+        out.append({"key": "pay", "state": "todo", "title": "Сплатити податки",
+                    "text": ", ".join(f"{r['label']} {r['period']}" for r in coming) + f" — до {frappe.utils.formatdate(coming[0]['deadline'], 'dd.MM.yyyy')}",
+                    "route": ["fop-taxes"], "cta": "Сплатити", "deadline": coming[0]["deadline"]})
+    elif not overdue:
+        out.append({"key": "pay", "state": "done", "title": "Сплатити податки", "text": "Усе сплачено вчасно", "route": ["fop-taxes"]})
+    left = [t for t in out if t["state"] != "done"]
+    out.append({"key": "ok", "state": "done" if not left else "wait", "title": "Усе в порядку!",
+                "text": "Можна спокійно працювати — ми нагадаємо про наступний крок" if not left else f"Залишилось кроків: {len(left)}"})
+    return out
+
+
 @frappe.whitelist()
 def get_home() -> dict:
     org = fop.organization()
     if not org:
         return {"empty": 1}
-    return {
+    data = {
         "organization": _safe(lambda: _organization(org)),
         "income": _safe(fop.income),
         "limit": _safe(fop.limit),
@@ -80,3 +146,5 @@ def get_home() -> dict:
         "premium": fop_mode.fop_premium(),
         "today": nowdate(),
     }
+    data["tasks"] = tasks(org, data)
+    return data

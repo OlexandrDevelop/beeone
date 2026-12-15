@@ -187,3 +187,54 @@ body.bo-fop-desk .bo-task-count { display: none; }
 .fop-ui .fop-seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: none; font: inherit; font-weight: 600; color: var(--fop-ink-2); cursor: pointer; }
 .fop-ui .fop-seg button.is-on { background: var(--fop-card); color: var(--fop-ink); box-shadow: var(--fop-shadow); }
 .fop-ui .fop-seg button { white-space: nowrap; }
+
+/* ------------------------------------------------------------------ «Що зробити зараз» */
+.fop-tasks { margin-bottom: var(--fop-gap); }
+.fop-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.fop-step-i { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--fop-line); background: var(--fop-card); }
+.fop-step-i.is-todo { border-color: color-mix(in srgb, var(--fop-accent) 35%, var(--fop-line)); box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--fop-accent) 60%, transparent); }
+.fop-step-i.is-bad { border-color: color-mix(in srgb, var(--fop-bad) 45%, var(--fop-line)); background: linear-gradient(180deg, var(--fop-bad-soft), var(--fop-card) 70%); }
+.fop-step-i.is-done { background: var(--fop-bg); border-color: transparent; }
+.fop-step-i.is-done .fop-step-b b { color: var(--fop-ink-2); }
+.fop-step-i.is-final.is-done { background: linear-gradient(135deg, var(--fop-good-soft), var(--fop-card)); }
+.fop-step-i.is-final.is-wait { border-style: dashed; }
+.fop-step-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: 700; font-size: 14px;
+	background: var(--fop-accent-soft); color: var(--bo-accent-text, var(--fop-accent)); }
+.fop-step-n svg { width: 16px; height: 16px; }
+.is-done > .fop-step-n { background: var(--fop-good); color: #fff; }
+.is-bad > .fop-step-n { background: var(--fop-bad); color: #fff; }
+.fop-step-b { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.fop-step-b small { color: var(--fop-ink-2); font-size: 12px; line-height: 1.4; }
+.fop-step-a { display: flex; gap: 6px; align-items: center; }
+.fop-step-a .fop-btn { flex: 1; }
+.fop-btn--sm { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+.fop-btn--danger { border-color: transparent; color: #fff; background: var(--fop-bad); }
+.fop-btn--danger:hover { background: var(--bo-danger-text, var(--fop-bad)); }
+.fop-icon-btn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--fop-line); border-radius: 10px;
+	background: var(--fop-card); color: var(--fop-ink-2); cursor: pointer; }
+.fop-icon-btn:hover { color: var(--fop-accent); border-color: var(--fop-accent); }
+.fop-icon-btn svg { width: 16px; height: 16px; }
+@media (max-width: 700px) {
+	.fop-steps { grid-template-columns: 1fr; gap: 0; }
+	.fop-step-i { flex-direction: row; align-items: center; padding: 12px 4px; border: 0; border-radius: 0; background: none !important; box-shadow: none !important; }
+	.fop-step-i + .fop-step-i { border-top: 1px solid var(--fop-line); }
+	.fop-step-n { flex: none; }
+	.fop-step-a .fop-btn { flex: none; }
+	.fop-step-i.is-done .fop-step-b small { display: none; }
+}
+
+.fop-demo-cta { display: none; }
+body.bo-compact .fop-demo-cta { display: inline-flex; align-items: center; gap: 6px; width: 100%; justify-content: center; height: 36px; border: 0; border-radius: 10px;
+	background: var(--fop-accent-soft); color: var(--bo-accent-text, var(--fop-accent)); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.fop-demo-cta svg { width: 14px; height: 14px; }
+
+/* ------------------------------------------------------------------ the tab bar of a phone */
+.fop-tabs { display: none; }
+body.bo-fop-desk.bo-compact #bo-task { padding: 0; height: auto; padding-bottom: env(safe-area-inset-bottom); }
+body.bo-fop-desk.bo-compact #bo-task > :not(.fop-tabs) { display: none !important; }
+body.bo-fop-desk.bo-compact .fop-tabs { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); }
+.fop-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; border: 0; background: none;
+	font: inherit; font-size: 11px; font-weight: 600; color: var(--bo-text-3, #8a94a6); cursor: pointer; }
+.fop-tabs button svg { width: 22px; height: 22px; }
+.fop-tabs button.is-on { color: var(--bo-accent, #2f54eb); }
+.fop-tabs button.is-on svg { filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--bo-accent, #2f54eb) 40%, transparent)); }

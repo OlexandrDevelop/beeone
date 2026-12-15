@@ -297,6 +297,20 @@ def get_state(name) -> dict:
     return state(name)
 
 
+@frappe.whitelist()
+def get_invoice(name) -> dict:
+    """An invoice made earlier, for the page to show it as it shows a new one: the state, the lines and the client."""
+    doc = _load(name)
+    out = state(name)
+    out["date"] = str(doc.posting_date)
+    out["rows"] = [{"service": r.content or (frappe.db.get_value("Item", r.item, "item_name") if r.item else ""),
+                    "qty": flt(r.qty), "price": flt(r.price)} for r in doc.get("services") or []]
+    out["rows"] += [{"service": r.content or (frappe.db.get_value("Item", r.item, "item_name") if r.item else ""),
+                     "qty": flt(r.qty), "price": flt(r.price)} for r in doc.get("inventory") or []]
+    out["client"] = frappe.db.get_value("Counterparty", doc.counterparty, ["name", "counterparty_name", "edrpou", "itn", "main_email"], as_dict=True)
+    return out
+
+
 # ---------------------------------------------------------------- the buttons
 
 
