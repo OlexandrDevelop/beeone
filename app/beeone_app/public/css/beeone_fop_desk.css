@@ -251,3 +251,4 @@ body.bo-fop-setup .bo-rail-list { visibility: hidden; }
 .fop-welcome-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: #fff;
 	background: linear-gradient(135deg, var(--fop-accent), #7c3aed); box-shadow: 0 10px 24px -10px var(--fop-accent); }
 .fop-welcome-mark svg { width: 26px; height: 26px; }
+body.bo-fop-desk .bo-rail-btn[data-section="registers"] { display: none; }

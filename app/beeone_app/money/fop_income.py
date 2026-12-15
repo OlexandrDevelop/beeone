@@ -509,6 +509,24 @@ def _loan(lender, organization, currency, amount, document=None) -> str:
     )
 
 
+# --- cancel an income entered by hand --------------------------------------------------------------------------------
+
+
+def cancel_income(document_type, document) -> dict:
+    """«Скасувати запис» of the page: a receipt entered by hand (not from a bank statement) is cancelled — it leaves the
+    book of income; a receipt of the statement is answered «не дохід» instead."""
+    fop_bank.check_access()
+    if document_type not in RECEIPTS:
+        frappe.throw(_("Це не надходження"))
+    doc = frappe.get_doc(document_type, document)
+    doc.check_permission("cancel")
+    if doc.get("statement_line"):
+        frappe.throw(_("Надходження з банківської виписки не скасовується: позначте його «не дохід»"))
+    if doc.docstatus == 1:
+        doc.cancel()
+    return {"ok": 1}
+
+
 # --- all the movements of money (the page «Доходи», tab «Усі операції») ----------------------------------------------
 
 MOVES = {"Bank Receipt": 1, "Cash Receipt": 1, "Bank Payment": -1, "Cash Payment": -1}

@@ -17,17 +17,26 @@ STEP = "beeone_app.fop_mode"
 SWITCHED = ("use_vat_accounting", "use_payroll", "use_fixed_assets", "use_retail", "use_crm", "use_production")
 
 
+def _prepare(case):
+	"""Patches of a first-run test: an empty base, no commit, no migrate, the answers cleared, an ordinary site."""
+	frappe.set_user("Administrator")
+	for target, value in ((first_run, "_empty"), (frappe.db, "commit"), ("beeone_app.hooks", "run_after_migrate")):
+		p = patch(target, value) if isinstance(target, str) else patch.object(target, value)
+		mock = p.start()
+		case.addCleanup(p.stop)
+		if value == "_empty":
+			mock.return_value = True
+	frappe.db.set_default(first_run.ANSWERS_KEY, None)
+	# an ordinary site: no plan of a sole proprietor in the site config of the test site
+	conf = patch.dict(frappe.conf, {"beeone_fop_signup": 0, "beeone_plan": ""})
+	conf.start()
+	case.addCleanup(conf.stop)
+
+
 class TestFopFirstRun(BeeOneTestCase):
 	def setUp(self):
 		super().setUp()
-		frappe.set_user("Administrator")
-		for target, value in ((first_run, "_empty"), (frappe.db, "commit"), ("beeone_app.hooks", "run_after_migrate")):
-			p = patch(target, value) if isinstance(target, str) else patch.object(target, value)
-			mock = p.start()
-			self.addCleanup(p.stop)
-			if value == "_empty":
-				mock.return_value = True
-		frappe.db.set_default(first_run.ANSWERS_KEY, None)
+		_prepare(self)
 
 	def _values(self, **values):
 		while True:
@@ -90,3 +99,44 @@ class TestFopFirstRun(BeeOneTestCase):
 			"value": 12, "organization": frappe.get_all("Organization", pluck="name", limit=1)[0]})
 		org.insert(ignore_permissions=True)
 		self.assertTrue(org.name)
+
+
+class TestFopSignupStep(BeeOneTestCase):
+	"""2026-12-15: a site of a sole proprietor (plan «ФОП…» or `beeone_fop_signup`) asks one step «Ваш ФОП»."""
+
+	def setUp(self):
+		super().setUp()
+		_prepare(self)
+
+	_needed = TestFopFirstRun._needed
+
+	def test_one_step_instead_of_the_company_steps(self):
+		with patch.dict(frappe.conf, {"beeone_fop_signup": 1}):
+			needed = self._needed()
+		self.assertIn("beeone_app.fop_start", needed)
+		for gone in ("beeone_app.organization", "beeone_app.taxes", STEP, "beeone_app.places", "beeone_app.options"):
+			self.assertNotIn(gone, needed)
+		self.assertNotIn("beeone_app.fop_start", self._needed())
+
+	def test_plan_name_marks_a_sole_proprietor(self):
+		from frappe.beeone import plan_limits
+
+		with patch.object(plan_limits, "plan_name", return_value="ФОП Преміум"):
+			self.assertTrue(first_run.fop_signup())
+		with patch.object(plan_limits, "plan_name", return_value="Бізнес"):
+			self.assertFalse(first_run.fop_signup())
+
+	def test_save_makes_the_simple_fop(self):
+		code = make_rnokpp(secrets.randbelow(10**8))
+		name = "Коваленко" + frappe.generate_hash(length=5)
+		first_run.fop_save({"proprietor_name": f"{name}  Олена Петрівна", "code": code,
+			"group": first_run.FOP_GROUPS["simplified_3"], "accounting_start_date": "2026-01-01"})
+		org = frappe.db.get_value("Organization", {"rnokpp": code}, ["title", "proprietor_name", "legal_entity_kind"], as_dict=True)
+		self.assertEqual(f"ФОП {name} Олена Петрівна", org.title)
+		self.assertEqual("individual_entrepreneur", org.legal_entity_kind)
+		self.assertEqual(frappe.db.get_single_value("BeeOne Settings", "use_fop_mode"), 1)
+
+	def test_check_points_at_the_field(self):
+		errors = first_run.fop_check({"proprietor_name": "Х", "code": "123", "group": first_run.FOP_GROUPS["simplified_3"],
+			"accounting_start_date": "2026-01-01"})
+		self.assertIn("code", errors)

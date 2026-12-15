@@ -79,3 +79,4 @@
 .fop-ops-kpi > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .fop-ops-kpi > div small { font-size: 12px; color: var(--fop-ink-3); }
 .fop-inc-kpi.fop-ops-kpi b { font-size: 20px; }
+.fop-link.fop-danger { color: var(--fop-bad-text); }

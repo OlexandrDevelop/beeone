@@ -149,13 +149,16 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 			<dl class="fop-detail-dl"><dt>Дата</dt><dd>${esc(frappe.datetime.str_to_user(r.date))}</dd><dt>Як надійшло</dt><dd>${icon(ic)} ${esc(src)}</dd>
 				<dt>У книзі доходів</dt><dd>${r.income ? '<span class="fop-chip is-good">дохід</span>' : '<span class="fop-chip">не дохід</span>'}</dd></dl>
 			<div class="fop-detail-acts">${r.switchable ? `<button class="fop-btn" data-x="switch">${r.income ? "Це не дохід" : "Це дохід"}</button>` : ""}
-				${r.document ? '<button class="fop-link" data-x="doc">Відкрити документ</button>' : ""}</div></div>`);
+				${r.document && r.source !== "Банк" ? '<button class="fop-link fop-danger" data-x="cancel">Скасувати запис</button>' : ""}</div></div>`);
 		$(d.body).find('[data-x="switch"]').on("click", () => {
 			d.hide();
 			if (r.income) pick_reason(r.reasons, (reason) => call("switch", { document_type: r.document_type, document: r.document, target: "non_income", reason }, load));
 			else call("switch", { document_type: r.document_type, document: r.document, target: "income" }, load);
 		});
-		$(d.body).find('[data-x="doc"]').on("click", () => { d.hide(); frappe.set_route("Form", r.document_type, r.document); });
+		$(d.body).find('[data-x="cancel"]').on("click", () => frappe.confirm("Скасувати цей запис? Він зникне з книги доходів і з податків.", () => {
+			d.hide();
+			call("cancel_income", { document_type: r.document_type, document: r.document }, () => { frappe.show_alert({ message: "Запис скасовано", indicator: "green" }); load(); });
+		}));
 		d.show();
 	}
 
@@ -199,8 +202,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 			<dl class="fop-detail-dl"><dt>Дата</dt><dd>${esc(frappe.datetime.str_to_user(r.date))}</dd><dt>Операція</dt><dd>${esc(r.kind_label)}</dd>
 				<dt>${r.bank ? "Рахунок" : "Каса"}</dt><dd>${esc(r.bank ? r.account_name : "Готівка")}</dd>
 				${purpose(r.purpose) ? `<dt>Призначення</dt><dd>${esc(purpose(r.purpose))}</dd>` : ""}</dl>
-			<div class="fop-detail-acts"><span></span><button class="fop-link" data-x="doc">Відкрити документ</button></div></div>`);
-		$(d.body).find('[data-x="doc"]').on("click", () => { d.hide(); frappe.set_route("Form", r.doctype, r.name); });
+</div>`);
 		d.show();
 	}
 

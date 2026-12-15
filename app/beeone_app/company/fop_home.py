@@ -127,7 +127,7 @@ def tasks(org, data) -> list[dict]:
     out.append({"key": "profile", "state": "todo" if missing and missing["items"] else "done", "title": "Заповнити дані ФОП",
                 "text": ("Не вистачає: " + ", ".join(missing["items"]) + " — без них декларацію не підписати") if missing and missing["items"]
                 else "РНОКПП і податкова вказані",
-                "route": ["Form", "Organization", org] if missing and "РНОКПП" in missing["items"] else ["fop-reports"], "cta": "Заповнити"})
+                "route": ["fop-settings"], "cta": "Заповнити"})
     connected = (data.get("bank") or {}).get("connected")
     out.append({"key": "bank", "state": "done" if connected else "todo", "title": "Підключити банк",
                 "text": "Надходження потрапляють у книгу доходів самі" if connected else "Тоді дохід і податки порахуються без ручного введення",

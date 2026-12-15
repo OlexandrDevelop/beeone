@@ -1,0 +1,25 @@
+/* «Налаштування» (mode «ФОП»): cards in two columns, one on a phone. Tokens, cards, buttons: beeone_fop_desk.css. */
+.fop-set { max-width: 1080px; margin: 0 auto; padding: 24px 8px 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.fop-set-card { gap: 12px; }
+.fop-set-h { display: flex; align-items: center; gap: 12px; }
+.fop-set-h > div { flex: 1; min-width: 0; }
+.fop-set-h h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.fop-set-h small { color: var(--fop-ink-3); font-size: 12px; }
+.fop-set-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--fop-accent-soft); color: var(--bo-accent-text, var(--fop-accent)); }
+.fop-set-ic svg { width: 20px; height: 20px; }
+.fop-set-row { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--fop-line); font-size: 14px; }
+.fop-set-row span { color: var(--fop-ink-3); }
+.fop-set-row b { text-align: right; overflow-wrap: anywhere; }
+.fop-set-row b.is-empty { color: var(--fop-warn-text); font-weight: 500; }
+.fop-set-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.fop-set-h .fop-set-acts { flex: none; }
+.fop-set-accs { list-style: none; margin: 0; padding: 0; }
+.fop-set-accs li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--fop-line); }
+.fop-set-accs li b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.fop-set-accs li small { display: block; color: var(--fop-ink-3); font-size: 12px; }
+.fop-set-card p { margin: 0; font-size: 13px; line-height: 1.5; }
+@media (max-width: 560px) {
+	.fop-set { padding: 12px 0 96px; }
+	.fop-set-h { flex-wrap: wrap; }
+	.fop-set-h .fop-set-acts, .fop-set-h > .fop-btn { width: 100%; }
+}

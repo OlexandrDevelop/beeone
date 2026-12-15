@@ -31,3 +31,8 @@ def add_income(amount=None, organization=None, payment="cash", date=None, counte
 @frappe.whitelist()
 def get_operations(organization=None, date_from=None, date_to=None) -> dict:
     return fop_income.operations(organization, date_from, date_to)
+
+
+@frappe.whitelist()
+def cancel_income(document_type=None, document=None) -> dict:
+    return fop_income.cancel_income(document_type, document)

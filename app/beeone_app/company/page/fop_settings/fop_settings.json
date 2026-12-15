@@ -1,0 +1,12 @@
+{
+ "doctype": "Page",
+ "module": "Company",
+ "name": "fop-settings",
+ "page_name": "fop-settings",
+ "roles": [
+  {"role": "Адміністратор"},
+  {"role": "Керівник"}
+ ],
+ "standard": "Yes",
+ "title": "Налаштування"
+}

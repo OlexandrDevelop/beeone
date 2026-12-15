@@ -765,11 +765,7 @@ FOP_HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = 
     ]),
     ("settings", "Налаштування", "settings", [
         ("Налаштування", [
-            ("Розширений режим", "accounting-settings"),
-            ("Організація", "Organization"),
-            ("Облікова політика", "Accounting Policy"),
-            ("Налаштування звітності", "Reporting Setting"),
-            ("Параметри податків", "Tax Parameter"),
+            ("Налаштування", "fop-settings"),
             ("Банк", "fop-bank"),
             ("Сповіщення", "fop-notifications"),
         ]),
