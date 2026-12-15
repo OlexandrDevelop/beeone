@@ -23,7 +23,7 @@ SPAN = {"month": 1, "quarter": 3, "half_year": 6, "nine_months": 9, "year": 12}
 EARLY, READY, SIGNED, SENT, ACCEPTED, REJECTED = "early", "ready", "signed", "sent", "accepted", "rejected"
 LABELS = {
     EARLY: "Ще рано", READY: "Готова до перевірки", SIGNED: "Підписана", SENT: "Надіслана",
-    ACCEPTED: "Прийнята (квитанція №2)", REJECTED: "Відхилена",
+    ACCEPTED: "Прийнята", REJECTED: "Відхилена",
 }
 NO_KEY = "Завантажте файл ключа КЕП і введіть пароль"
 BAD_KEY = "Не вдалося відкрити ключ. Перевірте файл ключа і пароль та спробуйте ще раз"
@@ -94,6 +94,9 @@ def reports(organization, year, today=None) -> list[dict]:
             state = state_of(row.get("status"), end, today)
             reason = _reason(row.get("report")) if state == REJECTED and row.get("report") else None
             label = LABELS[state] + (f" ({reason})" if reason else "")
+            if state == ACCEPTED and row.get("report"):
+                number = frappe.db.get_value("Regulated Report", row.get("report"), "dps_reg_number")
+                label += f" (№ {number})" if number else ""
             out.append({
                 "report": row.get("report"), "report_kind": row["report_kind"], "item": row.get("item"),
                 "year": year, "periodicity": row.get("periodicity"), "period_number": cint(row.get("period_number")),
@@ -369,7 +372,7 @@ def notify_accepted(today=None) -> int:
             number = f" Реєстраційний номер: {row.dps_reg_number}." if row.dps_reg_number else ""
             sent += fop_reminders.notify({
                 "key": f"fop-accepted:{name}", "title": "Декларацію прийнято",
-                "text": f"Декларацію платника єдиного податку за {period} прийнято ДПС (квитанція №2).{number} "
+                "text": f"Декларацію платника єдиного податку за {period} прийнято ДПС.{number} "
                         f"Звіти: {fop_reminders._link('/app/fop-reports')}",
             })
     return sent

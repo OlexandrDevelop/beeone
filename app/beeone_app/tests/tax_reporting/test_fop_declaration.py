@@ -201,7 +201,7 @@ class TestFopDeclaration(BeeOneTestCase):
         self.assertEqual(("accepted", "accepted"), (done["status"], done["state"]))
         journal = frappe.get_all("Signed Document", {"source_document": name}, ["status", "dps_reg_number"])
         self.assertEqual([("accepted", "9123456789")], [(j.status, j.dps_reg_number) for j in journal])
-        self.assertEqual("Прийнята (квитанція №2)", fop_declaration.LABELS["accepted"])
+        self.assertEqual("Прийнята", fop_declaration.LABELS["accepted"])
 
         user = make_user(roles=["Керівник"])
         self.addCleanup(lambda: frappe.db.delete("Notification Log", {"for_user": user.name}))
@@ -252,7 +252,7 @@ class TestFopDeclaration(BeeOneTestCase):
         for status, today, expected in table:
             self.assertEqual(expected, fop_declaration.state_of(status, end, today), (status, today))
         self.assertEqual(
-            ["Ще рано", "Готова до перевірки", "Підписана", "Надіслана", "Прийнята (квитанція №2)", "Відхилена"],
+            ["Ще рано", "Готова до перевірки", "Підписана", "Надіслана", "Прийнята", "Відхилена"],
             [fop_declaration.LABELS[s] for s in ("early", "ready", "signed", "sent", "accepted", "rejected")])
 
     def test_the_list_follows_the_calendar_and_shows_the_reason_of_a_refusal(self):

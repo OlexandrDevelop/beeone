@@ -205,7 +205,7 @@ class FopDemo:
 			if doc.docstatus == 0:
 				doc.submit()
 			# подання в ДПС і квитанція в демо імітуються: підпису КЕП немає
-			e_filing._set_source_state("Regulated Report", name, "registered", REGISTRATION_NUMBER)
+			e_filing._set_source_state("Regulated Report", name, "registered", f"{int(REGISTRATION_NUMBER) + len(self.documents)}")
 			self.documents.append({"doctype": "Regulated Report", "name": name})
 		return name
 

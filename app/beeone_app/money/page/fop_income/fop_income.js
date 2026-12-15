@@ -28,7 +28,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 		const table = $('<table class="fop-income-table"></table>').appendTo(body);
 		feed.rows.forEach((row) => {
 			const tr = $(`<tr class="${row.kind === "line" ? "fop-income-check" : ""}"></tr>`).appendTo(table);
-			const money = row.currency && row.amount_currency != null ? `${row.amount_currency} ${row.currency}` : "";
+			const money = row.currency && row.currency !== "UAH" && row.amount_currency != null ? format_currency(row.amount_currency, row.currency) : "";
 			tr.append($("<td></td>").text(frappe.datetime.str_to_user(row.date)));
 			tr.append($("<td></td>").text(row.counterparty_name || row.counterparty || ""));
 			tr.append($("<td></td>").text(money));

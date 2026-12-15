@@ -8,3 +8,11 @@
 [data-theme="dark"] .btn-primary-light:active {
 	color: var(--text-color, #ededed);
 }
+
+/* The demo banner on a narrow screen (T-2905): the text goes, the badge and the button shrink to fit the width. */
+@media (max-width: 480px) {
+	.bo-demo { gap: 6px; max-width: 100%; min-width: 0; padding-left: 8px; }
+	.bo-demo .bo-demo-text { display: none; }
+	.bo-demo .bo-demo-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	.bo-demo .bo-demo-cta { flex: none; padding: 0 8px; }
+}

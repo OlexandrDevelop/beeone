@@ -373,3 +373,11 @@ def apply_number_format():
     if pattern and frappe.db.get_single_value("System Settings", "number_format") != pattern:
         frappe.db.set_single_value("System Settings", "number_format", pattern)
         frappe.clear_cache()
+
+
+def apply_date_format():
+    """System Settings.date_format is dd.mm.yyyy (Ukraine); a site that has the stock dd-mm-yyyy gets it (T-2905), another choice stays."""
+    current = frappe.db.get_single_value("System Settings", "date_format")
+    if current in (None, "", "dd-mm-yyyy"):
+        frappe.db.set_single_value("System Settings", "date_format", "dd.mm.yyyy")
+        frappe.clear_cache()
