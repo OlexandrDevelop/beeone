@@ -65,6 +65,7 @@ class TestFopComfort(BeeOneTestCase):
 		self.assertEqual("Олена Петренко", fop_mode.display_name("a@b.ua", "a", org=self._org("Петренко Олена")))
 		# the owner of a cloud site is named after the company of the signup: the proprietor is greeted instead
 		self.assertEqual("Олена Петренко", fop_mode.display_name("a@b.ua", "ФОП Перевірка Тестова", org=self._org("Петренко Олена")))
+		self.assertEqual("Олена Петренко", fop_mode.display_name("a@b.ua", "Перевірка Тестова ФОП", org=self._org("Петренко Олена")))
 
 	def _org(self, proprietor):
 		from beeone_app.tests.factories.company import make_organization
