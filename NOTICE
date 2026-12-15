@@ -1,0 +1,6 @@
+BeeOne
+Copyright (c) 2026 BeeOne (https://beeone.tech)
+Licensed under the MIT License (see LICENSE).
+
+The core in core/ is based on the Frappe Framework,
+Copyright (c) 2016-2021 Frappe Technologies Pvt. Ltd., also under the MIT License (see core/LICENSE).
