@@ -528,11 +528,7 @@ def capital_from_opening_balances(g, date):
 
 def reporting(g):
     d = g.demo
-    year = d.today.year
-    g.insert("SSC Self Calculation", **at(g, "09:00:00", 1), year=year, quarter=(d.today.month - 1) // 3 + 1,
-        base_kind="minimum", rate=22,
-        months=[{"month": get_first_day(add_months(d.today, -m)), "base": 8000, "rate": 22, "amount": 1760}
-            for m in range(3)])
+    # «ЄСВ за себе» only for a sole proprietor (T-2883): the company of this demo has none; the FOP demo makes its own
     kinds = frappe.get_all("Report Kind", pluck="name", order_by="name asc", limit_page_length=8)
     for i, kind in enumerate(kinds):
         first = get_first_day(add_months(d.today, -(i % 3 + 1)))
