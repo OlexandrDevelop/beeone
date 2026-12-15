@@ -423,8 +423,12 @@ def fop_check(values: dict) -> dict:
 
 
 def fop_save(values: dict):
-	"""Усе одразу: ФОП, облікова політика, каса, рахунок, простий режим."""
-	create(_fop_data(values))
+	"""Усе одразу: ФОП, облікова політика, каса, рахунок, простий режим; пошта власника сайту — пошта ФОП."""
+	created = create(_fop_data(values))
+	email = frappe.db.get_value("User", frappe.session.user, "email") if frappe.session.user != "Administrator" else None
+	if email and "@" in email:
+		frappe.db.set_value("Organization", created["organization"], "email", email)
+	return created
 
 
 def fop_boot(bootinfo=None):

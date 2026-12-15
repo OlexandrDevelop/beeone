@@ -13,7 +13,7 @@
 (function () {
 	"use strict";
 
-	const PAGES = ["fop-invoice", "fop-income", "fop-taxes", "fop-reports", "fop-bank"];
+	const PAGES = ["fop-invoice", "fop-income", "fop-taxes", "fop-reports", "fop-bank", "fop-settings", "fop-notifications"];
 	const MONTHS = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
 	const MONTHS_OF = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
 	const WEEKDAYS = ["неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"];
