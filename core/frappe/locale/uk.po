@@ -42329,8 +42329,8 @@ msgid "Now used: organizations {0}, active users {1}."
 msgstr "Зараз використано: організацій — {0}, активних користувачів — {1}."
 
 #: frappe/beeone/subscription.py
-msgid "Price, UAH / month"
-msgstr "Ціна, грн / міс"
+msgid "Price, € / month"
+msgstr "Ціна, € / міс"
 
 #: frappe/beeone/subscription.py
 msgid "Organizations"

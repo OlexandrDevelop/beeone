@@ -52,7 +52,7 @@ function render_cloud_plan(frm) {
 			}
 			html += `<p>${esc(__("Every plan has every section of the program: the plans differ only by the number of organizations and users."))}</p>`;
 			html += `<p>${esc(__("Now used: organizations {0}, active users {1}.", [used.organizations ?? "—", used.users ?? "—"]))}</p>`;
-			html += `<table class="table table-bordered"><thead><tr><th>${esc(__("Plan"))}</th><th>${esc(__("Price, UAH / month"))}</th><th>${esc(__("Organizations"))}</th><th>${esc(__("Users"))}</th><th></th></tr></thead><tbody>`;
+			html += `<table class="table table-bordered"><thead><tr><th>${esc(__("Plan"))}</th><th>${esc(__("Price, € / month"))}</th><th>${esc(__("Organizations"))}</th><th>${esc(__("Users"))}</th><th></th></tr></thead><tbody>`;
 			for (const p of info.plans || []) {
 				const pay = info.can_pay
 					? `<button class="btn btn-xs btn-primary" data-pay="${esc(p.key || p.name)}">${esc(__("Pay"))}</button>`
