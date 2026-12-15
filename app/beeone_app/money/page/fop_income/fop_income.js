@@ -28,6 +28,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 		{ key: "py", label: `${now.getFullYear() - 1} рік`, from: new Date(now.getFullYear() - 1, 0, 1), to: new Date(now.getFullYear() - 1, 11, 31) },
 	];
 	let period = PERIODS[0];
+	let view = "income"; // «Дохід» (the book) or «Усі операції» (every receipt and payment of the bank and the cash)
 
 	const root = $('<div class="fop-ui fop-inc"></div>').appendTo($(page.body));
 
@@ -58,6 +59,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 
 		root.html(`
 			<div class="fop-inc-top">
+				${views()}
 				<div class="fop-seg fop-periods">${PERIODS.map((p) => `<button type="button" data-p="${p.key}" class="${p === period ? "is-on" : ""}">${esc(p.label)}</button>`).join("")}</div>
 				<button class="fop-btn fop-btn--primary" data-act="add">${icon("plus")}<span>Додати дохід</span></button>
 			</div>
@@ -73,8 +75,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 
 		const all = {};
 		feed.rows.forEach((r) => (all[r.name] = r));
-		root.find("[data-p]").on("click", function () { period = PERIODS.find((p) => p.key === this.dataset.p); load(); });
-		root.find('[data-act="add"]').on("click", add_income);
+		bind_top();
 		root.find("[data-route]").on("click", function () { frappe.set_route(this.dataset.route); });
 		root.find("[data-yes]").on("click", function () { call("answer_line", { line: this.dataset.yes, answer: "yes" }, load); });
 		root.find("[data-no]").on("click", function () {
@@ -87,10 +88,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 			if (row.income) pick_reason(row.reasons, (reason) => call("switch", { document_type: row.document_type, document: row.document, target: "non_income", reason }, load));
 			else call("switch", { document_type: row.document_type, document: row.document, target: "income" }, load);
 		});
-		root.find("[data-open]").on("click", function () {
-			const row = all[this.dataset.open];
-			if (row && row.document) frappe.set_route("Form", row.document_type, row.document);
-		});
+		root.find("[data-open]").on("click", function () { details(all[this.dataset.open]); });
 	}
 
 	function range_text(feed) {
@@ -125,7 +123,96 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 	}
 
 	function load() {
+		if (view === "all") return call("get_operations", { date_from: ymd(period.from), date_to: ymd(period.to) }, render_all);
 		call("get_feed", { date_from: ymd(period.from), date_to: ymd(period.to) }, render);
+	}
+
+	function views() {
+		return `<div class="fop-seg fop-views">${[["income", "Дохід"], ["all", "Усі операції"]].map(([k, l]) => `<button type="button" data-v="${k}" class="${k === view ? "is-on" : ""}">${l}</button>`).join("")}</div>`;
+	}
+
+	function bind_top() {
+		root.find("[data-p]").on("click", function () { period = PERIODS.find((p) => p.key === this.dataset.p); load(); });
+		root.find("[data-v]").on("click", function () { view = this.dataset.v; load(); });
+		root.find('[data-act="add"]').off("click").on("click", add_income);
+	}
+
+	// a row of the book: what it is and what can be done, without the accounting form (it opens only on request)
+	function details(r) {
+		if (!r) return;
+		const [ic, src] = SOURCE[r.source] || ["file", r.source];
+		const foreign = r.currency && r.currency !== "UAH" && r.amount_currency != null;
+		const d = new frappe.ui.Dialog({ title: r.counterparty_name || "Надходження", size: "small" });
+		$(d.body).html(`<div class="fop-ui fop-detail">
+			<div class="fop-detail-sum ${r.income ? "is-good" : ""}">${r.income ? "+" : ""}${esc(money(r.amount))}</div>
+			${foreign ? `<div class="fop-muted">${esc(money(r.amount_currency, r.currency))} за курсом НБУ</div>` : ""}
+			<dl class="fop-detail-dl"><dt>Дата</dt><dd>${esc(frappe.datetime.str_to_user(r.date))}</dd><dt>Як надійшло</dt><dd>${icon(ic)} ${esc(src)}</dd>
+				<dt>У книзі доходів</dt><dd>${r.income ? '<span class="fop-chip is-good">дохід</span>' : '<span class="fop-chip">не дохід</span>'}</dd></dl>
+			<div class="fop-detail-acts">${r.switchable ? `<button class="fop-btn" data-x="switch">${r.income ? "Це не дохід" : "Це дохід"}</button>` : ""}
+				${r.document ? '<button class="fop-link" data-x="doc">Відкрити документ</button>' : ""}</div></div>`);
+		$(d.body).find('[data-x="switch"]').on("click", () => {
+			d.hide();
+			if (r.income) pick_reason(r.reasons, (reason) => call("switch", { document_type: r.document_type, document: r.document, target: "non_income", reason }, load));
+			else call("switch", { document_type: r.document_type, document: r.document, target: "income" }, load);
+		});
+		$(d.body).find('[data-x="doc"]').on("click", () => { d.hide(); frappe.set_route("Form", r.document_type, r.document); });
+		d.show();
+	}
+
+	// «Усі операції»: receipts (+) and payments (−) of the bank and the cash by months, as a bank app shows them
+	const purpose = (p) => (String(p || "").startsWith("*;") ? String(p).split(";")[3] || p : p || "");
+	const bank_of = (a) => String(a || "").split(", ").pop();
+	const KIND_ICON = { tax_payment: "percent", currency_exchange: "refresh", currency_sale: "refresh", customer_payment: "coins", cash_withdrawal: "cash" };
+
+	function render_all(data) {
+		const months = {};
+		data.rows.forEach((r) => {
+			const k = r.date.slice(0, 7);
+			(months[k] = months[k] || []).push(r);
+		});
+		const totals = Object.entries(data.totals);
+		root.html(`
+			<div class="fop-inc-top">${views()}
+				<div class="fop-seg fop-periods">${PERIODS.map((p) => `<button type="button" data-p="${p.key}" class="${p === period ? "is-on" : ""}">${esc(p.label)}</button>`).join("")}</div>
+				<button class="fop-btn fop-btn--primary" data-act="add">${icon("plus")}<span>Додати дохід</span></button>
+			</div>
+			<div class="fop-inc-kpis is-ops">${totals.length ? totals.map(([cur, t]) => `
+				<div class="fop-card fop-inc-kpi fop-ops-kpi"><span>${esc(cur === "UAH" ? "Гривня" : cur)}</span>
+					<div><small>надійшло</small><b class="is-good">+${esc(money(t.in, cur))}</b></div>
+					${t.out ? `<div><small>витрачено</small><b>−${esc(money(t.out, cur))}</b></div>` : ""}</div>`).join("")
+				: '<div class="fop-card fop-inc-kpi"><span>Операцій за період немає</span><b>—</b></div>'}</div>
+			${Object.keys(months).sort().reverse().map((k) => {
+				const [y, mo] = k.split("-");
+				return `<section class="fop-card fop-inc-month"><header><h3>${MONTHS[+mo - 1]} ${y}</h3><small class="fop-muted">${months[k].length} операц.</small></header>
+				<ul class="fop-feed is-click">${months[k].map((r, i) => op_row(r, `${k}:${i}`)).join("")}</ul></section>`;
+			}).join("")}`);
+		const all = {};
+		Object.keys(months).forEach((k) => months[k].forEach((r, i) => (all[`${k}:${i}`] = r)));
+		bind_top();
+		root.find("[data-op]").on("click", function () { op_details(all[this.dataset.op]); });
+	}
+
+	function op_details(r) {
+		const d = new frappe.ui.Dialog({ title: r.counterparty_name || r.kind_label || "Операція", size: "small" });
+		$(d.body).html(`<div class="fop-ui fop-detail">
+			<div class="fop-detail-sum ${r.sign > 0 ? "is-good" : ""}">${r.sign > 0 ? "+" : "−"}${esc(money(r.amount, r.currency))}</div>
+			<dl class="fop-detail-dl"><dt>Дата</dt><dd>${esc(frappe.datetime.str_to_user(r.date))}</dd><dt>Операція</dt><dd>${esc(r.kind_label)}</dd>
+				<dt>${r.bank ? "Рахунок" : "Каса"}</dt><dd>${esc(r.bank ? r.account_name : "Готівка")}</dd>
+				${purpose(r.purpose) ? `<dt>Призначення</dt><dd>${esc(purpose(r.purpose))}</dd>` : ""}</dl>
+			<div class="fop-detail-acts"><span></span><button class="fop-link" data-x="doc">Відкрити документ</button></div></div>`);
+		$(d.body).find('[data-x="doc"]').on("click", () => { d.hide(); frappe.set_route("Form", r.doctype, r.name); });
+		d.show();
+	}
+
+	function op_row(r, key) {
+		const d = day(r.date);
+		const note = purpose(r.purpose);
+		const title = r.counterparty_name || note || r.kind_label || "Операція";
+		const extra = r.counterparty_name && note ? note : "";
+		return `<li data-op="${esc(key)}"><span class="fop-ava ${r.sign > 0 ? "is-in" : "is-out"}">${icon(KIND_ICON[r.kind] || (r.sign > 0 ? "plus" : "minus"))}</span>
+			<span class="fop-li-main"><b>${esc(title)}</b><small>${d.getDate()} ${MONTHS_OF[d.getMonth()]} · ${esc(r.kind_label)} · ${esc(r.bank ? bank_of(r.account_name) : "каса")}</small>
+			${extra ? `<small class="fop-op-purpose">${esc(extra)}</small>` : ""}</span>
+			<span class="fop-li-end"><b class="${r.sign > 0 ? "is-good" : ""}">${r.sign > 0 ? "+" : "−"}${esc(money(r.amount, r.currency))}</b></span></li>`;
 	}
 
 	function add_income() {
