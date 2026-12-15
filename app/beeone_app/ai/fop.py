@@ -3,7 +3,7 @@
 
 """Tools and context of the AI assistant for mode «ФОП» (hooks beeone_ai_tools / beeone_ai_context, T-2901).
 
-Active only when the site has `use_fop_mode` and the plan is «Преміум» (`fop_premium()`); otherwise `tools()` is `[]`
+Active only when the site has `use_fop_mode` (every plan since 2026-12-15, `fop_premium()`); otherwise `tools()` is `[]`
 and `context()` is empty. Every figure comes from the registers the sections of mode «ФОП» use (`fop_taxes`,
 `limits`, `fop_income.classify`): the model only chooses a tool and explains the result. The model itself is called by
 the core agent alone. Nothing here writes: the invoice of `fop_prepare_invoice` is a draft in the cache, which the page

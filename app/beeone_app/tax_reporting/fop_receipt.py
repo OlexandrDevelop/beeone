@@ -100,6 +100,11 @@ def taxes(organization=None, year=None, on=None) -> dict:
 FIRST_YEARS = 5  # «Перевірка заборгованості» looks back at most this many years
 
 
+def _first_year(org):
+    first = frappe.get_all("Tax Book Entry", filters={"organization": org}, pluck="entry_date", order_by="entry_date asc", limit=1)
+    return getdate(first[0]).year if first else None
+
+
 def debt_check(organization=None, on=None) -> dict:
     """«Перевірка заборгованості» by the register of BeeOne, free and without a КЕП: by years and taxes, what was charged,
     paid, what is overdue (the debt), still to pay before the deadline, and overpaid. Penalties are not counted here —
@@ -107,9 +112,7 @@ def debt_check(organization=None, on=None) -> dict:
     check_access()
     org = _organization(organization)
     today = getdate(on or nowdate())
-    first = frappe.get_all("Tax Book Entry", filters={"organization": org}, pluck="entry_date", order_by="entry_date asc", limit=1)
-    first = first[0] if first else None
-    start = max(getdate(first).year if first else today.year, today.year - FIRST_YEARS + 1)
+    start = max(_first_year(org) or today.year, today.year - FIRST_YEARS + 1)
     years = []
     for year in range(today.year, start - 1, -1):
         taxes_ = {}

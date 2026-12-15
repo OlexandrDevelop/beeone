@@ -43,11 +43,12 @@ frappe.pages["fop-settings"].on_page_load = function (wrapper) {
 			${card("notify", "bell", "Нагадування", "Про податки й декларації — на пошту або в Telegram", "",
 				`<button class="fop-btn fop-btn--sm" data-go="fop-notifications">${icon("chevron")}<span>Налаштувати</span></button>`)}
 			${card("mode", "layout", "Режим", "Простий режим ФОП увімкнено",
-				'<p class="fop-muted">Розширений режим відкриває повний облік: склад, зарплату, ПДВ і бухгалтерські документи. Усе введене зберігається, повернутися можна будь-коли.</p>',
-				'<button class="fop-btn fop-btn--sm" data-mode="0">Розширений режим</button>')}`);
+				`<p class="fop-muted">Розширений режим відкриває повний облік: склад, зарплату, ПДВ і бухгалтерські документи. Усе введене зберігається, повернутися можна будь-коли.${S.simple_only ? " Він є в тарифах «Бізнес» і «Підприємство»." : ""}</p>`,
+				S.simple_only ? '<button class="fop-btn fop-btn--sm" data-plan="1">Тарифи</button>' : '<button class="fop-btn fop-btn--sm" data-mode="0">Розширений режим</button>')}`);
 		root.find("[data-edit]").on("click", function () { EDIT[this.dataset.edit](); });
 		root.find("[data-go]").on("click", function () { frappe.set_route(this.dataset.go); });
 		root.find("[data-main]").on("click", function () { call("set_main_account", { name: this.dataset.main }).then(load); });
+		root.find("[data-plan]").on("click", () => frappe.set_route("Form", "BeeOne Account"));
 		root.find("[data-mode]").on("click", () => frappe.confirm("Перейти в розширений режим? Меню покаже всі розділи обліку; повернутися можна в «Налаштуваннях обліку».", () =>
 			frappe.call({ method: "beeone_app.company.fop_mode.set_mode", args: { simple: 0 }, freeze: true }).then(() => window.location.reload())));
 	}

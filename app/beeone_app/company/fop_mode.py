@@ -17,7 +17,6 @@ SAVED_KEY = "beeone_fop_saved_options"
 # опції, які простий режим вимикає й запам'ятовує
 SWITCHED_OFF = ("use_vat_accounting", "use_payroll", "use_fixed_assets", "use_retail", "use_crm", "use_production")
 SIMPLIFIED = ("simplified_1", "simplified_2", "simplified_3")
-DEFAULT_PREMIUM_PLANS = ["ФОП Преміум"]
 # плитки основних дій на стільниці «Мій ФОП» (T-2904): сторінки режиму
 FOP_TILES = [
     {"label": "Рахунок", "description": "Виставити рахунок клієнту", "type": "page", "target": "fop-invoice", "icon": "receipt"},
@@ -72,7 +71,9 @@ def enable(org=None) -> None:
 
 
 def disable() -> None:
-    """Повертає звичайне меню й запам'ятовані опції; нічого не видаляє."""
+    """Повертає звичайне меню й запам'ятовані опції; нічого не видаляє. У тарифі «ФОП» хмари — не можна."""
+    if simple_only():
+        frappe.throw(frappe._(SIMPLE_ONLY), frappe.PermissionError)
     frappe.db.set_single_value(DOCTYPE, OPTION, 0)
     raw = frappe.db.get_default(SAVED_KEY)
     if raw:
@@ -97,14 +98,22 @@ def set_mode(simple=1) -> dict:
 
 
 def fop_premium() -> bool:
-    """Можливості «Преміум»: поза хмарою завжди; у хмарі — за назвою тарифу."""
+    """The features once of «ФОП Преміум» (the bank synchronized hourly, Telegram, the cabinet of the ДПС, the AI tools of
+    the mode): since 2026-12-15 every plan has them — the cloud plans differ only by organizations and users."""
+    return True
+
+
+FREE_PLAN = "ФОП"
+SIMPLE_ONLY = "Розширений режим — у тарифах «Бізнес» і «Підприємство». У тарифі «ФОП» — простий режим ФОП."
+
+
+def simple_only() -> bool:
+    """The free cloud plan «ФОП» is the simple interface of a sole proprietor only: the extended mode needs a larger plan."""
     if not frappe.conf.get("beeone_cloud"):
-        return True
+        return False
     from frappe.beeone import plan_limits
 
-    plans = frappe.conf.get("beeone_fop_premium_plans") or DEFAULT_PREMIUM_PLANS
-    name = plan_limits.plan_name() or ""
-    return any(plan in name for plan in plans)
+    return (plan_limits.plan_name() or "").strip() == FREE_PLAN
 
 
 def display_name(user: str, full_name: str | None, org=None) -> str | None:

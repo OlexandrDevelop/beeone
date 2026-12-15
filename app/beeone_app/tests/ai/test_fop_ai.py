@@ -67,13 +67,11 @@ class TestFopAiAvailability(FopAiCase):
         self.assertIn("Single tax group 3", text)
         self.assertIn("fop_*", text)
 
-    def test_basic_plan_or_mode_off_gives_neither(self):
-        with patch.dict(frappe.conf, {"beeone_cloud": 1}), patch("frappe.beeone.plan_limits.plan_name", return_value="Базовий"):
-            self.assertFalse(FOP_TOOLS & set(self.tools()))
-            self.assertNotIn("sole proprietor", agent.context_text({}))
-            self.assertEqual((ai_fop.tools(), ai_fop.context({})), ([], ""))
-        with patch.dict(frappe.conf, {"beeone_cloud": 1}), patch("frappe.beeone.plan_limits.plan_name", return_value="ФОП Преміум"):
-            self.assertTrue(FOP_TOOLS <= set(self.tools()))
+    def test_every_plan_has_them_mode_off_gives_neither(self):
+        # 2026-12-15: the tools of the mode are in every plan, also the free «ФОП»
+        for plan in ("ФОП", "Бізнес"):
+            with patch.dict(frappe.conf, {"beeone_cloud": 1}), patch("frappe.beeone.plan_limits.plan_name", return_value=plan):
+                self.assertTrue(FOP_TOOLS <= set(self.tools()))
         frappe.db.set_single_value("BeeOne Settings", "use_fop_mode", 0)
         clear_settings_cache()
         self.assertFalse(FOP_TOOLS & set(self.tools()))

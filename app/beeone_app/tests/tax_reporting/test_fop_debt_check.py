@@ -19,7 +19,7 @@ class TestDebtCheck(BeeOneTestCase):
     def check(self, rows):
         with patch.object(fop_receipt, "check_access"), patch.object(fop_receipt, "_organization", return_value="ORG"), \
                 patch.object(fop_taxes, "obligations", return_value=rows), \
-                patch("frappe.get_all", return_value=[date(2026, 1, 5)]):
+                patch.object(fop_receipt, "_first_year", return_value=2026):
             return fop_receipt.debt_check(on=date(2026, 12, 15))
 
     def test_overdue_is_debt_and_future_is_to_pay(self):

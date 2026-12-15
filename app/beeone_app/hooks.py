@@ -741,7 +741,7 @@ if "beeone_app.settlements.reminders.send_payment_reminders" not in scheduler_ev
 if "beeone_app.money.cash_forecast.alerts.check_cash_gaps" not in scheduler_events.setdefault("daily", []):
     scheduler_events["daily"].append("beeone_app.money.cash_forecast.alerts.check_cash_gaps")
 
-# T-2892: the daily snapshot of the debt and the overpayment from the cabinet of ДПС (ФОП Преміум, КЕП on the server)
+# T-2892: the daily snapshot of the debt and the overpayment from the cabinet of ДПС (every plan, КЕП on the server)
 # (docs/звітність/стан-розрахунків-кабінет-дпс.md)
 if "beeone_app.tax_reporting.cabinet_balance.daily" not in scheduler_events.setdefault("daily", []):
     scheduler_events["daily"].append("beeone_app.tax_reporting.cabinet_balance.daily")

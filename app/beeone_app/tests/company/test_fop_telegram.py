@@ -18,7 +18,13 @@ from beeone_app.tests.company.test_fop_mode import fop
 from beeone_app.tests.factories.company import make_organization, make_user
 
 TOKEN = "123456:SECRET-TOKEN-VALUE"
-BASIC, PREMIUM = "ФОП Базовий", "ФОП Преміум"
+PREMIUM = "ФОП"
+
+
+def fop_mode_premium():
+    from beeone_app.company import fop_mode
+
+    return fop_mode.fop_premium()
 
 
 def reply(status=200, body=None):
@@ -86,17 +92,10 @@ class TestBeeOneChannel(TelegramCase):
         self.assertEqual(len(ref), 32)
         self.assertEqual(fop_telegram.user_ref(self.user), ref)
 
-    def test_basic_plan_refused_without_http(self):
-        self.cloud(plan=BASIC)
-        post = self.post(reply(200, {"message": {}}))
-        for call in (fop_telegram.state, fop_telegram.link, fop_telegram.unlink, fop_telegram.send_test):
-            with self.assertRaises(frappe.PermissionError) as ctx:
-                call()
-            self.assertIn(fop_telegram.NOT_PREMIUM, str(ctx.exception))
-        with self.assertRaises(frappe.PermissionError):
-            fop_telegram.set_own_bot(TOKEN)
-        self.assertFalse(fop_telegram.send(self.user, "текст"))
-        post.assert_not_called()
+    def test_free_plan_has_telegram(self):
+        """2026-12-15: Telegram is in every plan, also the free «ФОП»."""
+        self.cloud(plan="ФОП")
+        self.assertTrue(fop_mode_premium())
 
     def test_errors_of_admin(self):
         self.cloud()

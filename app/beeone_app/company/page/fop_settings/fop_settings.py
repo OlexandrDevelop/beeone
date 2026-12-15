@@ -50,7 +50,7 @@ def get_settings() -> dict:
         "office": {"code": setting.get("tax_office_code") or "", "name": setting.get("tax_office_name") or ""},
         "key": fop_declaration.key_status(org),
         "accounts": _accounts(org),
-        "premium": fop_mode.fop_premium(),
+        "simple_only": int(fop_mode.simple_only()),
     }
 
 

@@ -94,14 +94,23 @@ class TestFopMode(BeeOneTestCase):
         self.assertFalse(fop_mode.set_mode(0)["fop_mode"])
 
     def test_fop_premium(self):
+        """2026-12-15: every plan has the features of the mode (the plans differ only by organizations and users)."""
         from frappe.beeone import plan_limits
 
-        self.assertTrue(fop_mode.fop_premium())  # not in the cloud
+        self.assertTrue(fop_mode.fop_premium())
         with patch.dict(frappe.conf, {"beeone_cloud": 1}):
-            with patch.object(plan_limits, "plan_name", return_value="ФОП Базовий"):
-                self.assertFalse(fop_mode.fop_premium())
-            with patch.object(plan_limits, "plan_name", return_value="ФОП Преміум"):
-                self.assertTrue(fop_mode.fop_premium())
-            with patch.dict(frappe.conf, {"beeone_fop_premium_plans": ["Pro"]}):
-                with patch.object(plan_limits, "plan_name", return_value="ФОП Преміум"):
-                    self.assertFalse(fop_mode.fop_premium())
+            for plan in ("ФОП", "Бізнес", "Підприємство"):
+                with patch.object(plan_limits, "plan_name", return_value=plan):
+                    self.assertTrue(fop_mode.fop_premium())
+
+    def test_free_plan_keeps_simple_mode(self):
+        from frappe.beeone import plan_limits
+
+        with patch.dict(frappe.conf, {"beeone_cloud": 1}):
+            with patch.object(plan_limits, "plan_name", return_value="ФОП"):
+                self.assertTrue(fop_mode.simple_only())
+                with self.assertRaises(frappe.PermissionError):
+                    fop_mode.disable()
+            with patch.object(plan_limits, "plan_name", return_value="Бізнес"):
+                self.assertFalse(fop_mode.simple_only())
+        self.assertFalse(fop_mode.simple_only())  # not in the cloud
