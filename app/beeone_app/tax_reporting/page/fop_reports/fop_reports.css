@@ -46,6 +46,7 @@
 	.fop-rep-top { grid-template-columns: 1fr 1fr; gap: 10px; }
 	.fop-rep-top > :first-child { grid-column: 1 / -1; }
 	.fop-rep-year .fop-seg button { padding: 0 8px; }
+	.fop-rep-year .fop-seg button:nth-child(3) { display: none; }
 	.fop-rep-item { flex-wrap: wrap; gap: 10px 12px; padding: 12px; }
 	.fop-rep-main { flex: 1 1 calc(100% - 70px); }
 	.fop-rep-item .fop-chip { margin-left: 64px; }
