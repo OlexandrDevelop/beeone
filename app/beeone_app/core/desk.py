@@ -730,7 +730,7 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
 # Сторінки fop-* з'являться в наступних задачах; ціль, якої немає на сайті, меню пропускає.
 FOP_HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
     ("dashboard", "Мій ФОП", "dashboard", []),
-    ("fop-income", "Доходи", "money", [
+    ("fop-income", "Доходи", "coins", [
         ("Доходи", [
             ("Доходи", "fop-income"),
             ("Книга обліку доходів", "Income Book"),
@@ -739,7 +739,7 @@ FOP_HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = 
             ("Надходження в касу", "Cash Receipt"),
         ]),
     ]),
-    ("fop-invoices", "Рахунки й акти", "sales", [
+    ("fop-invoices", "Рахунки й акти", "receipt", [
         ("Рахунки й акти", [
             ("Виставити рахунок", "fop-invoice"),
             ("Рахунки на оплату", "Sales Invoice for Payment"),
@@ -748,14 +748,14 @@ FOP_HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = 
             ("Послуги", "item-catalog"),
         ]),
     ]),
-    ("fop-taxes", "Податки", "finance", [
+    ("fop-taxes", "Податки", "percent", [
         ("Податки", [
             ("Податки до сплати", "fop-taxes"),
             ("Розрахунок ЄСВ за себе", "SSC Self Calculation"),
             ("Розрахунки з бюджетом", "Budget Settlements Report"),
         ]),
     ]),
-    ("fop-reports", "Звіти", "reports", [
+    ("fop-reports", "Звіти", "clipboard", [
         ("Звіти", [
             ("Звіти ФОП", "fop-reports"),
             ("Регламентовані звіти", "Regulated Report"),
