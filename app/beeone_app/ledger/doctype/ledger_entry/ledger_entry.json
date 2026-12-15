@@ -313,15 +313,23 @@
  "permissions": [
   {
    "role": "Адміністратор",
-   "read": 1, "report": 1
+   "read": 1,
+   "report": 1
   },
   {
    "role": "Бухгалтер",
-   "read": 1, "report": 1
+   "read": 1,
+   "report": 1
   },
   {
    "role": "Керівник",
-   "read": 1, "report": 1
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Головний бухгалтер",
+   "read": 1,
+   "report": 1
   }
  ],
  "sort_field": "posting_date",

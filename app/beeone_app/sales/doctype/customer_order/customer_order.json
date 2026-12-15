@@ -425,6 +425,16 @@
    "email": 1,
    "print": 1,
    "report": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "read": 1,
+   "report": 1
   }
  ],
  "links": [],

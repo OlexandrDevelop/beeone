@@ -42,10 +42,24 @@
  "name": "Advance Holder Settlements",
  "naming_rule": "Random",
  "permissions": [
-  {"read": 1, "role": "Бухгалтер-обліковець"},
-  {"read": 1, "role": "Керівник"},
-  {"read": 1, "role": "Касир"},
-  {"read": 1, "role": "Адміністратор"}
+  {
+   "read": 1,
+   "role": "Бухгалтер-обліковець",
+   "report": 1
+  },
+  {
+   "read": 1,
+   "role": "Керівник"
+  },
+  {
+   "read": 1,
+   "role": "Касир",
+   "report": 1
+  },
+  {
+   "read": 1,
+   "role": "Адміністратор"
+  }
  ],
  "sort_field": "posting_date",
  "sort_order": "DESC",

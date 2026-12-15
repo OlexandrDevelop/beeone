@@ -378,6 +378,11 @@
    "write": 1,
    "role": "Керівник",
    "permlevel": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "report": 1
   }
  ],
  "search_fields": "counterparty_name,full_name,code,edrpou,itn,main_phone,main_email",

@@ -153,16 +153,24 @@
  "naming_rule": "Random",
  "permissions": [
   {
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "role": "Фінансовий директор"
   },
   {
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "role": "Економіст"
   },
   {
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1
   }
  ],
  "sort_field": "plan_period",

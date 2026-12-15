@@ -276,7 +276,8 @@
  "permissions": [
   {
    "role": "Бухгалтер-обліковець",
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "create": 1,
    "write": 1,
    "submit": 1,
@@ -284,7 +285,8 @@
   },
   {
    "role": "Керівник податкового обліку",
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "create": 1,
    "write": 1,
    "submit": 1,
@@ -292,20 +294,33 @@
   },
   {
    "role": "Керівник",
-   "read": 1, "report": 1
+   "read": 1,
+   "report": 1
   },
   {
    "role": "Менеджер з продажу",
-   "read": 1, "report": 1
+   "read": 1,
+   "report": 1
   },
   {
    "role": "Адміністратор",
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "create": 1,
    "write": 1,
    "submit": 1,
    "cancel": 1,
    "delete": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Головний бухгалтер",
+   "read": 1,
+   "report": 1
   }
  ]
 }

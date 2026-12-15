@@ -299,6 +299,11 @@
    "report": 1,
    "print": 1,
    "email": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1
   }
  ],
  "default_print_format": "regulated_report_blank"
