@@ -156,7 +156,7 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 			cta.html(`<button class="fop-btn fop-btn--primary fop-btn--lg fop-btn--block" data-act="create" ${ready ? "" : "disabled"}>${icon("check")}<span>Створити рахунок${total() > 0 ? " · " + esc(money(total(), S.currency)) : ""}</span></button>
 				<p class="fop-muted fop-cta-hint">${ready ? "Після створення — надішліть клієнту або скопіюйте посилання" : !client ? "Оберіть клієнта" : "Вкажіть послугу та ціну"}</p>`);
 		} else {
-			cta.html(`<div class="fop-success">${icon("check")}<div><b>Рахунок створено</b><span>Що далі?</span></div></div>
+			cta.html(`<div class="fop-success">${icon("check")}<div><b>${inv.date ? "Рахунок від " + esc(frappe.datetime.str_to_user(inv.date)) : "Рахунок створено"}</b><span>${inv.status === "Оплачений" ? "Клієнт оплатив" : "Що далі?"}</span></div></div>
 				<div class="fop-next">
 					<button class="fop-btn fop-btn--primary" data-act="send">${icon("inbox")}<span>${S.sent ? "Надіслано" : "Надіслати на пошту"}</span></button>
 					<button class="fop-btn" data-act="link">${icon("link")}<span>${S.link ? "Скопійовано" : "Посилання"}</span></button>
@@ -248,6 +248,36 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 
 	function render_all() { render_client(); render_rows(); render_pay(); paint(); }
 
+	// an invoice made earlier (?name= or route options from the home screen): shown as after «Створити»
+	function open_invoice(name) {
+		call("get_invoice", { name }).then((inv) => {
+			if (!inv) return;
+			S.client = inv.client;
+			S.new_client = null;
+			S.currency = inv.currency;
+			S.rows = inv.rows.length ? inv.rows : [{ qty: 1, price: 0 }];
+			S.invoice = inv;
+			S.sent = S.link = null;
+			page.set_title(`Рахунок № ${String(inv.number).replace(/^0+/, "")}`);
+			root.addClass("is-done");
+			render_all();
+		});
+	}
+
+	function my_invoices() {
+		frappe.xcall("beeone_app.company.fop_home.get_invoices").then((list) => {
+			const d = new frappe.ui.Dialog({ title: "Мої рахунки" });
+			const tone = (s) => (/^оплачен/i.test(s) ? "good" : /частк/i.test(s) ? "warn" : /простроч/i.test(s) ? "bad" : "plan");
+			$(d.body).html(`<div class="fop-ui"><ul class="fop-feed is-click">${(list || []).map((r, i) => `<li data-i="${i}"><span class="fop-ava">${icon("receipt")}</span>
+				<span class="fop-li-main"><b>${esc(r.client)}</b><small>№ ${esc(String(r.number).replace(/^0+/, ""))} · ${esc(frappe.datetime.str_to_user(r.date))}</small></span>
+				<span class="fop-li-end"><b>${esc(money(r.amount, r.currency))}</b><span class="fop-chip is-${tone(r.status)}">${esc(r.status)}</span></span></li>`).join("")
+				|| '<p class="fop-muted">Рахунків ще немає</p>'}</ul></div>`);
+			$(d.body).find("[data-i]").on("click", function () { d.hide(); open_invoice(list[+this.dataset.i].name); });
+			d.show();
+		});
+	}
+	page.set_secondary_action(__("Мої рахунки"), my_invoices);
+
 	call("defaults").then((d) => {
 		S.defaults = d || {};
 		S.currency = S.defaults.currency || "UAH";
@@ -257,7 +287,12 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 		(org ? frappe.db.get_value("Organization", org, "title") : Promise.resolve({})).then((r) => {
 			S.org_title = (r && r.message && r.message.title) || org || "";
 			render_all();
-			takeDraft();
+			const opts = frappe.route_options || {};
+			const name = opts.name || frappe.utils.get_query_params().name;
+			frappe.route_options = null;
+			if (name) open_invoice(name);
+			else takeDraft();
+			if (opts.list) my_invoices();
 		});
 	});
 

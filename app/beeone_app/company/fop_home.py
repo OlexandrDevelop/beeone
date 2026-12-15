@@ -46,14 +46,14 @@ def _pending(org):
     return len(fop_income._line_rows(org, today.replace(month=1, day=1), today))
 
 
-def _invoices(org):
+def _invoices(org, limit=INVOICES):
     from beeone_app.sales.doctype.sales_invoice_for_payment import sales_invoice_for_payment_status as status
 
     frappe.has_permission(INVOICE, "read", throw=True)
     rows = frappe.get_list(
         INVOICE, filters={"organization": org, "deletion_mark": 0},
         fields=["name", "number", "posting_date", "counterparty", "document_amount", "currency", "docstatus"],
-        order_by="posting_date desc, creation desc", limit_page_length=INVOICES)
+        order_by="posting_date desc, creation desc", limit_page_length=limit)
     states = status.list_statuses([r.name for r in rows]) if rows else {}
     names = dict(frappe.get_all("Counterparty", filters={"name": ["in", [r.counterparty for r in rows] or [""]]},
                                 fields=["name", "counterparty_name"], as_list=True))
@@ -148,3 +148,10 @@ def get_home() -> dict:
     }
     data["tasks"] = tasks(org, data)
     return data
+
+
+@frappe.whitelist()
+def get_invoices() -> list:
+    """«Мої рахунки» of the page «Виставити рахунок»: the last 30 invoices with the status."""
+    org = fop.organization()
+    return _invoices(org, 30) if org else []

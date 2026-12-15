@@ -241,7 +241,11 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 			<div class="fop-actions">
 				<button class="fop-btn fop-btn--primary fop-copy">Копіювати реквізити</button>
 				<button class="fop-btn fop-paid" ${paid ? "disabled" : ""}>Позначити сплаченим</button>
+				${paid ? "" : '<button class="fop-btn fop-ics">Нагадати в календарі</button>'}
 			</div>`);
+		receipt_card.find(".fop-ics").on("click", () =>
+			window.beeone_fop && beeone_fop.ics(`Сплатити ${data.label} за ${data.period_label} — ${money(data.amount)} грн`, data.deadline,
+				`Отримувач: ${data.recipient}\nIBAN: ${data.iban}\nПризначення: ${data.purpose}`));
 		receipt_card.find(".fop-copy").on("click", () => {
 			const text = [
 				`Отримувач: ${data.recipient}`,

@@ -153,7 +153,7 @@
 			<span class="fop-li-end"><b>${esc(money(r.amount, r.currency))}</b><span class="fop-chip is-${tone(r.status)}">${esc(r.status)}</span></span></li>`).join("");
 		return card("fop-c-invoices", "Рахунки",
 			rows ? `<ul class="fop-feed is-click">${rows}</ul>` : `<div class="fop-empty-cta"><p class="fop-muted">Ви ще не виставляли рахунків.</p><button class="fop-btn fop-btn--primary" ${go(["fop-invoice"])}>Виставити перший</button></div>`,
-			`<button class="fop-link" ${go(["List", "Sales Invoice for Payment"])}>Усі ${icon("chevron")}</button>`);
+			`<button class="fop-link" ${go(["fop-invoice"], { list: 1 })}>Усі ${icon("chevron")}</button>`);
 	}
 
 	function tasks_card(list) {

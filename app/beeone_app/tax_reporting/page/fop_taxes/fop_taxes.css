@@ -45,6 +45,7 @@
 .fop-receipt-fields dd { margin: 0; overflow-wrap: anywhere; }
 .fop-explain { background: var(--fop-bg); border-radius: 12px; padding: 12px 14px; margin: 16px 0; color: var(--fop-ink-2); font-size: 12px; line-height: 1.5; }
 .fop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fop-actions .fop-ics { grid-column: 1 / -1; }
 .fop-actions .fop-btn { height: 44px; }
 .fop-empty { color: var(--text-muted); padding: 16px 0; }
 .fop-history h6 { margin: 0 0 8px; }

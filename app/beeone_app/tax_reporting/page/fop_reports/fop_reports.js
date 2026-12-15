@@ -49,7 +49,8 @@ frappe.pages["fop-reports"].on_page_load = function (wrapper) {
 				<div class="fop-rep-top">
 					<div class="fop-card fop-rep-kpi ${next ? "is-due" : "is-clear"}"><span>${next ? "Наступна декларація" : "Звітність"}</span>
 						<b>${next ? esc(short_name(next) + " · " + period_text(next)) : "Усе подано"}</b>
-						<small>${next ? `подати до ${esc(frappe.datetime.str_to_user(next.deadline))} · ${esc(in_days(next.deadline, today))}` : "Нових звітів найближчим часом немає"}</small></div>
+						<small>${next ? `подати до ${esc(frappe.datetime.str_to_user(next.deadline))} · ${esc(in_days(next.deadline, today))}` : "Нових звітів найближчим часом немає"}</small>
+						${next ? '<button class="fop-link fop-rep-ics">' + icon("calendar") + " Нагадати в календарі</button>" : ""}</div>
 					<div class="fop-card fop-rep-kpi"><span>Прийнято за ${esc(String(data.year))}</span><b>${done} з ${data.rows.length}</b>
 						<div class="fop-rep-progress"><i style="width:${data.rows.length ? (done / data.rows.length) * 100 : 0}%"></i></div></div>
 					<div class="fop-card fop-rep-kpi fop-rep-year"><span>Рік</span><div class="fop-seg">${[0, 1, 2].map((k) => {
@@ -58,6 +59,7 @@ frappe.pages["fop-reports"].on_page_load = function (wrapper) {
 					}).join("")}</div></div>
 				</div>
 				<div class="fop-rep-list">${data.rows.map((row, i) => item(row, i)).join("") || '<div class="fop-card fop-muted">За цей рік звітів немає</div>'}</div>`);
+			root.find(".fop-rep-ics").on("click", () => window.beeone_fop && beeone_fop.ics(`Подати ${short_name(next)} · ${period_text(next)}`, next.deadline, "BeeOne → Звіти → Заповнити і подати"));
 			root.find("[data-y]").on("click", function () { current.year = +this.dataset.y; show_list(); });
 			root.find("[data-open]").on("click", function () { open_report(data.rows[+this.dataset.open]); });
 			root.find("[data-doc]").on("click", function () { frappe.set_route("Form", "Regulated Report", data.rows[+this.dataset.doc].report); });

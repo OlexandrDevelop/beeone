@@ -58,3 +58,4 @@
 .fop-reports-key .form-section, .fop-reports-key .section-body, .fop-reports-key .form-column { padding: 0 !important; margin: 0; max-width: 100%; flex: 1 1 100%; }
 .fop-reports-key .frappe-control { margin-bottom: 12px; }
 .fop-reports-key > p { margin: 0 0 12px; }
+.fop-rep-ics { align-self: flex-start; margin-top: 6px; }
