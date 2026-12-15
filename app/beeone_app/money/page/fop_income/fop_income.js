@@ -3,7 +3,7 @@
 
 const FOP_INCOME_METHOD = "beeone_app.money.page.fop_income.fop_income.";
 
-frappe.pages["fop_income"].on_page_load = function (wrapper) {
+frappe.pages["fop-income"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: "Доходи", single_column: true });
 	const body = $(page.body);
 	const from = page.add_field({ fieldname: "date_from", fieldtype: "Date", label: "З", change: load });

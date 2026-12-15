@@ -7,6 +7,7 @@ The shared test site is not empty: «the base is empty» is patched, the commits
 rollback removes everything, and the code, title and IBAN of the demo organization are made unique."""
 
 import secrets
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import frappe
@@ -88,22 +89,66 @@ class TestFopDemo(BeeOneTestCase):
 		self.assertEqual(book, round(total, 2))
 		self.assertEqual(book, result["income"])
 
-	def test_last_quarter_is_due_and_the_previous_are_paid(self):
-		"""AC3: fop_taxes — the last finished quarter has due > 0, the previous ones 0 (the single tax, the levy, the ESV)."""
+	def rows(self, today):
+		start = frappe.db.get_value("Accounting Policy", {"organization": self.org}, "valid_from", order_by="valid_from desc")
+		return [r for year in range(getdate(start).year, today.year + 1) for r in fop_taxes.obligations(self.org, year, on=today)]
+
+	def test_nothing_is_overdue_and_the_paid_quarters_have_payments(self):
+		"""AC3 (T-2904): the demo has no overdue tax on its date: what is past its deadline is paid, the rest is in time."""
 		self.generate()
 		today = getdate(nowdate())
-		start = frappe.db.get_value("Accounting Policy", {"organization": self.org}, "valid_from", order_by="valid_from desc")
-		rows = [r for year in range(getdate(start).year, today.year + 1) for r in fop_taxes.obligations(self.org, year, on=today)]
+		rows = self.rows(today)
+		self.assertEqual({r["charge_kind"] for r in rows}, set(KINDS))
+		self.assertGreater(len({getdate(r["tax_period"]) for r in rows}), 1)
+		for row in rows:
+			if row["due"] > 0:
+				self.assertGreaterEqual(getdate(row["deadline"]), today, (row["charge_kind"], row["period_label"]))
+		self.assertTrue(frappe.get_all("Bank Payment", {"organization": self.org, "operation_kind": "tax_payment", "docstatus": 1}))
+
+	def test_the_last_finished_quarter_is_due_in_time_ten_days_after_it_ends(self):
+		"""AC3 (T-2904): ten days after the quarter ends all three taxes of it are «до сплати», not overdue, the previous are paid."""
+		today = getdate(nowdate())
+		quarter_end = date(today.year, (today.month - 1) // 3 * 3 + 1, 1) - timedelta(days=1)
+		frozen = quarter_end + timedelta(days=10)
+		if frozen > today:
+			frozen = date(quarter_end.year, (quarter_end.month - 1) // 3 * 3 + 1, 1) - timedelta(days=1) + timedelta(days=10)
+		# the documents of the demo are made as of today; the taxes are counted as of the frozen day
+		run_taxes = fop_demo.FopDemo.taxes
+
+		def taxes_on_frozen_day(demo):
+			real, demo.today = demo.today, frozen
+			try:
+				run_taxes(demo)
+			finally:
+				demo.today = real
+
+		with patch.object(fop_demo.FopDemo, "taxes", taxes_on_frozen_day):
+			self.generate()
+		rows = self.rows(frozen)
 		last = max(getdate(r["tax_period"]) for r in rows)
 		self.assertEqual({r["charge_kind"] for r in rows if getdate(r["tax_period"]) == last}, set(KINDS))
 		for row in rows:
 			if getdate(row["tax_period"]) == last:
 				self.assertGreater(row["due"], 0, row["charge_kind"])
+				self.assertGreaterEqual(getdate(row["deadline"]), frozen, row["charge_kind"])
 			else:
 				self.assertEqual(row["due"], 0, (row["charge_kind"], row["period_label"]))
-		self.assertGreater(len({getdate(r["tax_period"]) for r in rows}), 1)
-		payments = frappe.get_all("Bank Payment", {"organization": self.org, "operation_kind": "tax_payment", "docstatus": 1}, pluck="name")
-		self.assertTrue(payments)
+
+	def test_receipts_have_the_treasury_requisites_and_declarations_are_accepted(self):
+		"""AC3 (T-2904): the receipt of each tax does not ask for the account; every finished quarter has an accepted declaration."""
+		from beeone_app.tax_reporting import fop_declaration, fop_receipt
+
+		self.generate()
+		today = getdate(nowdate())
+		rows = self.rows(today)
+		for kind in KINDS:
+			row = max((r for r in rows if r["charge_kind"] == kind), key=lambda r: getdate(r["tax_period"]))
+			receipt = fop_receipt.receipt(self.org, kind, row["tax_period"])
+			self.assertFalse(receipt["need_requisites"], kind)
+			self.assertEqual(receipt["iban"][4:10], "899998")
+		for row in fop_declaration.reports(self.org, today.year):
+			if row["wizard"] and fop_declaration.period_end(row["year"], row["periodicity"], row["period_number"]) < today:
+				self.assertEqual(row["state"], "accepted", row["period_label"])
 
 	def test_delete_leaves_no_records_of_the_demo_fop(self):
 		"""AC4: the deletion of the demo leaves no records of the demo FOP."""

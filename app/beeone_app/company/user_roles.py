@@ -89,6 +89,9 @@ def boot(bootinfo):
     from beeone_app.company.settings import boot_options
 
     boot_options(bootinfo)
+    from beeone_app.company.fop_mode import boot as fop_boot
+
+    fop_boot(bootinfo)
     user = frappe.session.user
     if user not in SYSTEM_USERS and not _groups_of(user):
         bootinfo["no_access_message"] = NO_ACCESS_MESSAGE

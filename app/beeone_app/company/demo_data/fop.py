@@ -5,7 +5,8 @@
 
 За 12 місяців щомісяця: рахунок, акт і оплата від одного з трьох клієнтів (один — іноземний, розрахунки в USD за курсом
 з Currency Rate). Щокварталу: розрахунок ЄСВ; єдиний податок, військовий збір і ЄСВ за минулі квартали сплачені платежами
-`tax_payment`, за останній завершений квартал — ні; декларація `ep_fop` за останній завершений квартал прийнята.
+`tax_payment`; не сплачено лише те, строк чого ще не настав (демо не показує «прострочено»); реквізити казначейства для ЄП, ВЗ
+і ЄСВ заповнені, тож квитанція не просить вводити рахунок; декларації `ep_fop` за всі завершені квартали прийняті.
 Усі документи створюються наявними функціями режиму ФОП, а не прямим записом у базу.
 """
 
@@ -27,6 +28,9 @@ CURRENCY = "USD"
 REGISTRATION_NUMBER = "9000000001"
 # проведені документи демо ФОП, яких немає в загальному переліку: скасовуються першими
 DOCUMENTS = ["Regulated Report", "SSC Self Calculation"]
+# реквізити казначейства: одержувач (ГУК), його код ЄДРПОУ й номер рахунку для кожного податку
+TREASURY_RECIPIENT = ("ГУК у м.Києві", "37993783")
+TREASURY_ACCOUNTS = {"single_tax": "33", "military_levy": "34", "ssc_self": "35"}
 
 
 def _tax_period_quarters(start, today):
@@ -44,6 +48,12 @@ def _tax_period_quarters(start, today):
 def _usd_iban(uah_iban):
 	"""IBAN валютного рахунку в тому ж банку: номер рахунку змінено в останніх двох цифрах, контрольні цифри перераховано."""
 	bban = uah_iban[4:-2] + ("11" if not uah_iban.endswith("11") else "22")
+	return f"UA{98 - int(bban + '301000') % 97:02d}{bban}"
+
+
+def _treasury_iban(account):
+	"""IBAN рахунку казначейства (код банку 899998) з номером рахунку `account` (до 19 цифр), контрольні цифри перераховано."""
+	bban = "899998" + account.rjust(19, "0")
 	return f"UA{98 - int(bban + '301000') % 97:02d}{bban}"
 
 
@@ -168,32 +178,40 @@ class FopDemo:
 		self.quarters = quarters
 		if not quarters:
 			return
-		# за останній завершений квартал нічого не сплачено — він «до сплати»
-		last = date(quarters[-1][0], quarters[-1][1] * 3 - 2, 1)
+		# сплачено все, строк чого минув: демо не має «прострочено»; що ще в строк — лишається «до сплати»
 		for year in sorted({y for y, _q in quarters}):
 			for row in fop_taxes.obligations(self.org, year, on=self.today):
-				if getdate(row["tax_period"]) >= last or row["due"] <= 0:
+				if getdate(row["deadline"]) >= self.today or row["due"] <= 0:
 					continue
 				paid = fop_receipt.mark_paid(self.org, row["charge_kind"], row["tax_period"])
 				self.documents.append({"doctype": "Bank Payment", "name": paid["payment"]})
 
+	def treasury(self):
+		"""Реквізити одержувача ЄП, ВЗ і ЄСВ: рахунки казначейства, які квитанція бере, не просячи ввести рахунок."""
+		from beeone_app.tax_reporting import fop_receipt
+
+		recipient, code = TREASURY_RECIPIENT
+		for kind, suffix in TREASURY_ACCOUNTS.items():
+			fop_receipt.save_requisites(self.org, kind, _treasury_iban(code + suffix), recipient, code)
+
 	def declaration(self):
+		"""Декларації `ep_fop` за всі завершені квартали подано й прийнято (не «Готова до перевірки»); повертає останню."""
 		from beeone_app.tax_reporting import e_filing, fop_declaration
 
-		if not self.quarters:
-			return None
-		year, quarter = self.quarters[-1]
-		name = fop_declaration.prepare(self.org, year, quarter)
-		doc = frappe.get_doc("Regulated Report", name)
-		if doc.docstatus == 0:
-			doc.submit()
-		# подання в ДПС і квитанція в демо імітуються: підпису КЕП немає
-		e_filing._set_source_state("Regulated Report", name, "registered", REGISTRATION_NUMBER)
-		self.documents.append({"doctype": "Regulated Report", "name": name})
+		name = None
+		for year, quarter in self.quarters:
+			name = fop_declaration.prepare(self.org, year, quarter)
+			doc = frappe.get_doc("Regulated Report", name)
+			if doc.docstatus == 0:
+				doc.submit()
+			# подання в ДПС і квитанція в демо імітуються: підпису КЕП немає
+			e_filing._set_source_state("Regulated Report", name, "registered", REGISTRATION_NUMBER)
+			self.documents.append({"doctype": "Regulated Report", "name": name})
 		return name
 
 	def run(self) -> dict:
 		self.prepare()
+		self.treasury()
 		for index in range(12):
 			self.month(index)
 		self.taxes()

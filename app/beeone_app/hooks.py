@@ -763,3 +763,7 @@ after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_
 # T-2828: the initial norms of the fixed asset groups by ПКУ ст. 138.3.3 (register «Asset Group Norm», idempotent)
 after_install = [*after_install, "beeone_app.assets.norms.ensure_defaults"]
 after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate), "beeone_app.assets.norms.ensure_defaults"]
+
+# T-2904: desktop «Мій ФОП» on the whole width, the pages of the FOP mode on the whole screen
+app_include_css = [*app_include_css, "/assets/beeone_app/css/beeone_fop_desk.css"]
+app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_fop_desk.js"]

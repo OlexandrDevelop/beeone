@@ -18,6 +18,14 @@ SAVED_KEY = "beeone_fop_saved_options"
 SWITCHED_OFF = ("use_vat_accounting", "use_payroll", "use_fixed_assets", "use_retail", "use_crm", "use_production")
 SIMPLIFIED = ("simplified_1", "simplified_2", "simplified_3")
 DEFAULT_PREMIUM_PLANS = ["ФОП Преміум"]
+# плитки основних дій на стільниці «Мій ФОП» (T-2904): сторінки режиму
+FOP_TILES = [
+    {"label": "Рахунок", "description": "Виставити рахунок клієнту", "type": "page", "target": "fop-invoice", "icon": "receipt"},
+    {"label": "Доходи", "description": "Надходження й книга доходів", "type": "page", "target": "fop-income", "icon": "coins"},
+    {"label": "Податки", "description": "Що й коли сплатити", "type": "page", "target": "fop-taxes", "icon": "percent"},
+    {"label": "Звіти", "description": "Декларація й календар звітності", "type": "page", "target": "fop-reports", "icon": "clipboard"},
+    {"label": "Банк", "description": "Підключити рахунок", "type": "page", "target": "fop-bank", "icon": "wallet"},
+]
 NOT_ELIGIBLE = "Простий режим доступний ФОП на єдиному податку 1–3 групи без ПДВ"
 
 
@@ -97,3 +105,31 @@ def fop_premium() -> bool:
     plans = frappe.conf.get("beeone_fop_premium_plans") or DEFAULT_PREMIUM_PLANS
     name = plan_limits.plan_name() or ""
     return any(plan in name for plan in plans)
+
+
+def display_name(user: str, full_name: str | None, org=None) -> str | None:
+    """The name for the greeting (T-2904): the full name of the user, but not the login; else the name of the sole proprietor.
+
+    The shell greets by the first word, so the proprietor's «Прізвище Ім'я По батькові» is written «Ім'я Прізвище».
+    """
+    name = (full_name or "").strip()
+    if name and name.lower() not in {(user or "").lower(), (user or "").split("@")[0].lower(), "administrator"}:
+        return name
+    org = _organization(org)
+    words = ((frappe.db.get_value("Organization", org, "proprietor_name") if org else "") or "").split()
+    if len(words) >= 2:
+        return f"{words[1]} {words[0]}"
+    return words[0] if words else None
+
+
+def boot(bootinfo):
+    """The flag of the mode and the name of the greeting: the shell takes the name from `user_info` of the boot data."""
+    if not is_fop_mode():
+        return
+    bootinfo["beeone_fop_mode"] = 1
+    user = frappe.session.user
+    info = (bootinfo.get("user_info") or {}).get(user)
+    if info is not None:
+        name = display_name(user, info.get("fullname"))
+        if name:
+            info["fullname"] = name

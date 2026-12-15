@@ -3,7 +3,7 @@
 
 const FOP_BANK_METHOD = "beeone_app.money.page.fop_bank.fop_bank.";
 
-frappe.pages["fop_bank"].on_page_load = function (wrapper) {
+frappe.pages["fop-bank"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: "Підключити банк", single_column: true });
 	const body = $(page.body);
 

@@ -1,8 +1,8 @@
 {
  "doctype": "Page",
  "module": "Money",
- "name": "fop_bank",
- "page_name": "fop_bank",
+ "name": "fop-bank",
+ "page_name": "fop-bank",
  "roles": [
   {"role": "Бухгалтер-обліковець"},
   {"role": "Керівник"},

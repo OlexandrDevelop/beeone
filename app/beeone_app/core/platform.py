@@ -231,7 +231,24 @@ def get_beeone_role_desks() -> dict:
         else:
             row = {"sections": list(row or [])}
         out[role] = row
-    return out
+    return _fop_tiles(out)
+
+
+def _fop_tiles(desks: dict) -> dict:
+    """Simple FOP mode (T-2904): the tiles of the main actions replace the tile «Налаштування» of the desktop."""
+    try:
+        from beeone_app.company.fop_mode import FOP_TILES, is_fop_mode
+
+        if not is_fop_mode():
+            return desks
+    except Exception:
+        return desks
+    # the sections of the mode (fop-*) are not the ids of HUBS: the roles of the mode see all of them
+    return {role: {**row, "sections": "*", "tiles": [dict(tile) for tile in FOP_TILES]} if role in FOP_TILE_ROLES else row
+            for role, row in desks.items()}
+
+
+FOP_TILE_ROLES = ("Керівник", "Бухгалтер-обліковець", "Адміністратор")
 
 
 def get_accounting_totals() -> dict:

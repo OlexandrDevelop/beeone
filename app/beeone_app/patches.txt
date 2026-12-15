@@ -93,3 +93,4 @@ beeone_app.patches.t2865_deferred_tax_accounts
 beeone_app.patches.t2872_cost_of_assets_sold_943
 beeone_app.patches.t_fop_ep_payment_days
 beeone_app.patches.t2895_cash_receipt_tax_book_register
+beeone_app.patches.t2904_fop_page_names

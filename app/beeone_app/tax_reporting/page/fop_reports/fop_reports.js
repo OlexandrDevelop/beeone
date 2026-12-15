@@ -10,6 +10,20 @@ frappe.pages["fop-reports"].on_page_load = function (wrapper) {
 		frappe.call({ method: FOP_REPORTS_METHOD + method, args, freeze: true, callback: (r) => callback(r.message) });
 	const money = (value) => format_currency(value, "UAH");
 	let current = { organization: null, year: new Date().getFullYear() };
+	const ROMAN = ["", "I", "II", "III", "IV"];
+	const MONTHS = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"];
+
+	// "2026/1" -> "I кв. 2026"; the year and the month are written out, a long name of a declaration is cut to one line
+	function period_text(row) {
+		const n = row.period_number;
+		if (row.periodicity === "quarter" && ROMAN[n]) return `${ROMAN[n]} кв. ${row.year}`;
+		if (row.periodicity === "half_year") return `I пів. ${row.year}`;
+		if (row.periodicity === "nine_months") return `9 міс. ${row.year}`;
+		if (row.periodicity === "month" && MONTHS[n - 1]) return `${MONTHS[n - 1]} ${row.year}`;
+		if (row.periodicity === "year") return `${row.year} рік`;
+		return row.period_label;
+	}
+	const short_name = (row) => (row.wizard ? "Декларація ЄП" : row.item);
 
 	function show_list() {
 		page.clear_primary_action();
@@ -19,9 +33,10 @@ frappe.pages["fop-reports"].on_page_load = function (wrapper) {
 			page.set_title(`Звіти ${data.year}`);
 			data.rows.forEach((row) => {
 				const line = $('<div class="fop-reports-row"></div>').appendTo(body);
-				$('<div class="fop-reports-title"></div>')
-					.text(`${row.item} за ${row.period_label} — до ${frappe.datetime.str_to_user(row.deadline)}`)
-					.appendTo(line);
+				const title = $('<div class="fop-reports-title"></div>').appendTo(line);
+				title.attr("title", `${row.item} за ${row.period_label}`);
+				$('<div class="fop-reports-name"></div>').text(`${short_name(row)} · ${period_text(row)}`).appendTo(title);
+				$('<div class="fop-reports-deadline"></div>').text(`до ${frappe.datetime.str_to_user(row.deadline)}`).appendTo(title);
 				$('<span class="fop-reports-state"></span>').attr("data-state", row.state).text(row.state_label).appendTo(line);
 				if (row.wizard && row.state !== "early") {
 					$('<button class="btn btn-default btn-sm"></button>').text("Відкрити").appendTo(line)
