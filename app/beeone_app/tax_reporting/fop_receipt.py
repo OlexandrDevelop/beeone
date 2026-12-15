@@ -97,6 +97,43 @@ def taxes(organization=None, year=None, on=None) -> dict:
     }
 
 
+FIRST_YEARS = 5  # «Перевірка заборгованості» looks back at most this many years
+
+
+def debt_check(organization=None, on=None) -> dict:
+    """«Перевірка заборгованості» by the register of BeeOne, free and without a КЕП: by years and taxes, what was charged,
+    paid, what is overdue (the debt), still to pay before the deadline, and overpaid. Penalties are not counted here —
+    the cabinet of the ДПС (a КЕП) is the source of them."""
+    check_access()
+    org = _organization(organization)
+    today = getdate(on or nowdate())
+    first = frappe.get_all("Tax Book Entry", filters={"organization": org}, pluck="entry_date", order_by="entry_date asc", limit=1)
+    first = first[0] if first else None
+    start = max(getdate(first).year if first else today.year, today.year - FIRST_YEARS + 1)
+    years = []
+    for year in range(today.year, start - 1, -1):
+        taxes_ = {}
+        for row in fop_taxes.obligations(org, year, on=today):
+            t = taxes_.setdefault(row["charge_kind"], {"charge_kind": row["charge_kind"], "label": fop_taxes.LABELS[row["charge_kind"]],
+                                                      "amount": 0.0, "paid": 0.0, "debt": 0.0, "to_pay": 0.0, "overpaid": 0.0,
+                                                      "overdue_since": None})
+            t["amount"] += flt(row["amount"])
+            t["paid"] += flt(row["paid"])
+            if flt(row["due"]) > 0:
+                if getdate(row["deadline"]) < today:
+                    t["debt"] += flt(row["due"])
+                    since = str(row["deadline"])
+                    t["overdue_since"] = min(t["overdue_since"] or since, since)
+                else:
+                    t["to_pay"] += flt(row["due"])
+            t["overpaid"] += max(flt(row["paid"]) - flt(row["amount"]), 0)
+        rows = [{**t, **{k: flt(t[k], 2) for k in ("amount", "paid", "debt", "to_pay", "overpaid")}} for t in taxes_.values()]
+        years.append({"year": year, "taxes": rows, "debt": flt(sum(r["debt"] for r in rows), 2),
+                      "to_pay": flt(sum(r["to_pay"] for r in rows), 2), "overpaid": flt(sum(r["overpaid"] for r in rows), 2)})
+    return {"organization": org, "on": str(today), "years": years,
+            "debt": flt(sum(y["debt"] for y in years), 2), "overpaid": flt(sum(y["overpaid"] for y in years), 2)}
+
+
 def history(organization, year, labels=None) -> list[dict]:
     """The payments of taxes posted in the year: «Bank Payment» of the kind tax_payment; `labels` name the periods."""
     check_access()

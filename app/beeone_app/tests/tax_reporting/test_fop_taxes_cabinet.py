@@ -83,18 +83,14 @@ class TestFopTaxesCabinet(BeeOneTestCase):
         self.assertTrue(cabinet["key_missing"])
         self.assertEqual([], cabinet["rows"])
 
-    def test_basic_plan_is_locked_without_http(self):
+    def test_basic_plan_is_not_locked(self):
+        """2026-12-15: the cabinet block is free (owner's decision); loading it still makes no HTTP call."""
         self.setting()
         with patch("beeone_app.company.fop_mode.fop_premium", return_value=False), \
-                patch.object(cabinet_balance, "refresh") as refresh, \
-                patch.object(cabinet_balance, "fetch") as fetch, \
-                patch.object(cabinet_balance, "reconcile") as reconcile, \
                 patch.object(dps_cabinet_info, "get") as http:
             cabinet = page.get_taxes(self.org, 2026)["cabinet"]
-        self.assertTrue(cabinet["locked"])
-        self.assertEqual([], cabinet["rows"])
-        for mock in (refresh, fetch, reconcile, http):
-            mock.assert_not_called()
+        self.assertFalse(cabinet["locked"])
+        http.assert_not_called()
 
     def test_loading_does_not_call_network(self):
         self.setting()

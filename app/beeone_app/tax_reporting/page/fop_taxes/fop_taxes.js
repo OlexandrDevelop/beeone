@@ -6,6 +6,7 @@ const FOP_TAXES_METHOD = "beeone_app.tax_reporting.page.fop_taxes.fop_taxes.";
 frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: "Податки", single_column: true });
 	const esc = frappe.utils.escape_html;
+	const icon = (name) => (window.beeone && beeone.ui ? beeone.ui.icon(name) : "");
 	const this_year = new Date().getFullYear();
 	const years = [];
 	for (let y = this_year + 1; y >= this_year - 4; y--) years.push(String(y));
@@ -19,7 +20,7 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 	});
 	const body = $(page.body);
 	body.html(`
-		<div class="fop-taxes-wrap fop-ui"><div class="fop-tx-kpis"></div><div class="fop-taxes">
+		<div class="fop-taxes-wrap fop-ui"><div class="fop-tx-kpis"></div><div class="fop-card fop-debt"></div><div class="fop-taxes">
 			<div class="fop-taxes-left">
 				<div class="fop-card fop-table-card"></div>
 				<div class="fop-card fop-history"></div>
@@ -138,10 +139,6 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 	function render_cabinet(data) {
 		const box = body.find("#fop-cabinet-state");
 		box.addClass("fop-card");
-		if (data.locked) {
-			box.html(`${cabinet_head(data)}<div class="fop-empty fop-cabinet-lock">🔒 Доступно в ФОП Преміум</div>`);
-			return;
-		}
 		if (data.key_missing) {
 			box.html(`${cabinet_head(data)}<div class="fop-empty">Завантажте ключ КЕП на кроці 2
 				<a href="/app/fop-reports">„Звітів“</a></div>`);
@@ -179,6 +176,34 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 				callback: () => load(),
 			});
 		});
+	}
+
+	// «Перевірка заборгованості» by the register of BeeOne: free, no КЕП; the cabinet below adds the penalties of the ДПС
+	let debt_year = null;
+	function load_debt() {
+		frappe.call({ method: FOP_TAXES_METHOD + "get_debt", callback: (r) => render_debt(r.message) });
+	}
+
+	function render_debt(data) {
+		const box = body.find(".fop-debt");
+		if (!data || !data.years.length) return box.hide();
+		const year = data.years.find((y) => y.year === debt_year) || data.years.find((y) => y.debt > 0) || data.years[0];
+		debt_year = year.year;
+		const chip = (y) => `<button type="button" data-dy="${y.year}" class="fop-debt-year ${y.year === year.year ? "is-on" : ""}">${y.year}
+			<span class="fop-chip is-${y.debt > 0 ? "bad" : y.overpaid > 0 ? "plan" : "good"}">${y.debt > 0 ? "−" + plain(y.debt) : y.overpaid > 0 ? "+" + plain(y.overpaid) : "✓"}</span></button>`;
+		const rows = year.taxes.map((t) => `<tr><td>${esc(t.label)}</td><td class="num">${plain(t.amount)}</td><td class="num">${plain(t.paid)}</td>
+			<td class="num ${t.debt > 0 ? "is-bad" : ""}">${t.debt > 0 ? plain(t.debt) : "—"}${t.overdue_since ? `<small>з ${date_full(t.overdue_since)}</small>` : ""}</td>
+			<td class="num">${t.to_pay > 0 ? plain(t.to_pay) : "—"}</td><td class="num">${t.overpaid > 0 ? plain(t.overpaid) : "—"}</td></tr>`).join("");
+		const verdict = data.debt > 0
+			? `<div class="fop-debt-verdict is-bad">${icon("alert")}<div><b>Борг ${money(data.debt)} ₴</b><span>За нашими даними є прострочені податки. Сплатіть їх у таблиці нижче — щодня може нараховуватись пеня.</span></div></div>`
+			: `<div class="fop-debt-verdict is-good">${icon("check")}<div><b>Боргів немає</b><span>За даними BeeOne усі строки дотримано${data.overpaid > 0 ? `, переплата ${money(data.overpaid)} ₴` : ""}.</span></div></div>`;
+		box.show().html(`<header class="fop-card-h"><h3 class="fop-tx-h">Перевірка заборгованості</h3><span class="fop-muted">за даними BeeOne на ${date_full(data.on)}</span></header>
+			${verdict}
+			<div class="fop-debt-years">${data.years.map(chip).join("")}</div>
+			${rows ? `<table class="fop-taxes-table fop-debt-table"><thead><tr><th>Податок</th><th class="num">Нараховано</th><th class="num">Сплачено</th><th class="num">Борг</th><th class="num">До сплати</th><th class="num">Переплата</th></tr></thead><tbody>${rows}</tbody></table>`
+				: `<div class="fop-empty">За ${year.year} рік нарахувань немає</div>`}
+			<p class="fop-debt-note">Пеню і нарахування самої ДПС показує Електронний кабінет — блок «Стан у кабінеті ДПС» нижче звіряє його з BeeOne (потрібен ключ КЕП).</p>`);
+		box.find("[data-dy]").on("click", function () { debt_year = +this.dataset.dy; render_debt(data); });
 	}
 
 	function open_receipt(charge_kind, tax_period) {
@@ -272,4 +297,5 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 	}
 
 	load();
+	load_debt();
 };

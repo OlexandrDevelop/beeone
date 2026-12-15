@@ -88,3 +88,25 @@
 	.fop-receipt-body { flex-direction: column; }
 	.fop-receipt-amount { font-size: 24px; }
 }
+/* «Перевірка заборгованості» */
+.fop-debt { gap: 12px !important; margin-bottom: 16px; }
+.fop-debt .fop-card-h { flex-wrap: wrap; }
+.fop-debt .fop-card-h .fop-tx-h { margin: 0; }
+.fop-debt-verdict { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; }
+.fop-debt-verdict > svg { flex: none; width: 34px; height: 34px; padding: 8px; border-radius: 50%; color: #fff; }
+.fop-debt-verdict div { display: flex; flex-direction: column; gap: 2px; }
+.fop-debt-verdict span { font-size: 13px; }
+.fop-debt-verdict.is-good { background: var(--fop-good-soft); color: var(--fop-good-text); }
+.fop-debt-verdict.is-good > svg { background: var(--fop-good); }
+.fop-debt-verdict.is-bad { background: var(--fop-bad-soft); color: var(--fop-bad-text); }
+.fop-debt-verdict.is-bad > svg { background: var(--fop-bad); }
+.fop-debt-years { display: flex; gap: 8px; flex-wrap: wrap; }
+.fop-debt-year { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px; border: 1px solid var(--fop-line); border-radius: 10px;
+	background: var(--fop-card); font: inherit; font-weight: 600; cursor: pointer; }
+.fop-debt-year.is-on { border-color: var(--fop-accent); box-shadow: 0 0 0 3px var(--fop-accent-soft); }
+.fop-debt-table td.is-bad { color: var(--fop-bad-text); font-weight: 600; }
+.fop-debt-table td small { display: block; font-size: 11px; color: var(--fop-ink-3); font-weight: 400; }
+.fop-debt-note { margin: 0; font-size: 12px; color: var(--fop-ink-3); }
+@container (max-width: 560px) {
+	.fop-debt-table tr > :nth-child(2), .fop-debt-table tr > :nth-child(3) { display: none; }
+}

@@ -119,16 +119,15 @@ class TestReconcile(BeeOneTestCase):
 
 
 class TestRefresh(BeeOneTestCase):
-    def test_base_plan_no_http(self):
+    def test_base_plan_is_not_refused(self):
+        """2026-12-15: the check of the debt in the cabinet is free: the base plan gets to the call of the cabinet."""
         from frappe.beeone import plan_limits
 
         org = make_fop()
         with patch.dict(frappe.conf, {"beeone_cloud": 1}), patch.object(plan_limits, "plan_name", return_value="Базовий"), \
-                patch.object(requests, "get") as http:
-            with self.assertRaises(frappe.ValidationError) as ctx:
-                cabinet_balance.refresh(org.name)
-        self.assertIn(cabinet_balance.PREMIUM_ONLY, str(ctx.exception))
-        http.assert_not_called()
+                patch.object(cabinet_balance, "fetch", return_value=None) as fetch:
+            cabinet_balance.refresh(org.name)
+        fetch.assert_called_once_with(org.name)
 
     def test_other_provider(self):
         org = make_organization(legal_entity_kind="individual_entrepreneur")

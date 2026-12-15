@@ -27,7 +27,6 @@ from beeone_app.tax_reporting.integrations.dps_cabinet import CabinetError
 from beeone_app.tax_reporting.report.budget_settlements_report import budget_settlements_report as report
 
 SETTING = "Reporting Setting"
-PREMIUM_ONLY = "Борг і переплата з кабінету ДПС доступні в тарифі ФОП Преміум"
 THROTTLE_SECONDS = 600
 TOLERANCE = 0.01
 DECLARATION_DAYS = 5
@@ -47,9 +46,8 @@ def _snapshot(setting) -> dict | None:
 
 
 def fetch(organization, year=None) -> dict | None:
-    """Ask the cabinet and store the snapshot; the stored one when the last call was less than 10 minutes ago."""
-    if not fop_mode.fop_premium():
-        frappe.throw(_(PREMIUM_ONLY), title=_("Кабінет ДПС"))
+    """Ask the cabinet and store the snapshot; the stored one when the last call was less than 10 minutes ago.
+    Every plan (2026-12-15: the check of the debt is free, as the owner decided); the КЕП on the server is needed."""
     setting = e_filing.setting_of(organization)
     cache = frappe.cache()
     key = f"beeone_cabinet_balance:{organization}"
@@ -163,8 +161,6 @@ def _mask(value, key="", own=()):
 def probe(organization):
     """The raw answer of the cabinet for the check on a real КЕП; the codes of the payers are hidden."""
     frappe.only_for(("Адміністратор", "System Manager"))
-    if not fop_mode.fop_premium():
-        frappe.throw(_(PREMIUM_ONLY), title=_("Кабінет ДПС"))
     setting = e_filing.setting_of(organization)
     own = tuple(c for c in (e_filing._organization_code(organization),) if c)
     raw = dps_cabinet_info.get("settlements", {"year": getdate(nowdate()).year}, setting)
@@ -172,8 +168,8 @@ def probe(organization):
 
 
 def daily():
-    """Refresh the snapshots of the organizations in the mode ФОП Преміум with a valid КЕП on the server."""
-    if not (fop_mode.is_fop_mode() and fop_mode.fop_premium()):
+    """Refresh the snapshots of the organizations in the mode ФОП with a valid КЕП on the server (every plan)."""
+    if not fop_mode.is_fop_mode():
         return
     organizations = frappe.get_all(SETTING, filters={
         "provider": "dstu_server", "disabled": 0, "certificate_valid_to": [">=", nowdate()],

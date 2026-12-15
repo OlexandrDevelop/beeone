@@ -5,18 +5,14 @@
 
 import frappe
 
-from beeone_app.company import fop_mode
 from beeone_app.tax_reporting import cabinet_balance, fop_receipt
 
 SETTING = "Reporting Setting"
-LOCKED = "Доступно в ФОП Преміум"
 
 
 def cabinet_state(organization) -> dict:
-    """The block «Стан у кабінеті ДПС»: the stored snapshot against the register, no HTTP."""
+    """The block «Стан у кабінеті ДПС»: the stored snapshot against the register, no HTTP; every plan, a КЕП is needed."""
     state = {"as_of": None, "rows": [], "error": "", "locked": False, "key_missing": False, "at": None}
-    if not fop_mode.fop_premium():
-        return {**state, "locked": True}
     setting = frappe.db.get_value(
         SETTING, {"organization": organization, "disabled": 0, "provider": "dstu_server"},
         ["cabinet_balance", "cabinet_balance_at", "cabinet_balance_error"], as_dict=True)
@@ -34,6 +30,11 @@ def get_taxes(organization=None, year=None, on=None) -> dict:
     data = fop_receipt.taxes(organization, year, on)
     data["cabinet"] = cabinet_state(data["organization"])
     return data
+
+
+@frappe.whitelist()
+def get_debt(organization=None) -> dict:
+    return fop_receipt.debt_check(organization)
 
 
 @frappe.whitelist()
