@@ -263,6 +263,25 @@
 		document.querySelectorAll(".fop-tabs [data-tab]").forEach((b) => b.classList.toggle("is-on", b.dataset.tab === (TABS.some((t) => t[0] === key) ? key : "")));
 	}
 
+	// the mode keeps an invoice and an act on the simple page: their accounting form and list (from the menu, a link, «+»)
+	// open the page fop-invoice instead — the invoice/act shown there, a new one, or «Мої рахунки/акти»
+	const SIMPLE = { "service-act": "act", "sales-invoice-for-payment": "invoice" };
+	function hook_router() {
+		const router = frappe.router;
+		if (!router || router.fop_simple) return;
+		router.fop_simple = true;
+		const route = router.route.bind(router);
+		// before the router renders the form or the list of an act/invoice: the page of the mode instead
+		router.route = function () {
+			const parts = String(router.get_sub_path() || "").split("?")[0].split("/").filter(Boolean);
+			const kind = SIMPLE[parts[0]];
+			if (!kind) return route();
+			const name = parts[1] && parts[1] !== "new" && !parts[1].startsWith("new-") && parts[1] !== "view" ? decodeURIComponent(parts[1]) : null;
+			frappe.route_options = name ? { [kind === "act" ? "act" : "name"]: name } : { kind, list: parts.length === 1 || parts[1] === "view" ? 1 : 0 };
+			frappe.set_route("fop-invoice");
+		};
+	}
+
 	function on_click(e) {
 		if (e.target.closest("[data-fop-demo]")) { const cta = document.querySelector("#bo-demo .bo-demo-cta"); if (cta) cta.click(); return; }
 		const c = e.target.closest("[data-fop-ics]");
@@ -306,6 +325,7 @@
 		}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
 		mount();
 		tabs();
+		hook_router();
 		frappe.router && frappe.router.on("change", () => setTimeout(mark_tab, 50));
 	}
 

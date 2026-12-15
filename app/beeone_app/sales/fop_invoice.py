@@ -152,7 +152,8 @@ def _customer(counterparty):
 def _contract(counterparty, org, currency):
     """The main contract «З покупцем» of the counterparty; made when the client has none (the screen has no contract)."""
     contract = parties._main_contract(counterparty, org)
-    if contract:
+    # the main contract only in the currency of the document: a client paying in USD and in UAH has two contracts
+    if contract and frappe.db.get_value("Counterparty Contract", contract, "settlement_currency") in (currency, None, ""):
         return contract
     found = frappe.get_all(
         "Counterparty Contract",

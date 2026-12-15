@@ -741,7 +741,7 @@ FOP_HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = 
     ]),
     ("fop-invoices", "Рахунки й акти", "receipt", [
         ("Рахунки й акти", [
-            ("Виставити рахунок", "fop-invoice"),
+            ("Рахунок або акт", "fop-invoice"),
             ("Рахунки на оплату", "Sales Invoice for Payment"),
             ("Акти виконаних робіт", "Service Act"),
             ("Клієнти", "counterparty-catalog"),

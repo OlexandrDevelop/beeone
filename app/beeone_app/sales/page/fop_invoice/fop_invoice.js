@@ -20,6 +20,7 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 
 	const root = $(`<div class="fop-ui fop-inv">
 		<div class="fop-inv-form">
+			<div class="fop-seg fop-kind"></div>
 			<section class="fop-step" data-step="client">
 				<h3><i>1</i>Кому</h3>
 				<div class="fop-client"></div>
@@ -42,7 +43,7 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 		</aside>
 	</div>`).appendTo($(page.body));
 
-	const S = { defaults: {}, org_title: "", client: null, new_client: null, currency: "UAH", no_vat: 1, rows: [], invoice: null, sent: null, link: null };
+	const S = { kind: "invoice", defaults: {}, org_title: "", client: null, new_client: null, currency: "UAH", no_vat: 1, rows: [], invoice: null, sent: null, link: null };
 	const total = () => S.rows.reduce((s, r) => s + (r.qty || 0) * (r.price || 0), 0);
 
 	// ------------------------------------------------------------------ 1. the client
@@ -137,83 +138,121 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 	const group4 = (iban) => String(iban || "").replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim();
 
 	// ------------------------------------------------------------------ the preview and the actions
+	// the kind of the document of the page: «Рахунок» (invoice) or «Акт» (act of the works done), the same form
+	const KIND = {
+		invoice: { title: "Рахунок на оплату", one: "Рахунок", create: "Створити рахунок", made: "Рахунок створено", sum: "До сплати",
+			doctype: "Sales Invoice for Payment", api: "", send: "send_invoice", link: "share_link", page_title: "Виставити рахунок", mine: "Мої рахунки" },
+		act: { title: "Акт виконаних робіт", one: "Акт", create: "Створити акт", made: "Акт створено", sum: "Разом виконано робіт",
+			doctype: "Service Act", api: "beeone_app.sales.fop_act.", send: "send_act", link: "share_link", page_title: "Скласти акт", mine: "Мої акти" },
+	};
+	const K = () => KIND[S.kind];
+	const no = (n) => String(n).replace(/^0+/, "");
+	const kcall = (method, args) => (K().api
+		? frappe.call({ method: K().api + method, args: args || {}, freeze: true }).then((r) => r.message)
+		: call(method, args));
+
+	function render_kind() {
+		root.find(".fop-kind").html(Object.entries(KIND).map(([k, v]) => `<button type="button" data-k="${k}" class="${k === S.kind ? "is-on" : ""}">${v.one}</button>`).join(""))
+			.find("button").on("click", function () { if (!S.invoice) { S.kind = this.dataset.k; page.set_title(K().page_title); render_all(); } });
+		root.find('[data-step="pay"] h3').html(`<i>3</i>${S.kind === "act" ? "Валюта" : "Куди платити"}`);
+		root.toggleClass("is-act", S.kind === "act");
+	}
+
 	function paint() {
 		const client = S.client ? S.client.counterparty_name : S.new_client && S.new_client.name;
 		const rows = S.rows.filter((r) => r.service || r.price);
 		const acc = (S.defaults.accounts || []).find((a) => a.currency === S.currency);
 		const inv = S.invoice;
-		root.find(".fop-paper").html(`
-			<div class="fop-paper-h"><div><small>Рахунок на оплату</small><b>${inv ? "№ " + esc(String(inv.number).replace(/^0+/, "")) : "Новий"}</b></div>
-				${inv ? `<span class="fop-chip is-${inv.status === "Оплачений" ? "good" : "plan"}">${esc(inv.status)}</span>` : `<span class="fop-muted">${esc(today())}</span>`}</div>
-			<div class="fop-paper-parties"><div><small>Від</small><b>${esc(S.org_title)}</b></div><div><small>Кому</small><b class="${client ? "" : "is-ghost"}">${esc(client || "Оберіть клієнта")}</b></div></div>
+		const act = S.kind === "act";
+		root.find(".fop-paper").toggleClass("is-act", act).html(`
+			<div class="fop-paper-h"><div><small>${K().title}</small><b>${inv ? "№ " + esc(no(inv.number)) : "Новий"}</b></div>
+				${inv ? `<span class="fop-chip is-${inv.status === "Оплачений" || act ? "good" : "plan"}">${esc(inv.status)}</span>` : `<span class="fop-muted">${esc(today())}</span>`}</div>
+			<div class="fop-paper-parties"><div><small>${act ? "Виконавець" : "Від"}</small><b>${esc(S.org_title)}</b></div><div><small>${act ? "Замовник" : "Кому"}</small><b class="${client ? "" : "is-ghost"}">${esc(client || "Оберіть клієнта")}</b></div></div>
 			<table class="fop-paper-rows"><tbody>${rows.length ? rows.map((r) => `<tr><td>${esc(r.service || "Послуга")}<small>${esc(String(r.qty || 0))} × ${esc(money(r.price, S.currency))}</small></td><td>${esc(money((r.qty || 0) * (r.price || 0), S.currency))}</td></tr>`).join("")
 				: '<tr><td class="is-ghost">Додайте послугу</td><td></td></tr>'}</tbody></table>
-			<div class="fop-paper-total"><span>До сплати</span><b>${esc(money(total(), S.currency))}</b></div>
-			<div class="fop-paper-foot">${acc ? `IBAN ${esc(group4(acc.iban))}` : ""}<br>Без ПДВ · платник єдиного податку</div>`);
+			<div class="fop-paper-total"><span>${K().sum}</span><b>${esc(money(total(), S.currency))}</b></div>
+			<div class="fop-paper-foot">${act ? "Роботи виконано в повному обсязі, сторони претензій не мають." : acc ? `IBAN ${esc(group4(acc.iban))}` : ""}<br>Без ПДВ · платник єдиного податку</div>
+			${act ? '<div class="fop-paper-signs"><span>Виконавець ________</span><span>Замовник ________</span></div>' : ""}`);
 		const cta = root.find(".fop-inv-cta");
 		if (!inv) {
 			const ready = !!client && rows.length && total() > 0;
-			cta.html(`<button class="fop-btn fop-btn--primary fop-btn--lg fop-btn--block" data-act="create" ${ready ? "" : "disabled"}>${icon("check")}<span>Створити рахунок${total() > 0 ? " · " + esc(money(total(), S.currency)) : ""}</span></button>
+			cta.html(`<button class="fop-btn fop-btn--primary fop-btn--lg fop-btn--block" data-act="create" ${ready ? "" : "disabled"}>${icon("check")}<span>${K().create}${total() > 0 ? " · " + esc(money(total(), S.currency)) : ""}</span></button>
 				<p class="fop-muted fop-cta-hint">${ready ? "Після створення — надішліть клієнту або скопіюйте посилання" : !client ? "Оберіть клієнта" : "Вкажіть послугу та ціну"}</p>`);
 		} else {
-			cta.html(`<div class="fop-success">${icon("check")}<div><b>${inv.date ? "Рахунок від " + esc(frappe.datetime.str_to_user(inv.date)) : "Рахунок створено"}</b><span>${inv.status === "Оплачений" ? "Клієнт оплатив" : "Що далі?"}</span></div></div>
+			cta.html(`<div class="fop-success">${icon("check")}<div><b>${inv.date ? `${K().one} від ` + esc(frappe.datetime.str_to_user(inv.date)) : K().made}</b><span>${inv.status === "Оплачений" ? "Клієнт оплатив" : "Що далі?"}</span></div></div>
 				<div class="fop-next">
 					<button class="fop-btn fop-btn--primary" data-act="send">${icon("inbox")}<span>${S.sent ? "Надіслано" : "Надіслати на пошту"}</span></button>
 					<button class="fop-btn" data-act="link">${icon("link")}<span>${S.link ? "Скопійовано" : "Посилання"}</span></button>
 					<button class="fop-btn" data-act="print">${icon("printer")}<span>PDF</span></button>
-					<button class="fop-btn" data-act="act">${icon("file")}<span>Акт</span></button>
+					${act ? "" : `<button class="fop-btn" data-act="act">${icon("file")}<span>Акт</span></button>`}
 				</div>
 				${S.link ? `<input class="fop-linkbox" readonly value="${esc(S.link)}">` : ""}
-				<button class="fop-link fop-new" data-act="new">${icon("plus")} Новий рахунок</button>`);
+				<button class="fop-link fop-new" data-act="new">${icon("plus")} ${act ? "Новий акт" : "Новий рахунок"}</button>`);
 		}
 		cta.find("[data-act]").on("click", function () { ACTIONS[this.dataset.act](); });
 		cta.find(".fop-linkbox").on("focus", function () { this.select(); });
 	}
 
-	const need = () => (S.invoice ? false : (frappe.msgprint(__("Спершу створіть рахунок")), true));
+	function show_doc(state, kind) {
+		S.kind = kind;
+		S.client = state.client || S.client;
+		S.new_client = null;
+		S.currency = state.currency;
+		S.rows = state.rows && state.rows.length ? state.rows : S.rows;
+		S.invoice = state;
+		S.sent = S.link = null;
+		page.set_title(`${K().one} № ${no(state.number)}`);
+		root.addClass("is-done");
+		render_all();
+	}
+
+	const need = () => (S.invoice ? false : (frappe.msgprint(__("Спершу створіть документ")), true));
 	const ACTIONS = {
 		create() {
-			call("create_invoice", { data: data() }).then((state) => {
+			kcall(S.kind === "act" ? "create_act" : "create_invoice", { data: data() }).then((state) => {
 				if (!state) return;
-				S.invoice = state;
-				page.set_title(`Рахунок № ${String(state.number).replace(/^0+/, "")}`);
-				root.addClass("is-done");
-				paint();
-				frappe.show_alert({ message: __("Рахунок створено"), indicator: "green" });
+				const kind = S.kind;
+				if (kind === "invoice") return call("get_invoice", { name: state.name }).then((full) => { show_doc(full, kind); frappe.show_alert({ message: K().made, indicator: "green" }); });
+				show_doc(state, kind);
+				frappe.show_alert({ message: K().made, indicator: "green" });
 			});
 		},
 		send() {
 			if (need()) return;
 			frappe.prompt({ fieldname: "recipient", label: __("Пошта клієнта"), fieldtype: "Data", options: "Email", default: S.invoice.email || (S.new_client && S.new_client.email), reqd: 1 }, (v) => {
-				call("send_invoice", { name: S.invoice.name, recipient: v.recipient }).then((r) => {
+				kcall(K().send, { name: S.invoice.name, recipient: v.recipient }).then((r) => {
 					if (!r) return;
 					S.sent = r.recipient;
 					paint();
-					frappe.show_alert({ message: __("Рахунок надіслано на {0}", [r.recipient]), indicator: "green" });
+					frappe.show_alert({ message: __("{0} надіслано на {1}", [K().one, r.recipient]), indicator: "green" });
 				});
-			}, __("Надіслати рахунок"), __("Надіслати"));
+			}, __("Надіслати"), __("Надіслати"));
 		},
 		link() {
 			if (need()) return;
-			call("share_link", { name: S.invoice.name }).then((url) => {
+			kcall(K().link, { name: S.invoice.name }).then((url) => {
 				if (!url) return;
 				S.link = url;
 				if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
 				paint();
-				frappe.show_alert({ message: __("Посилання скопійовано — клієнт відкриє рахунок без входу"), indicator: "green" });
+				frappe.show_alert({ message: __("Посилання скопійовано — клієнт відкриє документ без входу"), indicator: "green" });
 			});
 		},
 		print() {
 			if (need()) return;
-			window.open(`/printview?doctype=${encodeURIComponent("Sales Invoice for Payment")}&name=${encodeURIComponent(S.invoice.name)}&trigger_print=0`);
+			window.open(`/printview?doctype=${encodeURIComponent(K().doctype)}&name=${encodeURIComponent(S.invoice.name)}&trigger_print=0`);
 		},
 		act() {
 			if (need()) return;
-			call("create_act", { name: S.invoice.name }).then((r) => r && frappe.set_route("Form", "Service Act", r.name));
+			frappe.call({ method: "beeone_app.sales.fop_act.from_invoice", args: { name: S.invoice.name }, freeze: true }).then((r) => {
+				if (!r.message) return;
+				show_doc(r.message, "act");
+				frappe.show_alert({ message: __("Акт створено за рахунком"), indicator: "green" });
+			});
 		},
 		new() {
 			Object.assign(S, { client: null, new_client: null, invoice: null, sent: null, link: null, rows: [{ qty: 1, price: 0 }] });
-			page.set_title(__("Виставити рахунок"));
+			page.set_title(K().page_title);
 			root.removeClass("is-done");
 			render_all();
 		},
@@ -246,37 +285,52 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 		else done();
 	}
 
-	function render_all() { render_client(); render_rows(); render_pay(); paint(); }
+	function render_all() { render_kind(); render_client(); render_rows(); render_pay(); paint(); }
 
 	// an invoice made earlier (?name= or route options from the home screen): shown as after «Створити»
 	function open_invoice(name) {
-		call("get_invoice", { name }).then((inv) => {
-			if (!inv) return;
-			S.client = inv.client;
-			S.new_client = null;
-			S.currency = inv.currency;
-			S.rows = inv.rows.length ? inv.rows : [{ qty: 1, price: 0 }];
-			S.invoice = inv;
-			S.sent = S.link = null;
-			page.set_title(`Рахунок № ${String(inv.number).replace(/^0+/, "")}`);
-			root.addClass("is-done");
-			render_all();
-		});
+		call("get_invoice", { name }).then((inv) => inv && show_doc(inv, "invoice"));
 	}
 
-	function my_invoices() {
-		frappe.xcall("beeone_app.company.fop_home.get_invoices").then((list) => {
-			const d = new frappe.ui.Dialog({ title: "Мої рахунки" });
-			const tone = (s) => (/^оплачен/i.test(s) ? "good" : /частк/i.test(s) ? "warn" : /простроч/i.test(s) ? "bad" : "plan");
-			$(d.body).html(`<div class="fop-ui"><ul class="fop-feed is-click">${(list || []).map((r, i) => `<li data-i="${i}"><span class="fop-ava">${icon("receipt")}</span>
-				<span class="fop-li-main"><b>${esc(r.client)}</b><small>№ ${esc(String(r.number).replace(/^0+/, ""))} · ${esc(frappe.datetime.str_to_user(r.date))}</small></span>
+	function open_act(name) {
+		frappe.call({ method: "beeone_app.sales.fop_act.get_act", args: { name } }).then((r) => r.message && show_doc(r.message, "act"));
+	}
+
+	function my_docs(kind) {
+		const method = kind === "act" ? "beeone_app.sales.fop_act.get_acts" : "beeone_app.company.fop_home.get_invoices";
+		frappe.xcall(method).then((list) => {
+			const d = new frappe.ui.Dialog({ title: KIND[kind].mine });
+			const tone = (s) => (/^оплачен|^складено/i.test(s) ? "good" : /частк/i.test(s) ? "warn" : /простроч/i.test(s) ? "bad" : "plan");
+			$(d.body).html(`<div class="fop-ui"><ul class="fop-feed is-click">${(list || []).map((r, i) => `<li data-i="${i}"><span class="fop-ava">${icon(kind === "act" ? "file" : "receipt")}</span>
+				<span class="fop-li-main"><b>${esc(r.client)}</b><small>№ ${esc(no(r.number))} · ${esc(frappe.datetime.str_to_user(r.date))}</small></span>
 				<span class="fop-li-end"><b>${esc(money(r.amount, r.currency))}</b><span class="fop-chip is-${tone(r.status)}">${esc(r.status)}</span></span></li>`).join("")
-				|| '<p class="fop-muted">Рахунків ще немає</p>'}</ul></div>`);
-			$(d.body).find("[data-i]").on("click", function () { d.hide(); open_invoice(list[+this.dataset.i].name); });
+				|| `<p class="fop-muted">${kind === "act" ? "Актів" : "Рахунків"} ще немає</p>`}</ul></div>`);
+			$(d.body).find("[data-i]").on("click", function () { d.hide(); (kind === "act" ? open_act : open_invoice)(list[+this.dataset.i].name); });
 			d.show();
 		});
 	}
-	page.set_secondary_action(__("Мої рахунки"), my_invoices);
+	page.set_secondary_action(__("Мої рахунки"), () => my_docs("invoice"));
+	page.add_inner_button(__("Мої акти"), () => my_docs("act"));
+
+	// route options (the home screen, the menu, a link to the accounting form of the mode): which document to show
+	let ready = false;
+	function apply_options(first) {
+		if (!ready) return;
+		const opts = frappe.route_options || {};
+		const name = opts.name || (first && frappe.utils.get_query_params().name);
+		frappe.route_options = null;
+		if (opts.kind && !opts.act && !name) {
+			ACTIONS.new();
+			S.kind = opts.kind;
+			page.set_title(K().page_title);
+			render_all();
+		}
+		if (opts.act) open_act(opts.act);
+		else if (name) open_invoice(name);
+		else if (first) takeDraft();
+		if (opts.list) my_docs(opts.kind === "act" ? "act" : "invoice");
+	}
+	wrapper.fop_apply = () => apply_options(false);
 
 	call("defaults").then((d) => {
 		S.defaults = d || {};
@@ -287,12 +341,8 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 		(org ? frappe.db.get_value("Organization", org, "title") : Promise.resolve({})).then((r) => {
 			S.org_title = (r && r.message && r.message.title) || org || "";
 			render_all();
-			const opts = frappe.route_options || {};
-			const name = opts.name || frappe.utils.get_query_params().name;
-			frappe.route_options = null;
-			if (name) open_invoice(name);
-			else takeDraft();
-			if (opts.list) my_invoices();
+			ready = true;
+			apply_options(true);
 		});
 	});
 
@@ -308,4 +358,8 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 	}
 
 	page.fop_invoice = { fill: fill, get_data: data };
+};
+
+frappe.pages["fop-invoice"].on_page_show = function (wrapper) {
+	if (wrapper.fop_apply) wrapper.fop_apply();
 };
