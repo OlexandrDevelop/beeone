@@ -173,8 +173,18 @@ def core_steps() -> list[dict]:
 REGIONAL_FIELDS = ("country", "time_zone", "currency", "number_format")
 
 
+# the number format of a country whose people write «1 234,56» (the stock default «#,###.##» reads as English there)
+COUNTRY_NUMBER_FORMAT = {"Ukraine": "# ###,##"}
+
+
 def load_regional() -> dict:
-	return {k: frappe.db.get_single_value("System Settings", k) for k in REGIONAL_FIELDS}
+	"""The regional step as the site has it; the currency of `prepare-site` (a global default) and the number format of
+	the country fill what System Settings leaves empty, so a new site answers the step with one click."""
+	values = {k: frappe.db.get_single_value("System Settings", k) for k in REGIONAL_FIELDS}
+	values["currency"] = values.get("currency") or frappe.db.get_default("currency")
+	if values.get("number_format") in (None, "", "#,###.##") and values.get("country") in COUNTRY_NUMBER_FORMAT:
+		values["number_format"] = COUNTRY_NUMBER_FORMAT[values["country"]]
+	return values
 
 
 def save_regional(values: dict):
