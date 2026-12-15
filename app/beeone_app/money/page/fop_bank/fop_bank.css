@@ -1,4 +1,27 @@
-.fop-bank-cards { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
-.fop-bank-card { flex: 1 1 220px; padding: 24px; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; text-align: center; font-size: var(--text-lg); }
-.fop-bank-card:hover { border-color: var(--primary); }
-.fop-bank-form { max-width: 480px; margin-top: 16px; }
+/* «Підключити банк» (mode «ФОП»): the banks as cards, the token form with the steps. Tokens and buttons: beeone_fop_desk.css. */
+.fop-bank { max-width: 960px; margin: 0 auto; padding: 24px 8px 48px; display: grid; gap: 18px; }
+.fop-bank-hero { display: flex; gap: 16px; align-items: center; padding: 22px; border-radius: var(--fop-r); background: linear-gradient(135deg, var(--fop-accent-soft), var(--fop-good-soft)); }
+.fop-bank-hero > svg { flex: none; width: 52px; height: 52px; padding: 13px; border-radius: 16px; background: var(--fop-card); color: var(--fop-accent); box-shadow: var(--fop-shadow); }
+.fop-bank-hero h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.01em; }
+.fop-bank-hero p { margin: 0; color: var(--fop-ink-2); }
+.fop-bank-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.fop-bank-card { align-items: flex-start; gap: 6px; text-align: left; font: inherit; cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.fop-bank-card:hover { transform: translateY(-2px); border-color: var(--fop-accent); box-shadow: 0 16px 32px -16px rgb(16 24 40 / .3); }
+.fop-bank-card b { font-size: 17px; margin-top: 8px; }
+.fop-bank-card small { color: var(--fop-ink-2); font-size: 13px; }
+.fop-bank-card .fop-link { margin-top: 10px; }
+.fop-bank-logo { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; font-weight: 800; font-size: 15px; color: #fff; background: var(--fop-ink-3); }
+.fop-bank-logo svg { width: 22px; height: 22px; }
+.is-monobank .fop-bank-logo, .fop-bank-logo.is-monobank { background: #111; font-size: 12px; }
+.is-privat .fop-bank-logo, .fop-bank-logo.is-privat { background: linear-gradient(135deg, #8bc34a, #2e7d32); font-size: 22px; }
+.is-file .fop-bank-logo { background: var(--fop-bg); color: var(--fop-ink-2); }
+.fop-bank-back { justify-self: start; }
+.fop-bank-form { max-width: 560px; width: 100%; justify-self: center; gap: 16px; padding: 24px; }
+.fop-bank-form-h { display: flex; gap: 14px; align-items: center; }
+.fop-bank-form-h h3 { margin: 0; font-size: 18px; }
+.fop-bank-form-h small { color: var(--fop-ink-3); }
+.fop-bank-steps { margin: 0; padding: 14px 14px 14px 34px; border-radius: 12px; background: var(--fop-bg); color: var(--fop-ink-2); font-size: 13px; line-height: 1.6; }
+.fop-bank-fields .form-section, .fop-bank-fields .section-body, .fop-bank-fields .form-column { padding: 0 !important; margin: 0; max-width: 100%; flex: 1 1 100%; }
+.fop-bank-safe { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 12px; }
+.fop-bank-safe svg { width: 14px; height: 14px; }
+@media (max-width: 720px) { .fop-bank { padding: 12px 0 96px; } .fop-bank-hero { flex-direction: column; align-items: flex-start; } }
