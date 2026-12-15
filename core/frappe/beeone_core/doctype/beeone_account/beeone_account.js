@@ -50,11 +50,12 @@ function render_cloud_plan(frm) {
 					: __("Trial period without a card until {0}. Pay for a plan at any moment — the site stays the same.", [frappe.datetime.str_to_user(info.trial.ends_on)]);
 				html += `<div class="alert alert-info">${esc(text)}</div>`;
 			}
-			html += `<p>${esc(__("Every plan has every section of the program: the plans differ only by the number of organizations and users."))}</p>`;
+			html += `<p>${esc(__("The plans differ by the number of organizations and users; the accounting of a sole proprietor is in every plan, the larger plans add the full accounting."))}</p>`;
 			html += `<p>${esc(__("Now used: organizations {0}, active users {1}.", [used.organizations ?? "—", used.users ?? "—"]))}</p>`;
 			html += `<table class="table table-bordered"><thead><tr><th>${esc(__("Plan"))}</th><th>${esc(__("Price, € / month"))}</th><th>${esc(__("Organizations"))}</th><th>${esc(__("Users"))}</th><th></th></tr></thead><tbody>`;
 			for (const p of info.plans || []) {
-				const pay = info.can_pay
+				// a free plan is never paid for: its row only shows that it is the current one
+				const pay = info.can_pay && !p.free
 					? `<button class="btn btn-xs btn-primary" data-pay="${esc(p.key || p.name)}">${esc(__("Pay"))}</button>`
 					: "";
 				const action = info.can_pay

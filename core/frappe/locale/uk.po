@@ -42321,8 +42321,8 @@ msgid "The payment did not go through. Update the card in «Payment and invoices
 msgstr "Оплата не пройшла. Оновіть картку в «Оплата і рахунки» до {0}, інакше сайт буде заблоковано."
 
 #: frappe/beeone/subscription.py
-msgid "Every plan has every section of the program: the plans differ only by the number of organizations and users."
-msgstr "У кожному тарифі — усі розділи програми: тарифи відрізняються лише кількістю організацій і користувачів."
+msgid "The plans differ by the number of organizations and users; the accounting of a sole proprietor is in every plan, the larger plans add the full accounting."
+msgstr "Тарифи відрізняються кількістю організацій і користувачів; облік ФОП є в кожному тарифі, а більші тарифи додають повний облік."
 
 #: frappe/beeone/subscription.py
 msgid "Now used: organizations {0}, active users {1}."

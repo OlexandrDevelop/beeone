@@ -122,7 +122,9 @@ def display_name(user: str, full_name: str | None, org=None) -> str | None:
     The shell greets by the first word, so the proprietor's «Прізвище Ім'я По батькові» is written «Ім'я Прізвище».
     """
     name = (full_name or "").strip()
-    if name and name.lower() not in {(user or "").lower(), (user or "").split("@")[0].lower(), "administrator"}:
+    # the owner of a cloud site is named after the company of the signup («ФОП Іваненко…», «Власник …»): not a person
+    company = name.split(" ")[0].upper() in {"ФОП", "ТОВ", "ПП", "ВЛАСНИК"} if name else False
+    if name and not company and name.lower() not in {(user or "").lower(), (user or "").split("@")[0].lower(), "administrator"}:
         return name
     org = _organization(org)
     words = ((frappe.db.get_value("Organization", org, "proprietor_name") if org else "") or "").split()
