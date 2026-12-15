@@ -181,3 +181,9 @@ body.bo-fop-desk .bo-task-count { display: none; }
 .fop-link { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--bo-accent-text, var(--fop-accent));
 	font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .fop-link svg { width: 14px; height: 14px; }
+
+/* the segmented switch (periods, currencies) */
+.fop-ui .fop-seg { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 12px; background: var(--fop-bg); }
+.fop-ui .fop-seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: none; font: inherit; font-weight: 600; color: var(--fop-ink-2); cursor: pointer; }
+.fop-ui .fop-seg button.is-on { background: var(--fop-card); color: var(--fop-ink); box-shadow: var(--fop-shadow); }
+.fop-ui .fop-seg button { white-space: nowrap; }

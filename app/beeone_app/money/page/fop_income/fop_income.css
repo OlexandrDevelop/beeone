@@ -1,21 +1,61 @@
-.fop-income-total { font-size: var(--text-xl); margin: 12px 0; }
-.fop-income-table { width: 100%; border-collapse: collapse; }
-.fop-income-table td, .fop-income-table th { padding: 8px; border-bottom: 1px solid var(--border-color); text-align: left; }
-.fop-income-check { background: var(--yellow-100, #fff6d6); }
-.fop-income-badge { display: inline-block; padding: 2px 8px; border-radius: 8px; background: var(--yellow-300, #f5d76e); }
-.fop-income-actions button { margin-right: 4px; }
+/* «Доходи» (mode «ФОП»): periods, the figures, the receipts to answer, the months. Tokens and cards: beeone_fop_desk.css. */
+.fop-inc { max-width: 1080px; margin: 0 auto; padding: 24px 8px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.fop-inc > *, .fop-inc-top > * { min-width: 0; }
+.fop-inc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fop-inc .fop-seg { margin: 0; }
+.fop-inc-kpis { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; }
+.fop-inc-kpi { gap: 4px; }
+.fop-inc-kpi span { font-size: 13px; color: var(--fop-ink-2); }
+.fop-inc-kpi b { font-size: 24px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fop-inc-kpi.is-main b { font-size: 32px; }
+.fop-inc-kpi small { color: var(--fop-ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fop-inc-kpi.is-main { background: linear-gradient(135deg, var(--fop-accent-soft), var(--fop-card) 75%); }
 
-/* A narrow screen (T-2906): a row is a card — the date and the counterparty on top, the amounts and the action below, as in the reports. */
-@media (max-width: 480px) {
-	.fop-income-table, .fop-income-table tbody { display: block; }
-	.fop-income-table tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
-	.fop-income-table td { display: block; padding: 0; border: 0; min-width: 0; }
-	.fop-income-table td:empty { display: none; }
-	.fop-income-date { white-space: nowrap; font-weight: 600; }
-	.fop-income-party { overflow-wrap: anywhere; }
-	.fop-income-money, .fop-income-amount { grid-column: 1 / -1; }
-	.fop-income-money { color: var(--text-muted); }
-	.fop-income-amount { font-weight: 600; }
-	.fop-income-source { grid-column: 1 / -1; color: var(--text-muted); font-size: var(--text-sm); }
-	.fop-income-actions { grid-column: 1 / -1; padding-top: 4px; }
+.fop-inc-ask { padding: 16px 20px; border-radius: var(--fop-r); background: var(--fop-warn-soft); }
+.fop-inc-ask h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; color: var(--fop-warn-text); }
+.fop-inc-ask h3 svg { width: 18px; height: 18px; }
+.fop-ask-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--fop-warn) 20%, transparent); }
+.fop-ask-sum { white-space: nowrap; }
+.fop-ask-btns { display: flex; gap: 8px; }
+
+.fop-inc-month { gap: 6px; padding: 16px 16px 8px; }
+.fop-inc-month header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px 6px; }
+.fop-inc-month h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.fop-inc-month header b { color: var(--fop-good-text); }
+.fop-inc .fop-li-main small { display: inline-flex; align-items: center; gap: 4px; }
+.fop-inc .fop-li-main small svg { width: 13px; height: 13px; }
+.fop-inc .fop-feed li.is-off .fop-li-main b, .fop-inc .fop-feed li.is-off .fop-li-end b { color: var(--fop-ink-3); }
+.fop-inc .fop-feed li.is-off .fop-ava { filter: grayscale(1); opacity: .6; }
+
+/* the switch «дохід / не дохід» */
+.fop-toggle { flex: none; display: inline-flex; align-items: center; gap: 8px; width: 112px; padding: 4px 8px 4px 4px; border: 1px solid var(--fop-line);
+	border-radius: 999px; background: var(--fop-card); font: inherit; font-size: 12px; font-weight: 600; color: var(--fop-ink-3); cursor: pointer; }
+.fop-toggle i { position: relative; width: 30px; height: 18px; border-radius: 999px; background: var(--fop-line); transition: background .15s; }
+.fop-toggle i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff;
+	box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform .15s; }
+.fop-toggle.is-on { color: var(--fop-good-text); }
+.fop-toggle.is-on i { background: var(--fop-good); }
+.fop-toggle.is-on i::after { transform: translateX(12px); }
+
+.fop-inc-empty { align-items: center; text-align: center; padding: 40px 20px; }
+.fop-inc-empty > svg { width: 48px; height: 48px; padding: 12px; border-radius: 16px; background: var(--fop-bg); color: var(--fop-ink-3); }
+.fop-inc-empty span { color: var(--fop-ink-2); max-width: 420px; }
+
+@media (max-width: 720px) {
+	.fop-inc { padding: 12px 0 96px; }
+	.fop-inc-top { flex-direction: column-reverse; align-items: stretch; }
+	.fop-inc-top .fop-btn { height: 46px; }
+	.fop-inc .fop-seg { overflow-x: auto; scrollbar-width: none; }
+	.fop-inc-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+	.fop-inc-kpi.is-main { grid-column: 1 / -1; }
+	.fop-inc-kpi b { font-size: 18px; }
+	.fop-inc-kpi.is-main b { font-size: 28px; }
+	.fop-ask-row { flex-wrap: wrap; }
+	.fop-ask-row .fop-li-main { flex: 1 1 calc(100% - 140px); }
+	.fop-ask-btns { width: 100%; }
+	.fop-ask-btns .fop-btn { flex: 1; }
+	.fop-toggle { width: auto; padding-right: 4px; }
+	.fop-toggle span { display: none; }
+	.fop-inc .fop-feed li { gap: 10px; padding: 10px 2px; }
+	.fop-inc .fop-ava { width: 34px; height: 34px; }
 }
