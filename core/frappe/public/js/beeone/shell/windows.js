@@ -216,6 +216,9 @@ export function label_of(route) {
 	return "";
 }
 
+// pages a window may open before their Page document is loaded (the first run opens the setup at once)
+const PAGE_TITLES = { "beeone-setup": "Initial setup" };
+
 function title_of(route, kind) {
 	if (kind === "form") {
 		const name = route.slice(2).join("/");
@@ -225,7 +228,7 @@ function title_of(route, kind) {
 	if (kind === "report") return label_of(route) || __(route[1] || "");
 	if (kind === "list") return label_of(route) || __(route[1]);
 	const doc = (window.locals && locals.Page && locals.Page[route[0]]) || null;
-	return label_of(route) || (doc && __(doc.title)) || route[0];
+	return label_of(route) || (doc && __(doc.title)) || (PAGE_TITLES[route[0]] && __(PAGE_TITLES[route[0]])) || route[0];
 }
 
 function sub_of(route, kind) {

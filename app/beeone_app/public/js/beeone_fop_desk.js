@@ -66,7 +66,9 @@
 
 	function greeting() {
 		const h = new Date().getHours();
-		const name = (frappe.session.user_fullname || "").split(" ")[0];
+		// the name of the boot (fop_mode.boot: the proprietor when the owner is named after the company of the signup)
+		const info = frappe.user_info ? frappe.user_info(frappe.session.user) : null;
+		const name = ((info && info.fullname) || frappe.session.user_fullname || "").split(" ")[0];
 		const hello = h < 5 ? "Доброї ночі" : h < 12 ? "Доброго ранку" : h < 18 ? "Доброго дня" : "Доброго вечора";
 		return name && name !== "Administrator" ? `${hello}, ${name}` : hello;
 	}
