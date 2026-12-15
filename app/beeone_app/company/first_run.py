@@ -66,6 +66,22 @@ DEMO = {
 	"bank_title": "Демобанк",
 	"options": ["use_vat_accounting", "use_payroll"],
 }
+# масштаб `fop` (T-2902): ФОП 3 групи без ПДВ у простому режимі; облікова валюта гривня, USD — рахунок іноземного клієнта
+FOP_DEMO = {
+	"kind": "individual_entrepreneur",
+	"title": "ФОП «Демо Розробник»",
+	"proprietor_name": "Розробник Демо Іванович",
+	"legal_address": "м. Київ, вул. Програмістів, 3",
+	"tax_system": "simplified_3",
+	"vat_payer": 0,
+	"mode": "simple",
+	"warehouse": "Основний склад",
+	"department": "Офіс",
+	"cash_box": "Основна каса",
+	"iban": "UA143000010000026001234567890",
+	"bank_title": "Демобанк",
+	"options": ["use_multi_currency"],
+}
 
 
 def _empty() -> bool:
@@ -432,10 +448,11 @@ from beeone_app.company.demo_data.commercial import DOCUMENTS as COMMERCIAL_DOCU
 
 from beeone_app.company.demo_data.extra import CATALOGS as EXTRA_CLASSIFIER_CATALOGS
 from beeone_app.company.demo_data.closing import DOCUMENTS as CLOSING_DOCUMENTS
+from beeone_app.company.demo_data.fop import DOCUMENTS as FOP_DOCUMENTS
 from beeone_app.company.demo_data.extra_docs import DOCUMENTS as EXTRA_DOCUMENTS, ORDER_WAREHOUSE_CHAIN
 
 # T-2848: закриття місяців скасовуються першими (спершу бухгалтерське, найновіший місяць раніше), потім їхні документи
-DEMO_DOCUMENTS = CLOSING_DOCUMENTS + EXTRA_DOCUMENTS + COMMERCIAL_DOCUMENTS + RARE_DOCUMENTS + MORE_DOCUMENTS + ["Reconciliation Act", "POS Receipt", "POS Shift", "Tax Invoice", "Incoming Tax Invoice", "Sales Invoice for Payment", "Supplier Invoice for Payment", "Task Entry", "CRM Event", "Budget", "Price Setting", "Payment Request",
+DEMO_DOCUMENTS = FOP_DOCUMENTS + CLOSING_DOCUMENTS + EXTRA_DOCUMENTS + COMMERCIAL_DOCUMENTS + RARE_DOCUMENTS + MORE_DOCUMENTS + ["Reconciliation Act", "POS Receipt", "POS Shift", "Tax Invoice", "Incoming Tax Invoice", "Sales Invoice for Payment", "Supplier Invoice for Payment", "Task Entry", "CRM Event", "Budget", "Price Setting", "Payment Request",
 	"Cash Payment", "Bank Payment", "Cash Receipt", "Bank Receipt", "Delivery Registry", "Express Waybill", "Payroll Statement", "Payroll Accrual",
 	"Vacation", "Sick Leave", "Business Trip", "Vacation Schedule", "Staffing Table", "Hire Transfer Dismissal",
 	*ORDER_WAREHOUSE_CHAIN, "Asset Acquisition", "Service Act", "Purchase Receipt",
@@ -457,17 +474,28 @@ def demo_generate(cfg, seed) -> dict:
 	if not _empty():
 		frappe.throw(_("Демодані завантажуються лише в порожню базу"))
 	since = now_datetime()
-	values = dict(DEMO)
+	fop = cint((cfg or {}).get("fop"))
+	values = {**FOP_DEMO, "code": _demo_tax_id(1)} if fop else dict(DEMO)
 	months = cint((cfg or {}).get("months"))
-	if months:
+	if fop:
+		# 12 місяців, останній — поточний: рахунки, акти й оплати створює demo_data/fop.py
+		values["accounting_start_date"] = str(get_first_day(add_months(nowdate(), -11)))
+	elif months:
 		values["options"] = list(OPTION_FIELDS)
 		values["accounting_start_date"] = str(get_first_day(add_months(nowdate(), -months)))
 	created = _create(validate(values))
 	created["full_demo"] = bool(months)
-	demo = _Demo(created)
-	documents = demo.run()
-	volume = []
-	if months:
+	fop_result = {}
+	if fop:
+		from beeone_app.company.demo_data.fop import generate as generate_fop
+
+		fop_result = generate_fop(created, seed)
+		documents, volume = fop_result["documents"], []
+	else:
+		demo = _Demo(created)
+		documents = demo.run()
+		volume = []
+	if months and not fop:
 		from beeone_app.company.demo_site import generate_volume
 
 		volume = generate_volume(demo, cfg, seed, values["accounting_start_date"])
@@ -483,10 +511,19 @@ def demo_generate(cfg, seed) -> dict:
 		names = frappe.get_all(doctype, filters=filters, pluck="name", limit_page_length=0)
 		if names:
 			tag_records(DEMO_TAG, doctype, names)
+	if fop:
+		# курси валют — записи регістра: тег ставиться за іменами, створеними демо
+		tag_records(DEMO_TAG, "Currency Rate", fop_result["currency_rates"])
+		return {"organization": created["organization"], "fop": True, "documents": documents, "volume": volume,
+			"declaration": fop_result["declaration"], "income": fop_result["income"]}
 	return {"organization": created["organization"], "documents": documents, "volume": volume}
 
 
 def demo_check(result) -> dict:
+	if result.get("fop"):
+		from beeone_app.company.demo_data.fop import check
+
+		return check(result)
 	posted = [d for d in result.get("documents") or [] if frappe.db.get_value(d["doctype"], d["name"], "docstatus") == 1]
 	entries = frappe.db.count("Ledger Entry", {"organization": result.get("organization")})
 	volume = result.get("volume") or []
@@ -504,6 +541,19 @@ def demo_before_cancel():
 	if invoices:
 		frappe.db.set_value("Tax Invoice", {"name": ["in", invoices]}, {"erpn_status": "not_registered",
 			"erpn_reg_number": None, "erpn_reg_date": None}, update_modified=False)
+	# T-2902: оплата демо ФОП закриває рахунок: оплати скасовуються до рахунків (рахунок із проведеною оплатою не скасувати)
+	invoices = tagged(DEMO_TAG, "Sales Invoice for Payment")
+	if invoices:
+		for name in frappe.get_all("Bank Receipt Payment Detail", filters={"parenttype": "Bank Receipt", "invoice": ["in", invoices]},
+			pluck="parent", limit_page_length=0):
+			receipt = frappe.get_doc("Bank Receipt", name)
+			if receipt.docstatus == 1:
+				receipt.flags.ignore_permissions = True
+				receipt.cancel()
+	# T-2902: декларація демо ФОП «прийнята» без реального подання; подану скасувати не можна, тож скидаємо лише позначені
+	reports = tagged(DEMO_TAG, "Regulated Report")
+	if reports:
+		frappe.db.set_value("Regulated Report", {"name": ["in", reports]}, {"status": "filled", "dps_reg_number": None}, update_modified=False)
 
 
 def demo_before_delete():
@@ -591,7 +641,7 @@ def demo_before_delete():
 
 def demo_provider() -> dict:
 	return {"app": "beeone_app", "tag": DEMO_TAG, "root_doctype": "Organization", "databases": ["postgres"],
-		"scales": {"small": {}, "medium": {"months": 3}}, "documents": [d for d in DEMO_DOCUMENTS if d not in ("Bank Statement Line", "Employee Certificate")], "catalogs": DEMO_CATALOGS,
+		"scales": {"small": {}, "medium": {"months": 3}, "fop": {"fop": 1}}, "documents": [d for d in DEMO_DOCUMENTS if d not in ("Bank Statement Line", "Employee Certificate")], "catalogs": DEMO_CATALOGS,
 		"generate": demo_generate, "check": demo_check, "before_cancel": demo_before_cancel,
 		"before_delete": demo_before_delete}
 
