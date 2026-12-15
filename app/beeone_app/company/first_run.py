@@ -262,6 +262,8 @@ def _create(v) -> dict:
 			"iban": v.iban, "bank": bank, "currency": v.accounting_currency,
 			"title": f"{v.iban}, {frappe.db.get_value('Bank', bank, 'title')}"}).insert(ignore_permissions=True).name
 	frappe.db.set_value("Organization", org.name, {"main_cash_box": cash_box, "main_bank_account": bank_account})
+	# the offer «Зробити касу/рахунок основним?» of the first cash box and account is answered here already
+	frappe.clear_messages()
 
 	# обов'язкові посилання налаштувань (ставка ПДВ, стани замовлень, статті руху коштів…) — їхні типові значення
 	ensure_defaults()
@@ -367,13 +369,86 @@ def save_options(values: dict):
 	create(data)
 
 
+def fop_signup() -> bool:
+	"""Сайт ФОП (реєстрація на beeone.tech/fop/: тариф «ФОП …» у хмарі або опція сайту `beeone_fop_signup`):
+	перший запуск — один крок «Ваш ФОП» замість кроків для підприємства."""
+	if cint(frappe.conf.get("beeone_fop_signup")):
+		return True
+	try:
+		from frappe.beeone import plan_limits
+
+		return "ФОП" in (plan_limits.plan_name() or "")
+	except Exception:
+		return False
+
+
 def setup_needed() -> bool:
-	return _empty()
+	return _empty() and not fop_signup()
+
+
+def fop_setup_needed() -> bool:
+	return _empty() and fop_signup()
+
+
+FOP_GROUPS = {"simplified_3": "3 група — 5 % від доходу", "simplified_2": "2 група — фіксований податок",
+	"simplified_1": "1 група — фіксований податок"}
+
+
+def _fop_data(values=None) -> dict:
+	"""Відповіді кроку «Ваш ФОП» → значення майстра: ФОП без ПДВ, простий режим, гривня, типові склад/підрозділ/каса."""
+	v = {**(values or {})}
+	name = " ".join(str(v.get("proprietor_name") or "").split())
+	return {**_defaults(), "kind": "individual_entrepreneur", "title": f"ФОП {name}".strip(), "proprietor_name": name,
+		"code": v.get("code"), "tax_system": _code(FOP_GROUPS, v.get("group")) or "simplified_3", "vat_payer": 0,
+		"mode": "simple", "council_rate": v.get("council_rate"), "accounting_start_date": v.get("accounting_start_date"),
+		"accounting_currency": "UAH", "iban": _digits(v.get("iban")).upper() or None, "bank_title": "", "options": []}
+
+
+def fop_load() -> dict:
+	answers = _answers()
+	return {"proprietor_name": answers.get("proprietor_name"), "code": answers.get("code"),
+		"group": FOP_GROUPS["simplified_3"], "accounting_start_date": str(getdate(nowdate()).replace(month=1, day=1))}
+
+
+def fop_check(values: dict) -> dict:
+	try:
+		validate(_fop_data(values))
+	except frappe.ValidationError as e:
+		frappe.clear_last_message()
+		message = str(e)
+		field = next((f for start, f in ERROR_FIELDS if message.startswith(start)), "")
+		field = {"tax_system": "group", "title": "proprietor_name"}.get(field, field)
+		return {field if field in values else "": message}
+	return {}
+
+
+def fop_save(values: dict):
+	"""Усе одразу: ФОП, облікова політика, каса, рахунок, простий режим."""
+	create(_fop_data(values))
+
+
+def fop_boot(bootinfo=None):
+	"""Сайт ФОП до першого запуску: регіональний крок ядра заповнюється сам (Україна, Київ, гривня, дати 31.12.2026),
+	а стільниця показує вітання ФОП з кнопкою налаштування (`beeone_fop_setup`) — щоб не загубитися в порожній базі."""
+	if not fop_setup_needed() or "System Manager" not in frappe.get_roles():
+		return
+	if bootinfo is not None:
+		bootinfo["beeone_fop_setup"] = 1
+	from frappe.beeone import setup
+
+	state = setup.get_state()
+	if state["wizard_done"] or "frappe.regional" in state["completed_steps"]:
+		return
+	setup.save_regional({"country": "Ukraine", "time_zone": "Europe/Kyiv", "currency": "UAH"})
+	frappe.db.set_single_value("System Settings", "date_format", "dd.mm.yyyy")
+	frappe.db.set_default("date_format", "dd.mm.yyyy")
+	setup._store(completed_steps=[*state["completed_steps"], "frappe.regional"])
+	frappe.db.commit()
 
 
 def fop_mode_needed() -> bool:
 	"""Крок «Як вам зручніше?»: порожня база і ФОП на єдиному податку 1–3 групи без ПДВ у збережених відповідях."""
-	if not _empty():
+	if not _empty() or fop_signup():
 		return False
 	data = _merged()
 	return (data.get("kind") == "individual_entrepreneur" and data.get("tax_system") in ("simplified_1", "simplified_2",
@@ -390,6 +465,18 @@ def setup_steps() -> list[dict]:
 			"options": "\n".join(labels.values())}
 
 	return [
+		{"id": "beeone_app.fop_start", "order": 20, "title": _("Ваш ФОП"),
+			"description": _("Кілька даних — і все готово: книга доходів, податки, декларація"),
+			"load": "beeone_app.company.first_run.fop_load", "needed": "beeone_app.company.first_run.fop_setup_needed",
+			"validate": "beeone_app.company.first_run.fop_check", "save": "beeone_app.company.first_run.fop_save", "fields": [
+				{"fieldname": "proprietor_name", "fieldtype": "Data", "label": _("Прізвище, ім'я, по батькові"), "reqd": 1},
+				{"fieldname": "code", "fieldtype": "Data", "label": _("РНОКПП (ідентифікаційний код, 10 цифр)"), "reqd": 1},
+				select("group", _("Група єдиного податку"), FOP_GROUPS),
+				{"fieldname": "council_rate", "fieldtype": "Percent",
+					"label": _("Для 1–2 групи: ставка за рішенням ради, % (порожньо — гранична)")},
+				{"fieldname": "accounting_start_date", "fieldtype": "Date", "label": _("Вести облік з"), "reqd": 1},
+				{"fieldname": "iban", "fieldtype": "Data", "label": _("IBAN рахунку ФОП (можна додати пізніше)")},
+			]},
 		{**common, "id": "beeone_app.organization", "order": 20, "title": _("Організація"),
 			"description": _("ТОВ або ФОП, коди й адреса"), "fields": [
 				select("kind", _("Вид"), KIND_LABELS),
@@ -641,7 +728,8 @@ def demo_before_delete():
 
 def demo_provider() -> dict:
 	return {"app": "beeone_app", "tag": DEMO_TAG, "root_doctype": "Organization", "databases": ["postgres"],
-		"scales": {"small": {}, "medium": {"months": 3}, "fop": {"fop": 1}}, "documents": [d for d in DEMO_DOCUMENTS if d not in ("Bank Statement Line", "Employee Certificate")], "catalogs": DEMO_CATALOGS,
+		# the demo of the first-run screen is «small»: a site of a sole proprietor gets the demo of a sole proprietor
+		"scales": {"small": {"fop": 1} if fop_signup() else {}, "medium": {"months": 3}, "fop": {"fop": 1}}, "documents": [d for d in DEMO_DOCUMENTS if d not in ("Bank Statement Line", "Employee Certificate")], "catalogs": DEMO_CATALOGS,
 		"generate": demo_generate, "check": demo_check, "before_cancel": demo_before_cancel,
 		"before_delete": demo_before_delete}
 

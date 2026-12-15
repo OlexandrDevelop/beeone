@@ -62,6 +62,14 @@ frappe.pages["fop-reports"].on_page_load = function (wrapper) {
 			root.find(".fop-rep-ics").on("click", () => window.beeone_fop && beeone_fop.ics(`Подати ${short_name(next)} · ${period_text(next)}`, next.deadline, "BeeOne → Звіти → Заповнити і подати"));
 			root.find("[data-y]").on("click", function () { current.year = +this.dataset.y; show_list(); });
 			root.find("[data-open]").on("click", function () { open_report(data.rows[+this.dataset.open]); });
+			root.find("[data-filed]").on("click", function () {
+				const row = data.rows[+this.dataset.filed];
+				frappe.prompt([{ fieldname: "reg_number", fieldtype: "Data", label: "Реєстраційний номер квитанції ДПС (необов'язково)" }], (v) =>
+					call("mark_filed", { organization: current.organization, year: row.year, period: row.periodicity === "quarter" ? row.period_number : 4, reg_number: v.reg_number }, () => {
+						frappe.show_alert({ message: `${short_name(row)} · ${period_text(row)}: позначено поданою`, indicator: "green" });
+						show_list();
+					}), `${short_name(row)} · ${period_text(row)} — вже подано?`, "Так, подано");
+			});
 			root.find("[data-doc]").on("click", function () { frappe.set_route("Form", "Regulated Report", data.rows[+this.dataset.doc].report); });
 		});
 	}
@@ -77,11 +85,13 @@ frappe.pages["fop-reports"].on_page_load = function (wrapper) {
 		const action = row.wizard && row.state !== "early"
 			? `<button class="fop-btn ${row.state === "accepted" ? "" : "fop-btn--primary"}" data-open="${i}">${row.state === "accepted" ? "Переглянути" : "Заповнити і подати"}</button>`
 			: row.report ? `<button class="fop-btn" data-doc="${i}">Документ</button>` : "";
+		const outside = row.wizard && ["ready", "rejected", "signed"].includes(row.state)
+			? `<button class="fop-link fop-rep-outside" data-filed="${i}" title="Подали в Електронному кабінеті, M.E.Doc чи іншій програмі">Вже подано</button>` : "";
 		return `<div class="fop-card fop-rep-item tone-${tone}" title="${esc(row.item + " за " + row.period_label)}">
 			<div class="fop-cal"><span>${MON[d.getMonth()]}</span><b>${d.getDate()}</b></div>
 			<div class="fop-rep-main"><b>${esc(short_name(row))} · ${esc(period_text(row))}</b><small>подати до ${esc(frappe.datetime.str_to_user(row.deadline))}</small></div>
 			<span class="fop-chip is-${tone}">${row.state === "accepted" ? icon("check") : ""}${esc(row.state_label)}</span>
-			${action}</div>`;
+			${outside}${action}</div>`;
 	}
 
 	function open_report(row) {

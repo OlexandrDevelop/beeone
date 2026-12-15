@@ -62,16 +62,30 @@ def _invoices(org, limit=INVOICES):
              "status": (states.get(r.name) or {}).get("status") or ""} for r in rows]
 
 
-def _declaration(org):
-    """The declaration to do now: ready, signed or rejected, of this year or of the last one (IV quarter in January)."""
+def _declarations(org):
+    """The declarations to do: ready, signed or rejected, of this year or of the last one (IV quarter in January)."""
     from beeone_app.tax_reporting import fop_declaration
 
     today = getdate(nowdate())
     rows = []
     for year in (today.year - 1, today.year):
         rows += [r for r in fop_declaration.reports(org, year) if r["wizard"]]
-    todo = [r for r in rows if r["state"] in ("ready", "signed", "rejected")]
-    return todo[0] if todo else None
+    return [r for r in rows if r["state"] in ("ready", "signed", "rejected")]
+
+
+ROMAN = ("", "I", "II", "III", "IV")
+
+
+def _plural(n, one, few, many):
+    word = one if n % 10 == 1 and n % 100 != 11 else few if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else many
+    return f"{n} {word}"
+
+
+def _period(row):
+    """«I кв. 2026» instead of «2026/1»."""
+    if row.get("periodicity") == "quarter" and 1 <= (row.get("period_number") or 0) <= 4:
+        return f"{ROMAN[row['period_number']]} кв. {row['year']}"
+    return row.get("period_label") or ""
 
 
 def _profile_missing(org):
@@ -86,9 +100,25 @@ def tasks(org, data) -> list[dict]:
     """«Що зробити зараз» (as the checklist of Taxer): the steps in the order a sole proprietor does them; a step is
     `bad` (overdue), `todo` or `done`; the last one is «Усе в порядку», done when nothing else is left."""
     today = nowdate()
+    # what fell due before the sole proprietor came to BeeOne may well be paid and filed — BeeOne just does not know it:
+    # one calm step «перенести історію» instead of a red «борг»
+    started = str(getdate(frappe.db.get_value("Organization", org, "creation")))
     due = (data.get("due") or {}).get("items") or []
-    overdue = [r for r in due if r.get("overdue")]
+    past = [r for r in due if r.get("overdue") and r["deadline"] < started]
+    overdue = [r for r in due if r.get("overdue") and r["deadline"] >= started]
     out = []
+    declarations = (_safe(lambda: {"items": _declarations(org)}) or {}).get("items") or []
+    reports_past = [r for r in declarations if r["deadline"] < started]
+    if past:
+        out.append({"key": "history_taxes", "state": "todo", "title": "Позначити податки, сплачені до BeeOne",
+                    "text": f"{_plural(len(past), 'платіж', 'платежі', 'платежів')} {', '.join(sorted({r['label'] for r in past}))} "
+                            "зі строком до початку роботи в BeeOne. "
+                            "Сплачені — позначте, інші — сплатіть.", "route": ["fop-taxes"], "cta": "Переглянути"})
+    if reports_past:
+        out.append({"key": "history_reports", "state": "todo", "title": "Позначити подані декларації",
+                    "text": f"Декларації за {', '.join(_period(r) for r in reports_past)} мали бути подані до BeeOne. "
+                            "Подані — позначте «Вже подано».", "route": ["fop-reports"], "cta": "Позначити"})
+    report = next((r for r in declarations if r["deadline"] >= started), None)
     if overdue:
         out.append({"key": "debt", "state": "bad", "title": "Закрити борг із податків",
                     "text": ", ".join(f"{r['label']} {r['period']}" for r in overdue) + " — сплатіть, щоб не нараховувалась пеня",
@@ -106,14 +136,13 @@ def tasks(org, data) -> list[dict]:
     if pending:
         out.append({"key": "answer", "state": "todo", "title": "Розібрати надходження",
                     "text": f"{pending} надходж. з банку: це дохід чи ні?", "route": ["fop-income"], "cta": "Розібрати"})
-    report = _safe(lambda: _declaration(org))
     if report:
         late = report["deadline"] < today
         out.append({"key": "report", "state": "bad" if late else "todo", "title": "Подати декларацію",
-                    "text": f"{report['item'] or 'Декларація ЄП'} · {report['period_label']} — до {frappe.utils.formatdate(report['deadline'], 'dd.MM.yyyy')}",
+                    "text": f"Декларація ЄП за {_period(report)} — до {frappe.utils.formatdate(report['deadline'], 'dd.MM.yyyy')}",
                     "route": ["fop-reports"], "cta": "Подати", "deadline": report["deadline"]})
     else:
-        out.append({"key": "report", "state": "done", "title": "Подати декларацію", "text": "Усі декларації подано",
+        out.append({"key": "report", "state": "done", "title": "Подати декларацію", "text": "Нових декларацій поки немає",
                     "route": ["fop-reports"]})
     coming = [r for r in due if not r.get("overdue")]
     if coming:
@@ -121,7 +150,7 @@ def tasks(org, data) -> list[dict]:
                     "text": ", ".join(f"{r['label']} {r['period']}" for r in coming) + f" — до {frappe.utils.formatdate(coming[0]['deadline'], 'dd.MM.yyyy')}",
                     "route": ["fop-taxes"], "cta": "Сплатити", "deadline": coming[0]["deadline"]})
     elif not overdue:
-        out.append({"key": "pay", "state": "done", "title": "Сплатити податки", "text": "Усе сплачено вчасно", "route": ["fop-taxes"]})
+        out.append({"key": "pay", "state": "done", "title": "Сплатити податки", "text": "Нових податків до сплати немає", "route": ["fop-taxes"]})
     left = [t for t in out if t["state"] != "done"]
     out.append({"key": "ok", "state": "done" if not left else "wait", "title": "Усе в порядку!",
                 "text": "Можна спокійно працювати — ми нагадаємо про наступний крок" if not left else f"Залишилось кроків: {len(left)}"})

@@ -238,3 +238,16 @@ body.bo-fop-desk.bo-compact .fop-tabs { flex: 1; display: grid; grid-template-co
 .fop-tabs button svg { width: 22px; height: 22px; }
 .fop-tabs button.is-on { color: var(--bo-accent, #2f54eb); }
 .fop-tabs button.is-on svg { filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--bo-accent, #2f54eb) 40%, transparent)); }
+
+/* ------------------------------------------------------------------ a site of a sole proprietor before the setup */
+body.bo-fop-setup .bo-rail-list { visibility: hidden; }
+.fop-welcome { display: grid; place-items: center; min-height: 100%; }
+.fop-welcome-card { max-width: 560px; align-items: flex-start; gap: 14px; padding: 36px; }
+.fop-welcome-card h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
+.fop-welcome-card p { margin: 0; color: var(--fop-ink-2); font-size: 16px; line-height: 1.5; }
+.fop-welcome-card ul { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 8px; }
+.fop-welcome-card li { display: flex; align-items: center; gap: 10px; }
+.fop-welcome-card li svg { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--fop-good-soft); color: var(--fop-good-text); }
+.fop-welcome-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: #fff;
+	background: linear-gradient(135deg, var(--fop-accent), #7c3aed); box-shadow: 0 10px 24px -10px var(--fop-accent); }
+.fop-welcome-mark svg { width: 26px; height: 26px; }

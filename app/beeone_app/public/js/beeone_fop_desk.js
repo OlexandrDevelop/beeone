@@ -300,7 +300,63 @@
 		frappe.set_route(...target.route);
 	}
 
+	// a site of a sole proprietor before the first setup: a welcome instead of the empty desktop of the big accounting,
+	// the wording of the first-run dialog of the core for a sole proprietor; the setup opens on the whole screen
+	const WORDS = {
+		"Вітаємо": "Вітаємо в BeeOne для ФОП",
+		"Як ви хочете почати?": "З чого почнемо?",
+		"Заповнити демонстраційними даними": "Подивитись на прикладі",
+		"Ознайомтеся з готовими зразками записів": "Демо-ФОП з доходами, податками й декларацією — можна все натискати",
+		"Введіть початкові налаштування організації": "Почати свій облік",
+		"Короткий майстер збирає те, що потрібно для початку справжньої роботи": "ПІБ, РНОКПП і група — це займе хвилину",
+		"Початкові налаштування": "Ваш ФОП",
+	};
+	function reword(root) {
+		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+		for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+			const t = n.nodeValue.trim();
+			if (WORDS[t]) n.nodeValue = n.nodeValue.replace(t, WORDS[t]);
+		}
+	}
+
+	function welcome() {
+		const host = document.getElementById("bo-desk-bg");
+		if (!host || host.querySelector("#fop-home")) return;
+		const el = document.createElement("div");
+		el.id = "fop-home";
+		el.innerHTML = `<div class="fop-home-in fop-welcome"><div class="fop-card fop-welcome-card">
+			<span class="fop-welcome-mark">${icon("sparkle")}</span>
+			<h1>Вітаємо в BeeOne для ФОП</h1>
+			<p>Одна хвилина — і BeeOne сам вестиме книгу доходів, рахуватиме податки й готуватиме декларацію.</p>
+			<ul><li>${icon("check")} Книга доходів — з банку або вручну</li><li>${icon("check")} ЄП, ЄСВ і ВЗ: суми, строки й квитанції з QR</li>
+				<li>${icon("check")} Рахунки й акти клієнтам за хвилину</li><li>${icon("check")} Декларація заповнюється сама</li></ul>
+			<button class="fop-btn fop-btn--primary fop-btn--lg" data-fop-setup="1">${icon("arrow")}<span>Налаштувати мій ФОП</span></button>
+			<small class="fop-muted">Потрібні лише ПІБ, РНОКПП і група єдиного податку</small></div></div>`;
+		host.prepend(el);
+		el.querySelector("[data-fop-setup]").addEventListener("click", () => frappe.set_route("beeone-setup"));
+	}
+
+	function start_setup() {
+		document.body.classList.add("bo-fop-desk", "bo-fop-setup");
+		const observer = new MutationObserver((records) => {
+			welcome();
+			records.forEach((r) => r.addedNodes.forEach((n) => {
+				if (n.nodeType !== 1) return;
+				reword(n);
+				if (n.classList.contains("bo-win") && n.dataset.key === "beeone-setup") {
+					const W = beeone.shell.windows;
+					const win = W.wins && W.wins.map.get("beeone-setup");
+					if (win && win.state === "normal") W.toggle_max("beeone-setup");
+				}
+			}));
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+		welcome();
+		reword(document.body);
+	}
+
 	function start() {
+		if (window.frappe && frappe.boot && frappe.boot.beeone_fop_setup) return start_setup();
 		if (!active()) return;
 		document.body.classList.add("bo-fop-desk");
 		document.addEventListener("click", on_click, true);

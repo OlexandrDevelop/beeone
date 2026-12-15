@@ -356,6 +356,13 @@ def boot_session(bootinfo):
     except Exception:
         pass
 
+    try:
+        from beeone_app.company import first_run
+
+        first_run.fop_boot(bootinfo)
+    except Exception:
+        frappe.log_error(title="beeone fop first run boot")
+
     for mod in _get_platform_modules():
         boot_path = getattr(mod, "BOOT", None)
         if boot_path:

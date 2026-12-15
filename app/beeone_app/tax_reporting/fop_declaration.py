@@ -107,6 +107,20 @@ def reports(organization, year, today=None) -> list[dict]:
     return sorted(out, key=lambda r: (r["deadline"], r["item"] or ""))
 
 
+# ---------------------------------------------------------------- filed outside BeeOne
+
+
+def mark_filed(organization, year, period, reg_number=None) -> dict:
+    """«Вже подано»: the declaration was filed before BeeOne (in the cabinet, M.E.Doc, Taxer…): accepted, with the
+    registration number of the receipt when it is known; nothing is sent."""
+    check_access()
+    name = prepare(organization, year, period)
+    doc = frappe.get_doc("Regulated Report", name)
+    doc.db_set({"status": "accepted", "dps_reg_number": (reg_number or "").strip() or None})
+    doc.add_comment("Comment", _("Позначено поданою поза BeeOne"))
+    return {"report": name, "status": "accepted"}
+
+
 # ---------------------------------------------------------------- prepare
 
 

@@ -60,3 +60,4 @@
 .fop-reports-key .frappe-control { margin-bottom: 12px; }
 .fop-reports-key > p { margin: 0 0 12px; }
 .fop-rep-ics { align-self: flex-start; margin-top: 6px; }
+.fop-rep-outside { flex: none; }

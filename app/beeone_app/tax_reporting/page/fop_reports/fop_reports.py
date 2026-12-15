@@ -50,3 +50,8 @@ def send(report) -> dict:
 @frappe.whitelist()
 def refresh(report) -> dict:
     return fop_declaration.refresh(report)
+
+
+@frappe.whitelist()
+def mark_filed(organization, year, period, reg_number=None) -> dict:
+    return fop_declaration.mark_filed(organization, year, period, reg_number)
