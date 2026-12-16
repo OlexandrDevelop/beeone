@@ -166,8 +166,11 @@ export function close_panel(return_focus) {
 	const panel = document.getElementById("bo-panel");
 	if (!panel) return;
 	const was = panel.hidden ? null : panel_section;
-	panel.hidden = true;
 	panel_section = null;
+	// hidden when the fade ends, unless a section was opened meanwhile
+	animate_close(panel, () => {
+		if (panel_section === null) panel.hidden = true;
+	});
 	document.querySelectorAll("#bo-rail .is-active").forEach((b) => b.classList.remove("is-active"));
 	sync_expanded(false);
 	if (return_focus === true && was) {
@@ -192,12 +195,47 @@ function rail_keys(e) {
 	if (to) to.focus();
 }
 
-function animate_open(panel) {
+// Opening a section: the panel slides out of the rail (or rises on a small screen) and its blocks follow in a short
+// cascade — about 0.25 s in all, compositor-only properties (opacity, transform); switching sections only re-runs the
+// cascade. Nothing moves with «reduce motion».
+const EASE = "cubic-bezier(.2,.9,.25,1)";
+const CASCADE = ".bo-fp-head, .bo-fp-create, .bo-fp-tile, .bo-fp-links, .bo-fp-col, .bo-fp-sec";
+const CASCADE_MAX = 10; // the blocks after it appear with the last one: a long section is not slower
+
+function animate_open(panel, switching) {
 	if (RM.matches || !panel.animate) return;
-	panel.animate([{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], {
-		duration: 160,
-		easing: "cubic-bezier(.16,1,.3,1)",
+	panel.getAnimations().forEach((a) => a.cancel());
+	const compact = document.body.classList.contains("bo-compact");
+	if (!switching)
+		panel.animate(
+			[
+				{ opacity: 0, transform: compact ? "translateY(12px)" : "translateX(-18px) scale(.985)", transformOrigin: "left center" },
+				{ opacity: 1, transform: "none", transformOrigin: "left center" },
+			],
+			{ duration: 200, easing: EASE }
+		);
+	[...panel.querySelectorAll(CASCADE)].forEach((el, i) => {
+		if (el.hidden) return;
+		el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], {
+			duration: switching ? 150 : 180,
+			delay: (switching ? 0 : 40) + Math.min(i, CASCADE_MAX) * 16,
+			easing: EASE,
+			fill: "backwards",
+		});
 	});
+}
+
+// Closing: a quick fade towards the rail; the panel is hidden when it ends (at once with «reduce motion»).
+function animate_close(panel, done) {
+	if (RM.matches || !panel.animate || panel.hidden) return done();
+	panel.getAnimations().forEach((a) => a.cancel());
+	const compact = document.body.classList.contains("bo-compact");
+	const a = panel.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: compact ? "translateY(8px)" : "translateX(-10px)" }], {
+		duration: 110,
+		easing: "cubic-bezier(.4,0,1,1)",
+	});
+	a.onfinish = done;
+	a.oncancel = done;
 }
 
 // order inside a column: main commands, commands without a group, then the groups as they first appear
@@ -434,7 +472,7 @@ function toggle_panel(id) {
 	};
 	panel.onkeydown = (e) => panel_keys(e, panel, section);
 	sync_expanded(true);
-	if (!was_open) animate_open(panel);
+	animate_open(panel, was_open);
 	panel.querySelector(".bo-fp-q").focus({ preventScroll: true });
 }
 
