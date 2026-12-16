@@ -1335,7 +1335,7 @@ class FilterArea {
 			const $dropdown = $(`
 			<div class="input-group-btn mr-0">
 				<button type="button"
-					class="btn btn-default  match-type-dropdown-btn"
+					class="btn btn-default  match-type-dropdown-btn" aria-label="${__("Match type")}"
 					data-toggle="dropdown"
 					aria-haspopup="true"
 					aria-expanded="false">

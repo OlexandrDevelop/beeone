@@ -1134,7 +1134,36 @@ tr:focus-within .bo-row-actions {
 }
 
 /* ---------- tooltip ---------- */
-/* no tooltips in the application (user 2026-11-23): the tip of the shell is not shown */
+/* one floating tip for every button (#bo-tip, no_tooltips.js, user 2026-12-16); the CSS tip of data-bo-tip is not
+   drawn, its text goes to #bo-tip */
+#bo-tip {
+	position: fixed;
+	left: 0;
+	top: 0;
+	z-index: 2147483000;
+	max-width: 320px;
+	padding: 6px 10px;
+	border-radius: var(--bo-r-sm, 6px);
+	background: #0e1525;
+	color: #f4f6fa;
+	font-size: var(--bo-fs-12, 12px);
+	font-weight: var(--bo-fw-medium, 500);
+	line-height: 1.35;
+	box-shadow: 0 6px 18px -6px rgb(14 21 37 / 0.45);
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.12s ease-out;
+}
+#bo-tip.is-on {
+	opacity: 1;
+}
+[data-theme="dark"] #bo-tip {
+	background: #e8ecf3;
+	color: #0e1525;
+}
+@media (prefers-reduced-motion: reduce) {
+	#bo-tip { transition: none; }
+}
 [data-bo-tip]::after,
 [data-bo-tip]::before {
 	display: none !important;

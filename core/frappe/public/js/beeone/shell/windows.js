@@ -226,9 +226,16 @@ function title_of(route, kind) {
 		return name === route[1] ? label_of(route) || __(name) : name; // a single document is titled by its type
 	}
 	if (kind === "report") return label_of(route) || __(route[1] || "");
-	if (kind === "list") return label_of(route) || __(route[1]);
+	if (kind === "list") {
+		// a list opened by its slug («ledger-totals»): the DocType of the slug
+		const slug = frappe.router && frappe.router.routes && frappe.router.routes[route[1]];
+		return label_of(route) || __((slug && slug.doctype) || route[1]);
+	}
 	const doc = (window.locals && locals.Page && locals.Page[route[0]]) || null;
-	return label_of(route) || (doc && __(doc.title)) || (PAGE_TITLES[route[0]] && __(PAGE_TITLES[route[0]])) || route[0];
+	// a page not loaded yet: its title from the boot (page_info), then the known titles, the route at last
+	const info = frappe.boot && frappe.boot.page_info && frappe.boot.page_info[route[0]];
+	return label_of(route) || (doc && __(doc.title)) || (info && info.title && __(info.title)) ||
+		(PAGE_TITLES[route[0]] && __(PAGE_TITLES[route[0]])) || route[0];
 }
 
 function sub_of(route, kind) {

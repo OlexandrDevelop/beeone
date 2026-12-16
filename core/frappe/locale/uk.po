@@ -42488,3 +42488,18 @@ msgstr "Пробний період закінчився: сайт відкри�
 #: frappe/beeone/trial.py
 msgid "Trial period is over"
 msgstr "Пробний період закінчився"
+
+msgid "Collapse the sections bar"
+msgstr "Згорнути панель розділів"
+
+msgid "Expand the sections bar"
+msgstr "Розгорнути панель розділів"
+
+msgid "Filters applied: {0}"
+msgstr "Застосовано фільтрів: {0}"
+
+msgid "Scroll to top"
+msgstr "Нагору"
+
+msgid "Match type"
+msgstr "Тип збігу"

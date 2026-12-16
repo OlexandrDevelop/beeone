@@ -669,7 +669,11 @@ function paint_taskbar() {
 			if (w.state === "minimized") cls.push("is-min");
 			if (w.parked) cls.push("is-parked");
 			b.el.className = cls.join(" ");
-			b.el.title = (w.parked ? __("Unloaded from memory, will open again") : w.title) + (i < 9 ? ` (Alt ${i + 1})` : "");
+			// the tip: the kind of the window (a translated label: «Договір контрагента») and its title, the shortcut
+			const sub = (w.el && w.el.querySelector(".bo-win-sub") && w.el.querySelector(".bo-win-sub").textContent.trim()) || "";
+			const name = w.parked ? __("Unloaded from memory, will open again") : sub && sub !== w.title ? `${sub}: ${w.title}` : w.title;
+			b.el.removeAttribute("title");
+			b.el.setAttribute("data-bo-tip", name + (i < 9 ? ` (Alt ${i + 1})` : ""));
 			b.el.setAttribute("aria-pressed", w.key === wins.active);
 			b.el.innerHTML =
 				icon(w.kind === "form" ? "file" : w.kind === "list" ? "book" : w.kind === "report" ? "chart" : "layout") +
