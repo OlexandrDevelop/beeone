@@ -455,3 +455,27 @@ class TestBeeoneShell(IntegrationTestCase):
 		block = ui[ui.index("beeone.ui.dialog = function") :][:4500]
 		for token in ('"Tab"', '"Enter"', '"Escape"', "focusin"):
 			self.assertIn(token, block)
+
+
+class TestBeeoneTooltips(IntegrationTestCase):
+	"""2026-12-16: a tooltip for every button, always in Ukrainian (no_tooltips.js; it replaced the rule «no tooltips»)."""
+
+	def js(self):
+		return (Path(frappe.get_app_path("frappe")) / "public" / "js" / "beeone" / "shell" / "no_tooltips.js").read_text()
+
+	def test_one_tip_from_the_label_translated_and_never_latin(self):
+		js = self.js()
+		for needle in ('tip.id = "bo-tip"', '"data-bo-tip"', '"aria-label"', "__(text)", "is_local", "pointerover", "focusin"):
+			self.assertIn(needle, js)
+		# the native tooltip of `title` is not used: the text goes to aria-label
+		self.assertIn('el.removeAttribute("title")', js)
+
+	def test_the_tip_has_a_style(self):
+		css = (Path(frappe.get_app_path("frappe")) / "public" / "scss" / "beeone" / "shell" / "_components.scss").read_text()
+		self.assertIn("#bo-tip {", css)
+		self.assertIn("#bo-tip.is-on", css)
+
+	def test_new_labels_are_translated(self):
+		po = (Path(frappe.get_app_path("frappe")) / "locale" / "uk.po").read_text()
+		for msgid in ("Collapse the sections bar", "Expand the sections bar", "Filters applied: {0}", "Scroll to top", "Match type"):
+			self.assertIn(f'msgid "{msgid}"', po)
