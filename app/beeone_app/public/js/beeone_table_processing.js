@@ -24,7 +24,7 @@ beeone_app.table_processing.ACTIONS = [
 ];
 // the parameter of an action: [fieldname, fieldtype, options]
 beeone_app.table_processing.PARAMS = {
-	add_from_document: [["source_name", "Link", "@doctype"]],
+	add_from_document: [["source_doctype", "Select", "@sources"], ["source_name", "Link", "@source"]],
 	change_percent: [["percent", "Float", ""]],
 	price_type: [["price_type", "Link", "Price Type"]],
 	distribute_amount: [["amount", "Currency", ""]],
@@ -46,6 +46,7 @@ frappe.dom.set_style(`
 .hftp-wrap th:nth-child(-n+3),.hftp-wrap td:nth-child(-n+3){text-align:left}
 .hftp-wrap tr.off td{color:var(--text-light)}
 .hftp-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
+.hftp-wrap input.hftp-cell,.hftp-wrap select.hftp-cell{width:100%;min-width:70px;text-align:right;border:1px solid var(--border-color);border-radius:4px;padding:2px 6px;background:var(--control-bg,#fff)}
 .hftp-bar .frappe-control{margin:0}
 .hftp-foot{display:flex;gap:18px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .hftp-sums{margin-left:auto;display:flex;gap:18px}
@@ -164,17 +165,18 @@ beeone_app.table_processing.Window = class {
 		this.params = {};
 		this.controls = [];
 		(T.PARAMS[this.action] || []).forEach(([fieldname, fieldtype, options]) => {
+			if (fieldname === "source_name") return; // made by build_source() once the kind of document is chosen
 			let label = fieldname;
 			if (options === "@doctype") options = this.frm.doctype;
 			if (options === "@steps") options = T.ROUND_STEPS.join("\n");
 			if (options === "@keys") options = this.ctx.order_keys.map((k) => ({ value: k, label: __(T.ORDER_LABELS[k] || k) }));
 			label = {
-				source_name: "Документ", percent: "Відсоток", price_type: "Вид цін", amount: "Сума", step: "Округлити до",
+				source_doctype: "Вид документа", source_name: "Документ", percent: "Відсоток", price_type: "Вид цін", amount: "Сума", step: "Округлити до",
 				vat_rate: "Ставка ПДВ", uom: "Одиниця місць", key: "Упорядкувати за", descending: "За спаданням",
 			}[fieldname] || fieldname;
 			const control = frappe.ui.form.make_control({
 				parent: $("<div>").appendTo(this.$params),
-				df: { fieldtype, fieldname, label: __(label), options, reqd: 0, change: () => { this.params[fieldname] = control.get_value(); } },
+				df: { fieldtype, fieldname, label: __(label), options, reqd: 0, change: () => { this.params[fieldname] = control.get_value(); if (fieldname === "source_doctype") this.build_source(); } },
 				render_input: true,
 			});
 			if (fieldtype === "Select" && fieldname === "step") control.set_value("1");
@@ -182,6 +184,27 @@ beeone_app.table_processing.Window = class {
 			this.params[fieldname] = control.get_value();
 			this.controls.push(control);
 		});
+		if (this.action === "add_from_document") this.build_source();
+	}
+
+	// the document of the chosen kind, filtered by the counterparty of this document when the source has that field
+	build_source() {
+		const kind = (this.ctx.source_doctypes || []).find((d) => d.name === this.params.source_doctype);
+		const old = this.controls.find((c) => c.df.fieldname === "source_name");
+		if (old) { old.$wrapper.parent().remove(); this.controls = this.controls.filter((c) => c !== old); }
+		this.params.source_name = "";
+		if (!kind) return;
+		const counterparty = this.frm.doc.counterparty;
+		const control = frappe.ui.form.make_control({
+			parent: $("<div>").appendTo(this.$params),
+			df: {
+				fieldtype: "Link", fieldname: "source_name", label: __("Документ"), options: kind.name, reqd: 0,
+				change: () => { this.params.source_name = control.get_value(); },
+				get_query: () => ({ filters: kind.counterparty && counterparty ? { [kind.counterparty]: counterparty } : {} }),
+			},
+			render_input: true,
+		});
+		this.controls.push(control);
 	}
 
 	run() {
@@ -192,8 +215,16 @@ beeone_app.table_processing.Window = class {
 
 	draw() {
 		const cols = this.ctx.columns;
-		const fmt = (row, c) => {
+		const editable = this.ctx.edit_fields || [];
+		const fmt = (row, c, i) => {
 			const v = row[c.fieldname];
+			if (editable.includes(c.fieldname)) {
+				const esc = frappe.utils.escape_html;
+				if (c.fieldname === "vat_rate")
+					return `<select class="hftp-cell" data-i="${i}" data-f="vat_rate">${(this.ctx.vat_rates || []).map((x) => `<option value="${esc(x.name)}" ${x.name === v ? "selected" : ""}>${esc(x.vat_name || x.name)}</option>`).join("")}</select>`;
+				const shown = ["Currency", "Float", "Percent"].includes(c.fieldtype) ? (v == null ? "" : flt(v)) : v || "";
+				return `<input class="hftp-cell" data-i="${i}" data-f="${c.fieldname}" value="${esc(String(shown))}">`;
+			}
 			if (c.fieldname === "item") return frappe.utils.escape_html(row._item_title || v || "");
 			if (v == null || v === "") return "";
 			if (["Currency", "Float", "Percent"].includes(c.fieldtype)) return format_number(v, null, 2);
@@ -202,12 +233,17 @@ beeone_app.table_processing.Window = class {
 		const head = cols.map((c) => `<th>${frappe.utils.escape_html(c.label)}</th>`).join("");
 		const body = this.rows
 			.map((row, i) => `<tr class="${this.checked.has(i) ? "" : "off"}"><td><input type="checkbox" data-i="${i}" ${this.checked.has(i) ? "checked" : ""}></td>
-				<td>${i + 1}</td>${cols.map((c) => `<td>${fmt(row, c)}</td>`).join("")}</tr>`)
+				<td>${i + 1}</td>${cols.map((c) => `<td>${fmt(row, c, i)}</td>`).join("")}</tr>`)
 			.join("");
 		this.$body.find(".hftp-wrap").html(`<table><thead><tr><th><input type="checkbox" class="hftp-all"></th><th>№</th>${head}</tr></thead><tbody>${body}</tbody></table>`);
 		this.$body.find(".hftp-all").prop("checked", this.rows.length > 0 && this.checked.size === this.rows.length).on("change", (e) => {
 			this.checked = e.target.checked ? new Set(this.rows.map((_, i) => i)) : new Set();
 			this.draw();
+		});
+		// a typed cell: the server recounts the row with the handlers of the form, then the copy is redrawn
+		this.$body.find(".hftp-cell").on("change", (e) => {
+			const el = e.target;
+			this.call("edit_row", { params: { index: Number(el.dataset.i), field: el.dataset.f, value: el.value } }).fail(() => this.draw());
 		});
 		this.$body.find("tbody input[type=checkbox]").on("change", (e) => {
 			const i = Number(e.target.dataset.i);

@@ -22,9 +22,10 @@ from beeone_app.core import forms
 
 CENT = Decimal("0.01")
 ACTIONS = (
-    "add_from_document", "change_percent", "price_type", "distribute_amount", "distribute_qty", "round_price",
+    "add_from_document", "edit_row", "change_percent", "price_type", "distribute_amount", "distribute_qty", "round_price",
     "vat_rate", "discount", "fill_places_uom", "delete_checked", "order_rows", "apply",
 )
+EDIT_FIELDS = ("qty", "price", "discount_percent", "vat_rate", "uom")  # the cells of the window that can be typed in
 ORDER_KEYS = ("item_name", "item", "qty", "price", "amount")
 ROW_SKIP = ("name", "parent", "parenttype", "parentfield", "doctype", "idx", "owner", "creation", "modified", "modified_by",
             "docstatus", "__islocal", "__unsaved")
@@ -159,6 +160,48 @@ def _column(child_meta, field):
         frappe.throw(_("У цій таблиці немає колонки «{0}»").format(field))
 
 
+def source_table(source_doctype, table):
+    """The table of the source that the rows of `table` come from: the one with the same name (goods -> goods,
+    services -> services); a source with a single table of goods or services gives that one."""
+    tables = tables_of(source_doctype)
+    if table in tables:
+        return table
+    return tables[0] if len(tables) == 1 else None
+
+
+def source_doctypes(table):
+    """The kinds of documents «Додати з документа» can take rows from: the documents that have a table of goods or
+    services that matches `table`, with the name of the field of the counterparty (for the filter), if there is one."""
+    out = []
+    for name in frappe.get_all("DocType", filters={"istable": 0, "issingle": 0, "is_submittable": 1}, pluck="name"):
+        try:
+            if not frappe.has_permission(name, "read") or not source_table(name, table):
+                continue
+        except Exception:
+            continue
+        out.append({"name": name, "label": _(name), "counterparty": "counterparty" if frappe.get_meta(name).has_field("counterparty") else ""})
+    return sorted(out, key=lambda d: d["label"])
+
+
+def _edit_row(doc, table, rows, params, child_meta):
+    """One cell typed in the window: the field of the row is set, the same «При зміні» handlers recount the row."""
+    field = params.get("field")
+    if field not in EDIT_FIELDS or not child_meta.has_field(field):
+        frappe.throw(_("Колонку «{0}» не можна редагувати").format(field))
+    index = int(params.get("index", -1))
+    if not 0 <= index < len(rows):
+        frappe.throw(_("Немає рядка {0}").format(index + 1))
+    row, value = rows[index], params.get("value")
+    if field in ("qty", "price", "discount_percent"):
+        value = float(dec(value))
+        if value < 0 or (field == "discount_percent" and value > 100):
+            frappe.throw(_("Значення «{0}» поза допустимими межами").format(child_meta.get_label(field)))
+    elif field == "vat_rate" and not (value and frappe.db.exists("VAT Rate", value)):
+        frappe.throw(_("Вкажіть ставку ПДВ"))
+    setattr(row, field, value)
+    _recalc_row(doc, table, row, field)
+
+
 def _add_from_document(doc, table, params, child_meta):
     source_doctype, source_name = params.get("source_doctype") or doc.doctype, params.get("source_name")
     if not source_name:
@@ -166,15 +209,17 @@ def _add_from_document(doc, table, params, child_meta):
     if not frappe.has_permission(source_doctype, "read", source_name):
         frappe.throw(_("Немає права читати {0}").format(source_name), frappe.PermissionError)
     source = frappe.get_doc(source_doctype, source_name)
-    src_table = table if source.meta.has_field(table) else next(iter(tables_of(source_doctype)), None)
+    src_table = source_table(source_doctype, table)
     if not src_table:
-        frappe.throw(_("У документі {0} немає таблиці товарів чи послуг").format(source_name))
+        frappe.throw(_("У документі {0} немає таблиці, що відповідає таблиці {1}").format(source_name, table))
     keep = [f.fieldname for f in child_meta.fields if f.fieldtype not in ("Table", "Section Break", "Column Break")
             and f.fieldname not in ROW_SKIP]
     added = []
     for src in source.get(src_table) or []:
         values = {f: src.get(f) for f in keep if src.get(f) is not None and src.meta.has_field(f)}
         row = doc.append(table, values)
+        if not dec(row.get("price")):  # no price in the source: the price of the current document (the «item» handler)
+            _run(doc, table, row, "item")
         _recalc_row(doc, table, row, "price")
         added.append(row)
     return len(added), []
@@ -236,6 +281,8 @@ def run_action(doc, table, action, rows, selected, params, child_meta) -> list:
     warnings = []
     if action == "add_from_document":
         _, warnings = _add_from_document(doc, table, params, child_meta)
+    elif action == "edit_row":
+        _edit_row(doc, table, rows, params, child_meta)
     elif action == "change_percent":
         percent = params.get("percent")
         if percent in (None, ""):
@@ -333,4 +380,6 @@ def context(doctype, table):
         "vat_rates": frappe.get_all("VAT Rate", fields=["name", "vat_name", "rate"], filters={"disabled": 0}, order_by="rate desc") if frappe.db.exists("DocType", "VAT Rate") else [],
         "price_types": frappe.get_all("Price Type", filters={"disabled": 0}, fields=["name", "title"], order_by="title"),
         "order_keys": list(ORDER_KEYS),
+        "edit_fields": [f for f in EDIT_FIELDS if child_meta.has_field(f)],
+        "source_doctypes": source_doctypes(table),
     }

@@ -59,7 +59,7 @@ def amount_handler(doc, row=None):
 
 HANDLERS = {
     "inventory.price": [vat_handler], "inventory.discount_percent": [vat_handler],
-    "inventory.vat_rate": [vat_handler], "inventory.amount": [amount_handler],
+    "inventory.vat_rate": [vat_handler], "inventory.qty": [vat_handler], "inventory.amount": [amount_handler],
 }
 
 
@@ -72,6 +72,55 @@ def run(action, selected=None, params=None, data=None):
     with patch.object(tp.forms.registry, "get_on_change", side_effect=lambda dt, key: HANDLERS.get(key, [])):
         warnings = tp.run_action(doc, "inventory", action, list(doc.inventory), selected, params, FakeMeta())
     return doc.inventory, warnings
+
+
+class TestEditRow(unittest.TestCase):
+    """The cells of the window: one typed value, the row recounted by the form handlers (no formulas here)."""
+
+    def test_price_is_recounted_by_the_handler_and_other_rows_stay(self):
+        out, _ = run("edit_row", params={"index": 1, "field": "price", "value": "60"})
+        self.assertEqual((out[1].price, out[1].amount, out[1].total), (60.0, 120.0, 144.0))
+        self.assertIsNone(out[0].amount)
+
+    def test_qty_and_discount(self):
+        out, _ = run("edit_row", params={"index": 0, "field": "qty", "value": "3"})
+        self.assertEqual(out[0].amount, 300.0)
+        out, _ = run("edit_row", params={"index": 0, "field": "discount_percent", "value": "10"})
+        self.assertEqual(out[0].amount, 90.0)
+
+    def test_vat_rate_runs_the_vat_handler(self):
+        class Db:
+            @staticmethod
+            def exists(doctype, name):
+                return True
+
+        with patch.object(tp.frappe, "db", Db, create=True):
+            out, _ = run("edit_row", params={"index": 2, "field": "vat_rate", "value": "20"})
+        self.assertEqual((out[2].vat_rate, out[2].vat_amount), ("20", 6.0))
+
+    def test_not_an_editable_column_or_bad_value_is_refused(self):
+        for params in ({"index": 0, "field": "amount", "value": "1"}, {"index": 9, "field": "price", "value": "1"},
+                       {"index": 0, "field": "price", "value": "-1"}, {"index": 0, "field": "discount_percent", "value": "101"}):
+            with self.assertRaises(Exception):
+                run("edit_row", params=params)
+
+
+class TestSourceTable(unittest.TestCase):
+    """«Додати з документа» of another kind: goods -> goods, services -> services."""
+
+    def pick(self, tables, table):
+        with patch.object(tp, "tables_of", return_value=tables):
+            return tp.source_table("Customer Order", table)
+
+    def test_same_named_table(self):
+        self.assertEqual(self.pick(["inventory", "services"], "services"), "services")
+        self.assertEqual(self.pick(["inventory", "services"], "inventory"), "inventory")
+
+    def test_single_table_of_another_name_is_taken(self):
+        self.assertEqual(self.pick(["lines"], "inventory"), "lines")
+
+    def test_ambiguous_source_gives_nothing(self):
+        self.assertIsNone(self.pick(["inventory", "services"], "materials"))
 
 
 class TestDistribution(unittest.TestCase):
