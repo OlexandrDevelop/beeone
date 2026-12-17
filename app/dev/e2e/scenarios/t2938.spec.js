@@ -20,8 +20,7 @@ for (const kind of KINDS) {
 		await page.evaluate(() => cur_list.make_new_doc());
 		await expect(page.locator(`.bo-win.is-active[data-key^="Form/Business Unit/new-"], [data-key^="Form/Business Unit/new-"]`).first()).toBeVisible();
 		await desk.form_ready();
-		await expect.poll(() => page.evaluate(() => cur_frm.page.$title_area.find(".title-text").text().trim())).toBe(kind.title);
-		await expect(page.locator(".bo-win-title", { hasText: kind.title }).first()).toBeVisible();
+		await expect(page.locator(".bf-title:visible").first()).toHaveText(kind.title);
 		expect(await page.evaluate(() => cur_frm.doc.unit_type)).toBe(kind.unit_type);
 		await info.attach(`${kind.label} (форма)`, { body: await page.screenshot(), contentType: "image/png" });
 	});

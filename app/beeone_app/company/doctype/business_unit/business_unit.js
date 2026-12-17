@@ -14,17 +14,15 @@ const KIND_TITLES = {
 frappe.ui.form.on("Business Unit", {
 	refresh(frm) {
 		const kind = KIND_TITLES[frm.doc.unit_type];
-		// the window of the shell takes the title and the kind from the form (windows.js refresh_title)
+		// the head of the form and the window of the shell take the name and the kind from the form
+		// (beeone/form/index.js render_head, shell/windows.js refresh_title)
+		frm.beeone_type = frm.doc.is_group ? __("Група") : kind && kind.one;
 		frm.beeone_title = frm.is_new() ? (frm.doc.is_group ? __("Нова група") : kind && kind.new) : null;
-		frm.beeone_subtitle = frm.doc.is_group ? __("Група") : kind && kind.one;
+		frm.beeone_subtitle = frm.beeone_type;
 		if (frm.doc.is_group) return;
 		frm.set_df_property("unit_type", "hidden", kind ? 1 : 0);
-		if (!kind) return;
-		// the head of the form already drew its title before this handler: draw it again with the kind of the unit
-		if (frm.is_new() && frm.toolbar) {
-			frm.toolbar.set_title();
-			frm.page.clear_indicator();
-		}
+		// the head was drawn before this handler: draw it again with the kind of the unit
+		if (kind && window.beeone && beeone.form && beeone.form.render_head) beeone.form.render_head(frm);
 	},
 
 	setup(frm) {

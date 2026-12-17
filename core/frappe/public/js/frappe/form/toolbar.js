@@ -70,8 +70,6 @@ frappe.ui.form.Toolbar = class Toolbar {
 
 		var me = this;
 		title = __(title);
-		// beeone (T-2938): a form may name itself (frm.beeone_title: «Новий склад» for a Business Unit of the kind warehouse)
-		if (this.frm.beeone_title) title = this.frm.beeone_title;
 		this.page.set_title(title);
 		// Skip document title changes for forms embedded in dialogs
 		if (this.frm.meta.title_field && !this.frm.in_dialog) {

@@ -683,8 +683,12 @@ frappe.provide("beeone.form");
 				F.command(window.cur_frm && cur_frm.doctype === frm.doctype ? cur_frm : frm, $(this).attr("data-bf-cmd"), this, e);
 			});
 		}
-		const type = __(frm.doctype);
-		$h.find(".bf-title").html(`<span class="bf-type">${esc(type)}</span> ${esc(F.title(frm))}`);
+		// a form may name itself (T-2938): frm.beeone_title is the whole title («Новий склад»), frm.beeone_type the kind
+		// before the title of a saved document («Склад Основний склад»)
+		const type = frm.beeone_type || __(frm.doctype);
+		$h.find(".bf-title").html(
+			frm.beeone_title ? esc(frm.beeone_title) : `<span class="bf-type">${esc(type)}</span> ${esc(F.title(frm))}`
+		);
 		const st = F.status(frm);
 		$h.find(".bf-badge--main")
 			.attr("class", `bf-badge bf-badge--main ${st ? "bf-badge--" + st[0] : ""}`)
