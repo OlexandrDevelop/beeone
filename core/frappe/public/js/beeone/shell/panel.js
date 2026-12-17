@@ -51,20 +51,9 @@ function apply_list_filters(doctype, options) {
 	const list = window.cur_list;
 	if (!list || list.doctype !== doctype || !list.filter_area) return;
 	const wanted = Object.entries(options).map(([field, value]) => [doctype, field, "=", value]);
-	if (wanted.every(([, field, , value]) => list.filter_area.exists([doctype, field, "=", value]))) return;
-	Object.keys(options).forEach((field) => list.filter_area.remove(field));
-	list.filter_area.add(wanted);
-}
-
-export function open_route(route) {
-	if (route[0] === "Form" && route[2] === "new") return frappe.new_doc(route[1]);
-	frappe.set_route(...route);
-}
-
-// a section whose commands all lead to the desktop («Головне») is a button: it shows the desktop, it has no panel
-export function is_desktop_section(section) {
-	const cmds = (section && section.commands) || [];
-	return cmds.length > 0 && cmds.every((c) => c.type === "page" && desktop_routes.includes(c.target));
+	if (wanted.every((f) => list.filter_area.exists(f))) return;
+	// the filters of the same fields that the list has are replaced (a warehouse list becomes a list of stores)
+	Promise.all(Object.keys(options).map((field) => list.filter_area.remove(field))).then(() => list.filter_area.add(wanted));
 }
 
 function all_commands() {
