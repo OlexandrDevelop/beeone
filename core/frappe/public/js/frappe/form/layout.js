@@ -582,22 +582,7 @@ frappe.ui.form.Layout = class Layout {
 	}
 
 	setup_tooltip_events() {
-		$(document).on("keydown", (e) => {
-			if (e.altKey) {
-				this.wrapper.addClass("show-tooltip");
-			}
-		});
-		$(document).on("keyup", (e) => {
-			if (!e.altKey) {
-				this.wrapper.removeClass("show-tooltip");
-			}
-		});
-		this.frm.page &&
-			frappe.ui.keys.add_shortcut({
-				shortcut: "alt+hover",
-				page: this.frm.page,
-				description: __("Show Fieldname (click to copy on clipboard)"),
-			});
+		// beeone (T-2942): the Alt+hover plate with the technical fieldname is removed (it showed e.g. «price_type»)
 	}
 
 	handle_tab(doctype, fieldname, shift) {

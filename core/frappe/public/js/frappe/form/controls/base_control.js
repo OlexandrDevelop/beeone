@@ -13,14 +13,7 @@ frappe.ui.form.Control = class BaseControl {
 			.attr("data-fieldname", this.df.fieldname);
 		this.wrapper = this.$wrapper.get(0);
 		this.wrapper.fieldobj = this; // reference for event handlers
-
-		this.tooltip = $(`<span class="tooltip-content">${__(this.df.fieldname)}</span>`);
-		this.$wrapper.append(this.tooltip);
-
-		this.tooltip.on("click", (e) => {
-			let text = $(e.target).text();
-			frappe.utils.copy_to_clipboard(text);
-		});
+		// beeone (T-2942): no technical fieldname plate (it was shown on Alt+hover); a user never sees field names
 	}
 
 	make_wrapper() {

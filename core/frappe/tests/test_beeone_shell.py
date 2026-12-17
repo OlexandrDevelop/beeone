@@ -465,10 +465,32 @@ class TestBeeoneTooltips(IntegrationTestCase):
 
 	def test_one_tip_from_the_label_translated_and_never_latin(self):
 		js = self.js()
-		for needle in ('tip.id = "bo-tip"', '"data-bo-tip"', '"aria-label"', "__(text)", "is_local", "pointerover", "focusin"):
+		for needle in ('tip.id = "bo-tip"', '"data-bo-tip"', '"aria-label"', "allowed(text", "pointerover", "focusin"):
 			self.assertIn(needle, js)
 		# the native tooltip of `title` is not used: the text goes to aria-label
 		self.assertIn('el.removeAttribute("title")', js)
+
+	def test_filter_drops_identifiers_and_untranslated_english_and_keeps_ukrainian(self):
+		import json
+		import shutil
+		import subprocess
+
+		node = shutil.which("node")
+		if not node:
+			self.skipTest("node is not installed")
+		path = Path(frappe.get_app_path("frappe")) / "public" / "js" / "beeone" / "shell" / "tip_filter.js"
+		code = (
+			"const f=require(process.argv[1]);const tr=(t)=>({'Save':'Зберегти'}[t]||t);"
+			"const c=['price_type','sales-invoice','salesInvoice','tp.price.type','Prices and currency','Save','Вид цін','Закрити (Esc)','Експорт у PDF','e-mail',''];"
+			"console.log(JSON.stringify(c.map(t=>f.allowed(t,tr))))"
+		)
+		out = json.loads(subprocess.check_output([node, "-e", code, str(path)], text=True))
+		self.assertEqual(out, ["", "", "", "", "", "Зберегти", "Вид цін", "Закрити (Esc)", "Експорт у PDF", "e-mail", ""])
+
+	def test_no_fieldname_plate_on_controls(self):
+		root = Path(frappe.get_app_path("frappe")) / "public" / "js" / "frappe" / "form"
+		self.assertNotIn("tooltip-content", (root / "controls" / "base_control.js").read_text())
+		self.assertNotIn("show-tooltip", (root / "layout.js").read_text())
 
 	def test_the_tip_has_a_style(self):
 		css = (Path(frappe.get_app_path("frappe")) / "public" / "scss" / "beeone" / "shell" / "_components.scss").read_text()

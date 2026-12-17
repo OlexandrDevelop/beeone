@@ -6,12 +6,13 @@
 // - one floating tip (#bo-tip) shows the name of the button under the pointer (or the focused one): `data-bo-tip`,
 //   else `aria-label`, else its visible text — passed through the translation once more, and shown only when it reads
 //   in the language of the interface (a text with Latin words and no translation is not shown — see `is_local`).
+import "./tip_filter.js";
+
 (function () {
 	const TARGETS =
-		"button, [role=button], [role=tab], [role=menuitem], [role=switch], .btn, a.btn, a.dropdown-item, a[class*='bo-'], [data-bo-tip], summary";
+		"button, [role=button], [role=tab], [role=menuitem], [role=switch], .btn, a.btn, a.dropdown-item, a[class*='bo-'], [data-bo-tip], summary, [aria-label], [data-original-title], [data-tooltip], .indicator-pill";
 	const DELAY = 400;
-	// Latin words a Ukrainian tip may keep (names and abbreviations)
-	const KEEP = /^(BeeOne|PDF|XML|CSV|XLSX?|Excel|QR|IBAN|API|URL|Telegram|AI|Ctrl|Shift|Alt|Esc|Enter|Tab|Home|End|ID|SQL|M\.E\.Doc|monobank|Gemini|Creem|Email|e-mail|JSON|HTML|BAS|1C|ERP|CRM|UAH|USD|EUR|PLN|GBP)$/i;
+	const FILTER = window.beeone_tip_filter;
 
 	const strip = (el) => {
 		const title = el.getAttribute("title");
@@ -41,15 +42,13 @@
 		}
 	};
 
-	// the text reads in the interface language: Cyrillic, or only kept Latin words and figures
-	function is_local(text) {
-		if (/[\u0400-\u04FF]/.test(text)) return true; // Cyrillic
-		const words = text.match(/[A-Za-z][A-Za-z.\-]*/g);
-		return !words || words.every((w) => KEEP.test(w));
-	}
-
 	function label_of(el) {
-		let text = el.getAttribute("data-bo-tip") || el.getAttribute("aria-label") || "";
+		let text =
+			el.getAttribute("data-bo-tip") ||
+			el.getAttribute("aria-label") ||
+			el.getAttribute("data-original-title") ||
+			el.getAttribute("data-tooltip") ||
+			"";
 		if (!text) {
 			const by = el.getAttribute("aria-labelledby");
 			const ref = by && document.getElementById(by.split(" ")[0]);
@@ -57,12 +56,9 @@
 		}
 		text = String(text).replace(/\s+/g, " ").trim();
 		if (!text || text.length > 120) return "";
-		const tr = typeof __ === "function" ? __(text) : text;
-		if (!is_local(tr)) {
-			(window.beeone_tip_missing = window.beeone_tip_missing || new Set()).add(text);
-			return "";
-		}
-		return tr;
+		const shown = FILTER.allowed(text, typeof __ === "function" ? __ : null);
+		if (!shown) (window.beeone_tip_missing = window.beeone_tip_missing || new Set()).add(text);
+		return shown;
 	}
 
 	let tip = null;
@@ -118,7 +114,8 @@
 	}
 
 	const target_of = (node) => {
-		const el = node && node.closest ? node.closest(TARGETS) : null;
+		let el = node && node.closest ? node.closest(TARGETS) : null;
+		while (el && !label_of(el)) el = el.parentElement && el.parentElement.closest(TARGETS); // the nearest one with a tip to show
 		return el && !el.closest("#bo-tip") ? el : null;
 	};
 
