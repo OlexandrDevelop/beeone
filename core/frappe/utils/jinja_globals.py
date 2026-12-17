@@ -100,7 +100,7 @@ def include_script(path, preload=True):
 
 	If preload is specified the path will be added to preload headers so browsers can prefetch
 	assets."""
-	path = bundled_asset(path)
+	path = versioned_asset(bundled_asset(path))
 
 	if preload:
 		import frappe
@@ -134,7 +134,7 @@ def include_style(path, rtl=None, preload=True):
 
 	If preload is specified the path will be added to preload headers so browsers can prefetch
 	assets."""
-	path = bundled_asset(path)
+	path = versioned_asset(bundled_asset(path))
 
 	if preload:
 		import frappe
@@ -142,6 +142,19 @@ def include_style(path, rtl=None, preload=True):
 		frappe.local.preload_assets["style"].append(path)
 
 	return f'<link type="text/css" rel="stylesheet" href="{path}">'
+
+
+def versioned_asset(path):
+	"""Add ?v=<build version> to /assets/ files that are not hashed bundles.
+
+	The server caches /assets/ for a day, so without a version a browser keeps
+	an old copy of app scripts and styles after a release."""
+	if not path.split("?", 1)[0].startswith("/assets/") or "?" in path or ".bundle." in path:
+		return path
+
+	from frappe.utils import get_build_version
+
+	return f"{path}?v={get_build_version()}"
 
 
 def bundled_asset(path, rtl=None):
