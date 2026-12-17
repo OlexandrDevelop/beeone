@@ -207,5 +207,6 @@ def render(template_name, parts, page=None):
     page_obj = mxl.Page(**page) if page else None
     body = mxl.render_fragment(tpl, parts)
     css = mxl.page_css(tpl, page_obj)
+    pdf_opts = mxl.pdf_page_options(page_obj)
     reset = ".print-format{padding:0!important;margin:0!important;max-width:none!important;width:auto!important}"
-    return f'<style>{css}{reset}</style><div class="mxl-doc">{body}</div>'
+    return f'<style>{css}{pdf_opts}{reset}</style><div class="mxl-doc">{body}</div>'

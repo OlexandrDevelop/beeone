@@ -32,6 +32,7 @@ __all__ = [
 	"render_areas",
 	"render_fragment",
 	"page_css",
+	"pdf_page_options",
 	"format_value",
 	"Template",
 	"Cell",
@@ -964,6 +965,21 @@ def page_css(tpl: Template, page: Page | None = None, content_width_mm: float | 
 		".mxl-r,.mxl-c{display:flex;width:100%}.mxl-r{justify-content:flex-end}.mxl-c{justify-content:center}"
 		".mxl-r>span,.mxl-c>span{flex:none}"
 		".mxl-page-break{break-after:page;page-break-after:always;height:0}"
+	)
+
+
+def pdf_page_options(page: Page | None) -> str:
+	"""`.print-format` rule with orientation/size/margins for the Frappe server PDF (wkhtmltopdf ignores @page).
+
+	Only landscape pages need it (portrait A4 is the default). Put it BEFORE the `.print-format{margin:0!important}`
+	reset: the PDF reader takes margin-* from here, while the browser still takes margins from @page only.
+	"""
+	if page is None or page.orientation != "landscape":
+		return ""
+	left, top, right, bottom = page.margins_mm
+	return (
+		".print-format{orientation:Landscape;page-size:A4;"
+		f"margin-top:{_num(top)}mm;margin-right:{_num(right)}mm;margin-bottom:{_num(bottom)}mm;margin-left:{_num(left)}mm}}"
 	)
 
 
