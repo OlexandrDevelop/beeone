@@ -238,7 +238,7 @@ class Desk {
 	// ---------------------------------------------------------------- form
 
 	field(name, scope = this.active()) {
-		const in_body = this.page.locator(`.bf-details-dlg .frappe-control[data-fieldname="${name}"], .modal .frappe-control[data-fieldname="${name}"]`).filter({ visible: true }).first();
+		const in_body = this.page.locator(`.modal .frappe-control[data-fieldname="${name}"]`).filter({ visible: true }).first();
 		return scope.locator(`.frappe-control[data-fieldname="${name}"]`).or(in_body).filter({ visible: true }).first();
 	}
 
@@ -284,18 +284,8 @@ class Desk {
 		return this.page.evaluate(() => JSON.parse(JSON.stringify(cur_frm.doc)));
 	}
 
-	async close_details() {
-		await this.page.evaluate(() => {
-			if (window.cur_frm && window.cur_frm.bf_details_dlg) {
-				window.cur_frm.bf_details_dlg.close();
-			}
-		});
-		await this.idle();
-	}
-
 	// tabs of the form (the shell draws its own tab bar; the Frappe one is hidden)
 	async select_tab(label, scope = this.active()) {
-		await this.close_details();
 		await scope.getByRole("tab", { name: label }).filter({ visible: true }).first().click();
 	}
 
@@ -555,23 +545,6 @@ Desk.prototype.change = async function (fieldname, idx, check) {
 // makes a field of the form visible: goes through the tabs of the active window until the field shows
 Desk.prototype.show_field = async function (name) {
 	if (await this.field(name).isVisible().catch(() => false)) return this.field(name);
-	const in_details = await this.page.evaluate((fn) => {
-		if (window.cur_frm && window.beeone?.form?.spec) {
-			const spec = beeone.form.spec(cur_frm);
-			if ((spec.details?.fields || []).includes(fn)) {
-				beeone.form.open_details(cur_frm);
-				return true;
-			}
-		}
-		return false;
-	}, name);
-	if (in_details) {
-		await this.idle();
-		const visible = await this.field(name).isVisible().catch(() => false);
-		if (visible) return this.field(name);
-		await this.close_details();
-	}
-	await this.close_details();
 	const tabs = this.active().getByRole("tab").filter({ visible: true });
 	for (let i = 0, n = await tabs.count(); i < n; i++) {
 		await tabs.nth(i).click();

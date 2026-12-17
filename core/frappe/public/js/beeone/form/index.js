@@ -15,8 +15,7 @@
 //   right end, as in the automatic layout; the groups below keep the table parts and their own tabs
 //   beeone.form.COMMANDS["DocType"] = [{name, label, icon, menu, run(frm, el)}] // extra buttons of the command bar
 //   beeone.form.enable("DocType") / beeone.form.disable("DocType")
-//   beeone.form.DETAILS["*" | "DocType"] = {label, icon, fields}  // T-2309: fields kept out of the head, edited in a dialog
-//                                                                // opened by a button of the command bar (e.g. "Prices and currency")
+//   beeone.form.DETAILS["*" | "DocType"] = {label, fields}  // T-2935: the fields of the last tab of the head ("Prices and currency"), after "Additional"
 //   beeone.form.PAIRS = [[date_field, time_field, label]]          // two fields shown as one compact "Date and time" control
 //   beeone.form.FLAGS = [[check_field, hint]]                      // T-2754: Check fields shown as small on/off chips at the
 //                                                                // right end of the group tabs (label of the field, hint in the tooltip), not in the groups
@@ -46,8 +45,8 @@ frappe.provide("beeone.form");
 		const flag = F.FLAGS.find((f) => f[0] === fieldname);
 		return flag && flag[1] && frappe.meta.has_field(doctype, fieldname) ? __(flag[1]) : "";
 	};
-	// T-2309: the fields a configuration moves from the head into the details dialog; "*" is for every DocType,
-	// a DocType key replaces it. Absent fields are ignored, a DocType with none of them has no button.
+	// T-2935: the fields of the last tab of the head «Prices and currency» (no dialog any more); "*" is for every DocType,
+	// a DocType key replaces it. Absent fields are ignored, a DocType with none of them has no such tab.
 	F.DETAILS = F.DETAILS || {};
 	// "*" applies to the submittable DocTypes (documents) only; a catalog is given the dialog by its own key
 	F.details_cfg = (doctype) => F.DETAILS[doctype] || (frappe.get_meta(doctype).is_submittable && F.DETAILS["*"]) || null;
@@ -202,12 +201,13 @@ frappe.provide("beeone.form");
 		meta.fields.forEach((df) => {
 			if (!SKIP.includes(df.fieldtype) && !used.has(df.fieldname)) more.fields.push(df.fieldname);
 		});
+		// T-2935: «Prices and currency» is the last tab after «Additional»: the fields stay real fields of the form
+		if (details.length) groups.push({ key: "prices", label: (cfg && cfg.label) || "Prices and currency", tables: [], fields: details });
 		frm.bf_spec = Object.assign({}, src, {
 			header_fields,
 			header_groups,
 			service,
 			flags,
-			details: details.length ? { label: cfg.label || "Prices and currency", icon: cfg.icon || "sheet", fields: details } : null,
 			head: (src.head || []).filter((n) => !details.includes(n)),
 			groups: groups.filter((g) => g.fields.length || (g.tables && g.tables.length)),
 			tables,
@@ -364,16 +364,6 @@ frappe.provide("beeone.form");
 			$body.append($service);
 		}
 
-		if (spec.details) {
-			// the fields of the details dialog stay in the form (values, events, autofill), only out of sight
-			frm.bf_details = $('<div class="bf-details-holder bf-gone" aria-hidden="true"></div>');
-			spec.details.fields.forEach((n) => {
-				const f = frm.fields_dict[n];
-				if (f && f.$wrapper) frm.bf_details.append(f.$wrapper);
-			});
-			$body.append(frm.bf_details);
-		}
-
 		$page.prepend($body);
 		// everything the spec places has moved; the Frappe sections are empty shells now
 		sections.forEach((s) => s.wrapper && $(s.wrapper).addClass("bf-gone"));
@@ -422,44 +412,6 @@ frappe.provide("beeone.form");
 			$hidden.append(f.$wrapper);
 		});
 		return $cell;
-	};
-
-	// T-2309: the details dialog ("Prices and currency"): the fields move into it while it is open and go back on close
-	F.open_details = function (frm) {
-		const spec = F.spec(frm);
-		if (!spec.details || !frm.bf_details || !ui() || !ui().dialog) return null;
-		if (frm.bf_details_dlg) return frm.bf_details_dlg;
-		const title = __(spec.details.label);
-		const d = ui().dialog({
-			title,
-			width: 640,
-			className: "bf-form bf-details-dlg",
-			html:
-				`<div class="bo-dialog-head"><div><div class="bo-dialog-title">${esc(title)}</div></div></div>` +
-				`<div class="bf-details-body"><div class="bf-grid"></div></div>` +
-				`<div class="bo-dialog-foot"><div class="bo-right"><button class="bo-btn bo-btn--primary" data-close autofocus>${esc(__("Close"))}</button></div></div>`,
-			on_close: () => {
-				spec.details.fields.forEach((n) => {
-					const f = frm.fields_dict[n];
-					if (f && f.$wrapper) frm.bf_details.append(f.$wrapper);
-				});
-				frm.bf_details_dlg = null;
-				F.refresh_fields(frm);
-				F.render_totals(frm);
-			},
-		});
-		const $grid = $(d.box).find(".bf-grid");
-		spec.details.fields.forEach((n) => {
-			const f = frm.fields_dict[n];
-			if (f && f.$wrapper) $grid.append(f.$wrapper);
-		});
-		frm.bf_details_dlg = d;
-		return d;
-	};
-
-	F.refresh_fields = (frm) => {
-		const spec = F.spec(frm);
-		((spec.details && spec.details.fields) || []).forEach((n) => frm.fields_dict[n] && frm.fields_dict[n].refresh && frm.fields_dict[n].refresh());
 	};
 
 	// All groups stay in the layout (one grid cell, see bf_form.css .bf-main), so the head keeps the
@@ -663,7 +615,6 @@ frappe.provide("beeone.form");
 			frm.scroll_to_field = function (fieldname) {
 				F.spec(frm).groups.forEach((g) => g.fields.includes(fieldname) && F.show_group(frm, g.key, false));
 				F.spec(frm).header_groups.forEach((g) => g.fields.includes(fieldname) && F.show_hgroup(frm, g.key, false));
-				if (((F.spec(frm).details || {}).fields || []).includes(fieldname)) F.open_details(frm);
 				F.spec(frm).tables.forEach((t) => t.field === fieldname && ((frm.bf_tab = fieldname), F.render_tp(frm)));
 				if (F.spec(frm).flags.includes(fieldname)) {
 					const chip = $(frm.page.wrapper).find(`.bf-flag[data-bf-flag="${fieldname}"]`)[0];
@@ -853,7 +804,6 @@ frappe.provide("beeone.form");
 		// the commands other scripts add with frm.add_custom_button outside the menus above: single ones are bar buttons,
 		// a named group is a menu (the "Create on basis" group is the «Create on the basis» menu)
 		F.own_buttons(frm).forEach((b) => mid.push(btn(b.cmd, b.label, "list", { menu: !!b.group, label: true })));
-		if (spec.details) mid.push(btn("details", __(spec.details.label), spec.details.icon));
 		((F.COMMANDS[frm.doctype] || []).filter((c) => !c.show || c.show(frm))).forEach((c) =>
 			mid.push(btn("x:" + c.name, c.label, c.icon || "list", { menu: !!c.menu }))
 		);
@@ -932,8 +882,6 @@ frappe.provide("beeone.form");
 				return window.beeone?.registers?.show_movements && beeone.registers.show_movements(frm);
 			case "structure":
 				return beeone.subordination.show(frm);
-			case "details":
-				return F.open_details(frm);
 			case "fill":
 				return F.custom_menu(frm, el, "fill");
 			case "status":

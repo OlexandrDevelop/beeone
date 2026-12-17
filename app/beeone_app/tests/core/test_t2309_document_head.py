@@ -1,7 +1,7 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""T-2309: the head of a document - one «Дата і час» cell, the price requisites in the «Ціни і валюта» dialog.
+"""T-2309: the head of a document - one «Дата і час» cell, the price requisites in the head tab «Ціни і валюта» (T-2935: the last tab after «Основне», «Додатково»; no dialog).
 
 The browser mechanism is in beeone (beeone.form.PAIRS / beeone.form.DETAILS); BeeOne declares the field list.
 """
@@ -18,7 +18,7 @@ from beeone_app.tests.base import BeeOneTestCase
 LAYOUT_JS = Path(__file__).resolve().parents[2] / "public" / "js" / "beeone_form_layout.js"
 PRICE_FIELDS = {"currency", "exchange_rate", "exchange_multiplicity", "price_type", "discount_type", "vat_taxation", "amount_includes_vat"}
 SUMS = {"document_amount", "vat_amount", "discount_amount"}
-# fields the dialog must carry (the decision of 2026-11-20)
+# fields the tab must carry (the decision of 2026-11-20)
 EXPECTED = PRICE_FIELDS | SUMS | {"counterparty_price_type"}
 
 
@@ -46,15 +46,24 @@ class TestT2309DocumentHead(BeeOneTestCase):
 
     def test_platform_has_the_mechanism(self):
         src = Path(frappe.get_app_path("frappe", "public", "js", "beeone", "form", "index.js")).read_text(encoding="utf-8")
-        for needle in ("F.PAIRS", "F.DETAILS", "F.open_details", 'btn("details"'):
+        for needle in ("F.PAIRS", "F.DETAILS", 'key: "prices"'):
             self.assertIn(needle, src)
 
+    def test_prices_are_a_tab_and_not_a_dialog(self):
+        """T-2935: no button and no modal window «Ціни і валюта»; the fields are a group tab after «Additional»."""
+        src = Path(frappe.get_app_path("frappe", "public", "js", "beeone", "form", "index.js")).read_text(encoding="utf-8")
+        for gone in ("F.open_details", 'btn("details"', "bf-details-dlg", "bf_details"):
+            self.assertNotIn(gone, src, gone)
+        self.assertLess(src.index("let more = groups.find"), src.index('key: "prices"'))
+        shipment = (Path(__file__).resolve().parents[2] / "sales" / "doctype" / "sales_shipment" / "sales_shipment.js").read_text(encoding="utf-8")
+        self.assertNotIn("shipment_prices_dialog", shipment)
+
     def test_all_documents_with_the_dialog_fields_are_covered(self):
-        """A document that has any of the dialog fields gets the button, and the date and the time are a pair."""
+        """A document that has any of the tab fields gets the tab, and the date and the time are a pair."""
         fields = declared_fields()
-        with_dialog = [m for m in documents() if fields & {df.fieldname for df in m.fields}]
-        self.assertGreater(len(with_dialog), 20)
-        for meta in with_dialog:
+        with_tab = [m for m in documents() if fields & {df.fieldname for df in m.fields}]
+        self.assertGreater(len(with_tab), 20)
+        for meta in with_tab:
             names = {df.fieldname for df in meta.fields}
             self.assertTrue({"posting_date", "posting_time"} <= names, meta.name)
 

@@ -1047,18 +1047,6 @@ body.bo-shell #desk-dock {
 	padding: 0;
 }
 
-/* T-2309: the details dialog ("Prices and currency"): the same dense field grid, always two columns */
-.bf-details-dlg .bf-details-body {
-	padding: 12px 18px 16px;
-	overflow: auto;
-}
-body .bf-details-dlg .bf-grid {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-body .bf-details-dlg .bo-dialog {
-	width: min(640px, 100%);
-}
-
 /* The row form of a table part (frappe .grid-row-open .form-in-grid) is a modal of the window: a dimmed window behind
  * it, a centred card with a frame and a shadow, its own scroll (user 2026-11-24: it hung over the form unstyled). The
  * window is the containing block of the fixed form (it is transformed), so the dim covers the window only. */

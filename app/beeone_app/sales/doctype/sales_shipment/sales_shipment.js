@@ -3,7 +3,7 @@
 
 // Sales Shipment form (PRD-076): commands of the tab «Товари» («Додати», «Підбір», «Сканер штрихкодів»,
 // «Перезаповнити ціни», «Заповнити за замовленням», «Серійні номери»), the tab «Майно» shown when the document
-// has assets or the operation is a sale, the line «Ціни і валюта» with the discount dialog.
+// has assets or the operation is a sale (the prices and the currency are the platform tab «Ціни і валюта», T-2935).
 // The behaviour of the fields is on the server (PRD-060…064); the commands call the server and take the document back.
 // Save, Post, Print, Create on the basis, Document movements are platform commands.
 frappe.provide("beeone_app.sales");
@@ -62,7 +62,6 @@ frappe.ui.form.on("Sales Shipment", {
 	},
 	refresh(frm) {
 		beeone_app.sales.shipment_tabs(frm);
-		beeone_app.sales.shipment_prices_line(frm);
 		if (frm.doc.docstatus !== 0) return;
 		const group = __("Товари");
 		frm.add_custom_button(__("Додати"), () => beeone_app.sales.shipment_add_row(frm), group);
@@ -95,42 +94,6 @@ beeone_app.sales.shipment_tabs = function (frm) {
 	const hasAssets = (frm.doc.assets || []).length > 0;
 	frm.toggle_display("assets", sale || hasAssets);
 	frm.toggle_display("serial_numbers", (frm.doc.serial_numbers || []).length > 0 || frm.doc.docstatus === 0);
-};
-
-// the line «Ціни і валюта»: price type, currency, rate and multiplicity, VAT flags and discounts in one place
-beeone_app.sales.shipment_prices_line = function (frm) {
-	const parts = [frm.doc.price_type, frm.doc.currency];
-	if (frm.doc.exchange_rate) parts.push(`${frm.doc.exchange_rate} / ${frm.doc.exchange_multiplicity || 1}`);
-	if (frm.doc.amount_includes_vat) parts.push(__("Ціна включає ПДВ"));
-	if (frm.doc.vat_taxation) parts.push(__(frappe.meta.get_docfield("Sales Shipment", "vat_taxation").label));
-	frm.set_intro("");
-	if (frm.doc.docstatus === 0 && !frm.is_new()) {
-		frm.set_intro(`${__("Ціни і валюта")}: ${parts.filter(Boolean).join(", ")}`, "blue");
-	}
-	if (frm.doc.docstatus !== 0) return;
-	frm.remove_custom_button(__("Ціни і валюта"));
-	frm.add_custom_button(__("Ціни і валюта"), () => beeone_app.sales.shipment_prices_dialog(frm));
-};
-
-beeone_app.sales.shipment_prices_dialog = function (frm) {
-	const fields = [
-		["price_type", "Link", "Price Type"], ["currency", "Link", "Currency"], ["exchange_rate", "Float"],
-		["exchange_multiplicity", "Int"], ["amount_includes_vat", "Check"], ["vat_taxation", "Select"],
-		["discount_type", "Link", "Discount Type"], ["discount_card", "Link", "Discount Card"],
-	].map(([fieldname, fieldtype, options]) => {
-		const df = frappe.meta.get_docfield("Sales Shipment", fieldname);
-		return { fieldname, fieldtype, label: __(df.label), options: fieldtype === "Select" ? df.options : options, default: frm.doc[fieldname] };
-	});
-	const dialog = new frappe.ui.Dialog({
-		title: __("Ціни і валюта"),
-		fields,
-		primary_action_label: __("Застосувати"),
-		primary_action(values) {
-			dialog.hide();
-			Object.keys(values).forEach((fieldname) => frm.set_value(fieldname, values[fieldname]));
-		},
-	});
-	dialog.show();
 };
 
 // «Підбір»: the shared picker (public/js/beeone_picker.js, docs/склад/підбір-запасів.md)

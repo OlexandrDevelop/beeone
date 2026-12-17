@@ -38,7 +38,6 @@ async function order_form_state(desk, columns = ["item_variant"]) {
 	const header = {};
 	// the form opens on the tab the user left last: the field is looked for on every tab
 	for (const f of ["organization", "currency", "exchange_rate"]) header[f] = await desk.show_field(f).then(() => true, () => false);
-	await desk.close_details();
 	await desk.select_tab("Товари, послуги");
 	const grid = {};
 	for (const c of columns) grid[c] = (await desk.grid("inventory").locator(`.grid-heading-row [data-fieldname="${c}"]`).filter({ visible: true }).count()) > 0;

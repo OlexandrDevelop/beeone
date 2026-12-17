@@ -194,22 +194,6 @@ async function try_post(desk) {
 // the tab of the form that holds the field becomes current (fields of a form are spread over its tabs)
 async function goto_field(desk, fieldname, scope = desk.active()) {
 	if (await desk.field(fieldname, scope).isVisible().catch(() => false)) return;
-	// Check if field is in details dialog ("Ціни і валюта")
-	const in_details = await desk.page.evaluate((fn) => {
-		if (window.cur_frm && window.beeone?.form?.spec) {
-			const spec = beeone.form.spec(cur_frm);
-			if ((spec.details?.fields || []).includes(fn)) {
-				beeone.form.open_details(cur_frm);
-				return true;
-			}
-		}
-		return false;
-	}, fieldname);
-	if (in_details) {
-		await desk.idle();
-		if (await desk.field(fieldname).isVisible().catch(() => false)) return;
-	}
-	await desk.close_details();
 	const tabs = scope.getByRole("tab").filter({ visible: true });
 	for (let i = 0; i < (await tabs.count()); i++) {
 		await tabs.nth(i).click();
@@ -224,7 +208,6 @@ async function fill_link_field(desk, fieldname, text) {
 	await desk.fill_link(fieldname, text);
 	await desk.idle();
 	// If details dialog is open and the field was inside it, close it so tabs/grid are accessible
-	await desk.close_details();
 	await desk.idle();
 }
 

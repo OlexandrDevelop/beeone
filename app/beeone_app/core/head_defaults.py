@@ -4,7 +4,7 @@
 """Price requisites of the document head, filled from the organization, the counterparty and the contract (T-2309).
 
 The requisites (currency, rate, multiplicity, price type, discount type, VAT taxation, «Ціна включає ПДВ») are shown in the
-dialog «Ціни і валюта» (docs/05-платформа.md, «Шапка документа»), so the user does not edit them one by one: they follow
+head tab «Ціни і валюта» (docs/05-платформа.md, «Шапка документа»), so the user does not edit them one by one: they follow
 the organization, the counterparty and the contract. Documents with their own detailed rules (Customer Order, Service Act,
 Purchase Receipt ...) have them in their *_form.py; this module gives the same chain to the documents that had none:
 organization / counterparty → the main contract (of the kind) → its settlement currency, price type, discount type;
