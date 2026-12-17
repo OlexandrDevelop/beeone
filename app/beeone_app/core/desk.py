@@ -227,7 +227,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
         ]),
         ("Каталог та комірки", [
             ("Номенклатура", "item-catalog"),
-            ("Склади та комірки", "Storage Bin"),
+            ("Комірки", "Storage Bin"),
             ("Серійні номери та партії", "Serial Number"),
         ]),
         ("Звіти", [
@@ -345,7 +345,6 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
         ]),
         ("Підприємство", [
             ("Організації", "Organization"),
-            ("Підрозділи та склади", "Business Unit"),
             ("Банківські рахунки", "Bank Account"),
             ("Каси", "Cash Box"),
         ]),
@@ -368,6 +367,15 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Журнал помічника", "AI Assistant Log"),
         ]),
     ]),
+]
+
+# T-2938: один DocType «Структурна одиниця» відкривається трьома пунктами, кожен із закріпленим відбором за видом
+# (route_options команди): список і форма показують назву свого виду. Пункт стоїть у групі свого хаба.
+# (хаб, група, назва пункту, ціль, відбір, можливість, на яку підпорядковано пункт)
+FILTERED_ITEMS: list[tuple[str, str, str, str, dict[str, str], str | None]] = [
+    ("supply_chain", "Каталог та комірки", "Склади", "Business Unit", {"unit_type": "warehouse"}, None),
+    ("sales", REFERENCES_GROUP, "Магазини", "Business Unit", {"unit_type": "retail_store"}, "use_retail"),
+    ("settings", "Підприємство", "Підрозділи", "Business Unit", {"unit_type": "department"}, None),
 ]
 
 # Підсистема (ключ DESK модуля, SECTIONS_DEF) -> розділ інтерфейсу. Об'єкти підсистеми, яких немає
@@ -602,7 +610,10 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
 
     _classify(data)
     # Той самий об'єкт у розділі — одна команда
-    if any(d.get("target") == data["target"] and d.get("type") == data["type"] for d in dest_list):
+    if any(
+        d.get("target") == data["target"] and d.get("type") == data["type"] and d.get("route_options") == data.get("route_options")
+        for d in dest_list
+    ):
         return
     dest_list.append(data)
 
@@ -694,6 +705,15 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
             if target in TARGET_OPTIONS:
                 item["functional_option"] = TARGET_OPTIONS[target]
             _process_item(item, None, commands, user)
+    for item_hub, group, label, target, route_options, option in FILTERED_ITEMS:
+        if item_hub != hub_id:
+            continue
+        if group not in group_order:
+            group_order.append(group)
+        item = {"target": target, "label": label, "group": group, "route_options": dict(route_options)}
+        if option:
+            item["functional_option"] = option
+        _process_item(item, None, commands, user)
     # сторінка (робоче місце, обробка), названа в групі хаба, стоїть у колонці своєї групи, а не серед звітів:
     # «Регламентована звітність» поруч із «Регламентованими звітами» (на телефоні колонки йдуть одна під одною)
     for group in group_order:
@@ -780,6 +800,8 @@ REPLACED_BY_PAGE = {("doctype", "Item"): "item-catalog", ("doctype", "Counterpar
 def _listed_targets() -> set[tuple[str, str]]:
     """Явні пункти всіх хабів як (тип, ціль): такий об'єкт показується тільки там, де його назвали."""
     out = set(REPLACED_BY_PAGE)
+    # «Структурна одиниця» названа трьома пунктами з відбором: решту пунктів об'єкта підсистема не додає
+    out.update(("doctype", target) for _hub, _group, _label, target, _options, _option in FILTERED_ITEMS)
     for _hub_id, _label, _icon, groups in HUBS:
         for _group, entries in groups:
             for _label_, target in entries:

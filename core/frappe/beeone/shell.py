@@ -73,6 +73,13 @@ def _target_allowed(command: dict, user: str) -> bool:
 	return False
 
 
+def _route_options(value) -> dict:
+	"""The filters a command opens its list with: {field: text}; anything else is dropped."""
+	if not isinstance(value, dict):
+		return {}
+	return {str(k): str(v) for k, v in value.items() if isinstance(v, (str, int))}
+
+
 def _page_allowed(page: str, user: str) -> bool:
 	if not frappe.db.exists("Page", page):
 		return False

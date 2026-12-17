@@ -39,7 +39,21 @@ export function command_route(cmd) {
 
 export function open_command(cmd) {
 	if (cmd.type === "new") return frappe.new_doc(cmd.target);
+	// a command of a list may carry fixed filters (route_options): several commands can open one DocType by them
+	const options = cmd.type === "doctype" && cmd.route_options && Object.keys(cmd.route_options).length ? cmd.route_options : null;
+	if (options) frappe.route_options = { ...options };
 	frappe.set_route(...command_route(cmd));
+	if (options) setTimeout(() => apply_list_filters(cmd.target, options), 0);
+}
+
+// the list of the DocType is already on screen under the same route: the router does not draw it again, so it gets the filters here
+function apply_list_filters(doctype, options) {
+	const list = window.cur_list;
+	if (!list || list.doctype !== doctype || !list.filter_area) return;
+	const wanted = Object.entries(options).map(([field, value]) => [doctype, field, "=", value]);
+	if (wanted.every(([, field, , value]) => list.filter_area.exists([doctype, field, "=", value]))) return;
+	Object.keys(options).forEach((field) => list.filter_area.remove(field));
+	list.filter_area.add(wanted);
 }
 
 export function open_route(route) {

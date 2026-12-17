@@ -21,12 +21,12 @@ WRITE_ROLES = ["Керівник", "Адміністратор"]
 FIELD_SPEC = {
     "code": ("Data", 9, "Код"),
     "title": ("Data", 50, "Найменування"),
-    "warehouse": ("Link", None, "Склад (власник)"),
+    "warehouse": ("Link", None, "Склад"),
     "parent_bin": ("Link", None, "Група"),
     "is_group": ("Check", None, "Це група"),
     "barcode": ("Data", 50, "Штрихкод"),
     "is_default": ("Check", None, "Основна комірка складу"),
-    "capacity": ("Float", None, None),
+    "capacity": ("Float", None, "Місткість"),
     "comment": ("Text", None, "Коментар"),
     "deletion_mark": ("Check", None, "Позначка на видалення"),
 }
@@ -419,7 +419,7 @@ class TestSkl002StorageBinStructure(BeeOneTestCase):
     # ------------------------------------------------------------------ translations
 
     def test_uk_labels(self):
-        """_('Storage Bin') = «Комірки»; мітки всіх полів — за таблицею docs; усі рядки мають ≥ 2 колонки."""
+        """_('Storage Bin') = «Комірка» (T-2938: the catalog in the menu and the list is «Комірки»); мітки всіх полів — за таблицею docs; усі рядки мають ≥ 2 колонки."""
         self._installed()
         csv_path = self._app_root() / "inventory" / "translations" / "uk.csv"
         with csv_path.open(encoding="utf-8", newline="") as stream:
@@ -431,7 +431,7 @@ class TestSkl002StorageBinStructure(BeeOneTestCase):
         def translations(source):
             return {r[1] for r in by_source.get(source, []) if len(r) >= 2}
 
-        self.assertIn("Комірки", translations(DOCTYPE))
+        self.assertIn("Комірка", translations(DOCTYPE))
         fields = self._fields()
         for fieldname, (_type, _length, uk_label) in FIELD_SPEC.items():
             label = fields[fieldname].get("label")
@@ -456,7 +456,7 @@ class TestSkl002StorageBinStructure(BeeOneTestCase):
         previous = getattr(frappe.local, "lang", None)
         frappe.local.lang = "uk"
         try:
-            self.assertEqual(frappe._(DOCTYPE, context="inventory"), "Комірки")
+            self.assertEqual(frappe._(DOCTYPE, context="inventory"), "Комірка")
         finally:
             if previous:
                 frappe.local.lang = previous

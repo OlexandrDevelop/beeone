@@ -42,7 +42,7 @@ kind_name,Найменування
 reference_doctype,Тип значення
 is_dynamic,Динамічний
 allowed_doctypes,Допустимі типи
-is_predefined,Предвизначений
+is_predefined,Визначений заздалегідь
 deletion_mark,Позначка вилучення,ledger
 Ledger Account,Рахунок бухгалтерського обліку
 Ledger Account Subconto,Субконто рахунку
@@ -78,11 +78,11 @@ No permission to read {0},Немає прав на читання {0}
 Вид субконто «{0}» уже існує,Вид субконто «{0}» уже існує
 DocType «{0}» не існує,DocType «{0}» не існує
 Вид субконто «{0}» уже використовується в проводках; тип значення змінити не можна,Вид субконто «{0}» уже використовується в проводках; тип значення змінити не можна
-Тип значення предвизначеного виду субконто не можна змінити,Тип значення предвизначеного виду субконто не можна змінити
+Тип значення предвизначеного виду субконто не можна змінити,Тип значення визначеного заздалегідь виду субконто не можна змінити
 Не вказано тип значення субконто,Не вказано тип значення субконто
 Allowed DocTypes is required when Subconto Kind is dynamic,Не вказано допустимі типи динамічного субконто,ledger
 Код виду субконто після запису змінювати не можна,Код виду субконто після запису змінювати не можна
-Предвизначений вид субконто «{0}» не можна видалити,Предвизначений вид субконто «{0}» не можна видалити
+Предвизначений вид субконто «{0}» не можна видалити,Визначений заздалегідь вид субконто «{0}» не можна видалити
  (копія), (копія)
 
 Ledger Entry,Проводка
@@ -131,9 +131,9 @@ Account,Рахунок обліку,Ledger Account Mapping
 Account,Рахунок обліку,Ledger Totals
 Account,Рахунок обліку,Tax Kind
 Budget Code,Код бюджетної класифікації
-Is Predefined,Предвизначений,Ledger Account
-Is Predefined,Предвизначений,Subconto Kind
-Is Predefined,Предвизначений,Tax Kind
+Is Predefined,Визначений заздалегідь,Ledger Account
+Is Predefined,Визначений заздалегідь,Subconto Kind
+Is Predefined,Визначений заздалегідь,Tax Kind
 Deletion Mark,Помітка видалення,Ledger Account
 Deletion Mark,Помітка видалення,Subconto Kind
 Deletion Mark,Помітка видалення,Tax Kind
@@ -164,8 +164,8 @@ No more than three levels of subaccounts are allowed,Допускається н
 "Subaccount must be off-balance, like account {0}","Субрахунок має бути забалансовим, як рахунок {0}"
 Account {0} is used in entries; the code cannot be changed,Рахунок {0} використовується в проводках; код змінити не можна
 Account {0} is used in entries and cannot be deleted,Рахунок {0} використовується в проводках і не може бути видалений
-A predefined account cannot be deleted,Предвизначений рахунок не можна видаляти
-Field {0} of a predefined account cannot be changed,Поле {0} предвизначеного рахунку змінювати не можна
+A predefined account cannot be deleted,Визначений заздалегідь рахунок не можна видаляти
+Field {0} of a predefined account cannot be changed,Поле {0} визначеного заздалегідь рахунку змінювати не можна
 Ledger Account Mapping,Рахунки обліку
 Account Purpose,Призначення рахунку
 Currency Account,Валютний рахунок
@@ -247,7 +247,7 @@ Cannot change code of predefined Tax Kind,Не можна змінювати к�
 На рахунку {0} немає субконто «Податки і збори»,На рахунку {0} немає субконто «Податки і збори»
 Код бюджетної класифікації має складатися з 8 цифр,Код бюджетної класифікації має складатися з 8 цифр
 Податок «{0}» уже існує,Податок «{0}» уже існує
-Предвизначений елемент «{0}» не можна видалити,Предвизначений елемент «{0}» не можна видалити
+Предвизначений елемент «{0}» не можна видалити,Визначений заздалегідь елемент «{0}» не можна видалити
 "Рахунок «{значення}» не підходить: дозволені 641, 642, 651 та їхні субрахунки","Рахунок «{значення}» не підходить: дозволені 641, 642, 651 та їхні субрахунки"
 Account {0} is used in entries; the flag «{1}» cannot be changed,Рахунок {0} використовується в проводках; ознаку «{1}» змінити не можна
 A ledger account can have at most three subconto,Рахунок може мати не більше трьох субконто
@@ -307,7 +307,7 @@ Object «{0}» cannot have the account purpose «{1}»,Об'єкт «{0}» не 
 Account {0} cannot be used as «{1}»,Рахунок {0} не можна використовувати як «{1}»
 Account {0} does not keep records by item,Рахунок {0} не веде облік за номенклатурою
 Account {0} does not keep currency records,Рахунок {0} не веде валютний облік
-Business unit «{0}» is not a warehouse,Структурна одиниця «{0}» не є складом
+Business unit «{0}» is not a warehouse,«{0}» — не склад
 Warehouse «{0}» does not belong to organization «{1}»,Склад «{0}» не належить організації «{1}»
 Expense element is required for an expense item,Для статті витрат потрібно вказати елемент витрат
 An account is already specified for {0} / {1} / {2} / {3},Для {0} / {1} / {2} / {3} уже вказано рахунок

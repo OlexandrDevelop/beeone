@@ -3,7 +3,14 @@
 
 // Business Unit list (KOM-076): hierarchy «групи → елементи», quick filters by type,
 // marked ones hidden by default, sort by title, command «Створити групу».
+// T-2938: the menu opens the list as «Склади», «Магазини» or «Підрозділи» (a fixed filter by unit_type): the list is
+// named by its kind, and a new element takes the kind from the filter. Groups are common to the three kinds.
 const BUSINESS_UNIT = "beeone_app.company.doctype.business_unit.business_unit";
+const LIST_TITLES = {
+	warehouse: __("Склади"),
+	retail_store: __("Магазини"),
+	department: __("Підрозділи"),
+};
 
 frappe.listview_settings["Business Unit"] = {
 	add_fields: ["title", "unit_type", "retail_price_type", "address", "is_group", "parent_business_unit", "deletion_mark"],
@@ -12,13 +19,21 @@ frappe.listview_settings["Business Unit"] = {
 	hierarchical: true,
 	get_picker_contents: `${BUSINESS_UNIT}.get_picker_contents`,
 
+	// the list is named by the kind it is filtered to
+	refresh(listview) {
+		const kind = listview.get_filter_value && listview.get_filter_value("unit_type");
+		listview.page.set_title(LIST_TITLES[kind] || __("Структурні одиниці"));
+	},
+
 	onload(listview) {
-		if (!listview.filter_area.exists(["Business Unit", "deletion_mark", "=", 1]) && !frappe.route_options) {
+		if (!listview.filter_area.exists(["Business Unit", "deletion_mark", "=", 1]) && !listview.filter_area.exists(["Business Unit", "deletion_mark", "=", 0])) {
 			listview.filter_area.add([["Business Unit", "deletion_mark", "=", 0]]);
 		}
 		frappe.call({
 			method: `${BUSINESS_UNIT}.get_quick_filters`,
 			callback(r) {
+				// a list of one kind needs no switch to another kind
+				if (listview.get_filter_value("unit_type")) return;
 				(r.message || []).forEach((q) => {
 					listview.page.add_inner_button(
 						q.label,

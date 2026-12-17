@@ -11,7 +11,7 @@ Business Line,Напрям діяльності
 Code,Код
 Title,Найменування
 Is Overhead,Загальногосподарський
-Predefined ID,Предвизначений елемент,Business Line
+Predefined ID,Визначений заздалегідь елемент,Business Line
 Comment,Коментар
 Deletion Mark,Позначка на видалення,Business Line
 income,Доходи

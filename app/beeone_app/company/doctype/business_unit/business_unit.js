@@ -3,7 +3,27 @@
 
 // Business Unit form (KOM-076): the parent is chosen among groups only; a group shows
 // only «Найменування» and «Група» (depends_on in the doctype).
+// T-2938: the form is named by the kind of the unit (a warehouse, a store, a department) and shows its type no more:
+// the type comes from the list the unit is created in. The fields of the kind are shown by depends_on of the doctype.
+const KIND_TITLES = {
+	warehouse: { one: __("Склад"), new: __("Новий склад") },
+	retail_store: { one: __("Магазин"), new: __("Новий магазин") },
+	department: { one: __("Підрозділ"), new: __("Новий підрозділ") },
+};
+
 frappe.ui.form.on("Business Unit", {
+	refresh(frm) {
+		const kind = KIND_TITLES[frm.doc.unit_type];
+		if (frm.doc.is_group) {
+			if (frm.is_new()) frm.page.set_title(__("Нова група"));
+			return;
+		}
+		frm.set_df_property("unit_type", "hidden", kind ? 1 : 0);
+		if (!kind) return;
+		if (frm.is_new()) frm.page.set_title(kind.new);
+		else frm.page.set_indicator(kind.one, "blue");
+	},
+
 	setup(frm) {
 		frm.set_query("parent_business_unit", () => ({ filters: { is_group: 1, deletion_mark: 0 } }));
 		frm.set_query("tax_object_type", () => ({ query: "beeone_app.tax_reporting.forms.objects_20opp.object_types" }));

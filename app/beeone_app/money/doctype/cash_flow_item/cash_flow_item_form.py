@@ -8,6 +8,7 @@ Checks on save and their texts are GRO-262; choice forms are GRO-263.
 """
 
 import frappe
+from frappe import _
 
 from beeone_app.core.forms import confirm, on_change, on_copy, on_create
 
@@ -289,13 +290,13 @@ def validate_item(doc):
         if direction_changed and direction and _used_in_documents(name, direction):
             frappe.throw(f"Стаття „{title}“ використана в документах іншого напряму")
     if (_get(doc, "predefined_id") or (previous and previous.predefined_id)) and _get(doc, "deletion_mark"):
-        frappe.throw("Предвизначену статтю не можна позначити на видалення")
+        frappe.throw(_("Предвизначену статтю не можна позначити на видалення"))
 
 
 def check_trash(doc):
     """Before delete: predefined and used items stay (GRO-262)."""
     if _get(doc, "predefined_id"):
-        frappe.throw("Предвизначену статтю видаляти не можна")
+        frappe.throw(_("Предвизначену статтю видаляти не можна"))
     if is_used(_get(doc, "name")):
         frappe.throw(
             f"Статтю „{_title(doc)}“ використано в документах, видалити не можна; позначте на видалення"

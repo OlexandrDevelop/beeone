@@ -20,6 +20,11 @@ frappe.listview_settings["Storage Bin"] = {
 		},
 	},
 
+	// the catalog is «Комірки» (one of them is «Комірка», the name of the DocType)
+	refresh(listview) {
+		listview.page.set_title(__("Комірки"));
+	},
+
 	onload(listview) {
 		// «Створити» і пакетне створення доступні лише з відбором за складом
 		const refresh = () => {

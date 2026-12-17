@@ -71,7 +71,7 @@
   {
    "fieldname": "capacity",
    "fieldtype": "Float",
-   "label": "Capacity",
+   "label": "Bin Capacity",
    "precision": "3"
   },
   {

@@ -119,14 +119,14 @@
   {
    "fieldname": "warehouse_store_section",
    "fieldtype": "Section Break",
-   "label": "Warehouse / Store",
-   "depends_on": "eval:!doc.is_group && doc.unit_type!='department'"
+   "label": "Warehouse",
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='warehouse'"
   },
   {
    "fieldname": "use_order_scheme",
    "fieldtype": "Check",
    "label": "Use Order Scheme",
-   "depends_on": "eval:!doc.is_group && doc.unit_type!='department' && doc.__onload && doc.__onload.use_order_scheme_option"
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='warehouse' && doc.__onload && doc.__onload.use_order_scheme_option"
   },
   {
    "fieldname": "order_scheme_from",
@@ -138,7 +138,7 @@
    "fieldname": "use_bins",
    "fieldtype": "Check",
    "label": "Use Bins",
-   "depends_on": "eval:!doc.is_group && doc.unit_type!='department' && doc.__onload && doc.__onload.use_storage_bins_option"
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='warehouse' && doc.__onload && doc.__onload.use_storage_bins_option"
   },
   {
    "fieldname": "address",
