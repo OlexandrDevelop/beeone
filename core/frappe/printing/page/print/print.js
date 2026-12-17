@@ -92,6 +92,8 @@ frappe.ui.form.PrintView = class {
 
 		this.page.add_button(__("PDF"), () => this.render_pdf(), { icon: "file" });
 
+		this.page.add_button(__("Excel"), () => this.render_xlsx(), { icon: "table" });
+
 		this.page.add_button(__("Refresh"), () => this.refresh_print_format(), {
 			icon: "refresh-cw",
 		});
@@ -757,6 +759,27 @@ frappe.ui.form.PrintView = class {
 				false,
 				print_format?.pdf_generator
 			);
+		}
+	}
+	render_xlsx() {
+		let params = new URLSearchParams({
+			doctype: this.frm.doc.doctype,
+			name: this.frm.doc.name,
+			format: this.selected_format(),
+			no_letterhead: this.with_letterhead() ? "0" : "1",
+			letterhead: this.get_letterhead(),
+		});
+		if (this.additional_settings && Object.keys(this.additional_settings).length) {
+			params.append("settings", JSON.stringify(this.additional_settings));
+		}
+		if (this.lang_code) {
+			params.append("_lang", this.lang_code);
+		}
+		let w = window.open(
+			frappe.urllib.get_full_url(`/api/method/frappe.utils.print_format.download_xlsx?${params}`)
+		);
+		if (!w) {
+			frappe.msgprint(__("Please enable pop-ups"));
 		}
 	}
 	get_pdf_generator(pdf_generator) {

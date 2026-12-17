@@ -404,6 +404,51 @@ def download_pdf(
 	frappe.local.response.type = "pdf"
 
 
+# nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+@frappe.whitelist(allow_guest=True)
+@frappe.concurrent_limit()
+def download_xlsx(
+	doctype: str,
+	name: str,
+	format: str | None = None,
+	no_letterhead: bool | int = 0,
+	language: str | None = None,
+	letterhead: str | None = None,
+	settings: str | dict | None = None,
+):
+	"""Download the print format of a document as an .xlsx file (same permission gate as `download_pdf`)."""
+	from frappe.locale import get_number_format
+	from frappe.utils.print_xlsx import html_to_xlsx
+	from frappe.www.printview import get_html_and_style, validate_print
+
+	doc = frappe.get_doc(doctype, name)
+	validate_print(doc)
+
+	with print_language(language):
+		html = get_html_and_style(
+			doc=doctype,
+			name=name,
+			print_format=format,
+			no_letterhead=no_letterhead,
+			letterhead=letterhead,
+			settings=settings,
+		).get("html")
+
+	if not html:
+		frappe.throw(_("This print format cannot be exported to Excel."))
+
+	number_format = get_number_format()
+	content = html_to_xlsx(html, number_format.decimal_separator, number_format.thousands_separator)
+
+	make_access_log(doctype=doctype, document=name, file_type="XLSX", method="Print")
+
+	filename = "{name}.xlsx".format(name=name.replace(" ", "-").replace("/", "-"))
+	# the response layer decodes unicode escapes, so keep non-ASCII names intact
+	frappe.local.response.filename = filename.encode("unicode_escape").decode()
+	frappe.local.response.filecontent = content
+	frappe.local.response.type = "download"
+
+
 @frappe.whitelist()
 @frappe.concurrent_limit()
 def report_to_pdf(html: str, orientation: str = "Landscape"):
