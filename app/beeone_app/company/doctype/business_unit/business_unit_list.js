@@ -6,6 +6,11 @@
 // T-2938: the menu opens the list as «Склади», «Магазини» or «Підрозділи» (a fixed filter by unit_type): the list is
 // named by its kind, and a new element takes the kind from the filter. Groups are common to the three kinds.
 const BUSINESS_UNIT = "beeone_app.company.doctype.business_unit.business_unit";
+const ADD_LABELS = {
+	warehouse: __("Додати склад"),
+	retail_store: __("Додати магазин"),
+	department: __("Додати підрозділ"),
+};
 const LIST_TITLES = {
 	warehouse: __("Склади"),
 	retail_store: __("Магазини"),
@@ -28,6 +33,9 @@ frappe.listview_settings["Business Unit"] = {
 		window.beeone && beeone.shell && beeone.shell.windows && beeone.shell.windows.retitle_list("Business Unit", title);
 		// a new unit takes the kind of the list it is created in
 		listview.make_new_doc = () => frappe.new_doc("Business Unit", LIST_TITLES[kind] ? { unit_type: kind, create_context: { unit_type: kind } } : {});
+		if (ADD_LABELS[kind] && listview.page.btn_primary && !listview.page.btn_primary.hasClass("hide")) {
+			listview.page.set_primary_action({ label: ADD_LABELS[kind], short_label: __("Add") }, () => listview.make_new_doc(), "plus");
+		}
 		// marked for deletion are hidden by default, also when the menu applied the kind (the filters of the kind come first)
 		if (!listview._unit_defaults) {
 			listview._unit_defaults = true;
