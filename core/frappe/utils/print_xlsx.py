@@ -236,12 +236,12 @@ class _Converter:
 		if _is_bold(cell) or (bold_part and text and _clean(bold_part.get_text()) == text):
 			target.font = Font(bold=True)
 
-		if rowspan > 1 or colspan > 1:
-			self.ws.merge_cells(start_row=r, start_column=c, end_row=r + rowspan - 1, end_column=c + colspan - 1)
 		if bordered:
 			for rr in range(r, r + rowspan):
 				for cc in range(c, c + colspan):
 					self.ws.cell(row=rr, column=cc).border = BORDER
+		if rowspan > 1 or colspan > 1:
+			self.ws.merge_cells(start_row=r, start_column=c, end_row=r + rowspan - 1, end_column=c + colspan - 1)
 
 		if colspan == 1 and text:
 			longest = max(len(line) for line in text.split("\n"))
