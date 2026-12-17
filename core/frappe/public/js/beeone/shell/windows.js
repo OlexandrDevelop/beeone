@@ -218,6 +218,8 @@ export function label_of(route) {
 
 // pages a window may open before their Page document is loaded (the first run opens the setup at once)
 const PAGE_TITLES = { "beeone-setup": "Initial setup" };
+// a slug the router does not know (no right to read the DocType): «ledger-totals» → «Ledger Totals», then translated
+const unslug = (slug) => String(slug || "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 function title_of(route, kind) {
 	if (kind === "form") {
@@ -229,13 +231,13 @@ function title_of(route, kind) {
 	if (kind === "list") {
 		// a list opened by its slug («ledger-totals»): the DocType of the slug
 		const slug = frappe.router && frappe.router.routes && frappe.router.routes[route[1]];
-		return label_of(route) || __((slug && slug.doctype) || route[1]);
+		return label_of(route) || __((slug && slug.doctype) || unslug(route[1]));
 	}
 	const doc = (window.locals && locals.Page && locals.Page[route[0]]) || null;
 	// a page not loaded yet: its title from the boot (page_info), then the known titles, the route at last
 	const info = frappe.boot && frappe.boot.page_info && frappe.boot.page_info[route[0]];
 	return label_of(route) || (doc && __(doc.title)) || (info && info.title && __(info.title)) ||
-		(PAGE_TITLES[route[0]] && __(PAGE_TITLES[route[0]])) || route[0];
+		(PAGE_TITLES[route[0]] && __(PAGE_TITLES[route[0]])) || __(unslug(route[0]));
 }
 
 function sub_of(route, kind) {
