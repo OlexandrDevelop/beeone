@@ -41,6 +41,7 @@ def build_context(doc, invoice=False):
         "base_total": total - vat,
         "vat_total": vat,
         "total": total,
+        "mass": sum(r["mass"] for r in rows),
         "released_by": _released_by(doc),
         "received_by": _received_by(doc),
     }
@@ -124,7 +125,15 @@ def _row(index, r, taxable):
         "vat_rate": _vat_name(r.vat_rate),
         "vat_amount": vat,
         "total": flt(r.total),
+        "mass": _mass_t(r),
     }
+
+
+def _mass_t(r):
+    """Маса рядка брутто в тоннах — як у «ТТН 2026» (вага одиниці номенклатури або картки товару × кількість)."""
+    from beeone_app.inventory.storekeeper_prints import _mass_t as mass
+
+    return mass(r)
 
 
 def _asset(r, taxable):

@@ -22,6 +22,13 @@ class TestStorekeeperPrints(BeeOneTestCase):
         self.assertEqual(sp.number_in_words_whole(416), "чотириста шістнадцять")
         self.assertEqual(sp.number_in_words_whole(0), "нуль")
 
+    def test_mass_in_words_keeps_the_kilograms(self):
+        # Baumax 2026-12-17: 0,21 т друкувалось «нуль»
+        self.assertEqual(sp.mass_in_words(0.21), "нуль цілих двісті десять тисячних")
+        self.assertEqual(sp.mass_in_words(1.001), "одна ціла одна тисячна")
+        self.assertEqual(sp.mass_in_words(2), "дві")
+        self.assertEqual(sp.mass_in_words(0), "нуль")
+
     def test_both_forms_render_from_a_shipment(self):
         doc = make_sales_shipment()
         skladska = sp.render(doc, "skladska")

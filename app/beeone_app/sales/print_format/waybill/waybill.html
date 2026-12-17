@@ -34,7 +34,7 @@
       <tr>
         <th>№</th><th>Найменування вантажу</th><th>Од.</th>
         <th style="text-align:right">Кількість</th><th style="text-align:right">Ціна</th>
-        <th style="text-align:right">Сума</th>
+        <th style="text-align:right">Сума</th><th style="text-align:right">Маса брутто, т</th>
       </tr>
     </thead>
     <tbody>
@@ -46,12 +46,13 @@
         <td style="text-align:right">{{ "%.3f"|format(r.qty) }}</td>
         <td style="text-align:right">{{ "%.2f"|format(r.price) }}</td>
         <td style="text-align:right">{{ "%.2f"|format(r.total) }}</td>
+        <td style="text-align:right">{{ "%.3f"|format(r.mass) if r.mass else "" }}</td>
       </tr>
       {%- endfor %}
     </tbody>
   </table>
   <table style="width:100%;margin-top:10px">
-    <tr><td>Всього місць: {{ "%.3f"|format(places) }}</td><td>Маса вантажу, всього: ________</td><td style="text-align:right"><b>Всього: {{ "%.2f"|format(p.rows | sum(attribute="total")) }}</b></td></tr>
+    <tr><td>Всього місць: {{ "%.3f"|format(places) }}</td><td>Маса вантажу, всього: {{ ("%.3f т"|format(p.mass)) if p.mass else "________" }}</td><td style="text-align:right"><b>Всього: {{ "%.2f"|format(p.rows | sum(attribute="total")) }}</b></td></tr>
   </table>
   <p>Всього на суму: <b>{{ amount_in_words(p.rows | sum(attribute="total"), doc.currency, "uk") }}</b></p>
   <table style="width:100%;margin-top:30px">

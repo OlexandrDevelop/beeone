@@ -80,6 +80,22 @@ def number_in_words_whole(value):
     return text[:-3]
 
 
+def mass_in_words(tonnes):
+    """Маса в тоннах словами з тисячними (кілограмами): «нуль цілих двісті десять тисячних», «дві»; 1С друкувала лише
+    цілі тонни, і вантаж легший за тонну виходив «нуль» (Baumax, 2026-12-17)."""
+    from beeone_app.company.doctype.currency.currency_words import _integer_words
+
+    d = Decimal(str(flt(tonnes))).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+    whole = int(abs(d))
+    thousandths = int((abs(d) - whole) * 1000)
+    one = lambda n: n % 10 == 1 and n % 100 != 11  # noqa: E731
+    text = _integer_words(whole, "feminine")
+    if not thousandths:
+        return text
+    return (f"{text} {'ціла' if one(whole) else 'цілих'} {_integer_words(thousandths, 'feminine')} "
+            f"{'тисячна' if one(thousandths) else 'тисячних'}")
+
+
 def _title(doctype, name, field="title"):
     return (frappe.db.get_value(doctype, name, field) if name else None) or name or ""
 
@@ -271,7 +287,7 @@ def ttn_parts(doc):
         "ПунктРазгрузки": doc.get("unloading_address") or "",
         "ОрганизацияПеревозчик": _counterparty_description(vehicle.get("carrier"), with_address=False) if vehicle.get("carrier") else "",
         "КоличествоМестПрописью": number_in_words_whole(total_qty),
-        "ИтогоМасса": number_in_words_whole(total_mass),
+        "ИтогоМасса": mass_in_words(total_mass),
         "Масса": total_mass + flt(vehicle.get("vehicle_weight")) + flt(vehicle.get("trailer_weight")),
         "ОтпущеноНаСуммуПрописью": number_in_words(total_sum) if with_ledger else "",
         "СуммаНДС": total_vat if with_ledger else "",
