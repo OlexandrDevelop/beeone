@@ -375,8 +375,8 @@ test("SKL-07 Комірки", async ({ page, desk, api, admin, tag }) => {
 		const wh = await make_warehouse(api, tag, { use_bins: 1 });
 		await desk.open();
 		let bin1;
-		await test.step("«Склади та комірки»: нова комірка складу", async () => {
-			await desk.menu("supply_chain", "Склади та комірки");
+		await test.step("«Комірки»: нова комірка складу", async () => {
+			await desk.menu("supply_chain", "Комірки");
 			await desk.new_doc("Storage Bin");
 			await desk.fill("title", `A-1 ${tag}`);
 			await desk.fill_link("warehouse", wh.title);

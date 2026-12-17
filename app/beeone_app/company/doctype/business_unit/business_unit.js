@@ -14,14 +14,13 @@ const KIND_TITLES = {
 frappe.ui.form.on("Business Unit", {
 	refresh(frm) {
 		const kind = KIND_TITLES[frm.doc.unit_type];
-		if (frm.doc.is_group) {
-			if (frm.is_new()) frm.page.set_title(__("Нова група"));
-			return;
-		}
+		// the window of the shell takes the title and the kind from the form (windows.js refresh_title)
+		frm.beeone_title = frm.is_new() ? (frm.doc.is_group ? __("Нова група") : kind && kind.new) : null;
+		frm.beeone_subtitle = frm.doc.is_group ? __("Група") : kind && kind.one;
+		if (frm.doc.is_group) return;
 		frm.set_df_property("unit_type", "hidden", kind ? 1 : 0);
 		if (!kind) return;
 		if (frm.is_new()) frm.page.set_title(kind.new);
-		else frm.page.set_indicator(kind.one, "blue");
 	},
 
 	setup(frm) {

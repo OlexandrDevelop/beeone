@@ -22,7 +22,10 @@ frappe.listview_settings["Business Unit"] = {
 	// the list is named by the kind it is filtered to
 	refresh(listview) {
 		const kind = listview.get_filter_value && listview.get_filter_value("unit_type");
-		listview.page.set_title(LIST_TITLES[kind] || __("Структурні одиниці"));
+		const title = LIST_TITLES[kind] || __("Структурні одиниці");
+		listview.page.set_title(title);
+		// the window of the shell is named by the kind too (one window per DocType, several menu items)
+		window.beeone && beeone.shell && beeone.shell.windows && beeone.shell.windows.retitle_list("Business Unit", title);
 	},
 
 	onload(listview) {

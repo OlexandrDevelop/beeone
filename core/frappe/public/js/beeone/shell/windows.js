@@ -504,12 +504,25 @@ export function refresh_title(win) {
 				title = frm.doc.posting_date ? __("{0} dated {1}", [frm.doc.number, frappe.utils.bo_date(frm.doc.posting_date)]) : frm.doc.number;
 			else if (meta && meta.title_field && meta.title_field !== "name" && frm.doc[meta.title_field] && (!meta.is_submittable || meta.opaque_name))
 				title = frm.doc[meta.title_field];
-			set_title(win, title, meta && meta.issingle ? "" : label_of(["List", frm.doctype]) || __(frm.doctype));
+			// a form may name itself and its kind (T-2938: «Новий склад», subtitle «Склад»): frm.beeone_title, frm.beeone_subtitle
+			if (frm.beeone_title) title = frm.beeone_title;
+			set_title(win, title, frm.beeone_subtitle || (meta && meta.issingle ? "" : label_of(["List", frm.doctype]) || __(frm.doctype)));
 		}
 		set_dirty(win, !!(frm && frm.doc && frm.doc.__unsaved));
 	} else if (win.kind === "page" || win.kind === "report") {
 		const t = $(win.page).find(".page-title .title-text").first().text().trim();
 		if (t && win.kind === "page") set_title(win, t, "");
+	}
+}
+
+// a list that stands for several commands of one DocType (each with its own fixed filters) names its window itself:
+// the list calls this with the title of the kind it shows (T-2938: «Склади», «Магазини», «Підрозділи»)
+export function retitle_list(doctype, title) {
+	for (const win of wins.map.values()) {
+		if (win.kind === "list" && win.route[0] === "List" && win.route[1] === doctype && win.title !== title) {
+			set_title(win, title, sub_of(win.route, win.kind));
+			beeone.shell.taskbar.render();
+		}
 	}
 }
 

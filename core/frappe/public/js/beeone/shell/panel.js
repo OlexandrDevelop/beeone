@@ -41,8 +41,8 @@ export function open_command(cmd) {
 	if (cmd.type === "new") return frappe.new_doc(cmd.target);
 	// a command of a list may carry fixed filters (route_options): several commands can open one DocType by them
 	const options = cmd.type === "doctype" && cmd.route_options && Object.keys(cmd.route_options).length ? cmd.route_options : null;
-	if (options) frappe.route_options = { ...options };
-	frappe.set_route(...command_route(cmd));
+	// the options go as the last part of the route: the router turns them into frappe.route_options of the list
+	frappe.set_route(...command_route(cmd), ...(options ? [{ ...options }] : []));
 	if (options) setTimeout(() => apply_list_filters(cmd.target, options), 0);
 }
 
