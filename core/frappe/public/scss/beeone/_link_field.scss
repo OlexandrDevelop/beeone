@@ -171,6 +171,24 @@ body.bo-shell {
 		right: 30px;
 	}
 
+	// T-2967: a table cell is narrow — one button «…» only («Clear»: Delete / Backspace, «Open»: Ctrl + click),
+	// the text keeps room for that one button and is cut with «…»
+	.grid-row .link-field .link-btn {
+		display: none !important;
+	}
+
+	.grid-row .link-field input.form-control,
+	.grid-row .link-field.bo-has-value:hover input.form-control,
+	.grid-row .link-field.bo-has-value:focus-within input.form-control {
+		padding-inline-end: 28px !important;
+		text-overflow: ellipsis;
+	}
+
+	.grid-row .link-field .btn-link-select {
+		inset-inline-end: 2px;
+		max-width: calc(100% - 4px);
+	}
+
 	[dir="rtl"] .link-field .link-btn {
 		right: auto;
 		left: 4px;

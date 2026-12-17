@@ -103,6 +103,10 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 			me.update_link_buttons();
 		});
 		this.$input.on("input", () => this.update_link_buttons());
+		// T-2967: a cell of a table shows the beginning of the text (cut with «…»), not its end
+		this.$input.on("blur", () => {
+			if (this.$input.closest(".grid-row").length) this.input.scrollLeft = 0;
+		});
 
 		this.$input.attr("data-target", this.df.options);
 		this.input = this.$input.get(0);
@@ -126,7 +130,8 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 		$field.toggleClass("bo-can-open", chosen);
 		$field.toggleClass("bo-can-clear", has && this.is_clear_button_enabled());
 		if (chosen) this.$link_open.attr("href", frappe.utils.get_form_link(this.get_options(), this.value));
-		this.$input.attr("title", text || null);
+		// T-2967: in a table cell the tooltip would float over the list of options; the cell cuts the text with «…» only
+		this.$input.attr("title", this.$input.closest(".grid-row").length ? null : text || null);
 	}
 
 	show_link_and_clear_buttons() {
