@@ -56,6 +56,17 @@ function apply_list_filters(doctype, options) {
 	Promise.all(Object.keys(options).map((field) => list.filter_area.remove(field))).then(() => list.filter_area.add(wanted));
 }
 
+export function open_route(route) {
+	if (route[0] === "Form" && route[2] === "new") return frappe.new_doc(route[1]);
+	frappe.set_route(...route);
+}
+
+// a section whose commands all lead to the desktop («Головне») is a button: it shows the desktop, it has no panel
+export function is_desktop_section(section) {
+	const cmds = (section && section.commands) || [];
+	return cmds.length > 0 && cmds.every((c) => c.type === "page" && desktop_routes.includes(c.target));
+}
+
 function all_commands() {
 	const out = [];
 	(beeone.shell.sections || []).forEach((s) => s.commands.forEach((c) => out.push({ ...c, section: s })));
