@@ -173,7 +173,9 @@ body.bo-shell {
 
 	// T-2967: a table cell is narrow — one button «…» only («Clear»: Delete / Backspace, «Open»: Ctrl + click),
 	// the text keeps room for that one button and is cut with «…»
-	.grid-row .link-field .link-btn {
+	.grid-row .link-field .link-btn,
+	.grid-row .link-field.bo-has-value:hover .link-btn:not(.hide),
+	.grid-row .link-field.bo-has-value:focus-within .link-btn:not(.hide) {
 		display: none !important;
 	}
 
