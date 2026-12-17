@@ -33,7 +33,25 @@ def html_to_xlsx(html: str, decimal_separator: str = ".", thousands_separator: s
 
 
 def parse_number(text: str, decimal_separator: str = ".", thousands_separator: str = ","):
-	"""Return `(value, number_format)` when `text` is a plain number in the given format, else `None`."""
+	"""Return `(value, number_format)` when `text` is a plain number, else `None`.
+
+	The given (system) format is tried first. The print forms of the app write sums in the Ukrainian way
+	(«4 000,00») whatever the site default is, so an unambiguous number in another notation is read too:
+	«space groups, comma fraction» needs a fraction, «comma groups, dot fraction» needs a group and a fraction.
+	"""
+	parsed = _parse(text, decimal_separator, thousands_separator)
+	if parsed or not (text or "").strip():
+		return parsed
+	for dec, group, need_group in ((",", " ", False), (".", ",", True)):
+		if (dec, group) == (decimal_separator, thousands_separator):
+			continue
+		parsed = _parse(text, dec, group)
+		if parsed and "." in parsed[1] and (not need_group or "," in text):
+			return parsed
+	return None
+
+
+def _parse(text: str, decimal_separator: str, thousands_separator: str):
 	s = text.translate(SPACES).strip()
 	if not s or len(s) > 30:
 		return None

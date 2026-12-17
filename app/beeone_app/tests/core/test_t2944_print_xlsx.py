@@ -37,6 +37,23 @@ class TestPrintXlsx(BeeOneTestCase):
 		self.assertIsNone(parse_number("1.2.3", ".", ","))
 		self.assertIsNone(parse_number("", ".", ","))
 
+	def test_parse_number_ukrainian_notation_under_other_system_format(self):
+		self.assertEqual(parse_number("4 000,00", ".", ","), (4000.0, "#,##0.00"))
+		self.assertEqual(parse_number("200,00", ".", ","), (200.0, "0.00"))
+		self.assertEqual(parse_number("1,234.56", ",", " "), (1234.56, "#,##0.00"))
+		self.assertIsNone(parse_number("1.5", ",", " "))  # no group: ambiguous
+		self.assertIsNone(parse_number("UA21 3223 1300 0002 6007 2335 6600 1", ".", ","))
+		self.assertIsNone(parse_number("0012 345,67 ab", ".", ","))
+		self.assertIsNone(parse_number("1" * 16 + ",00", ".", ","))
+
+	def test_html_with_ukrainian_sums_and_comma_system_format(self):
+		html = "<table><tr><td>4 000,00</td><td>200,00</td><td>00123</td></tr></table>"
+		ws = _load(html_to_xlsx(html, ".", ","))
+		self.assertEqual(ws["A1"].value, 4000.0)
+		self.assertEqual(ws["A1"].number_format, "#,##0.00")
+		self.assertEqual(ws["B1"].value, 200.0)
+		self.assertEqual(ws["C1"].value, "00123")
+
 	def test_table_merges_bold_borders_and_numbers(self):
 		ws = _load(html_to_xlsx(HTML, ",", " "))
 		self.assertEqual(ws["A1"].value, "Invoice 1")

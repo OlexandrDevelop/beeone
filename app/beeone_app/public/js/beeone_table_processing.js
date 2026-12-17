@@ -39,6 +39,7 @@ beeone_app.table_processing.PARAMS = {
 beeone_app.table_processing.ORDER_LABELS = { item_name: "Назва", item: "Код", qty: "Кількість", price: "Ціна", amount: "Сума" };
 
 frappe.dom.set_style(`
+.bf-tp-bar .bf-btn,.grid-custom-buttons .btn{white-space:nowrap;flex:none}
 .hftp-dialog .modal-dialog{max-width:min(95vw,1600px);width:95vw}
 .hftp-wrap{max-height:56vh;overflow:auto;border:1px solid var(--border-color);border-radius:8px}
 .hftp-wrap table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
