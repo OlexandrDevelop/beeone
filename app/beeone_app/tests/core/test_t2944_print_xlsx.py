@@ -87,3 +87,38 @@ class TestPrintXlsx(BeeOneTestCase):
 		finally:
 			frappe.set_user("Administrator")
 		self.assertNotIn("filecontent", frappe.local.response)
+
+
+class TestPrintXlsxOfDocuments(BeeOneTestCase):
+    """The 1C forms of a receipt, a shipment and an invoice for payment export to a readable workbook."""
+
+    def _export(self, doctype, doc, print_format):
+        frappe.local.response.pop("filecontent", None)
+        download_xlsx(doctype, doc.name, format=print_format)
+        self.assertEqual(frappe.local.response.type, "download")
+        html = frappe.get_print(doctype, doc.name, print_format, doc=doc)
+        self.has_bold_in_form = "font-weight:bold" in html
+        return _load(frappe.local.response.filecontent)
+
+    def _check(self, ws):
+        numbers = [c.value for row in ws.iter_rows() for c in row if isinstance(c.value, (int, float))]
+        self.assertTrue(numbers, "no numeric cells")
+        self.assertTrue(ws.merged_cells.ranges, "no merged cells")
+        if self.has_bold_in_form:
+            self.assertTrue(any(c.font.bold for row in ws.iter_rows() for c in row if c.value), "no bold cells")
+        self.assertTrue(any(c.border.left.style for row in ws.iter_rows() for c in row), "no borders")
+
+    def test_purchase_receipt(self):
+        from beeone_app.tests.factories.purchases import make_purchase_receipt
+
+        self._check(self._export("Purchase Receipt", make_purchase_receipt(), "Прибуткова накладна (1С)"))
+
+    def test_sales_shipment(self):
+        from beeone_app.tests.factories.sales import make_sales_shipment
+
+        self._check(self._export("Sales Shipment", make_sales_shipment(), "Видаткова накладна (1С)"))
+
+    def test_invoice_for_payment(self):
+        from beeone_app.tests.factories.sales import make_invoice_for_payment
+
+        self._check(self._export("Sales Invoice for Payment", make_invoice_for_payment(), "Рахунок на оплату (1С)"))
