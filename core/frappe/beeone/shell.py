@@ -232,7 +232,9 @@ def get_sections(user: str | None = None) -> list[dict]:
 	for section in merged.values():
 		seen, commands = set(), []
 		for command in section["commands"]:
-			ident = (command.get("type"), command.get("target"), command.get("column"))
+			# a command may open its list with fixed filters (route_options): such commands of one DocType differ by them
+			route_options = _route_options(command.get("route_options"))
+			ident = (command.get("type"), command.get("target"), command.get("column"), json.dumps(route_options, sort_keys=True))
 			if ident in seen or command.get("column") not in COLUMNS:
 				continue
 			if not _roles_ok(command, user_roles) or not _target_allowed(command, user):
@@ -245,6 +247,7 @@ def get_sections(user: str | None = None) -> list[dict]:
 					"type": command["type"],
 					"target": command["target"],
 					"main": bool(command.get("main")),
+					"route_options": route_options,
 					"group": str(command.get("group") or "")[:60],
 					# the icon of the command in the section panel (a name of beeone.ui icons); by its label when absent
 					"icon": command.get("icon") or None,
