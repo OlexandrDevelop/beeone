@@ -771,3 +771,6 @@ after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_
 # T-2904: desktop «Мій ФОП» on the whole width, the pages of the FOP mode on the whole screen
 app_include_css = [*app_include_css, "/assets/beeone_app/css/beeone_fop_desk.css"]
 app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_fop_desk.js"]
+
+# T-2936: «Обробка табличної частини» — the button over every table of goods or services (docs/платформа-обробка-табличної-частини.md)
+app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_table_processing.js"]
