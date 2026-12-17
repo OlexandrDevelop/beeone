@@ -184,9 +184,15 @@ body.bo-shell {
 		text-overflow: ellipsis;
 	}
 
+	// the button takes the background of the row (a selected row is green), not a light patch of the surface
 	.grid-row .link-field .btn-link-select {
+		background: transparent;
 		inset-inline-end: 2px;
 		max-width: calc(100% - 4px);
+
+		&:hover {
+			background: color-mix(in srgb, var(--bo-accent, #2f54eb) 12%, transparent);
+		}
 	}
 
 	[dir="rtl"] .link-field .link-btn {
