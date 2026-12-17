@@ -21,7 +21,7 @@ for (const kind of KINDS) {
 		await expect(page.locator(`.bo-win.is-active[data-key^="Form/Business Unit/new-"], [data-key^="Form/Business Unit/new-"]`).first()).toBeVisible();
 		await desk.form_ready();
 		await expect(page.locator(".bf-title:visible").first()).toHaveText(kind.title);
-		expect(await page.evaluate(() => cur_frm.doc.unit_type)).toBe(kind.unit_type);
+		expect(await page.evaluate(() => frappe.get_route()[2] && locals["Business Unit"][frappe.get_route()[2]].unit_type)).toBe(kind.unit_type);
 		await info.attach(`${kind.label} (форма)`, { body: await page.screenshot(), contentType: "image/png" });
 	});
 }

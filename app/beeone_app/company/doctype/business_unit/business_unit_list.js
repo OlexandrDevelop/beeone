@@ -26,12 +26,16 @@ frappe.listview_settings["Business Unit"] = {
 		listview.page.set_title(title);
 		// the window of the shell is named by the kind too (one window per DocType, several menu items)
 		window.beeone && beeone.shell && beeone.shell.windows && beeone.shell.windows.retitle_list("Business Unit", title);
+		// a new unit takes the kind of the list it is created in
+		listview.make_new_doc = () => frappe.new_doc("Business Unit", LIST_TITLES[kind] ? { unit_type: kind } : {});
+		// marked for deletion are hidden by default, also when the menu applied the kind (the filters of the kind come first)
+		if (!listview._unit_defaults) {
+			listview._unit_defaults = true;
+			if (!listview.get_filter_value("deletion_mark")) listview.filter_area.add([["Business Unit", "deletion_mark", "=", 0]]);
+		}
 	},
 
 	onload(listview) {
-		if (!listview.filter_area.exists(["Business Unit", "deletion_mark", "=", 1]) && !listview.filter_area.exists(["Business Unit", "deletion_mark", "=", 0])) {
-			listview.filter_area.add([["Business Unit", "deletion_mark", "=", 0]]);
-		}
 		frappe.call({
 			method: `${BUSINESS_UNIT}.get_quick_filters`,
 			callback(r) {
