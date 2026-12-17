@@ -257,7 +257,7 @@ def form_field_changed(doc, fieldname: str, row_name=None, confirmed=None):
         return {"need_confirmation": True, "text": ex.text, "key": ex.key}
 
 
-_CREATE_CONTEXT_KEYS = ("parent", "group")
+_CREATE_CONTEXT_KEYS = ("parent", "group", "unit_type")  # unit_type: the kind of a Business Unit (T-2938)
 
 
 def _clean_create_context(context):

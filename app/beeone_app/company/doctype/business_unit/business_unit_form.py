@@ -55,7 +55,12 @@ def on_create_business_unit(doc):
     doc.is_group = 1 if _get(doc, "is_group") else 0
     doc.parent_business_unit = _get(doc, "parent_business_unit") or None
     # a group has no type; an element defaults to a warehouse unless a type was passed
-    doc.unit_type = None if doc.is_group else (_get(doc, "unit_type") or DEFAULT_TYPE)
+    # T-2938: the list of a kind («Склади», «Магазини», «Підрозділи») creates a unit of its kind
+    flags = doc.get("flags") if isinstance(doc, dict) else getattr(doc, "flags", None)
+    kind = ((flags or {}).get("create_context") or {}).get("unit_type")
+    if kind not in ("warehouse", "retail_store", "department"):
+        kind = None
+    doc.unit_type = None if doc.is_group else (kind or _get(doc, "unit_type") or DEFAULT_TYPE)
     doc.deletion_mark = 0
     doc.code = None
 
