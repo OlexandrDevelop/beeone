@@ -625,12 +625,13 @@ beeone_app.picker.DOCTYPES.forEach((doctype) => {
 		refresh(frm) {
 			const grid = frm.fields_dict.inventory && frm.fields_dict.inventory.grid;
 			if (!grid) return;
+			const buttons = grid.custom_buttons || {};
 			if (!beeone_app.picker.editable(frm)) {
-				grid.custom_buttons[__("Підбір")] && grid.custom_buttons[__("Підбір")].addClass("hidden");
+				buttons[__("Підбір")] && buttons[__("Підбір")].addClass("hidden");
 				return;
 			}
-			if (!grid.custom_buttons[__("Підбір")]) grid.add_custom_button(__("Підбір"), () => beeone_app.picker.open(frm));
-			else grid.custom_buttons[__("Підбір")].removeClass("hidden");
+			if (!buttons[__("Підбір")]) grid.add_custom_button(__("Підбір"), () => beeone_app.picker.open(frm));
+			else buttons[__("Підбір")].removeClass("hidden");
 			// the beeone table bar shows the custom buttons of the grid
 			if (window.beeone && beeone.form && beeone.form.render_tp) setTimeout(() => beeone.form.render_tp(frm), 0);
 		},

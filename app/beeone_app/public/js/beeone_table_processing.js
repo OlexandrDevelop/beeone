@@ -304,25 +304,31 @@ beeone_app.table_processing.write = function (frm, table, res) {
 
 // the button in the toolbar of every table of goods or services; hidden where the form does not allow editing
 $(document).on("form-refresh", (e, frm) => {
-	const T = beeone_app.table_processing;
-	if (!frm || !frm.fields_dict) return;
-	const label = __(T.LABEL);
-	let added = false;
-	T.tables(frm).forEach((df) => {
-		const control = frm.fields_dict[df.fieldname];
-		const grid = control && control.grid;
-		if (!grid) return;
-		const allowed = T.editable(frm) && (!grid.is_editable || grid.is_editable());
-		if (!allowed) {
-			grid.custom_buttons[label] && grid.custom_buttons[label].addClass("hidden");
-			return;
-		}
-		if (!grid.custom_buttons[label]) {
-			const button = grid.add_custom_button(label, () => T.open(frm, df.fieldname));
-			(button || grid.custom_buttons[label]).attr("title", label);
-			added = true;
-		} else grid.custom_buttons[label].removeClass("hidden");
-	});
-	// the beeone table bar shows the custom buttons of the grid
-	if (added && window.beeone && beeone.form && beeone.form.render_tp) setTimeout(() => beeone.form.render_tp(frm), 0);
+	try {
+		const T = beeone_app.table_processing;
+		if (!frm || !frm.fields_dict) return;
+		const label = __(T.LABEL);
+		let added = false;
+		T.tables(frm).forEach((df) => {
+			const control = frm.fields_dict[df.fieldname];
+			const grid = control && control.grid;
+			if (!grid) return;
+			// grid.custom_buttons exists only after the first add_custom_button
+			const buttons = grid.custom_buttons || {};
+			const allowed = T.editable(frm) && (!grid.is_editable || grid.is_editable());
+			if (!allowed) {
+				buttons[label] && buttons[label].addClass("hidden");
+				return;
+			}
+			if (!buttons[label]) {
+				const button = grid.add_custom_button(label, () => T.open(frm, df.fieldname));
+				(button || (grid.custom_buttons || {})[label]).attr("title", label);
+				added = true;
+			} else buttons[label].removeClass("hidden");
+		});
+		// the beeone table bar shows the custom buttons of the grid
+		if (added && window.beeone && beeone.form && beeone.form.render_tp) setTimeout(() => beeone.form.render_tp(frm), 0);
+	} catch (err) {
+		console.error(err);
+	}
 });
