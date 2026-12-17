@@ -50,11 +50,15 @@ class TestT2309DocumentHead(BeeOneTestCase):
             self.assertIn(needle, src)
 
     def test_prices_are_a_tab_and_not_a_dialog(self):
-        """T-2935: no button and no modal window «Ціни і валюта»; the fields are a group tab after «Additional»."""
+        """T-2935: no button and no modal window «Ціни і валюта»; the fields are the last tab of the head card (T-2941)."""
         src = Path(frappe.get_app_path("frappe", "public", "js", "beeone", "form", "index.js")).read_text(encoding="utf-8")
         for gone in ("F.open_details", 'btn("details"', "bf-details-dlg", "bf_details"):
             self.assertNotIn(gone, src, gone)
         self.assertLess(src.index("let more = groups.find"), src.index('key: "prices"'))
+        # T-2941: the tab belongs to the head card (header_groups); the groups of the tables get it only without a head
+        self.assertIn("hgroups = hgroups.concat([prices])", src)
+        self.assertIn("if (header_fields.length && !header_groups.length)", src)
+        self.assertIn('{ key: "more", label: more.label, fields: more.fields }', src)
         shipment = (Path(__file__).resolve().parents[2] / "sales" / "doctype" / "sales_shipment" / "sales_shipment.js").read_text(encoding="utf-8")
         self.assertNotIn("shipment_prices_dialog", shipment)
 

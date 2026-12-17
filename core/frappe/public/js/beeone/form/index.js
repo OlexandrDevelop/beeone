@@ -201,15 +201,27 @@ frappe.provide("beeone.form");
 		meta.fields.forEach((df) => {
 			if (!SKIP.includes(df.fieldtype) && !used.has(df.fieldname)) more.fields.push(df.fieldname);
 		});
-		// T-2935: «Prices and currency» is the last tab after «Additional»: the fields stay real fields of the form
-		if (details.length) groups.push({ key: "prices", label: (cfg && cfg.label) || "Prices and currency", tables: [], fields: details });
+		// T-2941: «Prices and currency» is the last tab of the head card (the tabs of the tables never carry it); a head
+		// without tabs gets them (Main | Additional | Prices and currency); the fields stay real fields of the form
+		const prices = { key: "prices", label: (cfg && cfg.label) || "Prices and currency", fields: details };
+		let hgroups = header_groups;
+		let tgroups = groups;
+		if (header_fields.length && !header_groups.length) {
+			hgroups = [{ key: "main", label: "Main", fields: header_fields }, { key: "more", label: more.label, fields: more.fields }];
+			tgroups = groups.filter((g) => g !== more);
+			if (more.tables && more.tables.length) tgroups.push(Object.assign({}, more, { fields: [] }));
+		}
+		if (details.length) {
+			if (hgroups.length) hgroups = hgroups.concat([prices]);
+			else tgroups = tgroups.concat([Object.assign({ tables: [] }, prices)]);
+		}
 		frm.bf_spec = Object.assign({}, src, {
 			header_fields,
-			header_groups,
+			header_groups: hgroups.filter((g) => g.fields.length),
 			service,
 			flags,
 			head: (src.head || []).filter((n) => !details.includes(n)),
-			groups: groups.filter((g) => g.fields.length || (g.tables && g.tables.length)),
+			groups: tgroups.filter((g) => g.fields.length || (g.tables && g.tables.length)),
 			tables,
 			comment,
 			totals: (src.totals || []).filter((t) => known.has(t[0])),
