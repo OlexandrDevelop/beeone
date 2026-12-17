@@ -39,15 +39,23 @@ beeone_app.table_processing.PARAMS = {
 beeone_app.table_processing.ORDER_LABELS = { item_name: "Назва", item: "Код", qty: "Кількість", price: "Ціна", amount: "Сума" };
 
 frappe.dom.set_style(`
+.hftp-dialog .modal-dialog{max-width:min(95vw,1600px);width:95vw}
 .hftp-wrap{max-height:56vh;overflow:auto;border:1px solid var(--border-color);border-radius:8px}
 .hftp-wrap table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.hftp-wrap th{position:sticky;top:0;background:var(--subtle-fg,#f6f8fb);text-align:right;padding:6px 8px;font-weight:550;white-space:nowrap}
-.hftp-wrap td{padding:5px 8px;text-align:right;border-top:1px solid var(--border-color)}
+.hftp-wrap th{position:sticky;top:0;z-index:1;background:var(--subtle-fg,#f6f8fb);text-align:right;padding:6px 8px;font-weight:550;white-space:nowrap}
+.hftp-wrap td{padding:4px 8px;text-align:right;border-top:1px solid var(--border-color);white-space:nowrap;vertical-align:middle}
 .hftp-wrap th:nth-child(-n+3),.hftp-wrap td:nth-child(-n+3){text-align:left}
+.hftp-wrap td.hftp-name{white-space:normal;min-width:320px;width:100%}
+.hftp-wrap td.hftp-name span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
 .hftp-wrap tr.off td{color:var(--text-light)}
 .hftp-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
-.hftp-wrap input.hftp-cell,.hftp-wrap select.hftp-cell{width:100%;min-width:70px;text-align:right;border:1px solid var(--border-color);border-radius:4px;padding:2px 6px;background:var(--control-bg,#fff)}
 .hftp-bar .frappe-control{margin:0}
+.hftp-bar .form-group{margin:0}
+.hftp-bar .btn,.hftp-bar .form-control{height:30px;box-sizing:border-box}
+.hftp-bar .btn{display:inline-flex;align-items:center}
+.hftp-wrap input.hftp-cell,.hftp-wrap select.hftp-cell{width:100%;min-width:60px;text-align:right;border:1px solid transparent;border-radius:4px;padding:2px 6px;background:transparent;box-shadow:none;color:inherit;height:28px}
+.hftp-wrap input.hftp-cell:hover,.hftp-wrap select.hftp-cell:hover{border-color:var(--border-color)}
+.hftp-wrap input.hftp-cell:focus,.hftp-wrap select.hftp-cell:focus{border-color:var(--primary,#2f6fed);outline:none;background:var(--control-bg,#fff)}
 .hftp-foot{display:flex;gap:18px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .hftp-sums{margin-left:auto;display:flex;gap:18px}
 `, "hf-table-processing");
@@ -168,7 +176,8 @@ beeone_app.table_processing.Window = class {
 			if (fieldname === "source_name") return; // made by build_source() once the kind of document is chosen
 			let label = fieldname;
 			if (options === "@doctype") options = this.frm.doctype;
-			if (options === "@steps") options = T.ROUND_STEPS.join("\n");
+			if (options === "@sources") options = [{ value: "", label: "" }].concat((this.ctx.source_doctypes || []).map((d) => ({ value: d.name, label: __(d.label) })));
+				if (options === "@steps") options = T.ROUND_STEPS.join("\n");
 			if (options === "@keys") options = this.ctx.order_keys.map((k) => ({ value: k, label: __(T.ORDER_LABELS[k] || k) }));
 			label = {
 				source_doctype: "Вид документа", source_name: "Документ", percent: "Відсоток", price_type: "Вид цін", amount: "Сума", step: "Округлити до",
@@ -214,7 +223,8 @@ beeone_app.table_processing.Window = class {
 	}
 
 	draw() {
-		const cols = this.ctx.columns;
+		// the coefficient says nothing when it is 1 everywhere
+		const cols = this.ctx.columns.filter((c) => c.fieldname !== "conversion_factor" || this.rows.some((r) => flt(r.conversion_factor || 1) !== 1));
 		const editable = this.ctx.edit_fields || [];
 		const fmt = (row, c, i) => {
 			const v = row[c.fieldname];
@@ -222,10 +232,13 @@ beeone_app.table_processing.Window = class {
 				const esc = frappe.utils.escape_html;
 				if (c.fieldname === "vat_rate")
 					return `<select class="hftp-cell" data-i="${i}" data-f="vat_rate">${(this.ctx.vat_rates || []).map((x) => `<option value="${esc(x.name)}" ${x.name === v ? "selected" : ""}>${esc(x.vat_name || x.name)}</option>`).join("")}</select>`;
-				const shown = ["Currency", "Float", "Percent"].includes(c.fieldtype) ? (v == null ? "" : flt(v)) : v || "";
+				const shown = ["Currency", "Float", "Percent"].includes(c.fieldtype) ? (v == null || v === "" ? "" : format_number(v, null, 2)) : v || "";
 				return `<input class="hftp-cell" data-i="${i}" data-f="${c.fieldname}" value="${esc(String(shown))}">`;
 			}
-			if (c.fieldname === "item") return frappe.utils.escape_html(row._item_title || v || "");
+			if (c.fieldname === "item") {
+					const t = frappe.utils.escape_html(row._item_title || v || "");
+					return `<span title="${t}">${t}</span>`;
+				}
 			if (v == null || v === "") return "";
 			if (["Currency", "Float", "Percent"].includes(c.fieldtype)) return format_number(v, null, 2);
 			return frappe.utils.escape_html(String(v));
@@ -233,7 +246,7 @@ beeone_app.table_processing.Window = class {
 		const head = cols.map((c) => `<th>${frappe.utils.escape_html(c.label)}</th>`).join("");
 		const body = this.rows
 			.map((row, i) => `<tr class="${this.checked.has(i) ? "" : "off"}"><td><input type="checkbox" data-i="${i}" ${this.checked.has(i) ? "checked" : ""}></td>
-				<td>${i + 1}</td>${cols.map((c) => `<td>${fmt(row, c, i)}</td>`).join("")}</tr>`)
+				<td>${i + 1}</td>${cols.map((c) => `<td class="${c.fieldname === "item" ? "hftp-name" : ""}">${fmt(row, c, i)}</td>`).join("")}</tr>`)
 			.join("");
 		this.$body.find(".hftp-wrap").html(`<table><thead><tr><th><input type="checkbox" class="hftp-all"></th><th>№</th>${head}</tr></thead><tbody>${body}</tbody></table>`);
 		this.$body.find(".hftp-all").prop("checked", this.rows.length > 0 && this.checked.size === this.rows.length).on("change", (e) => {
