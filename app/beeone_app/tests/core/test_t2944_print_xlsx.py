@@ -50,7 +50,7 @@ class TestPrintXlsx(BeeOneTestCase):
 		self.assertIn("C4:C5", merged)  # rowspan
 		self.assertIn("A7:B7", merged)
 		self.assertTrue(ws["A4"].font.bold)
-		self.assertIsNotNone(ws["B4"].border.left.style)  # border reaches the merged area
+		self.assertIsNotNone(ws["B4"].border.right.style)  # border reaches the merged area
 
 		self.assertEqual(ws["B6"].value, 10)
 		self.assertEqual(ws["C6"].value, 1234.56)
