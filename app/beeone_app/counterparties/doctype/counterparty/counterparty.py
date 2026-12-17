@@ -135,7 +135,7 @@ class Counterparty(BeeOneCatalog):
     def _check_branch_code(self):
         code = self.branch_code
         if code and not (len(code) == 4 and code.isascii() and code.isdigit()):
-            frappe.throw(_("Ознака філії має містити 4 цифри"))
+            frappe.throw(_("Код філії має містити 4 цифри"))
 
     def _check_unmark_under_marked_group(self):
         """An element leaves the deletion mark only after its group does."""
@@ -193,7 +193,7 @@ class Counterparty(BeeOneCatalog):
 
     def _forbid_delete_predefined(self):
         if self.is_predefined():
-            frappe.throw(_("Предвизначений елемент видаляти заборонено"), title=_("Predefined Element"))
+            frappe.throw(_("Елемент, визначений заздалегідь, видаляти заборонено"), title=_("Predefined Element"))
 
     def _check_predefined(self):
         """Rules of the predefined «Роздрібний покупець»; the name stays editable."""
@@ -201,12 +201,12 @@ class Counterparty(BeeOneCatalog):
             return
         if self.get("deletion_mark"):
             frappe.throw(
-                _("Предвизначений елемент не можна позначити на видалення"),
+                _("Елемент, визначений заздалегідь, не можна позначити на видалення"),
                 title=_("Predefined Element"),
             )
         if self.counterparty_kind != "individual":
             frappe.throw(
-                _("Для предвизначеного елемента „Роздрібний покупець“ вид контрагента — лише „Фізична особа“")
+                _("Для елемента „Роздрібний покупець“ вид контрагента — лише „Фізична особа“")
             )
         # edrpou is read-only for the element: a submitted change is not applied
         if not self.is_new():

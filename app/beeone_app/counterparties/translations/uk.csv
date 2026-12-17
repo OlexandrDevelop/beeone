@@ -217,3 +217,6 @@ Legacy: computed from the payment terms,Застаріле: обчислюєть
 Legacy: the credit line in the settlement currency,Застаріле: кредитна лінія у валюті розрахунків
 Prices and Discounts,Ціни і знижки
 The first VAT event is counted per order of the contract,"Перша подія ПДВ — окремо за кожним замовленням, інакше за договором у цілому"
+Deletion Mark,Позначка на видалення,Counterparty
+Is Group,Це група,Counterparty
+Parent Counterparty,Батьківська група,Counterparty

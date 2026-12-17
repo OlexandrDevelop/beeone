@@ -97,6 +97,7 @@
    "fieldname": "bank_mfo",
    "fieldtype": "Data",
    "label": "Bank MFO",
+   "depends_on": "bank",
    "is_virtual": 1,
    "read_only": 1,
    "no_copy": 1

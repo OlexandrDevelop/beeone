@@ -53,7 +53,7 @@ frappe.ui.form.on("Organization", {
 					frappe.route_options = { owner_type: "organization", owner: frm.doc.name };
 					frappe.set_route("List", "Bank Account");
 				},
-				__("Open")
+				__("Open", null, "company")
 			);
 			frm.add_custom_button(
 				__("Cash Boxes"),
@@ -61,7 +61,7 @@ frappe.ui.form.on("Organization", {
 					frappe.route_options = { organization: frm.doc.name };
 					frappe.set_route("List", "Cash Box");
 				},
-				__("Open")
+				__("Open", null, "company")
 			);
 		}
 		render_related(frm, "policy_list", "Accounting Policy", ["valid_from", "tax_system", "vat_payer", "cost_method"], policy_label, true);
