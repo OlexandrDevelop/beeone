@@ -67,7 +67,7 @@ class TestPrintXlsx(BeeOneTestCase):
 	def test_nested_layout_table_is_flattened(self):
 		html = "<table><tr><td><table><tr><td>Inner</td></tr></table>Tail</td></tr></table>"
 		ws = _load(html_to_xlsx(html))
-		self.assertEqual([ws["A1"].value, ws["A2"].value], ["Inner", "Tail"])
+		self.assertEqual([ws["A1"].value, ws["A3"].value], ["Inner", "Tail"])
 
 	def test_endpoint_returns_xlsx(self):
 		todo = frappe.get_doc(doctype="ToDo", description="xlsx export 1 234", allocated_to="Administrator").insert()

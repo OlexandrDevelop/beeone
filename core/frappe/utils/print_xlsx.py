@@ -125,6 +125,7 @@ class _Converter:
 		self.row = 1
 		self.widths: dict[int, int] = {}
 		self.buffer: list[tuple[str, bool]] = []
+		self.after_text = False
 
 	def build(self) -> bytes:
 		self.walk(self.soup)
@@ -159,17 +160,23 @@ class _Converter:
 
 	def flush(self):
 		pieces, self.buffer = self.buffer, []
-		text = "".join(p[0] for p in pieces)
-		meaningful = [p for p in pieces if p[0].strip()]
-		bold = bool(meaningful) and all(p[1] for p in meaningful)
-		for line in _clean(text).split("\n"):
-			line = line.strip()
-			if line:
-				cell = self.ws.cell(row=self.row, column=1)
-				self.set_value(cell, line)
-				if bold:
-					cell.font = Font(bold=True)
-				self.row += 1
+		lines: list[list[tuple[str, bool]]] = [[]]
+		for text, bold in pieces:
+			for index, part in enumerate(text.split("\n")):
+				if index:
+					lines.append([])
+				lines[-1].append((part, bold))
+		for line in lines:
+			text = _clean("".join(p[0] for p in line)).replace("\n", " ")
+			if not text:
+				continue
+			meaningful = [p for p in line if p[0].strip()]
+			cell = self.ws.cell(row=self.row, column=1)
+			self.set_value(cell, text)
+			if all(p[1] for p in meaningful):
+				cell.font = Font(bold=True)
+			self.row += 1
+			self.after_text = True
 
 	# tables
 
@@ -182,6 +189,9 @@ class _Converter:
 					self.flush()
 			return
 
+		if self.after_text:
+			self.row += 1
+		self.after_text = False
 		bordered = _table_has_border(table)
 		occupied: set[tuple[int, int]] = set()
 		start = self.row
