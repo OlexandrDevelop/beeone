@@ -20,7 +20,11 @@ frappe.ui.form.on("Business Unit", {
 		if (frm.doc.is_group) return;
 		frm.set_df_property("unit_type", "hidden", kind ? 1 : 0);
 		if (!kind) return;
-		if (frm.is_new()) frm.page.set_title(kind.new);
+		// the head of the form already drew its title before this handler: draw it again with the kind of the unit
+		if (frm.is_new() && frm.toolbar) {
+			frm.toolbar.set_title();
+			frm.page.clear_indicator();
+		}
 	},
 
 	setup(frm) {
