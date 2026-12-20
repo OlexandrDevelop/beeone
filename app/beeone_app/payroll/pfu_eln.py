@@ -21,6 +21,8 @@ from frappe.utils import getdate, nowdate
 from beeone_app.payroll.print_format.absence_forms import SICK_KINDS
 
 FACILITY_TAGS = ("HOSPITAL_NAME", "HOSP_NAME", "ZOZ_NAME", "MED_ORG_NAME", "MEDICAL_FACILITY", "LPU_NAME")
+# T-3032: the key of the primary certificate in the record of a continuation (the portal names it differently by export)
+PRIMARY_TAGS = ("WIC_PREV_NUM", "WIC_PRIMARY_NUM", "PREV_WIC_NUM", "WIC_PARENT_NUM", "WIC_FIRST_NUM")
 FORMAT_VERSION = "beeone-pfu-claim/1"
 
 
@@ -133,6 +135,9 @@ def _create(organization, record):
     employee, reason = _employee(organization, tax_id, date_from)
     if not employee:
         return None, reason
+    primary = next((record[t] for t in PRIMARY_TAGS if record.get(t) and record[t] != number), "")
+    if len(primary) > 40:
+        return None, _("Невірний номер первинного листка")
     facility = next((record[t] for t in FACILITY_TAGS if record.get(t)), "")
     doc = frappe.get_doc({
         "doctype": "Sick Leave",
@@ -142,6 +147,7 @@ def _create(organization, record):
         "sick_kind": kind,
         "certificate_number": number,
         "medical_facility": facility[:200],
+        "primary_certificate_number": primary,
         "date_from": date_from,
         "date_to": date_to,
         "comment": _comment(record),
@@ -161,7 +167,8 @@ def import_records(organization, records):
     frappe.has_permission("Sick Leave", "create", throw=True)
     frappe.get_doc("Organization", organization).check_permission("read")
     created, skipped = [], []
-    for record in records:
+    # a continuation is created after its primary sheet, which may be in the same file
+    for record in sorted(records, key=lambda r: r.get("WIC_DT_BEGIN") or ""):
         name, reason = _create(organization, record)
         if name:
             created.append({"certificate": record.get("WIC_NUM"), "name": name})

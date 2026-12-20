@@ -17,6 +17,8 @@
   "employee",
   "sick_kind",
   "certificate_number",
+  "primary_certificate_number",
+  "continuation_of",
   "medical_facility",
   "column_break_head",
   "date_from",
@@ -110,6 +112,20 @@
    "fieldtype": "Data",
    "label": "Certificate Number",
    "length": 40
+  },
+  {
+   "fieldname": "primary_certificate_number",
+   "fieldtype": "Data",
+   "label": "Primary Certificate Number",
+   "length": 40,
+   "description": "Continuation of a sick leave: the number of the primary certificate"
+  },
+  {
+   "fieldname": "continuation_of",
+   "fieldtype": "Link",
+   "label": "Continuation Of",
+   "options": "Sick Leave",
+   "no_copy": 1
   },
   {
    "fieldname": "medical_facility",

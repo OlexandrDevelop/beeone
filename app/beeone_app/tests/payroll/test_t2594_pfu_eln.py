@@ -152,3 +152,43 @@ class TestPfuEln(BeeOneTestCase):
 
     def test_the_facility_column_is_in_the_database(self):
         self.assertTrue(frappe.db.has_column("Sick Leave", "medical_facility"))
+
+
+class TestSickContinuation(TestPfuEln):
+    """T-3032 AC1: a continuation pays no employer days and takes the average of the primary sheet
+    (ЗУ № 1105-XIV ст. 22; Порядок № 1266)."""
+
+    def test_continuation_by_the_primary_number_pays_the_fund_only(self):
+        primary = self._posted()  # 02.03–11.03: 5 employer days × 500 = 2 500, 5 fund days × 500 = 2 500
+        self.assertEqual((primary.employer_days, primary.employer_amount, primary.fund_amount), (5, 2500, 2500))
+        result = pfu_eln.import_records(self.organization, [
+            self._record("1234567-12345678-2", WIC_DT_BEGIN="2026-03-12", WIC_DT_END="2026-03-21",
+                         WIC_PREV_NUM="1234567-12345678-1")])
+        self.assertEqual(result["skipped"], [])
+        doc = frappe.get_doc("Sick Leave", result["created"][0]["name"])
+        self.assertEqual(doc.continuation_of, primary.name)
+        # 10 fund days × 500 (the average of the primary sheet), nothing for the employer (949 stays 2 500)
+        self.assertEqual((doc.employer_days, doc.employer_amount, doc.fund_days, doc.fund_amount, doc.average_daily),
+                         (0, 0, 10, 5000, 500))
+        self.assertEqual((str(doc.period_from), str(doc.period_to), doc.total_earnings, doc.total_days),
+                         ("2026-01-01", "2026-02-28", 29500, 59))
+        self.assertEqual({r.earning_kind for r in doc.distribution}, {"sick_pay_fund"})
+
+    def test_continuation_in_the_same_file_and_the_missing_primary(self):
+        result = pfu_eln.import_records(self.organization, [
+            self._record("N-2", WIC_DT_BEGIN="2026-03-12", WIC_DT_END="2026-03-21", WIC_PREV_NUM="N-1"),
+            self._record("N-1"),
+            self._record("N-4", WIC_DT_BEGIN="2026-05-12", WIC_DT_END="2026-05-21", WIC_PREV_NUM="NOPE")])
+        self.assertEqual([r["certificate"] for r in result["created"]], ["N-1", "N-2"])
+        self.assertEqual([r["certificate"] for r in result["skipped"]], ["N-4"])
+        second = frappe.get_doc("Sick Leave", result["created"][1]["name"])
+        self.assertEqual((second.employer_days, second.fund_days), (0, 10))
+
+    def test_short_primary_leaves_the_rest_of_the_five_days(self):
+        # a primary of 3 days: the employer pays 3, the continuation the remaining 2 of the first five
+        result = pfu_eln.import_records(self.organization, [
+            self._record("S-1", WIC_DT_END="2026-03-04"),
+            self._record("S-2", WIC_DT_BEGIN="2026-03-05", WIC_DT_END="2026-03-10", WIC_PREV_NUM="S-1")])
+        first, second = (frappe.get_doc("Sick Leave", r["name"]) for r in result["created"])
+        self.assertEqual((first.employer_days, first.fund_days), (3, 0))
+        self.assertEqual((second.employer_days, second.fund_days), (2, 4))

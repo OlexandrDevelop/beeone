@@ -5574,3 +5574,6 @@ Reported to STS (20-OPP),Повідомлено ДПС (20-ОПП)
 Структурна одиниця „{значення}“ не є підрозділом,„{значення}“ — не підрозділ
 This print format cannot be exported to Excel.,Цю друковану форму не можна вивантажити в Excel.
 Received Amount,Зараховано (куплено / отримано)
+Primary Certificate Number,Номер первинного листка
+Continuation Of,Продовження листка
+Continuation of a sick leave: the number of the primary certificate,Продовження листка непрацездатності: номер первинного листка

@@ -450,6 +450,49 @@ def sick_percent(kind, years):
     return Decimal(100)
 
 
+def primary_sick_leave(doc):
+    """T-3032: the primary sick leave of a continuation (ЗУ № 1105-XIV ст. 22; Порядок № 1266): the link, or the one found
+    by the number of the primary certificate. None for a primary sick leave."""
+    name = doc.get("continuation_of")
+    number = (doc.get("primary_certificate_number") or "").strip()
+    if not name and not number:
+        return None
+    if not name:
+        name = frappe.db.get_value("Sick Leave", {"certificate_number": number, "employee": doc.employee,
+                                                   "docstatus": ["<", 2], "name": ["!=", doc.name or ""]}, "name")
+        if not name:
+            frappe.throw(_("Первинний листок {0} не знайдено: створіть його або приберіть номер первинного листка").format(number))
+        doc.continuation_of = name
+    primary = frappe.db.get_value("Sick Leave", name, ["name", "employee", "sick_kind", "date_from", "continuation_of",
+                                                       "docstatus"], as_dict=True)
+    if not primary or primary.docstatus == 2 or primary.name == doc.name:
+        frappe.throw(_("Первинний листок {0} недоступний").format(name))
+    if primary.employee != doc.employee or primary.sick_kind != doc.sick_kind:
+        frappe.throw(_("Продовження має бути того самого працівника і виду, що первинний листок {0}").format(name))
+    if primary.continuation_of:
+        frappe.throw(_("Первинним вкажіть перший листок випадку, а не продовження {0}").format(name))
+    if getdate(primary.date_from) >= getdate(doc.date_from):
+        frappe.throw(_("Продовження має починатися після початку первинного листка {0}").format(name))
+    return frappe.get_doc("Sick Leave", name)
+
+
+def _continue_primary(doc, primary):
+    """T-3032: a continuation takes the average pay, the period and the percent of the primary sick leave and pays the
+    employer only the part of the first 5 days that the earlier sheets of the case did not use."""
+    used = _dec(primary.employer_days)
+    for row in frappe.get_all("Sick Leave", filters={"continuation_of": primary.name, "docstatus": ["<", 2],
+                                                       "date_from": ["<", doc.date_from], "name": ["!=", doc.name or ""]},
+                              fields=["employer_days"]):
+        used += _dec(row.employer_days)
+    doc.set("earnings", [])
+    for r in primary.earnings:
+        doc.append("earnings", {k: r.get(k) for k in ("month", "earnings", "days", "counted", "is_manual", "note")})
+    doc.period_from, doc.period_to = primary.period_from, primary.period_to
+    doc.total_earnings, doc.total_days = primary.total_earnings, primary.total_days
+    doc.average_daily = primary.average_daily
+    return max(EMPLOYER_DAYS - int(used), 0)
+
+
 def calculate_sick(doc):
     from beeone_app.payroll import sick_insurance as insurance
     from beeone_app.payroll.insurance import employment_on
@@ -465,18 +508,22 @@ def calculate_sick(doc):
     if doc.get("care_for_chornobyl_child") and (doc.sick_kind not in ("illness", "child_care") or not privileged
                                                or doc.sick_benefit_category != "chornobyl_child_care"):
         frappe.throw(_("The Chornobyl child benefit applies only to care for an affected child under 14"))
-    employer = days[:EMPLOYER_DAYS] if doc.sick_kind in EMPLOYER_KINDS and not doc.get("care_for_chornobyl_child") else []
+    primary = primary_sick_leave(doc)
+    left = _continue_primary(doc, primary) if primary else EMPLOYER_DAYS
+    employer = days[:left] if doc.sick_kind in EMPLOYER_KINDS and not doc.get("care_for_chornobyl_child") else []
     fund = days[len(employer):]
     doc.employer_days, doc.fund_days = len(employer), len(fund)
     percent = Decimal(100) if privileged else sick_percent(doc.sick_kind, int(_dec(doc.insurance_years)))
+    if primary:
+        percent = _dec(primary.percent)
     if privileged:
         insurance.warn(doc, "Sick benefit category applies: payment is 100% regardless of service")
     doc.percent = float(percent)
-    average = apply_average(doc, sick=True)
-    last_month = get_last_day(add_months(get_first_day(doc.date_from), -1))
+    average = _dec(doc.average_daily) if primary else apply_average(doc, sick=True)
+    last_month = get_last_day(add_months(get_first_day(primary.date_from if primary else doc.date_from), -1))
     max_base = insurance.rate_on(last_month)["max_base"]
     daily_cap = _cents(max_base / Decimal("30.44"))
-    if average > daily_cap:
+    if average > daily_cap and not primary:
         average = daily_cap
         doc.average_daily = float(average)
         insurance.warn(doc, "Sick leave maximum SSC base limit applied")
@@ -506,6 +553,7 @@ def calculate_sick(doc):
     for row in sorted(rows, key=lambda r: (r["month"], r["earning_kind"] != SICK_EMPLOYER)):
         doc.append("distribution", row)
     # A daily cap alone can exceed the monthly base in a 31-day month. The cap is shared by both payers.
+    max_base = insurance.rate_on(get_last_day(add_months(get_first_day(doc.date_from), -1)))["max_base"]
     for month in {r.month for r in doc.distribution}:
         parts = [r for r in doc.distribution if r.month == month]
         total = sum((_dec(r.amount) for r in parts), Decimal(0))

@@ -66,7 +66,7 @@ def document_ssc_base(doc, employee):
 def worked_whole_month_on_main(employee, year, month):
     """True when the minimum base applies (T-2830, А7): the Employee History shows the employee working on the first
     and the last day of the month with employment_type main on every record that covers the month, and the month has no
-    day of a vacation without pay (unpaid, maternity, childcare). The dismissal on the last day of the month keeps the
+    day of a vacation without pay (unpaid, maternity, childcare) or of a maternity sick leave (ЗУ № 2464 ст. 8 ч. 5). The dismissal on the last day of the month keeps the
     month whole: the day of the dismissal is a working day (КЗпП ст. 47). A sick leave keeps the minimum base."""
     from beeone_app.payroll.absences import UNPAID_VACATIONS, _posted
 
@@ -87,7 +87,10 @@ def worked_whole_month_on_main(employee, year, month):
     ]
     if not all(r.is_working and r.employment_type == "main" for r in covering):
         return False
-    return not any(v.vacation_kind in UNPAID_VACATIONS for v in _posted("Vacation", employee, first, last))
+    if any(v.vacation_kind in UNPAID_VACATIONS for v in _posted("Vacation", employee, first, last)):
+        return False
+    # T-3032: the maternity leave is a Sick Leave of the kind «maternity» (the vacation of the same days is not allowed)
+    return not any(v.sick_kind == "maternity" for v in _posted("Sick Leave", employee, first, last))
 
 
 def vacation_ssc_shift(doc, employee, period):

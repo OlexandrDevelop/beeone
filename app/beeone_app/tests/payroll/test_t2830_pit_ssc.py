@@ -191,6 +191,18 @@ class TestSSCMinimumBase(PayrollCase):
         self.assertTrue(worked_whole_month_on_main(sick, 2026, 3))
         self.assertEqual(self.ssc(sick)["amount"], Decimal("1902.34"))
 
+    def test_maternity_sick_leave_drops_the_minimum_base(self):
+        # T-3032: the maternity benefit 8 200 of April is not the pay of the month; the base stays the actual 5 000
+        # (ЗУ № 2464 ст. 8 ч. 5), not 8 647; 5 000 × 22 % = 1 100.00
+        employee = self.employee()
+        self.absence("Sick Leave", employee=employee, sick_kind="maternity", date_from="2026-03-10", date_to="2026-07-12")
+        for month in (3, 4):
+            self.assertFalse(worked_whole_month_on_main(employee, 2026, month))
+        result = self.ssc(employee)
+        self.assertEqual((result["effective_base_month"], result["amount"]), (Decimal("5000.00"), Decimal("1100.00")))
+        # a month after the leave is whole again
+        self.assertTrue(worked_whole_month_on_main(employee, 2026, 8))
+
 
 class TestMinWageTopupStorno(PayrollCase):
     """AC3: posted March 6 000 salary + 2 647 top-up; a later document of March raises the pay."""
