@@ -122,6 +122,9 @@ def _row(doc, chart, entry: dict, line_no: int) -> dict:
         "is_manual": entry.get("is_manual") or 0,
         "equity_change_kind": entry.get("equity_change_kind") or None,
     }
+    if entry.get("date"):
+        # an entry of its own date (the VAT first event of a commission sale, T-3049); the time stays that of the document
+        row["posting_date"] = entry["date"]
     for side, suffix in _SIDES:
         part = normalized[side]
         if not part:

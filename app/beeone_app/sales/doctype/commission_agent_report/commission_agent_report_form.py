@@ -10,7 +10,8 @@ Source of truth: docs/продажі/звіт-комісіонера.md (А12, �
 """
 
 import frappe
-from frappe.utils import add_months, get_first_day, get_last_day, nowdate
+from frappe import _
+from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
 
 from beeone_app.core.forms import on_change, on_create, totals
 from beeone_app.sales.doctype.customer_order import pricing
@@ -46,6 +47,9 @@ def recalculate(doc):
     """А12 for every row and the totals of the header."""
     header_percent = pricing._get(doc, "commission_percent")
     for row in _rows(doc):
+        if not pricing._get(row, "shipment_date") and pricing._get(doc, "period_to"):
+            # the default of the shipment date of a row is the end of the report period
+            pricing._set(row, "shipment_date", pricing._get(doc, "period_to"))
         if pricing._get(row, "row_commission_percent") is None:
             pricing._set(row, "row_commission_percent", header_percent or 0)
         _count_row(doc, row)
@@ -54,6 +58,19 @@ def recalculate(doc):
     document_amount = pricing._dec(pricing._get(doc, "document_amount"))
     pricing._set(doc, "commission_amount", float(pricing._round2(commission)))
     pricing._set(doc, "payable_amount", float(pricing._round2(document_amount - commission)))
+
+
+def check_shipment_dates(doc):
+    """The shipment date of a row (the first event of VAT, Tax Code art. 187.1) lies in the report period and is not later
+    than the date of the report: period_from ≤ shipment_date ≤ posting_date."""
+    period_from, posting_date = getdate(doc.get("period_from")), getdate(doc.get("posting_date"))
+    for row in _rows(doc):
+        value = pricing._get(row, "shipment_date")
+        if not value:
+            continue
+        day = getdate(value)
+        if (period_from and day < period_from) or (posting_date and day > posting_date):
+            frappe.throw(_("Shipment date of a row is outside the report period or later than the report date"))
 
 
 @on_create(DOCTYPE)

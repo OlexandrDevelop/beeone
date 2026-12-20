@@ -17,8 +17,12 @@ docs/фінанси/регістр-доходи-і-витрати.md.
 * Serial numbers are not written (the number stays «Відвантажено»).
 
 An expense is written with a negative quantity and amount, a receipt with a positive one. Cancelling and editing in
-place are done by the platform from the lists returned by `make_movements`. The VAT first event and the accounting
-entries are separate registers of the same section and are not written here.
+place are done by the platform from the lists returned by `make_movements`. The accounting entries are separate
+and are not written here.
+* «ПДВ: перша подія» (T-3049, ПКУ ст. 187.1, 189.4): a receipt «issued» / «goods_shipment» per shipment date of the rows
+  (`shipment_date`, the date of the report when empty) and VAT rate; the VAT is the part not covered by earlier payments
+  of the deal; the event date is the shipment date, not the date of the report. The buyer is unknown to the principal,
+  so the tax number of the buyer is not checked.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -33,7 +37,9 @@ CONSIGNMENT = "Consignment Stock"
 SALES = "Sales Register"
 SETTLEMENTS = "Customer Settlements"
 INCOME = "Income Expense"
-MOVEMENT_REGISTERS = [CONSIGNMENT, SALES, SETTLEMENTS, INCOME]
+FIRST_EVENT = "VAT First Event"
+MOVEMENT_REGISTERS = [CONSIGNMENT, SALES, SETTLEMENTS, INCOME, FIRST_EVENT]
+EVENT_KIND = "goods_shipment"  # «Відвантаження»
 BY_DOCUMENTS = "by_documents"
 REVENUE_ITEM = "sales_revenue"
 COST_ITEM = "cost_of_goods"
@@ -301,6 +307,48 @@ def income_movements(doc):
     return rows
 
 
+def first_event_movements(doc) -> list[dict]:
+    """Receipt «issued» of the VAT first event per (shipment date, VAT rate); empty for a non-payer or a non-taxable report."""
+    from beeone_app.company.policy import is_vat_payer
+    from beeone_app.company.settings import is_enabled
+    from beeone_app.ledger.postings import commission_agent_report as zkn
+
+    if not is_enabled("use_vat_accounting") or doc.get("vat_taxation") != "taxable":
+        return []
+    if not is_vat_payer(doc.get("organization"), doc.get("posting_date")):
+        return []
+    rows = [row for _no, row in _rows(doc) if pricing._dec(row.get("vat_amount")) > 0]
+    total_vat = sum((pricing._dec(row.get("vat_amount")) for row in rows), Decimal(0))
+    if total_vat <= 0:
+        return []
+    share = zkn._event_first_vat(doc, total_vat) / total_vat  # the part not covered by the earlier payments
+    factor = _factor(doc)
+    grouped: dict = {}
+    for row in rows:
+        day = str(row.get("shipment_date") or doc.get("posting_date"))
+        entry = grouped.setdefault((day, row.get("vat_rate")), [Decimal(0), Decimal(0)])
+        entry[0] += _amount_without_vat(doc, row)
+        entry[1] += pricing._dec(row.get("vat_amount"))
+    return [
+        {
+            "organization": doc.get("organization"),
+            "direction": "issued",
+            "counterparty": doc.get("counterparty"),
+            "contract": doc.get("contract"),
+            "event_document_type": DOCTYPE,
+            "event_document": doc.name,
+            "vat_rate": rate,
+            "event_kind": EVENT_KIND,
+            "base": _money(base * factor * share),
+            "vat_amount": _money(vat * factor * share),
+            "event_date": day,
+            "movement": "receipt",
+        }
+        for (day, rate), (base, vat) in sorted(grouped.items(), key=lambda kv: kv[0][0])
+        if _money(vat * factor * share)
+    ]
+
+
 def make_movements(doc) -> dict[str, list[dict]]:
     """Rows of every register of the document: the list the platform posts, cancels and rewrites."""
     return {
@@ -308,4 +356,5 @@ def make_movements(doc) -> dict[str, list[dict]]:
         SALES: sales_movements(doc),
         SETTLEMENTS: settlement_movements(doc),
         INCOME: income_movements(doc),
+        FIRST_EVENT: first_event_movements(doc),
     }

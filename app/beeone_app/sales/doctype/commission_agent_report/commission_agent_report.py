@@ -28,6 +28,11 @@ class CommissionAgentReport(BeeOneDocument):
 
         recalculate(self)
 
+    def validate(self):
+        from beeone_app.sales.doctype.commission_agent_report.commission_agent_report_form import check_shipment_dates
+
+        check_shipment_dates(self)
+
     def make_movements(self):
         from beeone_app.sales.doctype.commission_agent_report.commission_agent_report_movements import make_movements
 

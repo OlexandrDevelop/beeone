@@ -17,6 +17,8 @@ Rules:
   Дт РО(дохід, Н) (НГ) Кт 6432 (first event) / 6431 (covered by a prepayment) (К; ДР), as ВН-3
   Amount: VAT of the row (ПДВ продажу), source: ТЧ (table:inventory).
   Content: «ПДВ з доходу».
+  Date (T-3049, ПКУ ст. 187.1, 189.4): the entry is dated by `shipment_date` of the row (the shipment to the buyer by the
+  commission agent — the first event), not by the date of the report; a row without it takes the date of the report.
 - ЗКН-3: Cost of goods sold by commission agent:
   Дт РО(собівартість, Н) (НГ) Кт РО(запаси на комісії, Н) (Н; К)
   Amount: cost of goods sold (собівартість проданих), qty: qty_cr.
@@ -248,6 +250,7 @@ def rule_zkn_2(ctx: PostingContext) -> list[dict]:
     rows = [r for r in doc.get("inventory") or [] if _d(_field(r, "vat_amount")) > 0]
     first, rest = _row_parts(doc, rows).get(int(_field(row, "idx") or 0), (vat_amount, Decimal(0)))
     out = []
+    date = _shipment_date(doc, row)
     for code, amount in ((fe.account("6432", "643"), first), (fe.account("6431", "643"), rest)):
         if amount <= 0:
             continue
@@ -259,9 +262,20 @@ def rule_zkn_2(ctx: PostingContext) -> list[dict]:
                 "cr_subconto": build(code, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name)),
                 "amount": to_base(amount, doc.currency, doc.exchange_rate, doc.exchange_multiplicity, base_currency),
                 "content": "ПДВ з доходу",
+                **({"date": date} if date else {}),
             }
         )
     return out
+
+
+def _shipment_date(doc, row):
+    """Date of the first event of the row (ПКУ ст. 187.1) when it differs from the date of the report, else None."""
+    from frappe.utils import getdate
+
+    value = _field(row, "shipment_date")
+    if not value or getdate(value) == getdate(doc.get("posting_date")):
+        return None
+    return getdate(value)
 
 
 def _event_first_vat(doc, vat_total: Decimal) -> Decimal:

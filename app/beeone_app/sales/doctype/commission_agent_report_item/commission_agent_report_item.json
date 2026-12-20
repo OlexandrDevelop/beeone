@@ -19,7 +19,8 @@
   "vat_amount",
   "total",
   "row_commission_percent",
-  "row_commission_amount"
+  "row_commission_amount",
+  "shipment_date"
  ],
  "fields": [
   {
@@ -118,6 +119,13 @@
    "fieldtype": "Currency",
    "label": "Row Commission Amount",
    "reqd": 1
+  },
+  {
+   "fieldname": "shipment_date",
+   "fieldtype": "Date",
+   "label": "Shipment Date",
+   "reqd": 1,
+   "description": "Date of the shipment to the buyer by the commission agent: the first event of VAT (Tax Code art. 187.1)"
   }
  ],
  "permissions": [],
