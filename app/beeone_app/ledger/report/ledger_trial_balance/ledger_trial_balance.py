@@ -27,7 +27,8 @@ DETAIL_ACCOUNTS = "Рахунки"
 DETAIL_SUBACCOUNTS = "Рахунки і субрахунки"
 DETAIL_LEVELS = (DETAIL_ACCOUNTS, DETAIL_SUBACCOUNTS)
 DEPARTMENT = "department"  # the Subconto Kind «Підрозділи»
-EXPANDED_KINDS = ("counterparty", "employee")  # «Контрагенти», «Працівники»
+TAX_KIND = "tax_kind"  # «Податки і збори»: 641/642 are expanded by the subaccount (the tax) and the tax kind
+EXPANDED_KINDS = ("counterparty", "employee", TAX_KIND)  # «Контрагенти», «Працівники», «Податки і збори»
 
 PERIOD_ORDER = "Початок періоду не може бути пізніше за кінець періоду"
 NO_ACCESS = "Немає доступу до звіту «Оборотно-сальдова відомість»"
@@ -438,7 +439,7 @@ def _sums(filters, accounts):
 
 
 def _expanded_codes(accounts):
-    """Active-passive accounts whose first subconto is «Контрагенти» or «Працівники»."""
+    """Active-passive accounts whose first subconto is «Контрагенти», «Працівники» or «Податки і збори»."""
     return [
         code
         for code, info in accounts.items()
@@ -447,10 +448,13 @@ def _expanded_codes(accounts):
 
 
 def _expansion(filters, accounts, on_date):
-    """{code: extra}: what the expanded balance adds to BOTH columns of the account on the date.
+    """{code: extra}: what the expanded balance adds to BOTH columns of the account (or group) on the date.
 
     The balance by the values of the first subconto: Σ debit balances and Σ credit balances; against the
-    collapsed balance both columns grow by the same extra, so Σ Дт = Σ Кт holds.
+    collapsed balance both columns grow by the same extra, so Σ Дт = Σ Кт holds. A group is expanded over
+    ALL its subaccounts (361 + 362 by the counterparty, as in 1C), so every ancestor gets its own extra:
+    the extras of the subaccounts are not added up. The tax accounts (641/642) are expanded by the
+    subaccount and the tax kind: the subaccount is part of the key (the taxes are not netted against each other).
     """
     codes = _expanded_codes(accounts)
     if not codes:
@@ -462,8 +466,11 @@ def _expansion(filters, accounts, on_date):
                 slots = [i for i, kind in enumerate(row["types"]) if kind == DEPARTMENT]
                 if not slots or row["subs"][slots[0]] != filters.department:
                     continue
-            key = (row["account"], row["subs"][0])
-            by_value[key] = by_value.get(key, 0.0) + flt(row["amount"])
+            leaf = row["account"]
+            value = (leaf, row["subs"][0]) if accounts[leaf]["subconto"][0] == TAX_KIND else row["subs"][0]
+            for code in _ancestors(accounts, leaf):
+                key = (code, value)
+                by_value[key] = by_value.get(key, 0.0) + flt(row["amount"])
     totals = {}
     for (code, _value), amount in by_value.items():
         vec = totals.setdefault(code, [0.0, 0.0])  # Σ debit balances, Σ credit balances
@@ -476,21 +483,20 @@ def _expansion(filters, accounts, on_date):
 def _rolled_up(accounts, sums, extras):
     """Every account carries the sums of its own postings and of all its subaccounts.
 
-    The vector is [opening, turnover_dr, turnover_cr, opening extra, closing extra].
+    The vector is [opening, turnover_dr, turnover_cr, opening extra, closing extra]; the extras are per account.
     """
-    own = {}
-    for code, vec in sums.items():
-        own.setdefault(code, [0.0] * 5)[:3] = vec
-    for code, (opening, closing) in extras.items():
-        own.setdefault(code, [0.0] * 5)[3:] = [opening, closing]
     rolled = {}
-    for code, vec in own.items():
+    for code, vec in sums.items():
         if code not in accounts:
             continue
         for ancestor in _ancestors(accounts, code):
             target = rolled.setdefault(ancestor, [0.0] * 5)
             for i, value in enumerate(vec):
                 target[i] += value
+    for code, (opening, closing) in extras.items():
+        # the extra of an account is already computed over all its subaccounts (_expansion): set, do not roll up
+        if code in accounts:
+            rolled.setdefault(code, [0.0] * 5)[3:] = [opening, closing]
     return rolled
 
 
