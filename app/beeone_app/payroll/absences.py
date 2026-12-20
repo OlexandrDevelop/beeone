@@ -27,8 +27,9 @@ UNPAID_VACATIONS = ("unpaid", "unpaid_statutory", "maternity", "childcare")
 VACATION_PAY = "vacation_pay"
 SICK_EMPLOYER, SICK_FUND, MATERNITY = "sick_pay", "sick_pay_fund", "maternity_pay"
 BENEFITS = (SICK_EMPLOYER, SICK_FUND, MATERNITY)
-# T-2829: never in the average of a vacation, whatever the flag of the kind (ПКМУ № 100, п. 3)
-AVERAGE_EXCLUDED = BENEFITS + ("vacation_comp", "severance_pay")
+# T-2829: never in the average of a vacation, whatever the flag of the kind (ПКМУ № 100, п. 3); T-3041: the one-off bonus
+# for the holidays and anniversaries is no pay of the calculation period either (п. 3: разові виплати)
+AVERAGE_EXCLUDED = BENEFITS + ("vacation_comp", "severance_pay", "holiday_bonus")
 BONUS_MONTHS = {"quarter": 3, "half_year": 6, "year": 12}
 EMPLOYER_DAYS = 5
 # T-2829: the employer pays the first 5 days only of an illness or an injury not at work (Закон № 1105-XIV); a work injury,

@@ -34,12 +34,15 @@ PIT, MILITARY_LEVY = "pit", "military_levy"
 
 def _expense(doc, row, predefined: str) -> tuple[str, dict]:
     from beeone_app.payroll.absences import expense_account
+    from beeone_app.payroll.expense_accounts import department_account
 
     item = c.field(row, "income_expense_item") or c.predefined_item(predefined)
-    # «Рахунок витрат» рядка — як «Способ отражения» працівника в 1С (T-2720); дні лікарняного роботодавця — 949 (T-2829)
-    account = expense_account({"expense_account": c.field(row, "expense_account"), "earning_kind": c.field(row, "earning_kind")}) \
-        or account_for("income_expense", doc.organization, obj=item).account
     department = c.field(row, "department") or doc.get("department")
+    # «Рахунок витрат» рядка — як «Способ отражения» працівника в 1С (T-2720); дні лікарняного роботодавця — 949 (T-2829);
+    # далі рахунок підрозділу 23/91/92/93 (T-3041, Інструкція № 291), далі стаття витрат
+    account = expense_account({"expense_account": c.field(row, "expense_account"), "earning_kind": c.field(row, "earning_kind")}) \
+        or department_account(department) \
+        or account_for("income_expense", doc.organization, obj=item).account
     return account, c.lenient(account, income_expense_item=item, department=department)
 
 

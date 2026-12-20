@@ -28,6 +28,7 @@
   "retail_price_type",
   "retail_point_kind",
   "address",
+  "payroll_expense_account",
   "comment",
   "deletion_mark",
   "predefined"
@@ -145,6 +146,13 @@
    "fieldtype": "Text",
    "label": "Address",
    "depends_on": "eval:!doc.is_group && ['warehouse','retail_store'].includes(doc.unit_type)"
+  },
+  {
+   "fieldname": "payroll_expense_account",
+   "fieldtype": "Link",
+   "label": "Payroll Expense Account",
+   "options": "Ledger Account",
+   "description": "Рахунок витрат на оплату праці й ЄСВ підрозділу: 23, 91, 92 або 93 (Інструкція № 291); порожній — за підрозділом вище, далі за статтею «Оплата праці»"
   },
   {
    "fieldname": "comment",

@@ -139,7 +139,12 @@ def calc_pit(doc, employee):
         doc.organization, employee, period, exclude_document=None if doc.is_new() else doc.name
     )
     base_month = posted["taxable"] + base
-    month_base = max(base_month - psp_for_month(doc.organization, employee, period, base_month), Decimal(0))
+    # T-3041: the limit of the PSP counts the vacation pay by the months of its days (ПКУ пп. 169.4.1, абз. 3): minus the pay
+    # accrued in this month for the days of later months, plus the pay of the days of this month accrued earlier
+    from beeone_app.payroll.calc.ssc import vacation_ssc_shift
+
+    limit_base = base_month + vacation_ssc_shift(doc, employee, period)
+    month_base = max(base_month - psp_for_month(doc.organization, employee, period, limit_base), Decimal(0))
     amount = money(month_base * rate / 100) - posted["pit"]
     return {"base_amount": money(base), "rate_percent": rate, "amount": money(amount)}
 

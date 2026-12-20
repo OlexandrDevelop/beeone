@@ -9,6 +9,9 @@ from frappe.utils import get_first_day, get_last_day, getdate
 KIND = "writ_deduction"
 WRIT = "Writ of Execution"
 CENT = Decimal("0.01")
+# T-3041: the severance pay is not a base of the deductions: ЗУ «Про виконавче провадження», ст. 73 (the list of the incomes
+# the recovery does not touch)
+WRIT_EXCLUDED = ("severance_pay",)
 
 
 def lock(organization):
@@ -95,6 +98,17 @@ def remaining(writ, until=None, exclude=None):
     return max(d(0), money(d(writ.total_debt) - paid))
 
 
+def excluded_net(doc, employee, first, prior_rows):
+    """Net (after PIT and military levy at the rates of the month) of the accruals that are no base of the deductions."""
+    from beeone_app.payroll.rates import rate_for_month
+
+    gross = d(prior_rows) + sum((d(r.amount) for r in doc.accruals if r.employee == employee and r.earning_kind in WRIT_EXCLUDED), d(0))
+    if not gross:
+        return d(0)
+    percent = sum((d(rate_for_month(kind, first.year, first.month)["rate"]) for kind in ("pit", "military_levy")), d(0))
+    return money(gross - gross * percent / 100)
+
+
 def calculate(doc, employee):
     first, last = get_first_day(doc.pay_period), get_last_day(doc.pay_period)
     writs = frappe.get_all(
@@ -119,6 +133,12 @@ def calculate(doc, employee):
         and p.pay_period=%s and p.name!=%s and a.employee=%s""",
         (doc.organization, first, doc.name or "", employee),
     )[0][0]
+    prior_excluded = frappe.db.sql(
+        """select coalesce(sum(a.amount),0) from `tabPayroll Accrual Item` a
+        join `tabPayroll Accrual` p on p.name=a.parent where p.docstatus=1 and p.organization=%s
+        and p.pay_period=%s and p.name!=%s and a.employee=%s and a.earning_kind in %s""",
+        (doc.organization, first, doc.name or "", employee, WRIT_EXCLUDED),
+    )[0][0]
     taxes = frappe.db.sql(
         """select coalesce(sum(r.amount),0) from `tabPayroll Accrual Deduction` r
         join `tabPayroll Accrual` p on p.name=r.parent join `tabEarning Deduction Kind` k on k.name=r.earning_kind
@@ -132,6 +152,7 @@ def calculate(doc, employee):
             d(prior)
             + sum((d(r.amount) for r in doc.accruals if r.employee == employee), d(0))
             - d(taxes)
+            - excluded_net(doc, employee, first, prior_excluded)
             - sum(
                 (
                     d(r.amount)

@@ -103,8 +103,9 @@ MIN_WAGE_EXCLUDED = (
     "min_wage_topup",
 )
 
-# T-2829: accruals left out of the average pay of a vacation (ПКМУ № 100, п. 3: benefits, compensation, severance pay)
-AVERAGE_EXCLUDED = ("sick_pay", "sick_pay_fund", "maternity_pay", "vacation_comp", "severance_pay")
+# T-2829: accruals left out of the average pay of a vacation (ПКМУ № 100, п. 3: benefits, compensation, severance pay);
+# T-3041: and the one-off bonus for the holidays and anniversaries
+AVERAGE_EXCLUDED = ("sick_pay", "sick_pay_fund", "maternity_pay", "vacation_comp", "severance_pay", "holiday_bonus")
 
 
 def _item(predefined_id):

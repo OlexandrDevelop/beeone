@@ -266,7 +266,16 @@ class BusinessUnit(BeeOneCatalog):
         self._check_unit_type()
         self._check_retail_store()
         self._check_warehouse_flags()
+        self._check_payroll_expense_account()
         super().validate()
+
+    def _check_payroll_expense_account(self):
+        """T-3041: the labour cost of a unit goes to 23, 91, 92 or 93 (Інструкція № 291, розд. II, класи 2 і 9)."""
+        from beeone_app.payroll.expense_accounts import PAYROLL_EXPENSE_ACCOUNTS
+
+        account = self.payroll_expense_account
+        if account and account not in PAYROLL_EXPENSE_ACCOUNTS:
+            frappe.throw(_("Рахунок витрат на оплату праці має бути одним із: {0}").format(", ".join(PAYROLL_EXPENSE_ACCOUNTS)))
 
     def _check_code(self):
         if self.code and frappe.db.exists(self.doctype, {"code": self.code, "name": ["!=", self.name]}):
