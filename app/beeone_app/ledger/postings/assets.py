@@ -58,12 +58,17 @@ ONCE_100 = "once_100"
 OFF_BALANCE_DEPRECIATION = "09"
 
 
+def _method_of_row(doc, row):
+    """The method the acceptance writes into the depreciation parameters (write_params): the row, else the card — the same
+    value НА-1 and СМ-6 read from the parameters (T-3022)."""
+    return c.field(row, "depreciation_method") or frappe.db.get_value("Fixed Asset", c.field(row, "asset"), "depreciation_method")
+
+
 def _once_100(ctx: PostingContext) -> bool:
     row = ctx.row
     if not row or not c.field(row, "asset"):
         return False
-    method = c.field(row, "depreciation_method") or frappe.db.get_value("Fixed Asset", c.field(row, "asset"), "depreciation_method")
-    return method == ONCE_100
+    return _method_of_row(ctx.doc, row) == ONCE_100
 
 
 @rule("ПОМ-4", ACQUISITION, source="table:assets", when=_once_100)
@@ -72,7 +77,9 @@ def rule_pom_4(ctx: PostingContext) -> list[dict]:
     Дт 09; документ «Нарахування амортизації» таких активів у бухобліку вже не проводить (НА-1)."""
     doc, row = ctx.doc, ctx.row
     asset = c.field(row, "asset")
-    amount = c.d(c.field(row, "cost")) - c.d(c.field(row, "opening_depreciation"))
+    # the register leaves the liquidation value out of the depreciation (calculate_amount: R − L; НП(С)БО 7 п. 19, 22)
+    liquidation = c.d(c.field(row, "liquidation_value")) or c.d(frappe.db.get_value("Fixed Asset", asset, "liquidation_value"))
+    amount = c.d(c.field(row, "cost")) - c.d(c.field(row, "opening_depreciation")) - liquidation
     wear = asset_accounts(asset)[1]
     if amount <= 0 or not wear:
         return []
@@ -143,10 +150,16 @@ def _asset_of_row(ctx: PostingContext) -> bool:
     return bool(ctx.row) and bool(c.field(ctx.row, "asset"))
 
 
+def _disposal_once_100(ctx: PostingContext) -> bool:
+    from beeone_app.assets.doctype.depreciation.depreciation import is_once_100
+
+    return is_once_100(ctx.doc.organization, c.field(ctx.row, "asset"), ctx.doc.posting_date)
+
+
 def _when_sm_6(ctx: PostingContext) -> bool:
     # «100 % при введенні»: the wear is written by the acceptance (ПОМ-4), as НА-1 skips it
     return (_asset_of_row(ctx) and c.d(c.field(ctx.row, "final_depreciation")) > 0
-        and frappe.db.get_value("Fixed Asset", c.field(ctx.row, "asset"), "depreciation_method") != ONCE_100)
+        and not _disposal_once_100(ctx))
 
 
 @rule("СМ-6", DISPOSAL, source="table:assets", when=_when_sm_6)

@@ -10,7 +10,7 @@ every kind returns zero amounts and no components.
 """
 
 import frappe
-from frappe.utils import add_days, flt, get_first_day, getdate
+from frappe.utils import add_days, add_months, flt, get_first_day, getdate
 
 from beeone_app.assets import enums, norms
 
@@ -62,8 +62,24 @@ def _params_on(organization, asset, month):
     return values
 
 
+def _expense_month(organization, asset, period_month):
+    """The month the expense of an accrual row falls in: «100 % при введенні» is expensed by the acceptance (ПОМ-4) in the
+    month of the commissioning — the month before its accrual row (ПКУ ст. 138.3.3; T-3022), else the month of the row."""
+    from beeone_app.assets.doctype.depreciation.depreciation import is_once_100
+
+    month = getdate(period_month)
+    return add_months(month, -1) if is_once_100(organization, asset, month) else month
+
+
 def _book_rows(organization, date_from, date_to):
-    """Rows of the posted «Нарахування амортизації» of the period (НА-1: Дт витрат, Кт 131 / 132 / 133)."""
+    """Rows of the posted «Нарахування амортизації» of the period (НА-1: Дт витрат, Кт 131 / 132 / 133); the rows of
+    «100 % при введенні» are taken by the month of the expense, one month before the accrual (T-3022)."""
+    first, last = get_first_day(getdate(date_from)), getdate(date_to)
+    rows = _book_rows_raw(organization, first, add_months(last, 1))
+    return [r for r in rows if first <= _expense_month(organization, r.asset, r.period_month) <= last]
+
+
+def _book_rows_raw(organization, date_from, date_to):
     return frappe.db.sql(
         """select d.period_month, r.asset, r.cost, r.amount
         from "tabDepreciation Row" r join "tabDepreciation" d on d.name = r.parent
@@ -139,7 +155,7 @@ def _tax_amortization_detail(organization, asset, date_from, date_to):
         from "tabDepreciation Row" r join "tabDepreciation" d on d.name = r.parent
         where d.docstatus = 1 and d.deletion_mark = 0 and d.organization = %s and r.asset = %s
           and d.period_month <= %s order by d.period_month""",
-        (organization, asset, getdate(date_to)),
+        (organization, asset, add_months(getdate(date_to), 1)),
         as_dict=True,
     )
     result = {"period": 0.0, "accumulated": money(0), "ratio": 1.0}
@@ -153,6 +169,9 @@ def _tax_amortization_detail(organization, asset, date_from, date_to):
     accumulated, year_start, year, total = money(0), money(0), first.year, money(0)
     for row in months:
         month = getdate(row.period_month)
+        expense_month = _expense_month(organization, asset, month)
+        if expense_month > getdate(date_to):
+            continue
         if month.year != year:
             year, year_start = month.year, accumulated
         values = _params_on(organization, asset, month)
@@ -179,7 +198,7 @@ def _tax_amortization_detail(organization, asset, date_from, date_to):
         accumulated += amount
         if flt(row.amount) > 0:
             result["ratio"] = min(float(amount) / flt(row.amount), 1.0)
-        if month >= get_first_day(getdate(date_from)):
+        if expense_month >= get_first_day(getdate(date_from)):
             total += amount
     result.update(period=flt(total, 2), accumulated=accumulated)
     return result

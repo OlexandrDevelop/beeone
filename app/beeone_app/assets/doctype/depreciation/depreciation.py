@@ -571,6 +571,12 @@ def parameters(organization, asset, period_month) -> dict:
     return dict(default or {})
 
 
+def is_once_100(organization, asset, period_month) -> bool:
+    """«100 % при введенні» by the depreciation parameters of the month — the one source of the method for ПОМ-4, НА-1
+    and СМ-6 (T-3022; the acceptance writes the method of its row into them)."""
+    return parameters(organization, asset, month_start(period_month)).get("depreciation_method") == "once_100"
+
+
 def is_suspended(organization, asset, period_month) -> bool:
     """The depreciation of the asset is suspended (reconstruction, conservation; НП(С)БО 7 п. 23) by the latest record
     of the parameters of the month. Not a part of `parameters()`: a record written from its slice (modernization,
@@ -728,7 +734,7 @@ def _register_rule():
 
     def when(ctx):
         # «100 % при введенні» — знос у бухобліку пише документ введення (ПОМ-4, як 1С; T-2722)
-        return money(ctx.row.amount) > ZERO and frappe.db.get_value("Fixed Asset", ctx.row.asset, "depreciation_method") != "once_100"
+        return money(ctx.row.amount) > ZERO and not is_once_100(ctx.doc.organization, ctx.row.asset, ctx.doc.period_month)
 
     @rule("НА-1", DOCTYPE, source="table:assets", when=when)
     def depreciation_accrued(ctx):

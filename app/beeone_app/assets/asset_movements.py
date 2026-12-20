@@ -543,6 +543,11 @@ def final_depreciation(doc, asset, cost, before) -> Decimal:
         amount = money(values["amount"]) if values else ZERO
     if params.get("depreciation_method") == "once_50_50":
         amount += money((cost - money(params.get("liquidation_value"))) / 2)
+    elif params.get("depreciation_method") == "once_100":
+        # T-3022: ПОМ-4 wrote the whole wear at the acceptance, the register gets it with the accrual of the next month —
+        # a disposal before it takes the rest (cost − liquidation − wear) as its «Дознос», so СМ-1 clears 132 and СМ-2
+        # writes off only the liquidation value
+        amount = cost - money(params.get("liquidation_value")) - before
     return max(min(amount, cost - before), ZERO)
 
 
