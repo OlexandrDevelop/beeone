@@ -26,6 +26,7 @@ class SpecialWearIssue(BeeOneDocument):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def validate(self):
+        self.check_writeoff_method()
         self.check_warehouse()
         self.check_recipient()
         self.check_useful_life()
@@ -112,6 +113,21 @@ class SpecialWearIssue(BeeOneDocument):
         if values.hire_date and getdate(values.hire_date) > date:
             return False
         return not (values.dismissal_date and getdate(values.dismissal_date) < date)
+
+    def check_writeoff_method(self):
+        """T-3042 (П(С)БО 9 п. 25): малоцінні швидкозношувані предмети (рах. 22), включно зі спецодягом, при передачі в
+        експлуатацію списуються на витрати повністю — «100 % при передачі»; далі лише кількісний облік за місцями експлуатації і
+        відповідальними (регістр «Спецодяг в експлуатації», позабалансовий 029). «50 % + 50 %» і «Рівномірно» лишаються для
+        партій документів, проведених раніше (вони доходять свого строку через 39 і документи «Списання вартості»)."""
+        if self.writeoff_method in (None, "", "at_once") or frappe.flags.get("in_migration_utp"):
+            return
+        before = self.get_doc_before_save()
+        if before and before.docstatus == 1:
+            return
+        frappe.throw(
+            _("Спецодяг при передачі в експлуатацію списується на витрати повністю (П(С)БО 9 п. 25): оберіть спосіб „100 % при передачі“"),
+            frappe.ValidationError,
+        )
 
     def check_useful_life(self):
         if self.writeoff_method != "even":

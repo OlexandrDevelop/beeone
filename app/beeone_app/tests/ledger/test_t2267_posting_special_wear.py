@@ -8,6 +8,8 @@ docs/майно/списання-вартості-спецодягу.md, docs/м
 The special wear is an item kept on 22 (a row of «Рахунки обліку»); the expense item goes on 92 (the default of an expense).
 """
 
+import frappe
+
 from beeone_app.tests.ledger.t2267_harness import by_code, codes, entries, make_doc, posting_case_class
 
 PostingCase = posting_case_class()
@@ -83,6 +85,9 @@ class TestSpecialWearMonthlyWriteoffPostings(SpecialWearCase):
         from beeone_app.tests.factories.company import make_business_unit
 
         self.lot_department = make_business_unit(unit_type="department").name
+        # a lot of a document of an earlier time: «Рівномірно» is refused for new documents (T-3042), the lot goes through 39
+        frappe.flags.in_migration_utp = True
+        self.addCleanup(setattr, frappe.flags, "in_migration_utp", False)
         self.issue = make_special_wear_issue(
             organization=self.payer,
             posting_date="2026-09-01",

@@ -435,9 +435,9 @@ def workwear(g):
         uom = frappe.db.get_value("Item", item, "stock_uom")
         common = {"warehouse": d.c.warehouse, "recipient_type": "employee", "employee": employee.name,
             "department": d.c.department, "reflect_in_ledger": 1, "reflect_in_management": 1}
-        g.post("Special Wear Issue", **at(g, "09:00:00", 3), writeoff_method="even", useful_life_months=12, income_expense_item=expense,
+        g.post("Special Wear Issue", **at(g, "09:00:00", 3), writeoff_method="at_once", income_expense_item=expense,
             business_line=d.business_line, **common,
-            items=[{"item": item, "quantity": 2, "uom": uom, "cost": 80, "expensed": 0}])
+            items=[{"item": item, "quantity": 2, "uom": uom, "cost": 80, "expensed": 80}])
         g.post("Special Wear Return", **at(g, "10:00:00", 2), warehouse=d.c.warehouse, employee=employee.name,
             reflect_in_ledger=1, reflect_in_management=1,
             items=[{"item": item, "quantity": 1}])
