@@ -21,10 +21,11 @@ def _documents(doctype, shift):
     return [frappe.get_doc(doctype, name) for name in names]
 
 
-def _rows(receipts, returns):
-    """Fold of the «Запаси» rows by (item, variant, batch, price, VAT rate); a return counts negative."""
+def _rows(receipts):
+    """Fold of the «Запаси» rows of the sales by (item, variant, batch, price, VAT rate). The returns of the shift are not
+    folded: every POS Return posts its own ПЧ-1…3, so the income, the cash and the VAT are reduced once (T-3020)."""
     folded = {}
-    for sign, docs in ((1, receipts), (-1, returns)):
+    for sign, docs in ((1, receipts),):
         for doc in docs:
             for row in doc.get("inventory") or []:
                 key = tuple(row.get(f) or None for f in ROW_KEY)
@@ -42,14 +43,12 @@ def _rows(receipts, returns):
     return result
 
 
-def _card_payments(receipts, returns):
-    """Card payments of the shift by acquiring agreement (a return reduces the sum)."""
+def _card_payments(receipts):
+    """Card payments of the sales of the shift by acquiring agreement (a return is posted by its own ПЧ)."""
     sums = {}
-    for sign, docs in ((1, receipts), (-1, returns)):
+    for sign, docs in ((1, receipts),):
         for doc in docs:
             contract = doc.get("acquiring_contract")
-            if not contract:
-                contract = frappe.db.get_value("POS Receipt", doc.get("receipt"), "acquiring_contract") if doc.doctype == "POS Return" else None
             for row in doc.get("payments") or []:
                 if row.payment_kind == "card" and contract:
                     sums[contract] = sums.get(contract, 0) + sign * flt(row.amount)
@@ -60,7 +59,7 @@ def create_retail_report(shift):
     """Create and post the automated report of the shift; a failure leaves the closed shift as it is."""
     if frappe.db.exists(REPORT, {"shift": shift, "docstatus": ["<", 2]}):
         return None
-    receipts, returns = _documents("POS Receipt", shift), _documents("POS Return", shift)
+    receipts = _documents("POS Receipt", shift)
     if not receipts:
         return None
     frappe.db.savepoint(SAVEPOINT)
@@ -69,8 +68,8 @@ def create_retail_report(shift):
         doc.posting_date, doc.posting_time = nowdate(), nowtime()
         for field in HEADER_FROM_RECEIPT:
             doc.set(field, receipts[0].get(field))
-        doc.set("inventory", _rows(receipts, returns))
-        doc.set("card_payments", _card_payments(receipts, returns))
+        doc.set("inventory", _rows(receipts))
+        doc.set("card_payments", _card_payments(receipts))
         doc.document_amount = sum(flt(r.total) for r in doc.inventory)
         doc.vat_amount = sum(flt(r.vat_amount) for r in doc.inventory)
         doc.insert(ignore_permissions=True)

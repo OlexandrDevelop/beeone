@@ -1,11 +1,11 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Posting rules of the subsystem «роздріб»: ЗРП-1…6, ПЧ-1…3, СВВ-1, СВВ-2 (T-2267).
+"""Posting rules of the subsystem «роздріб»: ЗРП-1…7, ПЧ-1…3, СВВ-1, СВВ-2 (T-2267).
 
 Source of truth: docs/бухоблік/проводки-документів.md («Таблиця „документ → проводки“ › роздріб»).
 The receipt and the shift write no entries: the retail sales report carries the revenue of the shift (ЗРП-4 reads the stock
-movements of the receipts), the return by a receipt (ПЧ) carries the returns.
+movements of a non-automated report, ЗРП-7 those of the receipts of the shift of an automated one), the return by a receipt (ПЧ) carries the returns.
 
 - Retail Sales Report Doc: the revenue of every row is split between the cash (Дт 301) and the card payments (Дт 333) in
   proportion to the payments of the report; the VAT, the cost, the cash difference of the shift.
@@ -171,11 +171,46 @@ def rule_zrp_3(ctx: PostingContext) -> list[dict]:
     ]
 
 
-@rule("ЗРП-4", REPORT, source="register:Stock", when=lambda ctx: c.is_stock_expense(ctx.row))
+def _automated(doc) -> bool:
+    return doc.get("operation_kind") == "automated"
+
+
+@rule("ЗРП-4", REPORT, source="register:Stock", when=lambda ctx: not _automated(ctx.doc) and c.is_stock_expense(ctx.row))
 def rule_zrp_4(ctx: PostingContext) -> list[dict]:
     doc, item = ctx.doc, c.field(ctx.row, "item")
     dr = account_for("cost_of_sales", doc.organization, obj=item).account
     return c.stock_credit(ctx, dr, build(dr, item_category=c.category(item)), "Собівартість роздрібних продажів")
+
+
+def _receipt_stock_rows(doc) -> list:
+    """Expense movements of the register «Запаси» written by the fiscalized receipts of the shift of the report (T-3020)."""
+    if not doc.get("shift"):
+        return []
+    return frappe.db.sql(
+        """select s.item, s.warehouse, s.qty, s.amount, s.line_no, s.registrar from `tabStock` s
+        join `tabPOS Receipt` r on r.name = s.registrar
+        where s.registrar_type = 'POS Receipt' and r.shift = %(shift)s and r.docstatus = 1
+            and r.receipt_status = 'fiscalized' and s.qty < 0
+        order by r.creation, s.line_no""",
+        {"shift": doc.get("shift")},
+        as_dict=True,
+    )
+
+
+@rule("ЗРП-7", REPORT, when=lambda ctx: _automated(ctx.doc))
+def rule_zrp_7(ctx: PostingContext) -> list[dict]:
+    """The automated report writes no «Запаси» itself: the cost of the sales is taken from the movements of the receipts of
+    the shift (П(С)БО 9 п. 22, Інструкція №291: Дт 902 Кт 282); a return is posted by its own ПЧ-3, so the cost is gross."""
+    entries = []
+    for row in _receipt_stock_rows(ctx.doc):
+        row = frappe._dict(row)
+        if not c.is_stock_expense(row):
+            continue
+        item = row.item
+        dr = account_for("cost_of_sales", ctx.doc.organization, obj=item).account
+        row_ctx = PostingContext(ctx.doc, row, "register:Stock")
+        entries.extend(c.stock_credit(row_ctx, dr, build(dr, item_category=c.category(item)), "Собівартість роздрібних продажів"))
+    return entries
 
 
 @rule("ЗРП-5", REPORT, when=lambda ctx: c.d(ctx.doc.get("cash_difference")) < 0)
