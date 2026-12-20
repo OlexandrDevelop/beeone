@@ -170,3 +170,27 @@ class TestFop2025(BeeOneTestCase):
         self.assertIn("15 %", fop_taxes.explain(second))
         self.assertEqual(second["amount"], self.declaration(org, 2026, 2)["R014G3"])
         self.assertEqual(2000, self.pick(rows, "military_levy", "II кв.")["amount"])  # the levy: 1 % of all the income
+
+    # ------------------------------------------------------------------ AC1: the 3rd group of 2025 (NPS-1)
+
+    def test_year_2025_third_group_calculation_schedule_and_xml(self):
+        org = self.fop("simplified_3")
+        for month, amount in (("2025-02-10", 100000), ("2025-05-10", 150000), ("2025-08-10", 200000),
+                              ("2025-11-10", 150000), ("2025-12-10", 100000)):
+            make_tax_book_entry(organization=org, entry_date=month, amount=amount)
+        result = ep_fop_return.execute({"organization": org, "year": 2025, "period_number": 4})[1]
+        lines = {r["indicator"]: r["value"] for r in result if r.get("indicator")}
+        self.assertEqual((700000, 450000, 250000, 5, 12500), (
+            lines["Дохід наростаючим підсумком"], lines["Дохід попередніх періодів"], lines["Дохід поточного кварталу"],
+            lines["Ставка ЄП, %"], lines["ЄП за квартал"]))
+        rows = fop_taxes.obligations(org, 2025, on="2026-01-05")
+        tax, levy = self.pick(rows, "single_tax", "IV кв."), self.pick(rows, "military_levy", "IV кв.")
+        self.assertEqual((250000, 5, 12500, date(2026, 2, 19)), (tax["base"], tax["rate"], tax["amount"], tax["deadline"]))
+        self.assertEqual((250000, 1, 2500), (levy["base"], levy["rate"], levy["amount"]))  # 1 % of the quarter income
+        self.assertEqual(tax["amount"], self.declaration(org, 2025, 4)["R014G3"])
+        report_rows = [(r["group"], r["line"], r["value"]) for r in result if r.get("line") and r.get("group")]
+        ((_n, xsd, _h, body),) = self.files(test_xml_profit.report("ep_fop", report_rows, org, "quarter", 2025, 4,
+                                                                   period_to="2025-12-31"))
+        self.assertEqual("F0103309.xsd", xsd)
+        self.assertEqual(("7000.00", "4500.00", "2500.00"), (body["R023G3"], body["R024G3"], body["R025G3"]))
+        self.assertEqual(("700000.00", "12500.00"), (body["R008G3"], body["R014G3"]))
