@@ -11,6 +11,7 @@ down after 60 months: the carrying amount 60 000, recoverable 30 000, the term t
 """
 
 from decimal import Decimal
+from unittest import mock
 
 import frappe
 
@@ -20,6 +21,13 @@ D = Decimal
 
 
 class TestTaxAfterWriteDown(TestTaxAmortizationScenario):
+    def setUp(self):
+        super().setUp()
+        # the scenario runs 5 years ahead: the accrual month may not be later than the current one
+        patcher = mock.patch("beeone_app.assets.doctype.depreciation.depreciation.nowdate", return_value="2031-12-31")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def _impair(self, asset, day, recoverable):
         return frappe.get_doc({"doctype": "Asset Impairment", "organization": self.org, "posting_date": day,
             "posting_time": "23:00:00", "reflect_in_ledger": 1,
