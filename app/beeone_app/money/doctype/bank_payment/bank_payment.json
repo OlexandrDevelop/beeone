@@ -36,6 +36,7 @@
   "cash_box",
   "currency_deal_kind",
   "currency_account",
+  "received_amount",
   "loan",
   "loan_contract",
   "interest_amount",
@@ -200,6 +201,13 @@
    "options": "Bank Account",
    "depends_on": "eval:doc.operation_kind==='currency_exchange'",
    "mandatory_depends_on": "eval:doc.operation_kind==='currency_exchange'"
+  },
+  {
+   "fieldname": "received_amount",
+   "fieldtype": "Float",
+   "label": "Received Amount",
+   "precision": "2",
+   "depends_on": "eval:doc.operation_kind==='currency_exchange'"
   },
   {
    "fieldname": "loan",

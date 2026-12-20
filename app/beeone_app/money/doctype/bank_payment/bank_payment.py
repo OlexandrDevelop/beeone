@@ -103,6 +103,7 @@ class BankPayment(BeeOneDocument):
         if self.get("deletion_mark"):
             frappe.throw("Документ позначено на видалення")
         self.check_period_open()
+        self.check_exchange_receipt_duplicate()
         for table, kinds in TABLES.items():
             if self.get("operation_kind") in kinds:
                 rows = self.get(table) or []
@@ -267,6 +268,14 @@ class BankPayment(BeeOneDocument):
         fill_by_requests(self)
         return self
 
+    def check_exchange_receipt_duplicate(self):
+        """T-3025: the exchange posts both legs itself; a posted «Продаж валюти» receipt of the same deal would double it."""
+        if self.get("operation_kind") != "currency_exchange":
+            return
+        found = duplicate_exchange_receipt(self)
+        if found:
+            frappe.throw(f"Купівлю / продаж валюти вже проведено надходженням {found}: списання продублює проводки і рух грошей")
+
     def before_insert(self):
         # a number is unique: an existing one is never taken over (the next number is given by the numbering)
         if self.name and frappe.db.exists(self.doctype, self.name):
@@ -308,9 +317,16 @@ class BankPayment(BeeOneDocument):
         found = get_rate(currency, self.posting_date)
         if not found:
             frappe.throw(f"Не задано курс валюти {currency} на {str(self.posting_date)[:10]}")
-        accounting = self._base_amount(self.get("document_amount"))
-        base = float(self.get("document_amount") or 0) * float(self.get("exchange_rate") or 1) / int(self.get("exchange_multiplicity") or 1)
-        amount = round(base / (found[0] / (found[1] or 1)), 2)
+        received = round(float(self.get("received_amount") or 0), 2)
+        if received:
+            # T-3025: the amount actually credited (bought currency) at the rate of the deal; the value is at the NBU rate
+            # (П(С)БО 21 п. 8), the difference to the paid amount is 942 / 711 (СР-6в)
+            amount = received
+            accounting = round(amount * found[0] / (found[1] or 1), 2)
+        else:
+            accounting = self._base_amount(self.get("document_amount"))
+            base = float(self.get("document_amount") or 0) * float(self.get("exchange_rate") or 1) / int(self.get("exchange_multiplicity") or 1)
+            amount = round(base / (found[0] / (found[1] or 1)), 2)
         return {
             "organization": self.organization,
             "cash_kind": "bank",
@@ -959,6 +975,25 @@ def make_from_customer_return(source_name):
     return _finish(doc, amount)
 
 
+def duplicate_exchange_receipt(payment) -> str | None:
+    """The posted «Продаж валюти» Bank Receipt of the same deal as the exchange `payment` (the same two accounts, date and
+    sold amount), if any (T-3025)."""
+    found = frappe.get_all(
+        "Bank Receipt",
+        filters={
+            "docstatus": 1,
+            "operation_kind": "currency_sale",
+            "organization": payment.organization,
+            "posting_date": payment.posting_date,
+            "bank_account": payment.get("currency_account"),
+            "currency_account": payment.get("bank_account"),
+        },
+        fields=["name", "currency_amount"],
+    )
+    amount = float(payment.get("document_amount") or 0)
+    return next((row.name for row in found if abs(float(row.currency_amount or 0) - amount) < 0.005), None)
+
+
 @frappe.whitelist()
 def make_bank_receipt(source_name):
     """Bank Receipt on a posted payment: supplier refund, sale of the currency (А6 amount) or collection."""
@@ -968,6 +1003,12 @@ def make_bank_receipt(source_name):
     kind = RECEIPT_KINDS.get(source.operation_kind)
     if not kind:
         frappe.throw(f"Введення на підставі недоступне для виду {source.operation_kind}")
+    if kind == "currency_sale":
+        # T-3025: the payment of the kind already posts both legs (СР-6, СР-6б, СР-6в) and the receipt of the register
+        frappe.throw(
+            f"Купівля / продаж валюти за документом {source.name} уже проведено повністю (списання і зарахування): "
+            "надходження на підставі створювати не потрібно"
+        )
     today = frappe.utils.nowdate()
     doc = frappe.new_doc("Bank Receipt")
     doc.operation_kind = kind
@@ -976,16 +1017,6 @@ def make_bank_receipt(source_name):
     doc.posting_time = frappe.utils.nowtime()
     doc.bank_account, doc.currency = source.bank_account, source.currency
     amount = round(float(source.document_amount or 0), 2)
-    if kind == "currency_sale":
-        # the account that was credited by the source receives the document; the account of the source is the one sold from
-        doc.bank_account = source.currency_account
-        doc.currency = frappe.db.get_value("Bank Account", source.currency_account, "currency")
-        doc.currency_account = source.bank_account
-        doc.currency_amount = amount
-        rate = get_rate(doc.currency, today)
-        factor = (float(source.exchange_rate or 1) / float(source.exchange_multiplicity or 1))
-        factor /= (rate[0] / (rate[1] or 1)) if rate else 1
-        amount = round(amount * factor, 2)
     found = get_rate(doc.currency, today)
     if found:
         doc.exchange_rate, doc.exchange_multiplicity = found

@@ -38,6 +38,7 @@ KIND_FIELDS = {
     "cash_box": ("cash_withdrawal",),
     "currency_deal_kind": ("currency_exchange",),
     "currency_account": ("currency_exchange",),
+    "received_amount": ("currency_exchange",),
     "loan": ("loan_repayment",),
     "loan_contract": ("loan_repayment",),
     "interest_amount": ("loan_repayment",),
@@ -788,6 +789,7 @@ LABELS = {
     "cash_box": "Каса (куди знято)",
     "currency_deal_kind": "Операція з валютою",
     "currency_account": "Рахунок у валюті",
+    "received_amount": "Зараховано (куплено / отримано)",
     "loan_contract": "Договір кредиту",
     "cash_flow_item": "Стаття руху грошових коштів",
     "income_expense_item": "Стаття доходів і витрат",
@@ -995,6 +997,12 @@ def _check_currency_account(doc):
             frappe.throw(MESSAGE_CURRENCY_ACCOUNT)
 
 
+def _check_received_amount(doc):
+    """T-3025: the amount actually credited to `currency_account` (the commercial rate of the deal) is not negative."""
+    if float(doc.get("received_amount") or 0) < 0:
+        frappe.throw("Зараховану суму не може бути від'ємною")
+
+
 def _check_amounts(doc):
     kind = doc.get("operation_kind")
     if kind in TABLE_KINDS:
@@ -1029,6 +1037,7 @@ def check_kind_fields(doc):
     _check_payroll_sheet(doc)
     _check_cash_box(doc)
     _check_currency_account(doc)
+    _check_received_amount(doc)
     if items_required(doc):
         if not doc.get("income_expense_item"):
             _missing(LABELS["income_expense_item"])

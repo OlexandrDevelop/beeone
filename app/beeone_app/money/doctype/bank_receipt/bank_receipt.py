@@ -307,6 +307,28 @@ class BankReceipt(BeeOneDocument):
         if other:
             frappe.throw(f"Рядок виписки вже використано документом {other}")
 
+    def check_exchange_duplicate(self):
+        """T-3025: a «Продаж валюти» of a deal already posted by the Bank Payment «Купівля або продаж валюти» (СР-6, СР-6б,
+        СР-6в, the receipt of the register) is not posted a second time, neither on the basis nor from a statement line."""
+        if self.get("operation_kind") != "currency_sale" or not self.get("currency_account"):
+            return
+        found = frappe.get_all(
+            "Bank Payment",
+            filters={
+                "docstatus": 1,
+                "operation_kind": "currency_exchange",
+                "organization": self.organization,
+                "posting_date": self.posting_date,
+                "bank_account": self.currency_account,
+                "currency_account": self.bank_account,
+            },
+            fields=["name", "document_amount"],
+        )
+        amount = float(self.get("currency_amount") or 0)
+        for row in found:
+            if abs(float(row.document_amount or 0) - amount) < 0.005:
+                frappe.throw(f"Продаж валюти вже проведено списанням {row.name} (обидві частини обміну): надходження продублює проводки")
+
     def check_amount(self):
         if float(self.get("document_amount") or 0) <= 0:
             frappe.throw("Сума документа має бути більшою за нуль")
@@ -318,6 +340,7 @@ class BankReceipt(BeeOneDocument):
             frappe.throw("Документ позначено на видалення")
         self.check_period_open()
         self.check_statement_line()
+        self.check_exchange_duplicate()
         self.check_details()
         self.check_statement_amount()
         self.check_loan_limit()
