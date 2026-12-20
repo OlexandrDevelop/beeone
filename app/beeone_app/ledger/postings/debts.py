@@ -51,6 +51,10 @@ def _side(register: str, row: dict, advance_offset: bool) -> str:
     if advance_offset:
         advance = c.movement_type(row) == "advance"
         return "dr" if (advance == (register == CUSTOMERS)) else "cr"
+    # an advance moves against the debt (НП(С)БО 21, Інструкція № 291): a received advance is a liability (Кт 681), an
+    # advance given an asset (Дт 371), so for the same register direction its side is the opposite one (T-3024)
+    if c.movement_type(row) == "advance":
+        receipt = not receipt
     return "dr" if receipt == (register == CUSTOMERS) else "cr"
 
 
@@ -253,8 +257,13 @@ def rule_kb_3(ctx: PostingContext) -> list[dict]:
 
 
 def _manual(doc, register: str, row: dict) -> list[dict]:
-    """Дт settlements Кт 719 for an increase of a receivable / a decrease of a payable, Дт 949 Кт settlements otherwise."""
+    """Дт settlements Кт 719 for an increase of a receivable / a decrease of a payable, Дт 949 Кт settlements otherwise.
+
+    An advance is the opposite: an increase of a received advance (681) is Дт 949 Кт 681, its decrease Дт 681 Кт 719;
+    an increase of an advance given (371) is Дт 371 Кт 719, its decrease Дт 949 Кт 371."""
     receipt = row.get("direction") == "receipt"
+    if c.movement_type(row) == "advance":  # an advance moves against the debt: 681 is a liability, 371 an asset (T-3024)
+        receipt = not receipt
     # the receipt of a customer register (a receivable grows) and the expense of a supplier register (a payable falls)
     # are the income of the organization; the other two are its expense
     if receipt == (register == CUSTOMERS):

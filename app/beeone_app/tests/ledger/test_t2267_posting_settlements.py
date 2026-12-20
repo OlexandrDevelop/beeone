@@ -6,6 +6,8 @@
 Source of truth: docs/бухоблік/проводки-документів.md («фінанси», «гроші › авансовий звіт», «взаєморозрахунки»).
 """
 
+import frappe
+
 from beeone_app.ledger.postings import common as c
 from beeone_app.tests.ledger.t2267_harness import by_code, codes, entries, make_doc, posting_case_class
 
@@ -133,6 +135,32 @@ class TestDebtOffsetPostings(DebtCase):
         entry = by_code(entries(self._doc("debt_transfer"), rows))["ВЗЛ-2"]
         self.assertEntry(entry, "361", "361", 300, dr__contract=self.customer_contract_2, cr__contract=self.customer_contract)
 
+    def test_vzl_2_customer_advance_transfer_t3024(self):
+        """T-3024: the advance 1200 moves from the contract 1 to the contract 2: Дт 361(дог.1) Кт 361(дог.2), not the other way round."""
+        rows = {"Customer Settlements": [
+            self.row("customer", 1200, "expense", "advance"),
+            self.row("customer", 1200, "receipt", "advance", self.customer_contract_2),
+        ]}
+        result = entries(self._doc("debt_transfer"), rows)
+        self.assertEqual(codes(result), ["ВЗЛ-2"])
+        self.assertEntry(result[0], "361", "361", 1200, dr__contract=self.customer_contract, cr__contract=self.customer_contract_2)
+
+    def test_vzl_2_supplier_advance_transfer_t3024(self):
+        """The advance given 700 from the contract 1 to the contract 2: Дт 631(дог.2) Кт 631(дог.1) (the asset moves to 2)."""
+        rows = {"Supplier Settlements": [
+            self.row("supplier", 700, "expense", "advance"),
+            self.row("supplier", 700, "receipt", "advance", self.supplier_contract_2),
+        ]}
+        result = entries(self._doc("debt_transfer"), rows)
+        self.assertEqual(codes(result), ["ВЗЛ-2"])
+        self.assertEntry(result[0], "631", "631", 700, dr__contract=self.supplier_contract_2, cr__contract=self.supplier_contract)
+
+    def test_vzl_1_counter_claims_with_customer_advance_t3024(self):
+        """The advance received 500 (a liability) is set off against the advance given 500 (an asset): Дт 361 (customer) Кт 631 (supplier)."""
+        rows = {"Customer Settlements": [self.row("customer", 500, "expense", "advance")], "Supplier Settlements": [self.row("supplier", 500, "expense", "advance")]}
+        entry = by_code(entries(self._doc("counter_claims"), rows))["ВЗЛ-1"]
+        self.assertEntry(entry, "361", "631", 500, dr__counterparty=self.customer, cr__counterparty=self.supplier)
+
     def test_vzl_3_between_organizations(self):
         entry = by_code(entries(self._doc("inter_organization"), self._pair()))["ВЗЛ-3"]
         self.assertEntry(entry, "631", "361", 400, dr__counterparty=self.supplier)
@@ -176,6 +204,29 @@ class TestDebtAdjustmentPostings(DebtCase):
         self.assertEntry(falls, "949", "361", 90, cr__counterparty=self.customer)
         payable = by_code(entries(self._doc("manual"), {"Supplier Settlements": [self.row("supplier", 40, "receipt")]}))["КБ-4"]
         self.assertEntry(payable, "949", "631", 40, cr__counterparty=self.supplier)
+
+    def test_kb_4_manual_advance_t3024(self):
+        """T-3024: a received advance grows by 300 — Дт 949 Кт 361; falls by 300 — Дт 361 Кт 719;
+        an advance given grows by 200 — Дт 631 Кт 719; falls by 200 — Дт 949 Кт 631."""
+        def one(side, amount, direction):
+            return by_code(entries(self._doc("manual"), {f"{side.capitalize()} Settlements": [self.row(side, amount, direction, "advance")]}))["КБ-4"]
+
+        self.assertEntry(one("customer", 300, "receipt"), "949", "361", 300, cr__counterparty=self.customer)
+        self.assertEntry(one("customer", 300, "expense"), "361", "719", 300, dr__counterparty=self.customer)
+        self.assertEntry(one("supplier", 200, "receipt"), "631", "719", 200, dr__counterparty=self.supplier)
+        self.assertEntry(one("supplier", 200, "expense"), "949", "631", 200, cr__counterparty=self.supplier)
+
+    def test_write_off_rows_reject_an_advance_t3024(self):
+        from frappe.exceptions import ValidationError
+
+        from beeone_app.settlements.doctype.debt_adjustment.debt_adjustment import DebtAdjustment
+
+        for kind in ("write_off_receivable", "write_off_payable"):
+            doc = frappe._dict(operation_kind=kind, debts=[frappe._dict(settlement_type="advance", idx=2)])
+            with self.assertRaises(ValidationError):
+                DebtAdjustment.check_write_off_rows(doc)
+        DebtAdjustment.check_write_off_rows(frappe._dict(operation_kind="write_off_payable", debts=[frappe._dict(settlement_type="debt")]))
+        DebtAdjustment.check_write_off_rows(frappe._dict(operation_kind="manual", debts=[frappe._dict(settlement_type="advance")]))
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc("write_off_receivable"), self._customer_row())
