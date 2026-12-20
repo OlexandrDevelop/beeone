@@ -7,6 +7,7 @@ Norm: ПКУ ст. 198.5 (compensating liabilities), ст. 201.1; Порядок
 (line 4.x «нараховано відповідно до п. 198.5»). The shortage of 10 000 + VAT 2 000 with the summary invoice «на себе» (13) is
 R41GA = 10 000 / R41GB = 2 000 and nothing in R11GA / R11GB."""
 
+from datetime import date
 from unittest import mock
 
 import frappe
@@ -49,8 +50,17 @@ class TestSelfInvoiceLine4(BeeOneTestCase):
         self.assertEqual(lines["6.1"]["vat_amount"], 0.0)
         self.assertEqual(lines["10.1"]["vat_amount"], 2000.0)  # line 9 of the form: the compensating liability is in the total
 
-    def test_every_reason_of_art_198_5_is_compensating_and_a_sale_is_not(self):
-        for reason in ("own_nonproduction", "non_business_use", "asset_liquidation", "free_supply", "non_object_operations",
+    def test_the_minimum_base_invoice_stays_line_1_1(self):
+        # art. 188.1 (reason 15): the supply by the rate, not the compensating liability of art. 198.5
+        classes = _register(self.org, _invoice("below_purchase_price", 100, 20, _rate(20)))
+        self.assertEqual(classes, ["taxable_main"])
+        fields = _xml_fields(vat_return.calculate(self.filters))
+        self.assertEqual((fields["R11GA"], fields["R11GB"], fields["R41GA"], fields["R41GB"]), (100.0, 20.0, 0.0, 0.0))
+
+    def test_every_reason_of_art_198_5_is_compensating_and_the_others_are_not(self):
+        for reason in ("asset_liquidation", "free_supply", "below_purchase_price", "below_residual_value"):
+            self.assertEqual(_invoice(reason, 100, 20, _rate(20)).operation_class(frappe._dict(vat_rate=_rate(20))), "taxable_main")
+        for reason in ("own_nonproduction", "non_business_use", "non_object_operations",
                        "exempt_operations"):
             self.assertEqual(_invoice(reason, 100, 20, _rate(20)).operation_class(frappe._dict(vat_rate=_rate(20))), "compensating")
         sale = _invoice("retail_fiscal", 100, 20, _rate(20))
@@ -68,12 +78,22 @@ class TestSelfInvoiceLine4(BeeOneTestCase):
         # the invoice 09 of the incoming invoice is in the register: line 4 is the invoice (once), the credit register is not added
         document = _import_invoice(self.org)
         _credit(self.org, 20, 500, 0, 100, kind="none", document=document, number="9101")
-        with mock.patch.object(vat_return, "_covered_by_self_invoice", return_value={document}):
+        with mock.patch.object(vat_return, "_covered_by_self_invoice", return_value={(document, date(2026, 6, 1))}):
             _register(self.org, _invoice("exempt_operations", 400, 80, _rate(20)))
             lines = vat_return.calculate(self.filters)
         fields = _xml_fields(lines)
         self.assertEqual((fields["R41GA"], fields["R41GB"]), (500.0 + 400.0, 100.0 + 80.0))
         self.assertEqual(lines["10.1"]["vat_amount"], 180.0)
+
+
+    def test_an_invoice_of_another_period_does_not_cover_the_credit_of_this_one(self):
+        # the invoice 09 is dated in July, the credit of the document is in June: June keeps line 4 of the credit register
+        document = _import_invoice(self.org)
+        _credit(self.org, 20, 500, 0, 100, kind="none", document=document, number="9102")
+        with mock.patch.object(vat_return, "_covered_by_self_invoice", return_value={(document, date(2026, 7, 1))}):
+            lines = vat_return.calculate(self.filters)
+        fields = _xml_fields(lines)
+        self.assertEqual((fields["R41GA"], fields["R41GB"], lines["10.1"]["vat_amount"]), (500.0, 100.0, 100.0))
 
 
 class TestNonCreditSelfInvoice(BeeOneTestCase):
@@ -91,13 +111,31 @@ class TestNonCreditSelfInvoice(BeeOneTestCase):
         def get_doc(*args, **kwargs):
             return source if args[:2] == ("Incoming Tax Invoice", source.name) else real(*args, **kwargs)
 
-        with mock.patch.object(frappe, "get_doc", side_effect=get_doc), mock.patch.object(frappe.db, "sql", return_value=[]):
+        real_sql = frappe.db.sql
+
+        def sql(query, *args, **kwargs):  # no invoice «на себе» of the document yet
+            return [] if "tabTax Invoice Item" in query else real_sql(query, *args, **kwargs)
+
+        with mock.patch.object(frappe, "get_doc", side_effect=get_doc), mock.patch.object(frappe.db, "sql", side_effect=sql):
             return module.make_non_credit_self_invoice(source.name)
 
     def _source(self, **values):
-        source = self._incoming(**values)
-        source.items = [frappe._dict(r, get=r.get) for r in source.items]
-        source.get = lambda key, default=None: source.__getitem__(key) if key in source else default
+        """A stub of the incoming invoice: an object (a dict has `items`), the rows with `get`."""
+        data = self._incoming(**values)
+
+        class Stub:
+            doctype = "Incoming Tax Invoice"
+
+            def get(self, key, default=None):
+                return getattr(self, key, default)
+
+            def tax_period_start(self):
+                return date(*map(int, str(data.get("credit_period") or data["erpn_reg_date"])[:7].split("-")), 1)
+
+        source = Stub()
+        for key, value in data.items():
+            setattr(source, key, value)
+        source.items = [frappe._dict(r) for r in data["items"]]
         return source
 
     def test_exempt_purchase_is_the_reason_09_and_not_object_is_08(self):
@@ -109,6 +147,11 @@ class TestNonCreditSelfInvoice(BeeOneTestCase):
         (base,) = doc.bases
         self.assertEqual((base.document_amount, base.document_vat), (600, 100))
         self.assertEqual(self._make(self._source(non_credit_use="not_object")).no_invoice_reason, "non_object_operations")
+
+    def test_the_invoice_is_in_the_credit_period_not_in_the_month_of_the_registration(self):
+        doc = self._make(self._source(credit_period="2026-12-01"))
+        self.assertEqual(str(doc.invoice_date), "2026-12-01")
+        self.assertEqual(str(self._make(self._source()).invoice_date), "2026-11-01")
 
     def test_the_foreign_currency_amounts_are_in_hryvnias(self):
         doc = self._make(self._source(exchange_rate=40, items=[{"vat_rate": "R20", "base": 10, "vat_amount": 2}]))

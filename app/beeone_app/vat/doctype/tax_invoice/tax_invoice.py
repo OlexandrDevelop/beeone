@@ -27,6 +27,9 @@ SELF_REASONS = (
 )  # = beeone_app.ledger.postings.vat.SELF_REASONS
 # T-3030: the reasons 08 / 09 of the purchase without the right to the credit (ПКУ ст. 198.5, 201.1): no entry, the form line 4 only
 NON_CREDIT_REASONS = ("non_object_operations", "exempt_operations")
+# the reasons of the compensating liabilities of ПКУ ст. 198.5 (04, 13, 08, 09): line 4 of the form. The minimum base (ст. 188.1: 12, 15, 16)
+# and the liquidation of a fixed asset (ст. 189.9: 05) are the supplies by the rate: line 1 / 3
+COMPENSATING_REASONS = ("own_nonproduction", "non_business_use") + NON_CREDIT_REASONS
 VAT_LIABILITIES = "VAT Liabilities"
 VAT_FIRST_EVENT = "VAT First Event"
 MOVEMENT_REGISTERS = [VAT_LIABILITIES, VAT_FIRST_EVENT]
@@ -552,12 +555,12 @@ class TaxInvoice(BeeOneDocument):
         """`vat_operation_class` of the row by its rate: the main rate, another rate, the zero rate, exempt or
         not an object. The zero rate of a supply to a non-resident buyer is the export (ПКУ ст. 195.1.1: the goods leave
         the customs territory by the export customs declaration, form line 2.1); any other zero rate is «zero_other»
-        (form line 3). The row of an invoice «на себе» of the reasons of ПКУ ст. 198.5 (04, 05, 08, 09, 13, ...) is the compensating
+        (form line 3). The row of an invoice «на себе» of the reasons of ПКУ ст. 198.5 (04, 08, 09, 13) is the compensating
         liability («compensating»): line 4 of the form (наказ МФУ № 21, рядки 4.1-4.3), not the supply of line 1 / 3."""
         kind, percent = vat_kind_and_percent(row.vat_rate)
         if kind in ("exempt", "not_object"):
             return kind
-        if self.get("no_invoice_reason") in SELF_REASONS and percent > 0:
+        if self.get("no_invoice_reason") in COMPENSATING_REASONS and percent > 0:
             return "compensating"
         if percent <= 0:
             return "zero_export" if self.is_export() else "zero_other"

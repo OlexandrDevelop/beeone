@@ -296,11 +296,12 @@ def _liabilities(organization, date_from, date_to):
 
 
 def _covered_by_self_invoice(organization, incoming):
-    """{incoming tax invoice} that a posted invoice «на себе» of the reason 08 / 09 is made on."""
+    """{(incoming tax invoice, tax period)} that a posted invoice «на себе» of the reason 08 / 09 is made on: the period of the
+    invoice is the month of its date, as in the register of the liabilities."""
     if not incoming:
         return set()
-    return {r[0] for r in frappe.db.sql(
-        """select i.event_document from `tabTax Invoice Item` i join `tabTax Invoice` t on t.name = i.parent
+    return {(r[0], getdate(r[1]).replace(day=1)) for r in frappe.db.sql(
+        """select i.event_document, t.invoice_date from `tabTax Invoice Item` i join `tabTax Invoice` t on t.name = i.parent
            where t.docstatus = 1 and t.organization = %s and t.no_invoice_reason in %s
              and i.event_document_type = 'Incoming Tax Invoice' and i.event_document in %s""",
         (organization, NON_CREDIT_REASONS, tuple(incoming)))}
@@ -319,7 +320,7 @@ def credit_rows(organization, date_from, date_to):
             "tax_period": ["between", [date_from, date_to]],
             "erpn_reg_number": ["!=", ""],
         },
-        fields=["name", "counterparty", "tax_document", "erpn_reg_number", "supplier_invoice_date", "vat_rate",
+        fields=["name", "counterparty", "tax_document", "erpn_reg_number", "supplier_invoice_date", "vat_rate", "tax_period",
                 "credit_kind", "base", "credit_vat", "non_credit_vat"],
         order_by="tax_period, counterparty, erpn_reg_number, name",
         limit_page_length=0,
@@ -334,7 +335,7 @@ def credit_rows(organization, date_from, date_to):
     rates = {}
     for row in rows:
         # the line 4 of the credit «none» is the invoice «на себе» 08 / 09 of the register (T-3030): not twice
-        row.on_self_invoice = row.credit_kind == "none" and row.tax_document in covered
+        row.on_self_invoice = row.credit_kind == "none" and (row.tax_document, getdate(row.tax_period).replace(day=1)) in covered
         row.vat = _money(flt(row.credit_vat) + flt(row.non_credit_vat))
         row.percent = int(_rate_percent(row.vat_rate, rates)) if row.vat_rate else 0
         kind = kinds.get(row.tax_document) or "invoice"

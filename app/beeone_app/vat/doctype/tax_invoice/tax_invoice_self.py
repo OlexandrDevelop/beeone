@@ -142,7 +142,8 @@ def make_non_credit_self_invoice(incoming):
 
     from beeone_app.vat.doctype.tax_invoice.tax_invoice import accounting_currency, round2
 
-    event_date = str(source.get("erpn_reg_date") or source.get("posting_date") or today())[:10]
+    # the liability is in the tax period of the credit it compensates (ПКУ ст. 198.5): the credit period of the incoming invoice
+    event_date = str(source.tax_period_start())
     doc = frappe.new_doc(TAX_INVOICE)
     doc.update(
         {
