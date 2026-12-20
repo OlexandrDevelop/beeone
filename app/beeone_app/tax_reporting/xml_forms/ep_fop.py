@@ -9,7 +9,7 @@ period is the year only). A declaration with a 3rd group section is F0103309, on
 The lines are those of the blank (blanks/forms/ep_fop.py): II group 1 (R02G1–4, 01, 02), III group 2 (R03G1–4, 03, 04),
 IV group 3 (05–07), V the tax (08–14), the number of employees (9 — HNACTL), the KVED of the activity (10 — table 1).
 The military levy of the single tax payers (from 2025, пп. 16¹ підрозд. 10 розд. XX ПКУ) the blank does not print; it
-is added here from the dated tax parameters: groups 1–2 — the months of the group (R08G1–12) and the levy (22 = months ×
+is added here from the dated tax parameters (a missing one is an XmlExportError, T-3039): groups 1–2 — the months of the group (R08G1–12) and the levy (22 = months ×
 `military_levy_ep12_share` % of the minimal wage on 1 January), group 3 — 23 the levy of the period (the cumulative
 income × `military_levy_ep3_rate` %), 24 of the previous period, 25 to pay.
 
@@ -53,24 +53,32 @@ def groups_of(doc):
     return {int(rows.get("1") or 0): rows for rows in out.values() if rows.get("1")}
 
 
-def military_levy(doc, groups):
-    """The military levy lines of the single tax payer (none before 2025 or without the dated parameters)."""
-    from beeone_app.company.policy import policy_on_date
+def _levy_parameter(name, doc, on):
+    """A tax parameter of the levy lines; a missing one stops the export with its name (no silent empty line)."""
     from beeone_app.company.tax_parameters import tax_parameter
+
+    value = tax_parameter(name, doc.organization, on)
+    if value is None:
+        raise XmlExportError(_("Не задано параметр податків „{0}“ на {1}: військовий збір не можна розрахувати. "
+                               "Додайте запис у регістр «Параметри податків».").format(name, on.strftime("%d.%m.%Y")))
+    return flt(value)
+
+
+def military_levy(doc, groups):
+    """The military levy lines of the single tax payer (none before 2025); a missing dated parameter is an error."""
+    from beeone_app.company.policy import policy_on_date
 
     end = getdate(doc.period_to)
     if end.year < 2025:
         return {}
     out = {}
     if 3 in groups:
-        rate = tax_parameter("military_levy_ep3_rate", doc.organization, end)
-        if rate is not None:
-            total = round(groups[3].get("4", 0) * flt(rate) / 100, 2)
-            previous = round(groups[3].get("5", 0) * flt(rate) / 100, 2)
-            out.update({"R023G3": total, "R024G3": previous or None, "R025G3": round(total - previous, 2)})
+        rate = _levy_parameter("military_levy_ep3_rate", doc, end)
+        total = round(groups[3].get("4", 0) * rate / 100, 2)
+        previous = round(groups[3].get("5", 0) * rate / 100, 2)
+        out.update({"R023G3": total, "R024G3": previous or None, "R025G3": round(total - previous, 2)})
     if 1 in groups or 2 in groups:
         january = date(end.year, 1, 1)
-        share, wage = (tax_parameter(k, doc.organization, january) for k in ("military_levy_ep12_share", "min_wage"))
         months = []
         for month in range(1, end.month + 1):
             policy = policy_on_date(doc.organization, date(end.year, month, calendar.monthrange(end.year, month)[1]))
@@ -80,8 +88,9 @@ def military_levy(doc, groups):
             count = int(max(groups.get(g, {}).get("2", 0) for g in (1, 2) if g in groups))
             months = list(range(1, count + 1))
         out.update({f"R08G{m}": 1 for m in months})
-        if share is not None and wage is not None and months:
-            out["R022G3"] = round(len(months) * flt(wage) * flt(share) / 100, 2)
+        if months:
+            share, wage = _levy_parameter("military_levy_ep12_share", doc, january), _levy_parameter("min_wage", doc, january)
+            out["R022G3"] = round(len(months) * wage * share / 100, 2)
     return {k: v for k, v in out.items() if v is not None}
 
 

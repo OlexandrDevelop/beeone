@@ -95,7 +95,8 @@ def execute(filters=None):
         def parameter(key, on=end):
             value = tax_parameter(key, filters.organization, on)
             if value is None:
-                frappe.throw(frappe._("Tax parameters are not configured"))
+                frappe.throw(frappe._("Tax parameters are not configured: «{0}» on {1}").format(
+                    key, on.strftime("%d.%m.%Y")))
             return flt(value)
         own = [e for e in entries if policies.get(e.entry_date.month) == group]
         income = flt(sum(flt(e.amount) for e in own), 2)

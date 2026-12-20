@@ -22,6 +22,7 @@ BASIS_EP12 = "п. 293.2, п. 295.1 ПКУ"
 BASIS_LEVY3 = "пп. 16¹ розд. XX ПКУ"
 BASIS_LEVY12 = "пп. 16¹ розд. XX ПКУ"
 BASIS_SSC = "ч. 8 ст. 9 Закону 2464-VI"
+EXCESS_RATE = 15  # the income over the limit of the group 3 (п. 293.4 ПКУ)
 LEVY_FROM_YEAR = 2025  # no levy lines before it (as xml_forms/ep_fop.military_levy)
 
 
@@ -78,6 +79,17 @@ def _income(organization, first, last):
     return rows
 
 
+def _accrued(sections, limit):
+    """Tax of the cumulative income [(income, rate)] of the sections: the income over the limit is taxed at 15 % only
+    (ПКУ п. 293.4), the rest at the rate of the section — as the declaration does (blanks/forms/ep_fop)."""
+    tax, excess = 0.0, 0.0
+    for income, rate in sections:
+        over = max(income - limit, 0)
+        tax += round((income - over) * rate / 100, 2)
+        excess += over
+    return round(tax + round(excess * EXCESS_RATE / 100, 2), 2)
+
+
 def _third_group(organization, year, quarter, policies, rows):
     months = range(quarter * 3 - 2, quarter * 3 + 1)
     own = [m for m in months if policies[m] and policies[m].tax_system == "simplified_3"]
@@ -85,17 +97,51 @@ def _third_group(organization, year, quarter, policies, rows):
         return
     end = _month_end(year, quarter * 3)
     first = date(year, quarter * 3 - 2, 1)
-    income = flt(sum(flt(e.amount) for e in _income(organization, first, end) if e.entry_date.month in own), 2)
+    entries = _income(organization, date(year, 1, 1), end)
+    income = flt(sum(flt(e.amount) for e in entries if e.entry_date.month in own and e.entry_date >= first), 2)
     deadline = _working_day(add_days(_working_day(add_days(end, 40)), 10))
     label = _quarter_label(year, quarter)
-    vat = policies[own[-1]].vat_payer
-    rate = _parameter("ep3_rate_vat" if vat else "ep3_rate_no_vat", organization, end)
-    rows.append(_row(organization, "single_tax", first, label, income, rate, round(income * rate / 100, 2), deadline,
-                     BASIS_EP3, 3))
+    limit = _parameter("ep3_income_limit", organization, date(year, 1, 1))
+    # a section is a rate: the months of the year of the 3rd group with the same VAT-payer sign (as the declaration)
+    sections, before = {}, {}
+    for m in range(1, quarter * 3 + 1):
+        if not (policies[m] and policies[m].tax_system == "simplified_3"):
+            continue
+        key = bool(policies[m].vat_payer)
+        total = flt(sum(flt(e.amount) for e in entries if e.entry_date.month == m), 2)
+        sections[key] = flt(sections.get(key, 0) + total, 2)
+        if m < quarter * 3 - 2:
+            before[key] = flt(before.get(key, 0) + total, 2)
+    rates = {key: _parameter("ep3_rate_vat" if key else "ep3_rate_no_vat", organization, end) for key in sections}
+    amount = flt(_accrued([(sections[k], rates[k]) for k in sections], limit)
+                 - _accrued([(before.get(k, 0), rates[k]) for k in sections], limit), 2)
+    # the income of this quarter by the rate it was taxed with
+    parts = _quarter_parts(sections, before, rates, limit)
+    if len(parts) == 1:
+        rate = parts[0][1]
+    elif parts:
+        rate = flt(amount / income * 100, 4)
+    else:
+        rate = rates[bool(policies[own[-1]].vat_payer)]
+    row = _row(organization, "single_tax", first, label, income, rate, amount, deadline, BASIS_EP3, 3)
+    row["parts"] = parts
+    rows.append(row)
     if year >= LEVY_FROM_YEAR:
         levy = _parameter("military_levy_ep3_rate", organization, end)
         rows.append(_row(organization, "military_levy", first, label, income, levy, round(income * levy / 100, 2),
                          deadline, BASIS_LEVY3, 3))
+
+
+def _quarter_parts(sections, before, rates, limit):
+    """[(income, rate)] of the quarter: cumulative parts less the parts of the previous periods (15 % for the excess)."""
+    now, then = {}, {}
+    for key in sections:
+        for target, income in ((now, sections[key]), (then, before.get(key, 0))):
+            over = max(income - limit, 0)
+            target[rates[key]] = target.get(rates[key], 0) + income - over
+            target[EXCESS_RATE] = target.get(EXCESS_RATE, 0) + over
+    out = [(flt(now[r] - then.get(r, 0), 2), r) for r in now]
+    return [(i, r) for i, r in out if i]
 
 
 def _advance(organization, year, month, group, rows):
@@ -187,7 +233,13 @@ def explain(row):
                f"{amount} грн (кожен місяць округлено до копійок)")
     elif group == 3:
         what = "дохід із книги обліку за квартал"
-        how = f"{what} {base} грн × {rate} % = {amount} грн"
+        parts = row.get("parts") or []
+        if len(parts) > 1 and kind == "single_tax":
+            split = " + ".join(f"{flt(i):,.2f}".replace(",", " ").replace(".", ",") + f" грн × {flt(r):g} %"
+                               for i, r in parts)
+            how = f"{what} {base} грн: {split} = {amount} грн (понад ліміт — 15 %, п. 293.4 ПКУ)"
+        else:
+            how = f"{what} {base} грн × {rate} % = {amount} грн"
     else:
         what = "прожитковий мінімум на 1 січня" if group == 1 and kind == "single_tax" else "мінімальна зарплата на 1 січня"
         how = f"{what} {base} грн × {rate} % = {amount} грн"

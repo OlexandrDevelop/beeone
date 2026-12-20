@@ -5581,3 +5581,4 @@ Form 3 Receipt Line,Рядок Форми 3 для надходження
 Form 3 Payment Line,Рядок Форми 3 для витрачання
 "Form 3 line of a receipt with this item; empty: by the corresponding account","Рядок Форми 3 для надходження з цією статтею; порожньо — за кореспондентським рахунком"
 "Form 3 line of a payment with this item; empty: by the corresponding account","Рядок Форми 3 для витрачання з цією статтею; порожньо — за кореспондентським рахунком"
+Tax parameters are not configured: «{0}» on {1},"Не налаштовано параметр податків «{0}» на {1}"
