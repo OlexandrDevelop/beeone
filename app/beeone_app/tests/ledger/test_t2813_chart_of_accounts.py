@@ -8,6 +8,8 @@ Source: docs/бухоблік/план-рахунків.md (Предвизнач
 docs/бухоблік/звіт-ф2-фінансові-результати.md (2120, 2180).
 """
 
+import re
+
 import frappe
 
 from beeone_app.ledger.closing.step_k4 import OPERATING, target_of
@@ -109,9 +111,11 @@ class TestT2813ChartOfAccounts(BeeOneTestCase):
         for code in ("713", "717", "718", "946"):
             self.assertEqual(target_of(code), OPERATING, code)
         formulas = {line[0]: line[2] for line in F2_SECTION1_LINES}
+        # T-3038: the lines take the group roots (71, 94) as К4 closes by prefix
+        roots_2120 = re.findall(r"ЧК\((\d+)\)", formulas["2120"])
         for code in ("713", "717", "718"):
-            self.assertIn(f"ЧК({code})", formulas["2120"])
-        self.assertIn("ЧД(946)", formulas["2180"])
+            self.assertTrue(any(code.startswith(root) for root in roots_2120), code)
+        self.assertTrue(any("946".startswith(root) for root in re.findall(r"ЧД\((\d+)\)", formulas["2180"])))
 
     def test_default_accounts(self):
         self.assertEqual(default_account("income_expense", item=_item("charity_aid")), "746")
