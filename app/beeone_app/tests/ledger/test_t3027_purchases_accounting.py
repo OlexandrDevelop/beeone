@@ -363,3 +363,26 @@ class TestCommissionAgentSale(PostingCase):
 
     def test_not_taxable_sale_has_no_vat(self):
         self.assertEqual(of(entries(self._doc(vat_taxation="not_taxable")), "ВН-К2"), [])
+
+
+class TestConsignorNotVatPayer(TestConsignorReport):
+    """T-3045: a consignor who is not a VAT payer issues no tax invoice — no Дт 644 Кт 685 (ПКУ ст. 198.6, 189.4).
+    The same sale: 1200 with VAT 200, the commission 120."""
+
+    def test_payer_consignor_keeps_the_credit(self):
+        frappe.db.set_value("Counterparty", self.supplier, "is_vat_payer", 1)
+        result = entries(self._doc(), self._consignment())
+        (credit,) = of(result, "ЗКт-3")
+        self.assertEqual((credit["account_dr"], credit["account_cr"], Decimal(str(credit["amount"]))), ("644", "685", Decimal(180)))
+        self.assertEqual(Decimal(str(of(result, "ЗКт-2")[0]["amount"])), Decimal(100))
+
+    def test_non_payer_consignor_has_no_644_and_the_whole_commission(self):
+        frappe.db.set_value("Counterparty", self.supplier, "is_vat_payer", 0)
+        result = entries(self._doc(), self._consignment())
+        self.assertEqual(of(result, "ЗКт-3"), [])
+        self.assertEqual(dr_total(result, "644"), 0)
+        (commission,) = of(result, "ЗКт-2")
+        self.assertEqual((commission["account_dr"], commission["account_cr"], Decimal(str(commission["amount"]))), ("685", "703", Decimal(120)))
+
+    def test_the_flag_defaults_to_payer(self):
+        self.assertEqual(int(frappe.db.get_value("Counterparty", self.supplier, "is_vat_payer")), 1)

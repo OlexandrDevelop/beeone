@@ -596,12 +596,21 @@ def rule_zkt_1(ctx: PostingContext) -> list[dict]:
     ]
 
 
+def _consignor_is_payer(doc) -> bool:
+    """Whether the consignor is a VAT payer (`Counterparty.is_vat_payer`, T-3045): only a payer issues the tax invoice that
+    gives the commission agent the credit (ПКУ ст. 198.6, 189.4)."""
+    flag = frappe.db.get_value("Counterparty", doc.get("counterparty"), "is_vat_payer")
+    return flag is None or bool(int(flag))
+
+
 def _consignor_vat_credit(doc) -> Decimal:
     """VAT of the tax invoice of the consignor (ПКУ ст. 189.4, T-3027): the consignor supplies to the commission agent
     the value that is his — the sale less the commission — so the VAT of that part of the row (the rate is the row's).
     The agent's tax invoice to the buyer covers the whole sale (ВН-К2); the VAT left over, Σ VAT of the rows less this
     credit, is the VAT inside the commission, it is not charged separately."""
     total = Decimal(0)
+    if not _consignor_is_payer(doc):
+        return total
     for row in doc.get("inventory") or []:
         row_total, vat = c.d(c.field(row, "total")), c.d(c.field(row, "vat_amount"))
         if not c.field(row, "item") or not row_total or not vat:
@@ -613,8 +622,9 @@ def _consignor_vat_credit(doc) -> Decimal:
 
 def _commission_vat(doc) -> Decimal:
     """VAT inside the commission: Σ VAT of the sold rows (charged to the buyer, ВН-К2) less the credit of the consignor's tax
-    invoice. A non-payer has none."""
-    if not c.payer(doc):
+    invoice. A non-payer has none; a non-payer consignor issues no tax invoice, the VAT of the whole sale is not in the
+    commission (T-3045)."""
+    if not c.payer(doc) or not _consignor_is_payer(doc):
         return Decimal(0)
     vat = sum((c.d(c.field(r, "vat_amount")) for r in doc.get("inventory") or [] if c.field(r, "item")), Decimal(0))
     return vat - _consignor_vat_credit(doc)

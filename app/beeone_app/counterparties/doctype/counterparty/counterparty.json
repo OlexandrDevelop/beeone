@@ -18,6 +18,7 @@
   "full_name",
   "edrpou",
   "itn",
+  "is_vat_payer",
   "is_consignor",
   "is_commission_agent",
   "branch_code",
@@ -130,6 +131,13 @@
    "label": "ITN",
    "length": 12,
    "search_index": 1
+  },
+  {
+   "fieldname": "is_vat_payer",
+   "fieldtype": "Check",
+   "label": "Is VAT Payer",
+   "default": "1",
+   "description": "A consignor who is not a VAT payer issues no tax invoice: no VAT credit on the commission (PKU art. 198.6, 189.4)"
   },
   {
    "fieldname": "is_consignor",
