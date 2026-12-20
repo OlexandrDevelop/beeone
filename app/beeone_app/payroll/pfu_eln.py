@@ -168,7 +168,13 @@ def import_records(organization, records):
     frappe.get_doc("Organization", organization).check_permission("read")
     created, skipped = [], []
     # a continuation is created after its primary sheet, which may be in the same file
-    for record in sorted(records, key=lambda r: r.get("WIC_DT_BEGIN") or ""):
+    def begin(record):
+        try:
+            return _date(record.get("WIC_DT_BEGIN")) or date.min
+        except ValueError:
+            return date.min  # an unparsable date goes first and is skipped by _create
+
+    for record in sorted(records, key=begin):
         name, reason = _create(organization, record)
         if name:
             created.append({"certificate": record.get("WIC_NUM"), "name": name})

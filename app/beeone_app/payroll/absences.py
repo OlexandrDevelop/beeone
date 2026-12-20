@@ -469,6 +469,8 @@ def primary_sick_leave(doc):
         frappe.throw(_("Первинний листок {0} недоступний").format(name))
     if primary.employee != doc.employee or primary.sick_kind != doc.sick_kind:
         frappe.throw(_("Продовження має бути того самого працівника і виду, що первинний листок {0}").format(name))
+    if (doc.docstatus == 1 or doc.flags.get("posting_continuation")) and primary.docstatus != 1:
+        frappe.throw(_("Продовження проводиться лише після проведення первинного листка {0}").format(name))
     if primary.continuation_of:
         frappe.throw(_("Первинним вкажіть перший листок випадку, а не продовження {0}").format(name))
     if getdate(primary.date_from) >= getdate(doc.date_from):

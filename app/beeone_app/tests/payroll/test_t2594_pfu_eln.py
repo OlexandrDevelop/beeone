@@ -192,3 +192,26 @@ class TestSickContinuation(TestPfuEln):
         first, second = (frappe.get_doc("Sick Leave", r["name"]) for r in result["created"])
         self.assertEqual((first.employer_days, first.fund_days), (3, 0))
         self.assertEqual((second.employer_days, second.fund_days), (2, 4))
+
+    def test_dotted_dates_in_one_file_and_posting_needs_the_posted_primary(self):
+        # primary 20.03.2026 listed after its continuation 01.04.2026, both dates in DD.MM.YYYY
+        result = pfu_eln.import_records(self.organization, [
+            self._record("D-2", WIC_DT_BEGIN="01.04.2026", WIC_DT_END="10.04.2026", WIC_PREV_NUM="D-1"),
+            self._record("D-1", WIC_DT_BEGIN="20.03.2026", WIC_DT_END="31.03.2026")])
+        self.assertEqual(result["skipped"], [])
+        first, second = (frappe.get_doc("Sick Leave", r["name"]) for r in result["created"])
+        self.assertEqual((first.certificate_number, second.certificate_number), ("D-1", "D-2"))
+        self.assertEqual((second.employer_days, second.fund_days), (0, 10))
+        for doc in (first, second):
+            doc.update({"insurance_years": 10, "insurance_manual": 1, "recent_insurance_months": 12,
+                        "recent_service_confirmed": 1})
+            doc.set("earnings", EARNINGS)
+        second.save(ignore_permissions=True)
+        with self.assertRaises(frappe.ValidationError):
+            second.submit()  # the primary is still a draft
+        first.save(ignore_permissions=True)
+        first.submit()
+        second.reload()
+        second.submit()
+        self.assertEqual((second.docstatus, second.employer_days, second.fund_days, second.average_daily),
+                         (1, 0, 10, first.average_daily))

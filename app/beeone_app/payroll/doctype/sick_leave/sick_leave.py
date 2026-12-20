@@ -39,6 +39,9 @@ class SickLeave(BeeOneDocument):
         absences.calculate_sick(self)
 
     def _check_before_post(self):
+        if self.get("continuation_of"):
+            self.flags.posting_continuation = True
+            absences.calculate_sick(self)  # T-3032: the primary sheet must be posted; its average is taken again
         if self.sick_kind != "work_injury" and not self.get("recent_service_confirmed"):
             from beeone_app.payroll.sick_insurance import service_message
 
