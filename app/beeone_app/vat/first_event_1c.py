@@ -26,7 +26,8 @@ CENT = Decimal("0.01")
 SIDES = {
 	"sale": {
 		"events": (("Sales Shipment", "customer_order"), ("Service Act", "customer_order")),
-		"payments": (("Bank Receipt", "Bank Receipt Payment Detail"), ("Cash Receipt", "Cash Receipt Payment Detail")),
+		"payments": (("Bank Receipt", "Bank Receipt Payment Detail"), ("Cash Receipt", "Cash Receipt Payment Detail"),
+			("Card Payment", "Card Payment Detail")),
 		"payment_kind": "customer_payment",
 		# повернення від покупця зменшує відвантажене угоди (T-2821): (документ, вид операції, підстава, її угода)
 		"returns": (("Customer Return", "from_customer", "base_shipment", "Sales Shipment", "customer_order"),),
@@ -125,9 +126,11 @@ def balance(side, organization, contract, order, date, time, *, events_inclusive
 	for doctype, table in spec["payments"]:
 		values = {"organization": organization, "contract": contract, "date": date, "time": time,
 			"exclude": ex_name if doctype == ex_doctype else "", "kind": spec["payment_kind"]}
+		# Card Payment has no «Відображати в бухобліку»: завжди відображається
+		reflect = "and p.reflect_in_ledger = 1" if frappe.get_meta(doctype).has_field("reflect_in_ledger") else ""
 		rows = frappe.db.sql(
 			f"""select coalesce(sum(r.payment_amount), 0) from `tab{table}` r join `tab{doctype}` p on p.name = r.parent
-			where r.parenttype = '{doctype}' and p.docstatus = 1 and p.reflect_in_ledger = 1 and p.operation_kind = %(kind)s
+			where r.parenttype = '{doctype}' and p.docstatus = 1 {reflect} and p.operation_kind = %(kind)s
 			and p.organization = %(organization)s and r.contract = %(contract)s and p.name != %(exclude)s
 			and {_order_condition("order", order, values).replace("`order`", "r.`order`")}
 			and (p.posting_date < %(date)s or (p.posting_date = %(date)s and p.posting_time {op[payments_inclusive]} %(time)s))""",

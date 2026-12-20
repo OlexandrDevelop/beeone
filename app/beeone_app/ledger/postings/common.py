@@ -362,13 +362,34 @@ def movement_type(row) -> str:
     return "advance" if value in ("advance", "аванс") else "debt"
 
 
-def share(doc, base_amount: Decimal, registers: tuple) -> Decimal:
-    """The part of the document amount (in the document currency) that belongs to a movement of ``base_amount``."""
-    total = sum((row["amount"] for register in registers for row in register_rows(doc, register)), Decimal(0))
+def share(doc, base_amount: Decimal, registers: tuple, row=None) -> Decimal:
+    """The part of the document amount (in the document currency) that belongs to a movement of ``base_amount``.
+
+    The document amount is spread over all movements in proportion to their base amounts in cents and the rounding rest goes
+    to the last non-zero movement (as Bank Payment does, T-3026), so the currency amounts of the entries add up to the
+    document amount: 100.00 USD over 3 equal rows is 33.33 + 33.33 + 33.34, not 99.99."""
+    rows = [row_ for register in registers for row_ in register_rows(doc, register)]
     whole = d(doc.get("document_amount"))
-    if not total:
+    if not sum((r["amount"] for r in rows), Decimal(0)):
         return whole
-    return (whole * d(base_amount) / total).quantize(CENT, rounding=ROUND_HALF_UP)
+    parts = split(whole, [r["amount"] for r in rows])
+    wanted = d(base_amount)
+    candidates = [i for i, r in enumerate(rows) if r["amount"] == wanted]
+    if not candidates:
+        # the amount is not a movement of the document: plain proportion
+        return (whole * wanted / sum((r["amount"] for r in rows), Decimal(0))).quantize(CENT, rounding=ROUND_HALF_UP)
+    index = candidates[0]
+    if len(candidates) > 1 and row is not None:
+        # equal rows: each call of a rule takes the next one, so the last of them gets the rest
+        flags = getattr(doc, "flags", None)
+        if flags is not None:
+            claims = flags.get("money_share_claims") or {}
+            if id(row) not in claims:
+                free = [i for i in candidates if i not in {v[0] for v in claims.values()}]
+                claims[id(row)] = (free[0] if free else candidates[-1], row)
+            index = claims[id(row)][0]
+            flags["money_share_claims"] = claims
+    return parts[index]
 
 
 def settlement_rule(code, doctype, kinds, registers, types, opposite, cash_is, content, register=None):
@@ -393,7 +414,7 @@ def settlement_rule(code, doctype, kinds, registers, types, opposite, cash_is, c
             ctx,
             register,
             {"debt": settlement_side, "advance": settlement_side},
-            lambda amount: opposite(doc, cash_is, amount, share(doc, amount, registers)),
+            lambda amount: opposite(doc, cash_is, amount, share(doc, amount, registers, ctx.row)),
             content,
         )
         if movement_type(ctx.row) == "debt":
