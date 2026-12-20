@@ -45,12 +45,7 @@ def _read_rate(doc):
 
 
 def _read_deadline(doc):
-    days = server.register_days(_get(doc, "organization"), _date(doc))
-    _set(
-        doc,
-        "register_deadline",
-        frappe.utils.add_days(_date(doc), days) if days is not None else None,
-    )
+    _set(doc, "register_deadline", server.registration_deadline(_date(doc)))
 
 
 def _fill_by_base(doc):

@@ -33,6 +33,7 @@ class TaxInvoiceAdjustment(BeeOneDocument):
         from beeone_app.vat.doctype.tax_invoice_adjustment.tax_invoice_adjustment_movements import recalculate
 
         recalculate(self)
+        self.fill_register_deadline()
         self.check_conditional_mandatory()
         self.check_invoice_registered()
         document_type = self.get("base_document_type")
@@ -59,6 +60,13 @@ class TaxInvoiceAdjustment(BeeOneDocument):
         from beeone_app.vat.doctype.tax_invoice_adjustment import tax_invoice_adjustment_movements as movements
 
         return movements.make_movements(self)
+
+    def fill_register_deadline(self):
+        """`register_deadline` of the calculation by PKU art. 201.10 from `adjustment_date` (T-3028)."""
+        from beeone_app.vat.doctype.tax_invoice.tax_invoice import registration_deadline
+
+        date = self.get("adjustment_date")
+        self.register_deadline = registration_deadline(date) if date else None
 
     def check_invoice_registered(self):
         """«Коригувати можна лише зареєстровану ПН»: checked when the invoice of the document is set or changed."""

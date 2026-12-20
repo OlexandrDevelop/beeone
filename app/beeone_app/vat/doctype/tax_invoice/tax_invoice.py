@@ -13,7 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, flt, get_first_day, getdate, today
+from frappe.utils import add_days, cint, flt, get_first_day, get_last_day, getdate, today
 
 from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
@@ -137,13 +137,12 @@ class TaxInvoice(BeeOneDocument):
 
     def fill_dates(self):
         """`invoice_date` = the date of the first event, `posting_date` = `invoice_date` when not set;
-        `register_deadline` = `invoice_date` + the Tax Parameter `pn_register_days` valid on that date."""
+        `register_deadline` by PKU art. 201.10 (`registration_deadline`) from `invoice_date`."""
         if not self.get("invoice_date"):
             self.invoice_date = self.first_event_date() or today()
         if not self.get("posting_date"):
             self.posting_date = self.invoice_date
-        days = register_days(self.get("organization"), self.invoice_date)
-        self.register_deadline = add_days(getdate(self.invoice_date), cint(days)) if days is not None else None
+        self.register_deadline = registration_deadline(self.invoice_date)
 
     def check_dates(self):
         invoice_date = getdate(self.invoice_date)
@@ -792,6 +791,14 @@ def accounting_currency():
     from beeone_app.company.settings import get_setting
 
     return get_setting("accounting_currency")
+
+
+def registration_deadline(date):
+    """The last day to register a tax invoice / adjustment calculation composed on `date` (PKU art. 201.10, T-3028):
+    composed on the 1st-15th - until the last day of the same month, on the 16th-last day - until the 15th of the next."""
+    date = getdate(date)
+    last_day = get_last_day(date)
+    return last_day if date.day <= 15 else add_days(last_day, 15)
 
 
 def register_days(organization, date):

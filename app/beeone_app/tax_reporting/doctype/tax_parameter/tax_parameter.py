@@ -34,6 +34,7 @@ PERCENT_PARAMETERS = (
     "penalty_rate_tier2",
     "penalty_rate_tier3",
     "penalty_rate_tier4",
+    "penalty_rate_tier5",
 )
 SEED_DATE = "2026-01-01"
 # PKU art. 167.5.2 and 167.5.4; docs/звітність/регістр-параметри-податків.md (Початкові значення на 2026 рік)
@@ -45,19 +46,32 @@ DAY_PARAMETERS = (
     "penalty_days_tier1",
     "penalty_days_tier2",
     "penalty_days_tier3",
+    "penalty_days_tier4",
 )
-# PKU art. 120-1 scale of the estimated penalty for a late registration of a tax invoice (docs/пдв/формування-пн.md):
-# up to 15 days - 10 %, 16-30 - 20 %, 31-60 - 30 %, over 60 - 40 % of the VAT amount. The upper day limits of the first
-# three tiers and the rate of every tier are Tax Parameter records, so the scale changes without a code change.
+# PKU art. 120-1 scale of the estimated penalty for a late registration of a tax invoice / adjustment calculation
+# (docs/пдв/формування-пн.md), T-3028: art. 120-1.1 - up to 15 days 2 %, 16-30 - 5 %, 31-60 - 10 %, 61-365 - 20 % of the
+# VAT amount; art. 120-1.2 - 50 % when not registered within 365 days. The upper day limits and the rate of every tier are
+# Tax Parameter records, so the scale changes without a code change.
 PENALTY_SEED_VALUES = {
     "penalty_days_tier1": 15,
     "penalty_days_tier2": 30,
     "penalty_days_tier3": 60,
+    "penalty_days_tier4": 365,
+    "penalty_rate_tier1": 2,
+    "penalty_rate_tier2": 5,
+    "penalty_rate_tier3": 10,
+    "penalty_rate_tier4": 20,
+    "penalty_rate_tier5": 50,
+}
+# the superseded scale 10/20/30/40 (T-2355): a seeded record of it with this comment is corrected by the seed
+PENALTY_OLD_VALUES = {
     "penalty_rate_tier1": 10,
     "penalty_rate_tier2": 20,
     "penalty_rate_tier3": 30,
     "penalty_rate_tier4": 40,
 }
+PENALTY_OLD_COMMENT = "ПКУ ст. 120-1 (шкала штрафу за прострочення реєстрації ПН)"
+PENALTY_COMMENT = "ПКУ ст. 120-1.1 і 120-1.2 (шкала штрафу за прострочення реєстрації ПН / РК)"
 PENALTY_LABELS = {
     "penalty_days_tier1": "Штраф за прострочення ПН: межа 1-го рівня (днів)",
     "penalty_days_tier2": "Штраф за прострочення ПН: межа 2-го рівня (днів)",
@@ -65,7 +79,9 @@ PENALTY_LABELS = {
     "penalty_rate_tier1": "Штраф за прострочення ПН: ставка 1-го рівня",
     "penalty_rate_tier2": "Штраф за прострочення ПН: ставка 2-го рівня",
     "penalty_rate_tier3": "Штраф за прострочення ПН: ставка 3-го рівня",
+    "penalty_days_tier4": "Штраф за прострочення ПН: межа 4-го рівня (днів)",
     "penalty_rate_tier4": "Штраф за прострочення ПН: ставка 4-го рівня",
+    "penalty_rate_tier5": "Штраф за прострочення ПН: ставка понад межу 4-го рівня (ст. 120-1.2)",
 }
 
 
@@ -127,15 +143,18 @@ def extend_parameter_options(meta):
 
 
 def seed_penalty_parameters():
-    """Create the PKU art. 120-1 penalty scale of 2026; idempotent, never overwrites a record of the date."""
+    """Create the PKU art. 120-1 penalty scale of 2026; idempotent, never overwrites a record changed by the user.
+    A record of the superseded scale 10/20/30/40 with the seed comment is corrected to the current one (T-3028)."""
     if not hasattr(frappe, "db") or not frappe.db or not frappe.db.exists("DocType", "Tax Parameter"):
         return
     extend_parameter_options(frappe.get_meta("Tax Parameter"))
     for parameter, value in PENALTY_SEED_VALUES.items():
-        if frappe.db.exists(
-            "Tax Parameter",
-            {"parameter": parameter, "valid_from": SEED_DATE, "organization": ["is", "not set"]},
-        ):
+        filters = {"parameter": parameter, "valid_from": SEED_DATE, "organization": ["is", "not set"]}
+        existing = frappe.db.get_value("Tax Parameter", filters, ["name", "value", "comment"], as_dict=True)
+        if existing:
+            if parameter in PENALTY_OLD_VALUES and existing.comment == PENALTY_OLD_COMMENT and flt(existing.value) == PENALTY_OLD_VALUES[parameter]:
+                frappe.db.set_value("Tax Parameter", existing.name, {"value": value, "comment": PENALTY_COMMENT})
+                _clear_register_cache()
             continue
         frappe.get_doc(
             {
@@ -143,7 +162,7 @@ def seed_penalty_parameters():
                 "parameter": parameter,
                 "valid_from": SEED_DATE,
                 "value": value,
-                "comment": "ПКУ ст. 120-1 (шкала штрафу за прострочення реєстрації ПН)",
+                "comment": PENALTY_COMMENT,
             }
         ).insert(ignore_permissions=True)
 

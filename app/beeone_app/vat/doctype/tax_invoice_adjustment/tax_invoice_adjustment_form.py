@@ -112,6 +112,13 @@ def on_create_header(doc):
     _set(doc, "adjustment_date", frappe.utils.nowdate())
 
 
+@on_change(DOCTYPE, "adjustment_date")
+def on_change_adjustment_date(doc, row=None):
+    """PKU art. 201.10: the deadline follows the date of the calculation (T-3028)."""
+    date = _get(doc, "adjustment_date")
+    _set(doc, "register_deadline", server.registration_deadline(date) if date else None)
+
+
 @on_change(DOCTYPE, "tax_invoice")
 def on_change_tax_invoice(doc, row=None):
     fill_by_invoice(doc)

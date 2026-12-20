@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 
 import frappe
-from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate
+from frappe.utils import cint, date_diff, flt, getdate, nowdate
 
 from beeone_app.company.tax_parameters import tax_parameter
 
@@ -63,9 +63,11 @@ def _check_access():
 
 
 def register_deadline(event_date, organization=None):
-    """Event date + `pn_register_days` valid on the event date; None when the parameter is not set."""
-    days = tax_parameter("pn_register_days", organization, event_date)
-    return None if days is None else add_days(getdate(event_date), cint(days))
+    """The deadline by PKU art. 201.10 for an invoice composed on the event date (T-3028): the last day of the month for
+    the 1st-15th, the 15th of the next month for the 16th-last day. `organization` is kept for the callers."""
+    from beeone_app.vat.doctype.tax_invoice.tax_invoice import registration_deadline
+
+    return registration_deadline(event_date)
 
 
 def overdue_days(deadline, as_of=None):
@@ -76,17 +78,19 @@ def overdue_days(deadline, as_of=None):
 
 
 def penalty_scale(organization=None, date=None):
-    """PKU art. 120-1 scale from the Tax Parameter register: [(upper day limit or None, rate %)] in order."""
+    """PKU art. 120-1 scale from the Tax Parameter register: [(upper day limit or None, rate %)] in order.
+    Tiers 1-4 (art. 120-1.1) are bounded by `penalty_days_tier1…4` (15, 30, 60, 365 days); over the last bound
+    the rate of `penalty_rate_tier5` applies (art. 120-1.2: not registered within 365 days)."""
     date = date or nowdate()
     scale = []
-    for tier in (1, 2, 3):
+    for tier in (1, 2, 3, 4):
         limit = tax_parameter(f"penalty_days_tier{tier}", organization, date)
         rate = tax_parameter(f"penalty_rate_tier{tier}", organization, date)
         if limit is None or rate is None:
             continue
         scale.append((cint(limit), flt(rate)))
     scale.sort()
-    last = tax_parameter("penalty_rate_tier4", organization, date)
+    last = tax_parameter("penalty_rate_tier5", organization, date)
     if last is not None:
         scale.append((None, flt(last)))
     return scale
