@@ -315,20 +315,22 @@ def first_event_movements(doc) -> list[dict]:
 
     if not is_enabled("use_vat_accounting") or doc.get("vat_taxation") != "taxable":
         return []
-    if not is_vat_payer(doc.get("organization"), doc.get("posting_date")):
-        return []
     rows = [row for _no, row in _rows(doc) if pricing._dec(row.get("vat_amount")) > 0]
-    total_vat = sum((pricing._dec(row.get("vat_amount")) for row in rows), Decimal(0))
-    if total_vat <= 0:
+    if not rows:
         return []
-    share = zkn._event_first_vat(doc, total_vat) / total_vat  # the part not covered by the earlier payments
+    # the same parts of the rows as ЗКН-2: the prepayment covers the earliest shipments first, the rest is the first event
+    parts = zkn._row_parts(doc, rows)
     factor = _factor(doc)
     grouped: dict = {}
     for row in rows:
         day = str(row.get("shipment_date") or doc.get("posting_date"))
+        if not is_vat_payer(doc.get("organization"), day):
+            continue
+        vat = pricing._dec(row.get("vat_amount"))
+        first = pricing._dec(parts[int(row.get("idx") or 0)][0])
         entry = grouped.setdefault((day, row.get("vat_rate")), [Decimal(0), Decimal(0)])
-        entry[0] += _amount_without_vat(doc, row)
-        entry[1] += pricing._dec(row.get("vat_amount"))
+        entry[0] += _amount_without_vat(doc, row) * first / vat
+        entry[1] += first
     return [
         {
             "organization": doc.get("organization"),
@@ -339,13 +341,13 @@ def first_event_movements(doc) -> list[dict]:
             "event_document": doc.name,
             "vat_rate": rate,
             "event_kind": EVENT_KIND,
-            "base": _money(base * factor * share),
-            "vat_amount": _money(vat * factor * share),
+            "base": _money(base * factor),
+            "vat_amount": _money(vat * factor),
             "event_date": day,
             "movement": "receipt",
         }
         for (day, rate), (base, vat) in sorted(grouped.items(), key=lambda kv: kv[0][0])
-        if _money(vat * factor * share)
+        if _money(vat * factor)
     ]
 
 

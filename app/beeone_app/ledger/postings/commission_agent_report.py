@@ -13,6 +13,7 @@ Rules:
   Дт РО(розрахунки, Д) (К=комісіонер; Д; ДР=звіт) Кт РО(дохід, Н) (НГ)
   Amount: sale total with VAT (сума продажу з ПДВ), source: ТЧ «Запаси» (table:inventory).
   Content: «Дохід від продажу через комісіонера».
+  Date (T-3049, П(С)БО 15 п. 8): `shipment_date` of the row, as ЗКН-2; a row without it takes the date of the report.
 - ЗКН-2: VAT on sales (VAT payer only):
   Дт РО(дохід, Н) (НГ) Кт 6432 (first event) / 6431 (covered by a prepayment) (К; ДР), as ВН-3
   Amount: VAT of the row (ПДВ продажу), source: ТЧ (table:inventory).
@@ -207,6 +208,9 @@ def rule_zkn_1(ctx: PostingContext) -> list[dict]:
         "amount": amount_base,
         "content": "Дохід від продажу через комісіонера",
     }
+    date = _shipment_date(doc, row)
+    if date:
+        entry["date"] = date  # revenue is recognized when the risks pass to the buyer — on the shipment (П(С)БО 15 п. 8)
     if foreign:
         entry["currency_dr"] = contract_currency
         entry["currency_amount_dr"] = total
@@ -218,7 +222,7 @@ def rule_zkn_1(ctx: PostingContext) -> list[dict]:
 
 def _when_zkn_2(ctx: PostingContext) -> bool:
     doc = ctx.doc
-    if not is_vat_payer(doc.organization, doc.posting_date):
+    if not is_vat_payer(doc.organization, _shipment_date(doc, ctx.row) or doc.posting_date):
         return False
     if doc.get("vat_taxation") in ("not_taxable", "export"):
         return False
@@ -309,14 +313,17 @@ def _row_parts(doc, rows) -> dict:
 
 
 def _spread(doc, rows) -> dict:
+    """The prepayment covers the earliest shipments first (by shipment date, then by row): the covered VAT goes to 6431,
+    the rest is the first event of the shipment date (6432). The VAT First Event register takes the same parts."""
     total = sum((_d(_field(r, "vat_amount")) for r in rows), Decimal(0))
     left = _event_first_vat(doc, total)
+    covered = total - left
     parts = {}
-    for r in rows:
+    for r in sorted(rows, key=lambda r: (str(_shipment_date(doc, r) or doc.get("posting_date")), int(_field(r, "idx") or 0))):
         vat = _d(_field(r, "vat_amount"))
-        first = min(vat, left)
-        left -= first
-        parts[int(_field(r, "idx") or 0)] = (first, vat - first)
+        under_prepayment = min(vat, covered)
+        covered -= under_prepayment
+        parts[int(_field(r, "idx") or 0)] = (vat - under_prepayment, under_prepayment)
     return parts
 
 

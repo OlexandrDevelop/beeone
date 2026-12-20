@@ -78,6 +78,34 @@ class TestZkn2FirstEventT3049(PostingCase):
         self.assertEqual({sides(e)[1]: e["amount"] for e in result}, {"6432": Decimal("200.00"), "6431": Decimal("200.00")})
         self.assertTrue(all(getdate(e["date"]) == getdate(SHIPMENT) for e in result))
 
+    def test_ac1_partial_prepayment_two_dates_ledger_equals_register(self):
+        # 28.10: VAT 400 of 2400, 10.11: VAT 100 of 600; the prepayment 1500 covers the earliest shipment first:
+        # 250 of the October VAT — 6431, then October 6432 = 150, November 6432 = 100
+        rows = [self._row(2, 100, "2026-11-10"), self._row(1, 400, SHIPMENT)]  # the order of the rows does not matter
+        doc = self._doc(rows)
+        doc.name = "ЗК-T3049"
+        with (
+            mock.patch("beeone_app.vat.first_event_1c.balance", return_value=Decimal(-1500)),
+            mock.patch("beeone_app.company.settings.is_enabled", return_value=True),
+            mock.patch("beeone_app.company.policy.is_vat_payer", return_value=True),
+        ):
+            result = entries(doc)
+            register = mov.first_event_movements(doc)
+        zkn = [e for e in result if e["rule_code"] == "ЗКН-2"]
+        by_account = {(sides(e)[1], str(e.get("date") or "2026-11-10")): e["amount"] for e in zkn}
+        self.assertEqual(by_account, {("6431", SHIPMENT): Decimal("250.00"), ("6432", SHIPMENT): Decimal("150.00"),
+                                      ("6432", "2026-11-10"): Decimal("100.00")})
+        ledger_6432 = {day: float(a) for (acc, day), a in by_account.items() if acc == "6432"}
+        self.assertEqual({r["event_date"]: r["vat_amount"] for r in register}, ledger_6432)
+        self.assertEqual({r["event_date"]: r["base"] for r in register}, {SHIPMENT: 750.0, "2026-11-10": 500.0})
+
+    def test_ac1_revenue_zkn_1_is_dated_by_shipment(self):
+        with mock.patch("beeone_app.vat.first_event_1c.balance", return_value=Decimal(0)):
+            result = entries(self._doc([self._row(1, 400, SHIPMENT), self._row(2, 100, None)]))
+        revenue = {e["amount"]: e.get("date") for e in result if e["rule_code"] == "ЗКН-1"}
+        self.assertEqual(getdate(revenue[Decimal("2400.00")]), getdate(SHIPMENT))  # revenue with the VAT of the same date
+        self.assertIsNone(revenue[Decimal("600.00")])
+
     def test_ac1_first_event_register_by_shipment_date(self):
         rows = [self._row(1, 400, SHIPMENT), self._row(2, 100, "2026-11-10")]
         doc = self._doc(rows)

@@ -6,6 +6,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
+from frappe.utils import getdate
 from frappe import _
 from frappe.beeone.accounting_meta import normalize_accounting_entry
 from frappe.beeone.registers import posting
@@ -36,12 +37,17 @@ def write_entries(doc, entries: list[dict]) -> None:
     platform rejects raises "Не вдалося сформувати проводку {Дт} — {Кт} ({зміст}): {причина}" and nothing is written.
     """
     posting.check_period_lock(doc)
+    # entries of their own date (T-3049): the period lock and the start of the ledger are checked on the earliest date too
+    dates = sorted({getdate(entry["date"]) for entry in entries if entry.get("date")})
+    for day in dates:
+        posting.check_period_lock(frappe._dict(doctype=doc.doctype, name=doc.name, organization=doc.organization, posting_date=day))
     moment = posting.document_moment(doc)
     recordset = RecordSet(LEDGER_ENTRY, doc.doctype, doc.name, moment)
     # the policy may have been written in this request
     if hasattr(frappe.local, "ledger_policy_cache"):
         del frappe.local.ledger_policy_cache
-    if not ledger_enabled_on(doc.organization, ledger_check_date(doc, moment.date)):
+    earliest = min([getdate(moment.date), *dates])
+    if not ledger_enabled_on(doc.organization, ledger_check_date(doc, earliest)):
         with register_write():
             recordset.replace([])
         return
