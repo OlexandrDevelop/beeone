@@ -19,9 +19,6 @@ from beeone_app.core.numbering import name_for
 DOCTYPE = "Vacation Reserve Inventory"
 DEFAULT_PREFIX = "ІР"
 RESERVE_ACCOUNT = "471"
-VACATION_KIND = "vacation_pay"
-ANNUAL_DAYS = Decimal(24)  # calendar days of the annual leave per year of work (ЗУ «Про відпустки», ст. 6)
-YEAR_DAYS = Decimal(365)
 CENT = Decimal("0.01")
 SETTINGS_FIELDS = ("planned_vacation_pay_year", "planned_wage_fund_year", "ssc_rate", "vacation_expense_item")
 
@@ -68,30 +65,14 @@ def reserve_balance(organization, on_date, exclude_registrar=None):
     return _round(frappe.db.sql(query, values)[0][0])
 
 
-def vacation_days_used(employee, organization, on_date):
-    """Days paid by the posted Payroll Accrual rows of the kind «Відпустка» up to the date."""
-    value = frappe.db.sql(
-        """select coalesce(sum(i.qty), 0) from `tabPayroll Accrual Item` i
-        join `tabPayroll Accrual` a on a.name = i.parent
-        where a.docstatus = 1 and a.organization = %s and i.employee = %s and i.earning_kind = %s and a.pay_period <= %s""",
-        (organization, employee, VACATION_KIND, getdate(on_date)),
-    )[0][0]
-    return _dec(value)
-
-
-def vacation_days_entitled(employee, on_date):
-    """Right to the annual leave from the hire date to the date (24 days per year of work, pro rata)."""
-    from beeone_app.payroll.employee_history import current_fields
-
-    hire_date = current_fields(employee, on_date)["hire_date"]
-    if not hire_date:
-        return Decimal(0)
-    days = (getdate(on_date) - getdate(hire_date)).days + 1
-    return (ANNUAL_DAYS * days / YEAR_DAYS).quantize(CENT, ROUND_HALF_UP) if days > 0 else Decimal(0)
-
-
 def unused_days(employee, organization, on_date):
-    return max(vacation_days_entitled(employee, on_date) - vacation_days_used(employee, organization, on_date), Decimal(0))
+    """Unused days of the annual vacation on the date: the balance of payroll/vacation_balance (T-3031) — the opening
+    balance from 1С, the days of the employee (else of the position, else 24), the working years without childcare and
+    unpaid days over 15, minus the annual vacations and the days compensated at a dismissal (ЗУ «Про відпустки», ст. 6, 9;
+    НП(С)БО 11 п. 13). Additional and study vacations are not annual and do not lower it."""
+    from beeone_app.payroll import vacation_balance
+
+    return max(_dec(vacation_balance.balance(employee, on_date)["balance"]), Decimal(0))
 
 
 class VacationReserveInventory(BeeOneDocument):
