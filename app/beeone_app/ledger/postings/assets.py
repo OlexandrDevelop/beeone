@@ -96,6 +96,38 @@ def rule_pom_4(ctx: PostingContext) -> list[dict]:
     return entries
 
 
+def _modernization_once_100(ctx: PostingContext) -> bool:
+    from beeone_app.assets.doctype.depreciation.depreciation import is_once_100
+
+    doc = ctx.doc
+    return bool(doc.get("asset")) and c.base(doc, c.d(doc.get("amount"))) > 0 and is_once_100(doc.organization, doc.asset, doc.posting_date)
+
+
+@rule("МД-2", "Asset Modernization", when=_modernization_once_100)
+def rule_md_2(ctx: PostingContext) -> list[dict]:
+    """T-3043: модернізація активу з методом «100 % при введенні» — додана вартість списується на витрати в місяці
+    введення модернізації (Дт 23 / 91 / 92 / 93 Кт 132, позабалансовий Дт 09; НП(С)БО 7 п. 26-27, Інструкція №291), як ПОМ-4.
+    НА-1 такий актив не проводить, тож без цього правила знос регістру (вартість − ліквідаційна) перевищив би кредит 132."""
+    from beeone_app.assets.asset_movements import _depreciation_item
+
+    doc, asset = ctx.doc, ctx.doc.asset
+    amount = c.base(doc, c.d(doc.get("amount")))
+    wear = asset_accounts(asset)[1]
+    if not wear:
+        return []
+    item = _depreciation_item(doc, asset)
+    dr = c.expense_account(doc, item)
+    entries = [{
+        "dr": dr, "dr_subconto": c.lenient(dr, income_expense_item=item),
+        "cr": wear, "cr_subconto": build(wear, fixed_asset=asset),
+        "amount": amount, "content": "Знос 100 % при введенні модернізації",
+    }]
+    if frappe.db.exists("Ledger Account", OFF_BALANCE_DEPRECIATION):
+        entries.append({"dr": OFF_BALANCE_DEPRECIATION, "dr_subconto": c.lenient(OFF_BALANCE_DEPRECIATION, fixed_asset=asset),
+            "amount": amount, "content": "Амортизаційні відрахування"})
+    return entries
+
+
 @rule("ПОМ-2", ACQUISITION, source="table:assets", when=lambda ctx: c.kind(ctx.doc) == "from_investments" and bool(ctx.row))
 def rule_pom_2(ctx: PostingContext) -> list[dict]:
     row = ctx.row
