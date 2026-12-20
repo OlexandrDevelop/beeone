@@ -132,6 +132,31 @@ def _revaluation_results(organization, date_from, date_to):
     return {row.asset: (flt(row.expense, 2), flt(row.income, 2)) for row in rows}
 
 
+def _impairment_results(organization, date_from, date_to):
+    """{asset: (loss 972, recovery 742)} of the write-down (ЗК-1, ЗК-3) in the period. The recovery is taken within the
+    loss charged to expenses earlier (ПКУ ст. 138.2): the loss of all the time up to the end of the period less the
+    recovery of the earlier periods. The asset is the first subconto of the account 13x / 10x of the entry."""
+    first, last = getdate(date_from), getdate(date_to)
+    rows = frappe.db.sql(
+        """select case when account_dr like '972%%' then subconto_cr_1 else subconto_dr_1 end as asset,
+          sum(case when account_dr like '972%%' and posting_date >= %s then amount else 0 end) as loss,
+          sum(case when account_cr like '742%%' and posting_date >= %s then amount else 0 end) as recovery,
+          sum(case when account_dr like '972%%' then amount else 0 end) as loss_total,
+          sum(case when account_cr like '742%%' and posting_date < %s then amount else 0 end) as recovery_before
+        from "tabLedger Entry"
+        where organization = %s and rule_code in ('ЗК-1', 'ЗК-3') and posting_date <= %s
+        group by 1""",
+        (first, first, first, organization, last),
+        as_dict=True,
+    )
+    result = {}
+    for row in rows:
+        allowed = max(min(flt(row.recovery, 2), flt(row.loss_total, 2) - flt(row.recovery_before, 2)), 0)
+        if row.asset and (flt(row.loss, 2) or allowed):
+            result[row.asset] = (flt(row.loss, 2), flt(allowed, 2))
+    return result
+
+
 def _opening_depreciation(organization, asset):
     """The wear accepted with the asset: the tax accumulated amortization starts from the same amount."""
     value = frappe.db.sql(
@@ -148,7 +173,7 @@ def _tax_amortization_detail(organization, asset, date_from, date_to):
     instead of the production method, 0 for a non-production asset; the cost without the revaluation. The months before
     the period only feed the accumulated amount. Returns the amount for the period, the accumulated amount up to the end
     of the period and the ratio of the tax to the book amount of the last month."""
-    from beeone_app.assets.doctype.depreciation.depreciation import calculate_amount, money, months_between
+    from beeone_app.assets.doctype.depreciation.depreciation import calculate_amount, money, months_between, term_start
 
     months = frappe.db.sql(
         """select d.period_month, r.cost, r.amount
@@ -167,6 +192,7 @@ def _tax_amortization_detail(organization, asset, date_from, date_to):
     tax_group = _tax_group_of(asset_group, tax_group)
     first = getdate(months[0].period_month)
     accumulated, year_start, year, total = money(0), money(0), first.year, money(0)
+    term_from, start_residual = first, None
     for row in months:
         month = getdate(row.period_month)
         expense_month = _expense_month(organization, asset, month)
@@ -186,14 +212,25 @@ def _tax_amortization_detail(organization, asset, date_from, date_to):
         if method == "production":
             method = "straight_line"
         life = max(int(values.get("useful_life_months") or 0), minimum)
+        restarted = term_start(organization, asset, month)
+        if restarted and restarted > first:
+            if restarted != term_from:
+                # the term was restarted (a write-down, a modernization with a new term): the parameters carry the REST of
+                # the term, so the tax months are counted from the restart and the tax residual at that moment is spread
+                # over it; the minimum term of the group is reduced by the months already elapsed (ПКУ ст. 138.3.3)
+                term_from, start_residual = restarted, cost - accumulated
+            life = max(
+                int(values.get("useful_life_months") or 0), max(minimum - months_between(first, term_from), 0)
+            )
         amount = calculate_amount(
             method,
             cost,
             accumulated,
             liquidation_value=values.get("liquidation_value"),
             life_months=life,
-            elapsed_months=months_between(first, month),
+            elapsed_months=months_between(term_from, month),
             year_start_accumulated=year_start,
+            start_residual=start_residual,
         )
         accumulated += amount
         if flt(row.amount) > 0:
@@ -246,6 +283,10 @@ def _calculate_amortization(organization, date_from, date_to):
         tax[item.asset] = tax.get(item.asset, 0) + residual + final
     for asset, (expense, income) in _revaluation_results(organization, date_from, date_to).items():
         book[asset] = book.get(asset, 0) + expense - income
+    # the write-down 972 is added back to the result (ст. 138.1), the recovery 742 within it is deducted (ст. 138.2)
+    for asset, (loss, recovery) in _impairment_results(organization, date_from, date_to).items():
+        book[asset] = book.get(asset, 0) + loss
+        tax[asset] = tax.get(asset, 0) + recovery
     result = {}
     for asset in sorted(set(book) | set(tax)):
         amount = _tax_amortization(organization, asset, date_from, date_to) if asset in book else 0.0
