@@ -6,8 +6,10 @@
 Source of truth: docs/пдв/розрахунок-коригування.md («Перевірки при записі і проведенні», «Рухи по регістрах»):
 * «ПДВ: податкові зобов'язання»: a turnover per (VAT rate, operation class of the invoice) with `delta_base` /
   `delta_vat` as they are (a decrease is negative; the amounts of the rows are already in hryvnias at the rate of the
-  invoice); the period is the month of `adjustment_date`; `registered` is set when the ERPN status is «Зареєстровано»
-  (A2: until then the report shows the adjustment as not registered);
+  invoice); the period of an increase is the month of `adjustment_date`, of a decrease - the month of `erpn_reg_date`
+  once it is registered (PKU art. 192.1: a decrease is reflected in the period of the registration of the calculation
+  in the ERPN; until then the month of `adjustment_date`, the report skips it); `registered` is set when the ERPN
+  status is «Зареєстровано» (A2). The row is rewritten when the ERPN status changes (`refresh_liabilities`, T-3029);
 * «ПДВ: перша подія»: only for the reason «Скасування»: a receipt that reopens the first event the invoice has closed
   (the expense rows of the invoice in the register, repeated with the opposite sign);
 * the entries ПДВ-3 (Дт 643 Кт 641) are written by the ledger subsystem (ledger/postings/vat_adjustment.py).
@@ -111,10 +113,16 @@ def liabilities_rows(doc):
         total[0] += Decimal(str(row.get("delta_base") or 0))
         total[1] += Decimal(str(row.get("delta_vat") or 0))
     registered_date = doc.get("erpn_reg_date")
+    registered = doc.get("erpn_status") == "registered"
+
+    def period(base, vat):
+        decrease = base <= 0 and vat <= 0
+        return get_first_day(registered_date if decrease and registered and registered_date else doc.adjustment_date)
+
     return [
         {
             "organization": doc.organization,
-            "tax_period": get_first_day(doc.adjustment_date),
+            "tax_period": period(base, vat),
             "counterparty": doc.counterparty,
             "vat_rate": rate,
             "operation_class": classes.get(rate) or _class_by_rate(rate),
@@ -122,7 +130,7 @@ def liabilities_rows(doc):
             "tax_document": doc.name,
             "base": _money(base),
             "vat_amount": _money(vat),
-            "registered": 1 if doc.get("erpn_status") == "registered" else 0,
+            "registered": 1 if registered else 0,
             "registered_date": getdate(registered_date) if registered_date else None,
             "invoice_number": doc.get("adjustment_number"),
             "movement": "receipt",
@@ -167,3 +175,18 @@ def first_event_rows(doc):
 
 def make_movements(doc):
     return {VAT_LIABILITIES: liabilities_rows(doc), VAT_FIRST_EVENT: first_event_rows(doc)}
+
+
+def refresh_liabilities(name):
+    """Rewrite the «ПДВ: податкові зобов'язання» rows of a posted adjustment after its ERPN status / registration date
+    changed (a receipt of ДПС or a manual registration): `registered`, `registered_date` and the period of a decrease
+    (the month of the registration, PKU art. 192.1). Only this register is replaced; the entries stay as they are."""
+    from frappe.beeone.registers import posting
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+
+    if frappe.db.get_value(DOCTYPE, name, "docstatus") != 1:
+        return
+    frappe.clear_document_cache(DOCTYPE, name)
+    doc = frappe.get_doc(DOCTYPE, name)
+    with register_write():
+        RecordSet(VAT_LIABILITIES, DOCTYPE, name, posting.document_moment(doc)).replace(liabilities_rows(doc))

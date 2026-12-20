@@ -149,6 +149,9 @@ def _set_source_state(doctype, name, state, reg_number=None, reg_date=None, jour
         if state == "registered":
             values.update(erpn_reg_number=reg_number, erpn_reg_date=reg_date)
         frappe.db.set_value(ADJUSTMENT, name, values, update_modified=False)
+        from beeone_app.vat.doctype.tax_invoice_adjustment.tax_invoice_adjustment_movements import refresh_liabilities
+
+        refresh_liabilities(name)  # the register shows the status and the period of the registration (T-3029)
     elif doctype == REPORT:
         values = {"status": {"registered": "accepted"}.get(state, state)}
         if state == "registered" and reg_number:
