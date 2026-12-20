@@ -273,7 +273,11 @@ class TestLandedCostKopeck(PostingCase):
 
 class TestConsignorReport(PostingCase):
     """The commission agent sold the consignor's goods for 1200 (VAT 200); the commission is 120, so the consignor's part
-    is 1080 with VAT 180 (ПКУ ст. 189.4)."""
+    is 1080 with VAT 180 (ПКУ ст. 189.4). The consignor is a payer: his ITN is filled (T-3045)."""
+
+    def setUp(self):
+        super().setUp()
+        frappe.db.set_value("Counterparty", self.supplier, "itn", "123456789012")
 
     def _doc(self, organization=None, **values):
         data = {
@@ -365,24 +369,52 @@ class TestCommissionAgentSale(PostingCase):
         self.assertEqual(of(entries(self._doc(vat_taxation="not_taxable")), "ВН-К2"), [])
 
 
-class TestConsignorNotVatPayer(TestConsignorReport):
-    """T-3045: a consignor who is not a VAT payer issues no tax invoice — no Дт 644 Кт 685 (ПКУ ст. 198.6, 189.4).
-    The same sale: 1200 with VAT 200, the commission 120."""
+
+class TestConsignorNotVatPayer(PostingCase):
+    """T-3045: the consignor is a VAT payer if his ITN is filled (`counterparty_form.is_vat_payer`); a non-payer issues no tax
+    invoice — no Дт 644 Кт 685 (ПКУ ст. 198.6, 189.4). The sale is 1200 with VAT 200, the commission 120."""
+
+    ITN = "123456789012"
+
+    def _consignor(self, itn):
+        """A consignor created by the test itself (the shared supplier is not changed) and his contract."""
+        from beeone_app.tests.factories.counterparties import make_counterparty
+
+        consignor = make_counterparty(is_supplier=1, is_consignor=1, itn=itn).name
+        return consignor, self.contract(self.payer, consignor)
+
+    def _entries(self, itn):
+        consignor, contract = self._consignor(itn)
+        doc = make_doc("Consignor Report", self.payer, counterparty=consignor, contract=contract, currency=self.currency,
+                       commission_amount=120, vat_amount=200, document_amount=1200,
+                       inventory=[{"item": self.item, "qty": 3, "conversion_factor": 1, "amount": 1000, "vat_amount": 200,
+                                   "total": 1200, "row_commission_amount": 120}])
+        consignment = {"Consignment Stock": [{"item": self.item, "counterparty": consignor, "qty": -3, "amount": -1000,
+                                               "kind": "accepted", "state": "sold", "direction": "expense"}]}
+        return entries(doc, consignment)
+
+    def _balance_685(self, result):
+        # the agent: Кт 685 1200 (ВН-К1), Дт 685 200 (ВН-К2) and the entries of the report
+        return Decimal(1200) - Decimal(200) + cr_total(result, "685") - dr_total(result, "685")
 
     def test_payer_consignor_keeps_the_credit(self):
-        frappe.db.set_value("Counterparty", self.supplier, "is_vat_payer", 1)
-        result = entries(self._doc(), self._consignment())
+        result = self._entries(self.ITN)
         (credit,) = of(result, "ЗКт-3")
         self.assertEqual((credit["account_dr"], credit["account_cr"], Decimal(str(credit["amount"]))), ("644", "685", Decimal(180)))
         self.assertEqual(Decimal(str(of(result, "ЗКт-2")[0]["amount"])), Decimal(100))
+        self.assertEqual(of(result, "ЗКт-4"), [])
+        self.assertEqual(self._balance_685(result), Decimal(1080))
 
-    def test_non_payer_consignor_has_no_644_and_the_whole_commission(self):
-        frappe.db.set_value("Counterparty", self.supplier, "is_vat_payer", 0)
-        result = entries(self._doc(), self._consignment())
+    def test_consignor_without_itn_has_no_644(self):
+        result = self._entries("")
         self.assertEqual(of(result, "ЗКт-3"), [])
         self.assertEqual(dr_total(result, "644"), 0)
         (commission,) = of(result, "ЗКт-2")
         self.assertEqual((commission["account_dr"], commission["account_cr"], Decimal(str(commission["amount"]))), ("685", "703", Decimal(120)))
 
-    def test_the_flag_defaults_to_payer(self):
-        self.assertEqual(int(frappe.db.get_value("Counterparty", self.supplier, "is_vat_payer")), 1)
+    def test_the_vat_without_a_credit_is_the_expense_of_the_agent(self):
+        # Дт 949 Кт 685 200: 685 = 1200 − 200 − 120 + 200 = 1080 = payable_amount (sale − commission)
+        result = self._entries(None)
+        (expense,) = of(result, "ЗКт-4")
+        self.assertEqual((expense["account_dr"], expense["account_cr"], Decimal(str(expense["amount"]))), ("949", "685", Decimal(200)))
+        self.assertEqual(self._balance_685(result), Decimal(1080))

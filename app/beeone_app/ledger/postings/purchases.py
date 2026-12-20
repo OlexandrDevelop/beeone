@@ -597,10 +597,11 @@ def rule_zkt_1(ctx: PostingContext) -> list[dict]:
 
 
 def _consignor_is_payer(doc) -> bool:
-    """Whether the consignor is a VAT payer (`Counterparty.is_vat_payer`, T-3045): only a payer issues the tax invoice that
-    gives the commission agent the credit (ПКУ ст. 198.6, 189.4)."""
-    flag = frappe.db.get_value("Counterparty", doc.get("counterparty"), "is_vat_payer")
-    return flag is None or bool(int(flag))
+    """Whether the consignor is a VAT payer — by his ITN, the existing indicator (`counterparty_form.is_vat_payer`, T-3045):
+    only a payer issues the tax invoice that gives the commission agent the credit (ПКУ ст. 198.6, 189.4)."""
+    from beeone_app.counterparties.doctype.counterparty.counterparty_form import is_vat_payer
+
+    return is_vat_payer(doc.get("counterparty"))
 
 
 def _consignor_vat_credit(doc) -> Decimal:
@@ -662,5 +663,29 @@ def rule_zkt_3(ctx: PostingContext) -> list[dict]:
             "cr_subconto": build("685", counterparty=doc.counterparty, contract=doc.contract),
             "amount": c.base(doc, _consignor_vat_credit(doc)),
             "content": "ПДВ за податковою накладною комітента",
+        }
+    ]
+
+
+def _agent_borne_vat(doc) -> Decimal:
+    """VAT of the whole sale (ВН-К2) that the agent cannot offset by a consignor's tax invoice: the consignor is not a payer."""
+    if not c.payer(doc) or _consignor_is_payer(doc):
+        return Decimal(0)
+    return sum((c.d(c.field(r, "vat_amount")) for r in doc.get("inventory") or [] if c.field(r, "item")), Decimal(0))
+
+
+@rule("ЗКт-4", CONSIGNOR, when=lambda ctx: _agent_borne_vat(ctx.doc) != 0)
+def rule_zkt_4(ctx: PostingContext) -> list[dict]:
+    """Дт 949 Кт 685: the VAT of the sale charged by the agent (ВН-К2) with no credit by a tax invoice of the consignor (a non-payer,
+    ПКУ ст. 198.6, 189.4) is the agent's expense; the debt to the consignor stays «sale − commission» (T-3045)."""
+    doc = ctx.doc
+    return [
+        {
+            "dr": "949",
+            "dr_subconto": c.lenient("949", income_expense_item=c.predefined_item("other_expenses"), department=doc.get("department")),
+            "cr": "685",
+            "cr_subconto": build("685", counterparty=doc.counterparty, contract=doc.contract),
+            "amount": c.base(doc, _agent_borne_vat(doc)),
+            "content": "ПДВ з продажу товарів комітента-неплатника ПДВ (без податкового кредиту)",
         }
     ]

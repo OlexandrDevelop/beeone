@@ -8,6 +8,8 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 
 from decimal import Decimal
 
+import frappe
+
 from beeone_app.tests.ledger.t2267_harness import by_code, codes, entries, make_doc, posting_case_class
 
 PostingCase = posting_case_class()
@@ -184,6 +186,11 @@ class TestSupplierReturnPostings(PostingCase):
 
 
 class TestConsignorReportPostings(PostingCase):
+    def setUp(self):
+        super().setUp()
+        # T-3045: the consignor is a VAT payer by his ITN, only then ЗКт-3 gives the credit
+        frappe.db.set_value("Counterparty", self.supplier, "itn", "123456789012")
+
     def _doc(self):
         return make_doc(
             "Consignor Report",
