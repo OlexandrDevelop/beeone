@@ -22,10 +22,12 @@ from beeone_app.ledger.queries import entry_balances
 ZERO = Decimal(0)
 
 # Kinds of subconto along which the expanded balance is taken, by the account code prefix (the first match wins).
-# ``account`` is the subaccount itself: 643 / 644 are shown by the side of the balance of each of 6431…6443 (T-2814)
+# ``account`` is the subaccount itself: 643 / 644 are shown by the side of the balance of each of 6431…6443 (T-2814);
+# 372 is taken by the employee and the subaccount: 3721 (UAH) and 3722 (currency) of one employee are different debts and are
+# not offset, a debit goes to 1155, a credit to 1690 (НП(С)БО 10 п. 12, Інструкція 291; T-3038)
 ACCOUNT = "account"
 _EXPAND_KINDS = (
-    ("372", ("employee",)),
+    ("372", ("employee", ACCOUNT)),
     ("643", (ACCOUNT,)),
     ("644", (ACCOUNT,)),
     ("64", ("tax_kind",)),
@@ -120,6 +122,10 @@ def _expansion_key(row, kinds):
         if kind and kind not in by_kind:
             by_kind[kind] = sub
     key = tuple((kind, by_kind[kind]) for kind in kinds if kind in by_kind)
+    if ACCOUNT in kinds:
+        if len(key) == 0:
+            return ((ACCOUNT, row["account"]),)
+        return key + ((ACCOUNT, row["account"]),)
     if key:
         return key
     for kind, sub in zip(row["types"], row["subs"]):
