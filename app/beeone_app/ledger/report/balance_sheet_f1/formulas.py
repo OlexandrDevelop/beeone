@@ -25,13 +25,14 @@ ZERO = Decimal(0)
 # ``account`` is the subaccount itself: 643 / 644 are shown by the side of the balance of each of 6431…6443 (T-2814);
 # 372 is taken by the employee and the subaccount: 3721 (UAH) and 3722 (currency) of one employee are different debts and are
 # not offset, a debit goes to 1155, a credit to 1690 (НП(С)БО 10 п. 12, Інструкція 291; T-3038)
+# 66 likewise: 661 / 662 / 663 of one employee are not offset, a debit goes to 1155, a credit to 1630 (НП(С)БО 1 п. 8; T-3047)
 ACCOUNT = "account"
 _EXPAND_KINDS = (
     ("372", ("employee", ACCOUNT)),
     ("643", (ACCOUNT,)),
     ("644", (ACCOUNT,)),
     ("64", ("tax_kind",)),
-    ("66", ("employee",)),
+    ("66", ("employee", ACCOUNT)),
 )
 _DEFAULT_KINDS = ("counterparty", "contract")
 TAX_KIND = "tax_kind"
