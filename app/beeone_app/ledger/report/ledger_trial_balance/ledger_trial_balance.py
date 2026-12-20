@@ -471,6 +471,15 @@ def _expansion(filters, accounts, on_date):
             for code in _ancestors(accounts, leaf):
                 key = (code, value)
                 by_value[key] = by_value.get(key, 0.0) + flt(row["amount"])
+    # the groups with an expanded subaccount also hold the subaccounts that are not expanded (371 active, 681 passive,
+    # 6431/6432/6441/6442): each of them is one more item of the group, keyed by the subaccount, so that it is not netted
+    # against its neighbours (371 Дт + 377 Кт → 37 shows both sides, as the Ф1 lines do)
+    groups = {ancestor for code in codes for ancestor in _ancestors(accounts, code)[1:]}
+    plain = [code for code in accounts if code not in codes and set(_ancestors(accounts, code)[1:]) & groups]
+    for leaf, amount in _plain_balances(filters, accounts, plain, on_date).items():
+        for code in _ancestors(accounts, leaf)[1:]:
+            if code in groups:
+                by_value[(code, (leaf, None))] = by_value.get((code, (leaf, None)), 0.0) + amount
     totals = {}
     for (code, _value), amount in by_value.items():
         vec = totals.setdefault(code, [0.0, 0.0])  # Σ debit balances, Σ credit balances
@@ -478,6 +487,27 @@ def _expansion(filters, accounts, on_date):
         vec[0] += debit
         vec[1] += credit
     return {code: flt(min(debit, credit), 2) for code, (debit, credit) in totals.items()}
+
+
+def _plain_balances(filters, accounts, codes, on_date):
+    """{code: signed balance on the date} of the accounts, as _sums reads them (the department filter keeps only the accounts with it)."""
+    if not codes:
+        return {}
+    if filters.department:
+        slots = _department_slots(accounts)
+        reads = [([c for c in group if c in codes], (slot + 1,)) for slot, group in slots.items()]
+    else:
+        reads = [(codes, ())]
+    result = {}
+    for read_codes, levels in reads:
+        if not read_codes:
+            continue
+        for organization in filters.organizations:
+            for row in queries.balance(organization, read_codes, on_date, levels):
+                if levels and row["levels"][0] != filters.department:
+                    continue
+                result[row["account"]] = result.get(row["account"], 0.0) + flt(row["amount"])
+    return result
 
 
 def _rolled_up(accounts, sums, extras):

@@ -31,7 +31,8 @@ class TestOsvExpandedGroups(BeeOneTestCase):
     def rows(self, expanded=1, **extra):
         args = frappe._dict(osv.defaults())
         args.update(date_from="2026-03-01", date_to="2026-03-31", organizations=[self.org], expanded_balance=expanded, **extra)
-        return {r["account_code"]: r for r in osv.data(args) if r.get("account_code")}, [r for r in osv.data(args) if r.get("is_total")][0]
+        data = osv.data(args)
+        return {r["account_code"]: r for r in data if r.get("account_code")}, [r for r in data if r.get("is_total")][0]
 
     def test_group_36_keeps_the_receivable_of_361_and_the_advance_of_362(self):
         """A owes 1 000 on 361, the foreign B paid an advance 1 000 on 362: the row 36 is Дт 1 000 / Кт 1 000, not 0 / 0."""
@@ -70,6 +71,39 @@ class TestOsvExpandedGroups(BeeOneTestCase):
         self.assertEqual((rows["6413"]["closing_dr"], rows["6413"]["closing_cr"]), (20000, 0))
         self.assertEqual((rows["641"]["closing_dr"], rows["641"]["closing_cr"]), (20000, 50000))
         self.assertEqual((rows["64"]["closing_dr"], rows["64"]["closing_cr"]), (20000, 50000))
-        self.assertEqual(total["closing_dr"] - total["closing_cr"], 0)
+        self.assertEqual((total["closing_dr"], total["closing_cr"]), (50000, 50000))
         collapsed, _total = self.rows(expanded=0)
         self.assertEqual((collapsed["641"]["closing_dr"], collapsed["641"]["closing_cr"]), (0, 30000))
+
+    def f1_line(self, code):
+        _cols, f1_rows = f1.execute(frappe._dict(organization=self.org, report_date="2026-03-31", unit="грн"))[:2]
+        return float({r["line_code"]: r["closing"] for r in f1_rows if r.get("line_code")}[code])
+
+    def test_group_37_keeps_the_advance_371_and_the_debt_377(self):
+        """371 Дт 1 000 (виданий аванс) and 377 Кт 1 000 (борг іншому): the row 37 is Дт 1 000 / Кт 1 000, not 0 / 0."""
+        a = make_counterparty(is_supplier=1).name
+        self.entry("371", "301", 1000, subconto_dr_1=a)
+        self.entry("301", "377", 1000, subconto_cr_1=a)
+        rows, total = self.rows()
+        self.assertEqual((rows["37"]["closing_dr"], rows["37"]["closing_cr"]), (1000, 1000))
+        self.assertEqual((total["closing_dr"], total["closing_cr"]), (1000, 1000))
+
+    def test_group_68_keeps_the_advance_681_and_the_debt_685(self):
+        """681 Кт 1 000 (аванс одержаний) and 685 Дт 1 000: the row 68 is Дт 1 000 / Кт 1 000."""
+        a = make_counterparty(is_customer=1).name
+        self.entry("301", "681", 1000, subconto_cr_1=a)
+        self.entry("685", "301", 1000, subconto_dr_1=a)
+        rows, total = self.rows()
+        self.assertEqual((rows["68"]["closing_dr"], rows["68"]["closing_cr"]), (1000, 1000))
+        self.assertEqual((total["closing_dr"], total["closing_cr"]), (1000, 1000))
+
+    def test_group_64_keeps_vat_641_and_unconfirmed_credit_6442(self):
+        """6412 Кт 50 000 and 6442 Дт 10 000: the row 64 is Дт 10 000 / Кт 50 000; the total Дт 50 000 (cash 40 000 + 10 000) equals Ф1 1300."""
+        vat = make_tax_kind(account="6412").name
+        a = make_counterparty(is_supplier=1).name
+        self.entry("301", "6412", 50000, subconto_cr_1=vat)
+        self.entry("6442", "301", 10000, subconto_dr_1=a)
+        rows, total = self.rows()
+        self.assertEqual((rows["64"]["closing_dr"], rows["64"]["closing_cr"]), (10000, 50000))
+        self.assertEqual((total["closing_dr"], total["closing_cr"]), (50000, 50000))
+        self.assertEqual(self.f1_line("1300"), total["closing_dr"])
