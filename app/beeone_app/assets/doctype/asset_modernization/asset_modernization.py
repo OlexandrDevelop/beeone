@@ -215,6 +215,7 @@ class AssetModernization(BeeOneDocument):
         self._remove_params()
         values = {key: value for key, value in current.items() if value is not None}
         values["useful_life_months"] = months
+        values["restart_term"] = 1
         non_production = frappe.db.get_value(
             PARAMS,
             {"organization": self.organization, "asset": self.asset, "valid_from": ("<=", valid_from)},

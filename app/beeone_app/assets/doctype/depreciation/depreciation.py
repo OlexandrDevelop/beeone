@@ -401,6 +401,8 @@ def calculate_amount(
     production_volume=0,
     production_volume_total=0,
     start_residual=None,
+    production_before=None,
+    rebased=False,
 ) -> Decimal:
     """А2: the amount of one month.
 
@@ -412,6 +414,11 @@ def calculate_amount(
     the month (defaults to `accumulated`). `production_volume_total` — the whole planned volume: the rate per unit of
     production is constant, (C − L) / total. The result is rounded to 2 places and capped: 0 ≤ amount ≤ R − L; the
     last month of the term takes the whole rest R − L.
+
+    T-3042 (НП(С)БО 7 п. 27): after a change of the value (modernization, revaluation, impairment) the straight line gets
+    `start_residual` and the REST of the term from the caller (`term_basis`). The production method gets
+    `production_before` — the volume already taken; with `rebased` the rest of the base R − L is spread over the rest of
+    the planned volume (total − taken), and the period that takes the last of the volume takes the whole rest R − L.
     """
     C, A, L = money(cost), money(accumulated), money(liquidation_value)
     R = C - A
@@ -445,8 +452,12 @@ def calculate_amount(
             raw = (C - L) * Decimal(left) / Decimal(years * (years + 1) // 2) / 12
     elif method == "production":
         total = Decimal(str(production_volume_total or 0))
-        if total > 0:
-            raw = (C - L) * Decimal(str(production_volume or 0)) / total
+        volume = Decimal(str(production_volume or 0))
+        if total > 0 and rebased and production_before is not None:
+            left = total - Decimal(str(production_before))
+            raw = room * min(volume, left) / left if left > 0 else room
+        elif total > 0:
+            raw = (C - L) * volume / total
     elif method == "once_100":
         raw = room
     elif method == "once_50_50":
@@ -456,6 +467,10 @@ def calculate_amount(
     amount = money(raw)
     if method in TERM_METHODS and T and elapsed_months >= T - 1:
         amount = room
+    if method == "production" and production_before is not None and Decimal(str(production_volume_total or 0)) > 0:
+        # the last period of the planned volume takes the rest of the base (rounding, a changed value)
+        if Decimal(str(production_before)) + Decimal(str(production_volume or 0)) >= Decimal(str(production_volume_total)):
+            amount = room
     return max(min(amount, room), ZERO)
 
 
@@ -618,6 +633,48 @@ def term_start(organization, asset, period_month):
     return start
 
 
+CHANGE_REGISTRARS = ("Asset Modernization", "Asset Revaluation", "Asset Impairment")
+
+
+def value_change_month(organization, asset, period_month, after):
+    """The first day of the month the latest change of the value of the asset (modernization, revaluation, impairment)
+    applies from — the month after the document — when it is later than `after`; else None (T-3042)."""
+    found = frappe.db.sql(
+        """select max(posting_date) from "tabAsset Balance"
+        where organization = %s and asset = %s and registrar_type in %s and posting_date < %s
+            and (cost <> 0 or depreciation <> 0)""",
+        (organization, asset, CHANGE_REGISTRARS, period_month),
+    )[0][0]
+    if not found:
+        return None
+    month = add_months(month_start(found), 1)
+    return month if month > after else None
+
+
+def term_basis(organization, asset, period_month, method, first_month, life):
+    """(term_from, life, start_residual, rebased): the term the month is counted in. A later record of the parameters
+    restarts the term (`term_start`). A change of the value without a new term (modernization, revaluation, impairment
+    of the straight line) moves the start to the month after it: the residual value at that moment is spread over the
+    REST of the term (НП(С)БО 7 п. 27) — `life` is reduced by the months elapsed. `rebased` — the value changed (the
+    production method then spreads the rest over the rest of the volume)."""
+    term_from, start_residual = first_month, None
+    restarted = term_start(organization, asset, period_month)
+    if restarted and restarted > first_month:
+        term_from = restarted
+        before_cost, before_accumulated = asset_balance(organization, asset, restarted)
+        start_residual = before_cost - before_accumulated
+    changed = None
+    if method in ("straight_line", "production"):
+        changed = value_change_month(organization, asset, period_month, term_from if method == "straight_line" else first_month)
+    if changed and method == "straight_line":
+        before_cost, before_accumulated = asset_balance(organization, asset, changed)
+        start_residual = before_cost - before_accumulated
+        if int(life or 0) > 0:
+            life = max(int(life) - max(months_between(term_from, changed), 0), 1)
+        term_from = changed
+    return term_from, life, start_residual, bool(changed)
+
+
 def first_use_balance(organization, asset, period_month, method) -> tuple[Decimal, Decimal]:
     """(cost, accumulated depreciation) the accrual of the month starts from: the register before the month; for
     «50 % + 50 %» in the month of the commissioning the half is accrued at once, so the whole month is taken
@@ -679,12 +736,9 @@ def asset_row(organization, asset, period_month, production_volume=0, check=True
         if method in (None, "", "none") or cost <= 0 or cost - accumulated <= liquidation or suspended:
             return None
 
-    start_residual, term_from = None, first_month
-    restarted = term_start(organization, asset, period_month)
-    if restarted and restarted > first_month:
-        term_from = restarted
-        before_cost, before_accumulated = asset_balance(organization, asset, restarted)
-        start_residual = before_cost - before_accumulated
+    term_from, life, start_residual, rebased = term_basis(
+        organization, asset, period_month, method, first_month, params.get("useful_life_months")
+    )
     elapsed = max(months_between(term_from, period_month), 0)
     volume = Decimal(str(production_volume or 0))
     amount = ZERO if suspended else calculate_amount(
@@ -692,12 +746,14 @@ def asset_row(organization, asset, period_month, production_volume=0, check=True
         cost,
         accumulated,
         liquidation,
-        params.get("useful_life_months"),
+        life,
         elapsed,
         year_start_accumulated(organization, asset, period_month, accumulated),
         volume,
         Decimal(str(params.get("production_volume_total") or 0)),
         start_residual,
+        produced_before(organization, asset, period_month) if method == "production" else None,
+        rebased,
     )
     return {
         "asset": asset,

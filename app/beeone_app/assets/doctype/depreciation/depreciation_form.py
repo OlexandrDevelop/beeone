@@ -14,7 +14,6 @@ from frappe.utils import add_months
 
 from beeone_app.assets.doctype.depreciation.depreciation import (
     TABLE,
-    asset_balance,
     asset_row,
     calculate_amount,
     candidate_assets,
@@ -23,7 +22,8 @@ from beeone_app.assets.doctype.depreciation.depreciation import (
     months_between,
     month_start,
     parameters,
-    term_start,
+    produced_before,
+    term_basis,
     year_start_accumulated,
 )
 from beeone_app.core.forms import confirm, on_change
@@ -113,24 +113,23 @@ def _recalc_amount(doc, row):
     first = month_start(commissioned) if commissioned else period
     if commissioned and method != "once_50_50":
         first = add_months(first, 1)
-    start_residual = None
-    restarted = term_start(doc.organization, row.asset, period)
-    if restarted and restarted > first:
-        first = restarted
-        before_cost, before_accumulated = asset_balance(doc.organization, row.asset, restarted)
-        start_residual = before_cost - before_accumulated
+    first, life, start_residual, rebased = term_basis(
+        doc.organization, row.asset, period, method, first, params.get("useful_life_months")
+    )
     row.amount = float(
         calculate_amount(
             method,
             cost,
             accumulated,
             params.get("liquidation_value"),
-            params.get("useful_life_months"),
+            life,
             max(months_between(first, period), 0),
             year_start_accumulated(doc.organization, row.asset, period, accumulated),
             row.get("production_volume"),
             params.get("production_volume_total") or 0,
             start_residual,
+            produced_before(doc.organization, row.asset, period) if method == "production" else None,
+            rebased,
         )
     )
 
