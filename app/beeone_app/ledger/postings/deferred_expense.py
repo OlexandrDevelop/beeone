@@ -49,12 +49,13 @@ def month_index(start_date, month) -> int:
     return (month.year - start.year) * 12 + month.month - start.month + 1
 
 
-def schedule(element) -> list[tuple]:
-    """[(first day of the month, amount)] of the element, the sum is the amount of the element."""
+def schedule(element, amount=None) -> list[tuple]:
+    """[(first day of the month, amount)] of the element, the sum is `amount` (default: the amount of the element)."""
     start = get_first_day(getdate(element.start_date))
     months = int(element.months)
+    amount = element.amount if amount is None else amount
     return [
-        (add_months(start, k - 1), cumulative(element.amount, months, k) - cumulative(element.amount, months, k - 1))
+        (add_months(start, k - 1), cumulative(amount, months, k) - cumulative(amount, months, k - 1))
         for k in range(1, months + 1)
     ]
 
@@ -74,6 +75,36 @@ def sources(name, until=None) -> list[dict]:
                 continue
             found.append({"doctype": parenttype, "name": row.parent, "date": getdate(parent.posting_date), "amount": row.get(amount_field)})
     return sorted(found, key=lambda s: (s["date"], s["name"]))
+
+
+def book_amount(element, posted) -> Decimal:
+    """T-3035: the amount of the element on 39 in the accounting currency — the base of the schedule.
+
+    The amount of the element is in the currency of the document (the check of the row compares it with the row), but the debit of
+    39 is in hryvnias (rate of the document, НП(С)БО 21 п. 6; the rounding difference of ПН goes to the largest row). The writeoff
+    must take out exactly what stands on 39, so the schedule runs over the sum of the posted debits of the element (П(С)БО 16 п. 7:
+    the whole cost is recognised as expenses by the end of the term). Without a posted debit the amount of the element is used.
+    """
+    nominal = _money(element.amount)
+    total = Decimal(0)
+    for source in posted:
+        debits = frappe.get_all(
+            "Ledger Entry",
+            filters={"registrar_type": source["doctype"], "registrar": source["name"], "account_dr": ACCOUNT},
+            or_filters=[{f"subconto_dr_{i}": element.income_expense_item} for i in (1, 2, 3)],
+            fields=["amount", "currency_amount_cr", "line_no"],
+            order_by="line_no",
+        )
+        if not debits:
+            return nominal
+        # several rows of the document may hit 39 with the same item: take the one nearest to the amount of the element
+        # (by the currency amount of the settlements credit when there is one, else by the amount in hryvnias)
+        def distance(row):
+            reference = row.currency_amount_cr if row.currency_amount_cr else row.amount
+            return abs(_money(reference) - nominal)
+
+        total += _money(min(debits, key=distance).amount)
+    return total or nominal
 
 
 # ---------------------------------------------------------------- checks of the documents
@@ -148,15 +179,16 @@ def build_entries(doc, first_day, last_day) -> list[dict]:
         if not posted:
             continue
         months = int(element.months)
+        base = book_amount(element, posted)
         # the first month of the writeoff: the month of the start, or of the document that put the element on 39 if it is later
         first_month = max(get_first_day(getdate(element.start_date)), get_first_day(posted[0]["date"]))
         k = month_index(element.start_date, first_day)
         if first_day < first_month or k < 1:
             continue
         if first_day == first_month:
-            amount = cumulative(element.amount, months, k)
+            amount = cumulative(base, months, k)
         elif k <= months:
-            amount = cumulative(element.amount, months, k) - cumulative(element.amount, months, k - 1)
+            amount = cumulative(base, months, k) - cumulative(base, months, k - 1)
         else:
             continue
         if amount <= 0:

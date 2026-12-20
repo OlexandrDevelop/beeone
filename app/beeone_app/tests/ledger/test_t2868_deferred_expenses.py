@@ -23,6 +23,7 @@ from beeone_app.tests.factories.company import make_accounting_policy, make_orga
 from beeone_app.tests.factories.finance import make_income_expense_item
 from beeone_app.tests.factories.ledger import make_ledger_operation, make_ledger_policy
 from beeone_app.tests.ledger.t2267_harness import by_code, entries, make_doc, posting_case_class
+from beeone_app.tests.ledger.test_t2824_fx_loans_leases import DAY, ExchangeCase
 
 CLOSING = "Ledger Period Closing"
 PostingCase = posting_case_class()
@@ -170,3 +171,81 @@ class TestClosingWriteoff(ClosingCase):
         self.operation()
         with self.assertRaises(frappe.ValidationError):
             self.operation(date="2026-01-12")
+
+
+# ---------------------------------------------------------------- T-3035: the schedule runs over what stands on 39
+
+class TestForeignCurrencyElement(ClosingCase):
+    """T-3035 (аудит 2026-12-20): a licence of 1 200 USD for 12 months at the rate 41 stands on 39 as 49 200 UAH; the writeoff
+    takes 4 100 UAH a month and the whole 49 200 out (П(С)БО 16 п. 7; НП(С)БО 21 п. 6 — the rate of the date of the operation)."""
+
+    def setUp(self):
+        super().setUp()
+        self.element.db_set("amount", 1200)  # the amount of the element is in the currency of the document (USD)
+        self.element.reload()
+
+    def _post_in_hryvnias(self, base):
+        doc = self.operation(amount=1200)
+        # the debit of 39 of the document in the accounting currency, as ПН-2 posts it (1200 USD × 41)
+        frappe.db.sql(
+            "update `tabLedger Entry` set amount=%s where registrar_type='Ledger Operation' and registrar=%s and account_dr='39'",
+            (base, doc.name),
+        )
+        return doc
+
+    def _balance_39(self):
+        value = frappe.db.sql(
+            "select coalesce(sum(case when account_dr='39' then amount else 0 end) - sum(case when account_cr='39' then amount else 0 end), 0) "
+            "from `tabLedger Entry` where organization=%s",
+            self.org,
+        )[0][0]
+        return Decimal(str(value))
+
+    def test_ac1_usd_licence_is_written_off_from_39_in_hryvnias(self):
+        self._post_in_hryvnias("49200.00")
+        for period, amount in (("2026-01-01", "4100.00"), ("2026-02-01", "4100.00")):
+            doc = self.closing(period)
+            step_k2.run_k2(doc)
+            self.assertEqual(self.written(doc), [("92", "39", Decimal(amount))])
+        self.assertEqual(self._balance_39(), Decimal("41000.00"))
+
+    def test_ac2_last_month_takes_the_rounding_kopecks(self):
+        # 1 200 USD at the rate 41,0083: 49 209,96 → 4 100,83 a month, the kopecks of the rounding go by the cumulative schedule
+        self._post_in_hryvnias("49209.96")
+        total = Decimal(0)
+        for month in range(1, 13):
+            doc = self.closing(f"2026-{month:02d}-01")
+            step_k2.run_k2(doc)
+            total += sum(amount for _dr, _cr, amount in self.written(doc))
+        self.assertEqual(total, Decimal("49209.96"))
+        self.assertEqual(self._balance_39(), Decimal(0))
+        after = self.closing("2027-01-01")
+        step_k2.run_k2(after)
+        self.assertEqual(self.written(after), [])
+
+    def test_schedule_over_the_base_amount(self):
+        rows = deferred_expense.schedule(self.element, Decimal("49209.96"))
+        self.assertEqual(sum(amount for _month, amount in rows), Decimal("49209.96"))
+
+    def test_cancel_posting_reverses_nothing_left_on_39(self):
+        doc = self._post_in_hryvnias("49200.00")
+        closing = self.closing("2026-01-01")
+        step_k2.run_k2(closing)
+        doc.cancel()
+        self.assertEqual(frappe.db.count("Ledger Entry", {"registrar_type": "Ledger Operation", "registrar": doc.name}), 0)
+        again = self.closing("2026-02-01")
+        step_k2.run_k2(again)
+        self.assertEqual(self.written(again), [], "a cancelled document is not written off")
+
+
+class TestForeignReceiptPostsBase(ExchangeCase):
+    def test_pn_2_debit_39_is_in_hryvnias_with_the_amount_of_the_element_in_usd(self):
+        element = make_element(self.payer, amount=1200)
+        line = {"income_expense_item": make_income_expense_item().name, "amount": 1200, "vat_amount": 0, "total": 1200, "deferred_expense": element.name}
+        doc = make_doc(
+            "Purchase Receipt", self.payer, counterparty=self.supplier, contract=self.supplier_contract, currency=self.usd,
+            warehouse=self.warehouse, department=self.department, operation_kind="from_supplier", inventory=[], expenses=[line],
+            exchange_rate=41, exchange_multiplicity=1, posting_date=DAY,
+        )
+        pn2 = by_code(entries(doc))["ПН-2"]
+        self.assertEntry(pn2, "39", "631", 49200)
