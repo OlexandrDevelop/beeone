@@ -294,8 +294,8 @@ def _calculate(filters):
         frappe.throw(frappe._("Для ТОВ потрібен регламентований бухоблік"))
     formulas = [
         {"code": code, "formula": formula} for code, formula in (
-            ("01", "ЧК(70)"), ("02", "ЧК(71)"), ("03", "ЧК(73) + ЧК(74)"),
-            ("05", "ЧД(90)"), ("06", "ЧД(92) + ЧД(93) + ЧД(94)"), ("07", "ЧД(95) + ЧД(97)"))
+            ("01", "ЧК(70)"), ("02", "ЧК(71)"), ("03", "ЧК(72) + ЧК(73) + ЧК(74)"),
+            ("05", "ЧД(90)"), ("06", "ЧД(92) + ЧД(93) + ЧД(94)"), ("07", "ЧД(95) + ЧД(96) + ЧД(97)"))
     ]
     accounts = evaluate(formulas, filters.organization, start, end)
     # line 09 is the financial result before tax of Ф2 (2290 profit, 2295 loss) for the same dates
