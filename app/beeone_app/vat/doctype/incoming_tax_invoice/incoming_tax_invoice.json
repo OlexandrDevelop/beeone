@@ -21,6 +21,7 @@
   "purchase_document_type",
   "purchase_document",
   "credit_kind",
+  "non_credit_use",
   "credit_share",
   "credit_period",
   "currency",
@@ -149,6 +150,13 @@
    "default": "full",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "non_credit_use",
+   "fieldtype": "Select",
+   "label": "Non Credit Use",
+   "options": "\nexempt\nnot_object",
+   "depends_on": "eval:doc.credit_kind=='none'"
   },
   {
    "fieldname": "credit_share",

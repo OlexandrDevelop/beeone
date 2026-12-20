@@ -109,3 +109,82 @@ def make_self_invoice(source_doctype, source_name, reason=None):
         },
     )
     return doc
+
+
+# ------------------------------------------------------------------ T-3030: the purchase without the right to the credit
+
+# `Incoming Tax Invoice.non_credit_use` -> `no_invoice_reason` of the invoice «на себе» (ПКУ ст. 198.5, 201.1; Порядок № 1307, п. 11):
+# 08 the operations out of the scope of the VAT, 09 the exempt ones
+NON_CREDIT_REASONS = {"not_object": "non_object_operations", "exempt": "exempt_operations"}
+
+
+@frappe.whitelist()
+def make_non_credit_self_invoice(incoming):
+    """A draft invoice «на себе» of a posted registered incoming tax invoice with `credit_kind` «none»: one row per row of the
+    incoming invoice (the base and the VAT as they are), the reason 08 or 09 by `non_credit_use` of the incoming invoice. The
+    use is the user's decision (the purchase for the exempt or for the out-of-scope operations), so it is not guessed."""
+    source = frappe.get_doc("Incoming Tax Invoice", incoming)
+    if source.docstatus != 1 or not source.get("erpn_reg_number"):
+        frappe.throw(_("Вхідну ПН не проведено або не зареєстровано в ЄРПН"))
+    if source.get("credit_kind") != "none":
+        frappe.throw(_("ПН «на себе» за ПКУ ст. 198.5 складається лише для ПН без права на кредит"))
+    reason = NON_CREDIT_REASONS.get(source.get("non_credit_use") or "")
+    if not reason:
+        frappe.throw(_("Вкажіть призначення придбання без права на кредит: звільнені операції (09) чи операції поза об'єктом (08)"))
+    exists = frappe.db.sql(
+        """select t.name from `tabTax Invoice Item` i join `tabTax Invoice` t on t.name = i.parent
+           where t.docstatus < 2 and t.no_invoice_reason in %s and i.event_document_type = 'Incoming Tax Invoice'
+             and i.event_document = %s limit 1""",
+        (tuple(NON_CREDIT_REASONS.values()), incoming),
+    )
+    if exists:
+        frappe.throw(_("За вхідною ПН „{0}“ уже складено ПН «на себе» {1}").format(incoming, exists[0][0]))
+
+    from beeone_app.vat.doctype.tax_invoice.tax_invoice import accounting_currency, round2
+
+    event_date = str(source.get("erpn_reg_date") or source.get("posting_date") or today())[:10]
+    doc = frappe.new_doc(TAX_INVOICE)
+    doc.update(
+        {
+            "operation_kind": "summary_month",
+            "tax_invoice_kind": "summary",
+            "organization": source.organization,
+            "no_invoice_reason": reason,
+            "currency": accounting_currency(),
+            "invoice_date": event_date,
+            "posting_date": event_date,
+            "comment": _("ПН «на себе» за вхідною ПН {0} (ст. 198.5 ПКУ)").format(incoming),
+        }
+    )
+    total_base = total_vat = 0
+    rate = flt(source.get("exchange_rate")) or 1
+    for row in source.get("items") or []:
+        base, vat = flt(round2(flt(row.base) * rate)), flt(round2(flt(row.vat_amount) * rate))
+        if not (base or vat):
+            continue
+        doc.append(
+            "items",
+            {
+                "item_description": row.get("item_description"),
+                "uktzed_code": row.get("uktzed_code"),
+                "qty": row.get("qty") or None,
+                "vat_rate": row.vat_rate,
+                "base": base,
+                "vat_amount": vat,
+                "total": round(base + vat, 2),
+                "event_document_type": "Incoming Tax Invoice",
+                "event_document": incoming,
+            },
+        )
+        total_base, total_vat = total_base + base, total_vat + vat
+    doc.append(
+        "bases",
+        {
+            "document_type": "Incoming Tax Invoice",
+            "document": incoming,
+            "document_date": source.get("erpn_reg_date"),
+            "document_amount": round(total_base + total_vat, 2),
+            "document_vat": round(total_vat, 2),
+        },
+    )
+    return doc

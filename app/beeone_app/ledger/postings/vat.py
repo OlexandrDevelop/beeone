@@ -401,8 +401,12 @@ def rule_sm_5(ctx: PostingContext) -> list[dict]:
 SELF_RULES = ("СЗ-4", "ПЗ-3", "СМ-5", "ВН-9")
 # `no_invoice_reason` of such an invoice -> the document types it is made on
 SELF_REASONS = (
-    "own_nonproduction", "asset_liquidation", "free_supply", "non_business_use", "below_purchase_price", "below_residual_value"
+    "own_nonproduction", "asset_liquidation", "free_supply", "non_business_use", "below_purchase_price", "below_residual_value",
+    "non_object_operations", "exempt_operations",
 )
+# T-3030: the invoice of these reasons has no liability 949 / 643 to close (the VAT of the purchase without the right to the credit is
+# in the cost on 644, ПДВ-6): it posts nothing, the liability is in the register and in line 4 of the return
+NON_CREDIT_REASONS = ("non_object_operations", "exempt_operations")
 
 
 def is_self_invoice(doc) -> bool:
@@ -424,7 +428,7 @@ def self_vat_lines(doc) -> list[dict]:
     return lines
 
 
-@rule("ПДВ-1а", INVOICE, when=lambda ctx: is_self_invoice(ctx.doc) and _payer(ctx.doc))
+@rule("ПДВ-1а", INVOICE, when=lambda ctx: is_self_invoice(ctx.doc) and ctx.doc.get("no_invoice_reason") not in NON_CREDIT_REASONS and _payer(ctx.doc))
 def rule_pdv_1a(ctx: PostingContext) -> list[dict]:
     return _self_liability(ctx.doc)
 

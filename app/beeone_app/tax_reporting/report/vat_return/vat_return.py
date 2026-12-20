@@ -117,6 +117,8 @@ EXPORT_ZERO, EXPORT_EXEMPT, OTHER_ZERO = "F2.1A", "F2.2A", "F3A"
 CREDIT_FORM_LINES = {"domestic": {20: "F10.1", 7: "F10.2", 14: "F10.3", 0: "F10.4"},
                      "import": {20: "F11.1", 7: "F11.2", 14: "F11.3", 0: "F11.4"}}
 COMPENSATING_LINES = {20: "F4.1", 7: "F4.2", 14: "F4.3"}
+COMPENSATING_CLASS = "compensating"  # VAT Liabilities.operation_class of the invoices «на себе» (T-3030)
+NON_CREDIT_REASONS = ("non_object_operations", "exempt_operations")  # the invoices of 08 / 09 replace the line 4 of a credit «none»
 CREDIT_ADJUSTMENT_LINE = "F14"
 D1_CREDIT_LINES = ("F10.1B", "F10.2B", "F10.3B", "F14B")  # the credit lines of the form marked «Д1»
 IMPORT_KIND, ADJUSTMENT_KIND = "import", "adjustment"  # Incoming Tax Invoice.operation_kind
@@ -272,6 +274,14 @@ def _liabilities(organization, date_from, date_to):
             add(NOT_TAXED_LINES[klass], "base", row.base)
             continue
         percent = _rate_percent(row.vat_rate, rates) if row.vat_rate else 0
+        if klass == COMPENSATING_CLASS:
+            # an invoice «на себе» of art. 198.5 (the reasons 04, 05, 08, 09, 13, ...): line 4.x of the form by the rate, not line 1 / 3
+            line = COMPENSATING_LINES.get(int(percent))
+            if not line:
+                frappe.throw(_("VAT rate {0} % has no line in the VAT return").format(percent))
+            add(line, "base", row.base)
+            add(line, "vat_amount", row.vat_amount)
+            continue
         if klass in ZERO_CLASSES or percent == 0:
             add("2", "base", row.base)
             add(EXPORT_ZERO if export else OTHER_ZERO, "base", row.base)
@@ -283,6 +293,17 @@ def _liabilities(organization, date_from, date_to):
         add(lines[0], "base", row.base)
         add(lines[1], "vat_amount", row.vat_amount)
     return totals
+
+
+def _covered_by_self_invoice(organization, incoming):
+    """{incoming tax invoice} that a posted invoice «на себе» of the reason 08 / 09 is made on."""
+    if not incoming:
+        return set()
+    return {r[0] for r in frappe.db.sql(
+        """select i.event_document from `tabTax Invoice Item` i join `tabTax Invoice` t on t.name = i.parent
+           where t.docstatus = 1 and t.organization = %s and t.no_invoice_reason in %s
+             and i.event_document_type = 'Incoming Tax Invoice' and i.event_document in %s""",
+        (organization, NON_CREDIT_REASONS, tuple(incoming)))}
 
 
 def credit_rows(organization, date_from, date_to):
@@ -309,8 +330,11 @@ def credit_rows(organization, date_from, date_to):
         kinds = {d.name: d.operation_kind for d in frappe.get_all(
             "Incoming Tax Invoice", filters={"name": ["in", names]}, fields=["name", "operation_kind"],
             limit_page_length=0)}
+    covered = _covered_by_self_invoice(organization, names)
     rates = {}
     for row in rows:
+        # the line 4 of the credit «none» is the invoice «на себе» 08 / 09 of the register (T-3030): not twice
+        row.on_self_invoice = row.credit_kind == "none" and row.tax_document in covered
         row.vat = _money(flt(row.credit_vat) + flt(row.non_credit_vat))
         row.percent = int(_rate_percent(row.vat_rate, rates)) if row.vat_rate else 0
         kind = kinds.get(row.tax_document) or "invoice"
@@ -339,7 +363,7 @@ def _credit(organization, date_from, date_to):
             if row.percent:
                 add(line + "B", row.vat)
         non_credit = flt(row.non_credit_vat)
-        if non_credit and row.percent in COMPENSATING_LINES:
+        if non_credit and row.percent in COMPENSATING_LINES and not row.on_self_invoice:
             # the base of the part without the right to the credit: the base of the line in the share of that part
             share = non_credit / row.vat if row.vat else 0.0
             add(COMPENSATING_LINES[row.percent] + "A", flt(row.base) * share)
@@ -440,11 +464,13 @@ def calculate(filters):
         put(line, base=get(line, "base"))
     compensating = 0.0
     for line in COMPENSATING_LINES.values():
-        put(line + "A", base=credit.get(line + "A", 0.0))
-        put(line + "B", vat=credit.get(line + "B", 0.0))
+        # the liabilities of line 4: the invoices «на себе» of the register (get) and the part of the credit without the right
+        put(line + "A", base=credit.get(line + "A", 0.0) + get(line, "base"))
+        put(line + "B", vat=credit.get(line + "B", 0.0) + get(line, "vat_amount"))
         compensating += credit.get(line + "B", 0.0)
     # the totals of the settlement with the budget are whole hryvnias, as the user's declarations filed from 1С
-    # (base and VAT of a rate keep the kopecks); line 9 of the form adds the compensating liabilities of line 4
+    # (base and VAT of a rate keep the kopecks); line 9 of the form adds the compensating liabilities of line 4: the register
+    # (`totals` has the invoices «на себе» under F4.x) and the credit
     register = sum(v["vat_amount"] for v in totals.values())
     liabilities = _uah(register + compensating)
     put("10.1", vat=liabilities)
