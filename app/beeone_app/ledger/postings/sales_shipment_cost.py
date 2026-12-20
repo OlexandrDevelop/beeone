@@ -135,7 +135,17 @@ def ledger_cost_on_posting(doc) -> bool:
 
 
 def _when_vn_4(ctx: PostingContext) -> bool:
-    return _when_kind(SALE)(ctx) and not ledger_cost_on_posting(ctx.doc)
+    return _when_kind(SALE)(ctx) and not ledger_cost_on_posting(ctx.doc) and not packaging_expense(ctx.doc, ctx.row)
+
+
+def packaging_expense(doc, movement) -> bool:
+    """T-3021: the expense movement of the register «Запаси» written for a row of the table «Тара» (PRD-191). Its credit
+    of 281/204 is posted by ТР-2 (at the deposit price), so ВН-4 / ВН-9 / ВН-10 (cost of goods) must not take it.
+    The movement is matched with the packaging row by (line_no, item, quantity) — the line_no of both is the row number."""
+    from beeone_app.sales.doctype.sales_shipment.sales_shipment import _packaging_rows
+
+    key = (int(_field(movement, "line_no") or 0), _field(movement, "item"), float(abs(_d(_field(movement, "qty")))))
+    return any(key == (no, row.get("item"), float(_d(row.get("quantity")))) for no, row in _packaging_rows(doc))
 
 
 @rule("ВН-4", DOCTYPE, source="register:Stock", when=_when_vn_4)

@@ -334,7 +334,9 @@ def _row_costs(doc, row, number: int) -> dict:
     if movements is None:
         from beeone_app.ledger.postings.engine import _source_rows
 
-        movements = [m for m in _source_rows(doc, "register:Stock") if _d(_field(m, "qty")) < 0]
+        # T-3021: the packaging movements (table «Тара») are not goods of the row: their credit is ТР-2
+        movements = [m for m in _source_rows(doc, "register:Stock")
+                     if _d(_field(m, "qty")) < 0 and not cost.packaging_expense(doc, m)]
         flags.t2821_stock_rows = movements
     out = {}
     for movement in movements:
