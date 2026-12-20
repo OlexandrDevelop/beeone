@@ -9,7 +9,10 @@ Source of truth: docs/звітність/звіт-пдфо-вз-есв.md («Р�
   falls into the reporting quarter (Employee `hire_date`, `dismissal_date`).
 - Dividends to individuals: income code 109. Accrued — Dividend Accrual (ДИВ-1) rows, PIT and military
   levy are taken from the document; paid — Cash / Bank Payment of the kind «Інші розрахунки з контрагентами»
-  with the account 671. Dividends of legal entities are not part of the appendix.
+  with the account 671. The payment is the NET sum (the tax stays in the budget), so the column «виплачено» is the
+  gross income paid (net / (1 − PIT rate − military levy rate), ПКУ 167.2, 163.4.1) and the PIT and the military levy
+  are withheld only with a payout (ПКУ 168.1, 4ДФ columns 3a, 4a): an accrual without a payout has them at 0.
+  Dividends of legal entities are not part of the appendix.
 - SSC stays in Appendix 1 (Д1) and never gets into the rows of this module.
 """
 
@@ -107,6 +110,35 @@ def _is_individual(counterparty) -> bool:
     return bool(kind) and kind != LEGAL_ENTITY
 
 
+def _founder_rates(organization, founder, end) -> tuple[float, float]:
+    """(PIT %, military levy %) of the founder: the rates of its latest posted accrual up to `end`, otherwise the rates
+    of the tax parameters on `end`."""
+    row = frappe.db.sql(
+        """select f.pit_rate, f.military_levy_rate from `tabDividend Accrual Founder` f
+           join `tabDividend Accrual` d on d.name = f.parent
+           where d.docstatus = 1 and ifnull(d.deletion_mark, 0) = 0 and d.organization = %s
+             and f.founder = %s and d.posting_date <= %s
+           order by d.posting_date desc, d.creation desc limit 1""",
+        (organization, founder, end),
+    )
+    if row:
+        return flt(row[0][0]), flt(row[0][1])
+    from beeone_app.ledger.doctype.dividend_accrual.dividend_accrual import rates_for
+
+    return rates_for(organization, end, founder)
+
+
+def paid_gross(net, pit_rate, levy_rate) -> tuple[float, float, float]:
+    """(gross, PIT, military levy) of the net sum paid; gross − PIT − levy is exactly the net paid."""
+    net = flt(net)
+    divisor = 1 - (flt(pit_rate) + flt(levy_rate)) / 100
+    if not net or divisor <= 0:
+        return round(net, 2), 0.0, 0.0
+    gross = round(net / divisor, 2)
+    pit = round(gross * flt(pit_rate) / 100, 2)
+    return gross, pit, round(gross - net - pit, 2)
+
+
 def dividend_amounts(organization, start, end) -> dict:
     """Per individual receiver: accrued, paid, PIT and military levy of dividends in the quarter."""
     result: dict[str, dict] = {}
@@ -114,7 +146,8 @@ def dividend_amounts(organization, start, end) -> dict:
     def entry(counterparty):
         return result.setdefault(
             counterparty,
-            {"accrued": 0.0, "paid": 0.0, "pit": 0.0, "military_levy": 0.0},
+            {"accrued": 0.0, "paid": 0.0, "pit": 0.0, "military_levy": 0.0,
+             "paid_net": 0.0, "pit_withheld": 0.0, "military_levy_withheld": 0.0},
         )
 
     for row in frappe.db.sql(
@@ -149,7 +182,11 @@ def dividend_amounts(organization, start, end) -> dict:
             fields=["counterparty", "document_amount"],
         ):
             if row.counterparty and _is_individual(row.counterparty):
-                entry(row.counterparty)["paid"] += flt(row.document_amount)
+                entry(row.counterparty)["paid_net"] += flt(row.document_amount)
+    for counterparty, item in result.items():
+        if item["paid_net"]:
+            rates = _founder_rates(organization, counterparty, end)
+            item["paid"], item["pit_withheld"], item["military_levy_withheld"] = paid_gross(item["paid_net"], *rates)
     return result
 
 
@@ -166,9 +203,9 @@ def dividend_rows(organization, start, end) -> list[dict]:
                 "accrued": item["accrued"],
                 "paid": item["paid"],
                 "pit_accrued": item["pit"],
-                "pit_withheld": item["pit"],
+                "pit_withheld": item["pit_withheld"],
                 "military_levy_accrued": item["military_levy"],
-                "military_levy_withheld": item["military_levy"],
+                "military_levy_withheld": item["military_levy_withheld"],
             }
         )
     return sorted(rows, key=lambda row: row["full_name"] or "")

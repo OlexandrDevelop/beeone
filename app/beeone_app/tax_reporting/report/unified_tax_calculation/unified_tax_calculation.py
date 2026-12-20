@@ -127,6 +127,29 @@ def _paid(amounts, net):
     return round(gross, 2), round(gross * PIT_RATE, 2), round(gross * MILITARY_LEVY_RATE, 2)
 
 
+# 4ДФ column «Ознака соціальної пільги» (наказ Мінфіну № 4 від 13.01.2015): 01 — ПКУ 169.1.1, 02 — 169.1.2,
+# 03 — 169.1.3 (150 %, with the children 169.1.3 «а»), 04 — 169.1.4 (200 %)
+SOCIAL_BENEFIT_CODES = {"base": "01", "children": "02", "increased": "03", "children_increased": "03", "maximum": "04"}
+
+
+def _social_benefit_code(employee, individual, month, employment, taxable, organization):
+    """«01»..«04» when the PSP is really applied to the wage of the month (the application in force, the main place of
+    work and the income below the limit of ПКУ 169.4.1 — the same rule as the PIT calculation), otherwise None."""
+    from decimal import Decimal
+
+    from frappe.utils import get_last_day
+
+    from beeone_app.payroll.calc.pit import psp_application, psp_for_month
+
+    if not individual or employment == "civil_contract" or not taxable:
+        return None
+    day = getdate(get_last_day(month + "-01"))
+    application = psp_application(individual, day)
+    if not application or not psp_for_month(organization, employee, day, Decimal(str(taxable))):
+        return None
+    return SOCIAL_BENEFIT_CODES.get(application["category"], "01")
+
+
 def salary_rows(organization, start, end, report_kind):
     """Rows by individual and income code/category of the accruals of the period: accrued, PIT and military levy of Appendix 4ДФ, or
     the SSC base and amount of Appendix 1 (Д1) per month (docs/звітність/звіт-пдфо-вз-есв.md). Sorted by the full name."""
@@ -158,7 +181,7 @@ def salary_rows(organization, start, end, report_kind):
         person = frappe.db.get_value("Individual", individual, ["tax_id", "full_name"], as_dict=True) if individual else None
         identity = {"tin": (person or {}).get("tax_id"), "full_name": (person or {}).get("full_name") or employee,
                     **appendix_4df.employment_dates(individual, organization, start, end)}
-        employee_rows = {}
+        employee_rows, psp_codes = {}, {}
         for (emp, month), amounts in groups.items():
             if emp != employee:
                 continue
@@ -178,6 +201,9 @@ def salary_rows(organization, start, end, report_kind):
             if not codes:
                 codes[income_code({}, employment)] = 0.0
                 taxable = dict(codes)
+            benefit = _social_benefit_code(employee, individual, month, employment, sum(taxable.values()), organization)
+            if benefit:
+                psp_codes[income_code({}, employment)] = benefit
             pit = _allocate(amounts["pit"], taxable)
             levy = _allocate(amounts["military_levy"], taxable)
             for code, accrued in codes.items():
@@ -199,6 +225,8 @@ def salary_rows(organization, start, end, report_kind):
             gross, pit_paid, levy_paid = _paid({"accrued": row["accrued"], "pit": row["pit_accrued"],
                                               "military_levy": row["military_levy_accrued"]}, paid_parts[code])
             row.update(paid=gross, pit_withheld=pit_paid, military_levy_withheld=levy_paid)
+            if psp_codes.get(code):
+                row["social_benefit_code"] = psp_codes[code]
             if any(row[k] for k in ("accrued", "paid", "pit_accrued", "military_levy_accrued")):
                 rows.append(row)
     return sorted(rows, key=lambda r: (r["full_name"] or "", r.get("earning_type") or "", r.get("income_code") or "",
