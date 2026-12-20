@@ -9,6 +9,8 @@ Source of truth: docs/взаєморозрахунки/коригування-б
 * «Доходи і витрати»: `write_off_receivable` — an expense (also with `reserve_created`: the management plan has no reserve, T-2842), `write_off_payable` — an income,
   `manual` — by the sign of the rows (a decrease of a receivable — expense, an increase — income; a decrease of a
   payable — income, an increase — expense); the amount is |document_amount| (for `manual` the net of the rows).
+For a contract in a foreign currency `amount` of a row is the book value of the debt by its key, not the currency amount
+or the rate of the date (А2, П(С)БО 21 п. 8, T-3023): КБ-1…4 and «Доходи і витрати» take it from there.
 The settlement registers keep the sign (an expense is negative); «Доходи і витрати» writes positive `income`/`expense`.
 """
 
@@ -45,23 +47,47 @@ def recalculate(doc):
     doc.document_amount = total
 
 
+def _row_key(doc, row, register):
+    from beeone_app.settlements.doctype.debt_offset.debt_offset_amounts import ORDER_FIELDS
+
+    counterparty = frappe.db.get_value("Counterparty Contract", row.contract, "counterparty") or doc.counterparty
+    key = {"organization": doc.organization, "counterparty": counterparty, "contract": row.contract, "settlement_type": row.get("settlement_type") or "debt"}
+    if row.get("settlement_document"):
+        key["settlement_document_type"] = row.get("settlement_document_type")
+        key["settlement_document"] = row.get("settlement_document")
+    if row.get("order") and row.get("order_type") in ("Customer Order", "Supplier Order"):
+        key[ORDER_FIELDS[register]] = row.get("order")
+    return key
+
+
+def apply_book_values(doc):
+    """`amount` of the rows of foreign-currency contracts = the book value of the settled part of the debt by the key (А2)."""
+    from beeone_app.settlements.doctype.debt_offset import debt_offset_amounts as amounts
+
+    changed = False
+    for row in doc.get("debts") or []:
+        if not row.get("settlement_amount") or not row.get("contract") or not amounts.is_foreign_contract(row.contract):
+            continue
+        register = SUPPLIER if row.get("ledger_kind") == "supplier" else CUSTOMER
+        if not _decrease(doc, row):
+            continue  # an increase has no book value yet: it is made at the rate of the date (`amount` of the row)
+        value = amounts.book_value(register, _row_key(doc, row, register), row.settlement_amount, amounts.moment_of(doc), doc)
+        if value is not None and abs(float(row.get("amount") or 0) - value) > 0.004:
+            row.amount = value
+            changed = True
+    if changed:
+        recalculate(doc)
+
+
 def check_row_balances(doc):
     """A write-off / decrease does not exceed the balance of the debt by the key of the row (docs «Перевірки»)."""
-    from beeone_app.settlements.doctype.debt_offset.debt_offset_amounts import ORDER_FIELDS
     from beeone_app.settlements.doctype.debt_offset.debt_offset_posting_checks import check_row_balance
 
     for no, row in enumerate(doc.get("debts") or [], start=1):
         if not _decrease(doc, row) or not row.get("settlement_amount"):
             continue
         register = SUPPLIER if row.get("ledger_kind") == "supplier" else CUSTOMER
-        counterparty = frappe.db.get_value("Counterparty Contract", row.contract, "counterparty") or doc.counterparty
-        key = {"organization": doc.organization, "counterparty": counterparty, "contract": row.contract, "settlement_type": row.get("settlement_type") or "debt"}
-        if row.get("settlement_document"):
-            key["settlement_document_type"] = row.get("settlement_document_type")
-            key["settlement_document"] = row.get("settlement_document")
-        if row.get("order") and row.get("order_type") in ("Customer Order", "Supplier Order"):
-            key[ORDER_FIELDS[register]] = row.get("order")
-        check_row_balance(doc, register, key, abs(float(row.settlement_amount)), row.get("idx") or no)
+        check_row_balance(doc, register, _row_key(doc, row, register), abs(float(row.settlement_amount)), row.get("idx") or no)
 
 
 def _settlement_rows(doc, register):
@@ -115,4 +141,5 @@ def _income_rows(doc):
 
 
 def make_movements(doc):
+    apply_book_values(doc)
     return {CUSTOMER: _settlement_rows(doc, CUSTOMER), SUPPLIER: _settlement_rows(doc, SUPPLIER), INCOME: _income_rows(doc)}

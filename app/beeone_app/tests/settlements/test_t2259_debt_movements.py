@@ -18,6 +18,8 @@ D = frappe._dict
 
 
 def _contract_counterparty(doctype, name, field):
+    if field != "counterparty":  # T-3023: the contracts of these tests are in the accounting currency
+        return None
     return {"C-CUST": "CP1", "C-SUP": "CP1", "C-OTHER": "CP2"}.get(name)
 
 

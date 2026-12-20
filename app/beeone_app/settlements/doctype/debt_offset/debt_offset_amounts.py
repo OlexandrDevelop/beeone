@@ -59,8 +59,9 @@ def moment_of(doc):
     return get_datetime(f"{date} {time}")
 
 
-def balance_of(register, key, at_moment, exclude_doc=None):
-    """Balance of `amount_currency` of the register by the key on the moment, without the movements of `exclude_doc`.
+def balance_of(register, key, at_moment, exclude_doc=None, field="amount_currency"):
+    """Balance of `amount_currency` (or of `amount`, the accounting currency, by `field`) of the register by the key on the
+    moment, without the movements of `exclude_doc`.
 
     `key` holds the dimensions (organization, counterparty, contract, settlement_document_type, settlement_document,
     customer_order / supplier_order, settlement_type); a missing or empty dimension is not filtered.
@@ -82,8 +83,10 @@ def balance_of(register, key, at_moment, exclude_doc=None):
         if own:
             conditions.append("(`registrar` IS NULL OR `registrar` != %(own)s OR `registrar_type` != %(own_type)s)")
             values.update(own=own, own_type=DOCTYPE)
+    if field not in ("amount_currency", "amount"):
+        raise ValueError(f"Unknown balance field {field!r}")
     rows = frappe.db.sql(
-        f"select coalesce(sum(`amount_currency`), 0) from `tab{table}` where {' and '.join(conditions)}", values
+        f"select coalesce(sum(`{field}`), 0) from `tab{table}` where {' and '.join(conditions)}", values
     )
     return flt(rows[0][0]) if rows else 0.0
 
@@ -102,6 +105,31 @@ def a1_amount(settlement_amount, currency, day):
     found = currency_rates.require_rate(currency, day)
     value = Decimal(str(flt(settlement_amount))) * Decimal(str(found["rate"])) / Decimal(int(found["multiplicity"] or 1))
     return _round2(value)
+
+
+def is_foreign_contract(contract):
+    """The contract is settled in a currency other than the accounting currency."""
+    from beeone_app.company.settings import get_setting
+
+    currency = frappe.db.get_value("Counterparty Contract", contract, "settlement_currency") if contract else None
+    return bool(currency and currency != get_setting("accounting_currency"))
+
+
+def book_value(register, key, settlement_amount, at_moment, exclude_doc=None):
+    """The accounting-currency (book) value of `settlement_amount` of the debt by the key: the balance of `amount`
+    of the register in proportion to `settlement_amount / balance of amount_currency` (the average rate of the balance;
+    П(С)БО 21 п. 8, docs «Алгоритми › А2» of коригування-боргу.md). The whole balance gives the whole `amount`
+    (no rounding rest). None when the key has no balance in the currency."""
+    currency_balance = balance_of(register, key, at_moment, exclude_doc)
+    base_balance = balance_of(register, key, at_moment, exclude_doc, field="amount")
+    if not currency_balance or not base_balance:
+        return None
+    settled = abs(Decimal(str(flt(settlement_amount))))
+    available = abs(Decimal(str(currency_balance)))
+    total = abs(Decimal(str(base_balance)))
+    if settled == available:
+        return float(total)
+    return _round2(total * settled / available)
 
 
 def recalc_row(doc, row):

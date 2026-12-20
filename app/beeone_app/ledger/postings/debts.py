@@ -8,6 +8,9 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 - Debt Offset: every movement of the settlement registers is one side of an entry (А4); the sides are paired by amount.
   Customers: a receipt is a debit, an expense a credit; suppliers the other way round. The offset of an advance
   (`advance_offset`): the advance side is the debit for a customer and the credit for a supplier.
+  When the sides differ in the accounting currency (a foreign-currency contract: the advance and the debt have different
+  book values), the larger side is closed in full and the difference is the exchange difference of the settlement
+  (НП(С)БО 21 п. 8, T-3023): a receivable / advance given settled for less — Дт 945, a payable settled for less — Кт 714 (see `_exchange_difference`).
   ВЗЛ-1 counter claims and advance offset, ВЗЛ-2 transfer of a debt, ВЗЛ-3 between organizations (the entries of the
   organization of the document: the mirror side of the second organization is its own document set).
 - Debt Adjustment: КБ-1 write-off of a receivable, КБ-2 the same at the expense of the reserve (not over the balance of 38, the rest 944), both with off-balance 071,
@@ -82,6 +85,48 @@ def _pair(halves_dr: list[dict], halves_cr: list[dict], content: str) -> list[di
     return entries
 
 
+def _exchange_difference(debits: list[dict], credits: list[dict], content: str) -> list[dict]:
+    """Cut the larger side down to the smaller one and return the entries of the difference on the cut halves.
+
+    The currency amounts of the cut halves stay whole: the currency debt is closed completely, the rest of its book value
+    is the exchange difference (a larger debit side — Кт 714, a larger credit side — Дт 945; the currency amount of the
+    entry is 0, the subconto is that of the settlement account). Only halves of a foreign currency are cut; one-sided
+    documents (an empty side) and differences in the accounting currency give nothing (as before)."""
+    if not debits or not credits:
+        return []
+    total_dr = sum((c.d(h["amount"]) for h in debits), Decimal(0))
+    total_cr = sum((c.d(h["amount"]) for h in credits), Decimal(0))
+    difference = total_dr - total_cr
+    if not difference:
+        return []
+    larger, side = (debits, "dr") if difference > 0 else (credits, "cr")
+    left = abs(difference)
+    cuts = []
+    for half in reversed(larger):
+        currency = half.get(f"currency_{side}")
+        if not left or not currency or not c.is_foreign(currency):
+            continue
+        part = min(left, c.d(half["amount"]))
+        if part <= 0:
+            continue
+        half["amount"] = c.d(half["amount"]) - part
+        cuts.append((half, part, currency))
+        left -= part
+    if left:  # the part of the difference that could not be cut stays as before: not posted, nothing is cut
+        for half, part, _currency in cuts:
+            half["amount"] = c.d(half["amount"]) + part
+        return []
+    entries = []
+    for half, part, currency in cuts:
+        subconto = half.get(f"{side}_subconto") or {}
+        zero = {f"currency_{side}": currency, f"currency_amount_{side}": Decimal(0)}
+        if side == "dr":
+            entries.append({"content": content, "amount": part, "dr": half["dr"], "dr_subconto": subconto, "cr": "714", "cr_subconto": {}, **zero})
+        else:
+            entries.append({"content": content, "amount": part, "dr": "945", "dr_subconto": {}, "cr": half["cr"], "cr_subconto": subconto, **zero})
+    return entries
+
+
 def _offset_entries(doc, content: str) -> list[dict]:
     advance_offset = c.kind(doc) == "advance_offset"
     debits, credits = [], []
@@ -91,7 +136,8 @@ def _offset_entries(doc, content: str) -> list[dict]:
             half = _half(doc, register, row, side)
             if half:
                 (debits if side == "dr" else credits).append(half)
-    return _pair(debits, credits, content)
+    difference = _exchange_difference(debits, credits, "Курсова різниця при розрахунках")
+    return [*_pair(debits, credits, content), *difference]
 
 
 @rule("ВЗЛ-1", OFFSET, when=lambda ctx: c.kind(ctx.doc) in ("counter_claims", "advance_offset"))

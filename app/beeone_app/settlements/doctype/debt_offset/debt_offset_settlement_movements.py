@@ -10,6 +10,9 @@ Source of truth: docs/взаєморозрахунки/взаємозалік.md
   by `mirror_contract` and `second_counterparty`;
 * `debt_transfer`: an expense by the key «звідки» and a receipt by the key «куди» for the same amount;
 * `advance_offset`: an expense of «Аванс» by `advance_document` and an expense of «Борг» by `debt_document`.
+For a contract in a foreign currency the accounting-currency `amount` of a transfer / advance row is the book value of
+the debt by its key (the balance of the register at the average rate of the balance, П(С)БО 21 п. 8, T-3023), not the
+currency amount taken as hryvnias; the difference between the sides of an entry is the exchange difference (ВЗЛ-1/2).
 The settlement registers keep the sign: an expense is negative. The counterparty of a key is the counterparty of the
 row's contract (a row may settle a related counterparty's contract), else the header counterparty.
 """
@@ -53,6 +56,24 @@ def _row(doc, register, organization, counterparty, contract, document_type, doc
     }
 
 
+def _book_amount(doc, register, counterparty, contract, document_type, document, settlement_type, settlement_amount):
+    """The book value in the accounting currency of `settlement_amount` of a debt of a foreign-currency contract by its
+    key, else None (the amount of the contract currency is the accounting one). Without a balance — A1 on the date."""
+    from beeone_app.settlements.doctype.debt_offset import debt_offset_amounts as amounts
+
+    if not contract or not amounts.is_foreign_contract(contract):
+        return None
+    key = {"organization": doc.organization, "counterparty": _contract_party(contract, counterparty), "contract": contract,
+        "settlement_type": settlement_type}
+    if document:
+        key.update(settlement_document_type=document_type, settlement_document=document)
+    value = amounts.book_value(register, key, settlement_amount, amounts.moment_of(doc), doc)
+    if value is None:
+        currency = frappe.db.get_value("Counterparty Contract", contract, "settlement_currency")
+        value = amounts.a1_amount(settlement_amount, currency, amounts.moment_of(doc).date())
+    return value
+
+
 def _debt_rows(doc, register):
     table, order_field = ("customer_debts", "customer_order") if register == CUSTOMER else ("supplier_debts", "supplier_order")
     out = []
@@ -85,11 +106,23 @@ def _transfer_rows(doc, register):
     for row in doc.get("debt_transfers") or []:
         if row.ledger_kind != ledger or not row.get("settlement_amount"):
             continue
+        # the debt moves at its book value: the receipt «куди» has the amount of the expense «звідки»
+        book = _book_amount(doc, register, row.from_counterparty, row.from_contract, row.get("from_document_type"),
+            row.get("from_document"), row.settlement_type, row.settlement_amount)
         out.append(_row(doc, register, doc.organization, row.from_counterparty, row.from_contract, row.get("from_document_type"),
-            row.get("from_document"), None, row.settlement_type, row.settlement_amount, None, "expense"))
+            row.get("from_document"), None, row.settlement_type, row.settlement_amount, book, "expense"))
+        to_currency = row.settlement_amount
+        if book is not None and not _is_foreign(row.to_contract):
+            to_currency = book  # a debt moved to a contract in the accounting currency is kept in it
         out.append(_row(doc, register, doc.organization, row.to_counterparty, row.to_contract, row.get("to_document_type"),
-            row.get("to_document"), None, row.settlement_type, row.settlement_amount, None, "receipt"))
+            row.get("to_document"), None, row.settlement_type, to_currency, book, "receipt"))
     return out
+
+
+def _is_foreign(contract):
+    from beeone_app.settlements.doctype.debt_offset.debt_offset_amounts import is_foreign_contract
+
+    return is_foreign_contract(contract)
 
 
 def _advance_rows(doc, register):
@@ -98,10 +131,11 @@ def _advance_rows(doc, register):
     for row in doc.get("advance_rows") or []:
         if row.ledger_kind != ledger or not row.get("settlement_amount"):
             continue
-        out.append(_row(doc, register, doc.organization, doc.counterparty, row.contract, row.get("advance_document_type"),
-            row.get("advance_document"), None, "advance", row.settlement_amount, None, "expense"))
-        out.append(_row(doc, register, doc.organization, doc.counterparty, row.contract, row.get("debt_document_type"),
-            row.get("debt_document"), None, "debt", row.settlement_amount, None, "expense"))
+        for kind, prefix in (("advance", "advance"), ("debt", "debt")):
+            doc_type, document = row.get(f"{prefix}_document_type"), row.get(f"{prefix}_document")
+            book = _book_amount(doc, register, doc.counterparty, row.contract, doc_type, document, kind, row.settlement_amount)
+            out.append(_row(doc, register, doc.organization, doc.counterparty, row.contract, doc_type, document, None, kind,
+                row.settlement_amount, book, "expense"))
     return out
 
 

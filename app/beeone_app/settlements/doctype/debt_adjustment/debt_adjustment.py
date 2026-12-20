@@ -37,6 +37,7 @@ class DebtAdjustment(BeeOneDocument):
         return result
 
     def before_submit(self):
-        from beeone_app.settlements.doctype.debt_adjustment.debt_adjustment_movements import check_row_balances
+        from beeone_app.settlements.doctype.debt_adjustment.debt_adjustment_movements import apply_book_values, check_row_balances
 
         check_row_balances(self)
+        apply_book_values(self)
