@@ -244,6 +244,7 @@ DEFAULT_EP3_RATES = {"ep3_rate_no_vat": 5, "ep3_rate_vat": 3}
 DEFAULT_VAT_REGISTRATION_LIMIT = 1000000
 VAT_LOCKED_SYSTEMS = ("simplified_1", "simplified_2")
 RATE_SYSTEM = "simplified_3"
+GENERAL_SYSTEM = "general"
 
 
 def default_single_tax_rate(organization, vat_payer, on=None):
@@ -255,9 +256,18 @@ def default_single_tax_rate(organization, vat_payer, on=None):
     return DEFAULT_EP3_RATES[parameter] if value is None else value
 
 
-def annual_income(organization):
-    """Annual income of the organization; no income data exists yet, so 0 (no warning is shown)."""
-    return 0
+def annual_income(organization, on=None):
+    """The volume of the taxable operations (PKU art. 181.1) of the last 12 calendar months before the month of `on`
+    (today by default), in UAH without VAT (T-3040): the posted sales documents' rows with a taxable VAT rate (the
+    standard and the zero rates); the exempt (art. 197) and the outside-scope (art. 196) rows are not taxable operations."""
+    from frappe.utils import add_days, add_months, get_first_day
+
+    from beeone_app.vat.pro_rata import supplies
+
+    if not organization:
+        return 0
+    end = get_first_day(getdate(on or nowdate()))
+    return supplies(organization, add_months(end, -12), add_days(end, -1), kinds=("taxable",))["taxable"]
 
 
 def vat_registration_limit(organization, on=None):
@@ -267,12 +277,13 @@ def vat_registration_limit(organization, on=None):
     return DEFAULT_VAT_REGISTRATION_LIMIT if value is None else value
 
 
-def vat_registration_warning(organization, vat_payer, on=None):
-    """Warning text for group 3 without VAT registration over the limit; None otherwise."""
-    if vat_payer or not organization:
+def vat_registration_warning(organization, vat_payer, on=None, tax_system=None):
+    """Warning text for a non-payer of VAT on the general system whose taxable operations of the last 12 months exceed the
+    limit (PKU art. 181.1: registration is mandatory; the single tax payers of groups 1-3 are exempt from it); None otherwise."""
+    if vat_payer or not organization or tax_system != GENERAL_SYSTEM:
         return None
     limit = vat_registration_limit(organization, on)
-    if (annual_income(organization) or 0) <= limit:
+    if (annual_income(organization, on) or 0) <= limit:
         return None
     return frappe._("Дохід перевищує {0} грн: потрібна реєстрація платником ПДВ").format(
         f"{int(limit):,}".replace(",", " ")

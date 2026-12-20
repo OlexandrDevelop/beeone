@@ -65,6 +65,7 @@ class IncomingTaxInvoice(BeeOneDocument):
         self.calculate_totals()
         self.check_organization_is_vat_payer()
         self.check_adjustment_source()
+        self.fill_credit_share()
         self.check_conditional_mandatory()
         self.check_supplier_tin()
         self.check_erpn_registration()
@@ -380,6 +381,20 @@ class IncomingTaxInvoice(BeeOneDocument):
                     self.supplier_invoice_number, self.supplier_invoice_date
                 )
             )
+
+    def fill_credit_share(self):
+        """T-3040: the share of the credit «pro_rata» not entered by hand is the share of the taxable operations of the previous
+        year (ПКУ ст. 199.2), else of the first reporting period (199.3); see vat/pro_rata.py."""
+        if self.credit_kind != "pro_rata" or flt(self.get("credit_share")) or not self.organization:
+            return
+        day = self.get("credit_period") or self.get("erpn_reg_date") or self.get("supplier_invoice_date")
+        if not day:
+            return
+        from beeone_app.vat.pro_rata import credit_share
+
+        share, article = credit_share(self.organization, day)
+        if share is not None:
+            self.credit_share = share
 
     def check_credit_share(self):
         if self.credit_kind == "pro_rata" and not 0 <= flt(self.credit_share) <= 100:

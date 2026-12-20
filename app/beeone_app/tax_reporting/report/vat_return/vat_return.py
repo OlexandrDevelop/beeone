@@ -18,6 +18,8 @@ from frappe import _
 from frappe.utils import add_days, flt, getdate, today
 
 from beeone_app.ledger.report import structure
+from beeone_app.vat import pro_rata
+from beeone_app.vat.pro_rata import annual_recalculation
 
 REPORT = "VAT Return"
 
@@ -108,6 +110,11 @@ UNUSABLE_STATUSES = ("outdated", "rejected")
 # standard rate (percent) -> (base line, VAT line)
 RATE_LINES = {20: ("1", "6.1"), 14: ("3.14", "6.14"), 7: ("3.7", "6.7")}
 NOT_TAXED_LINES = {"exempt": "4", "not_object": "5"}
+# line 5 of the form = the exempt operations (line 5.1, BeeOne «4») + the operations outside the scope of art. 196 («5») +
+# the services of which the place of supply is outside the customs territory, art. 186.2 / 186.3 («5.2», T-3040)
+ABROAD_LINE = "5.2"
+# the sales documents (not the tax invoices: a tax invoice does not show such rows) that carry the outside-scope supplies
+OUTSIDE_SCOPE_SOURCES = (("Sales Shipment", "inventory"), ("Service Act", "services"))
 ZERO_CLASSES = ("zero_export", "zero_other")
 # the lines of the official form (наказ МФУ № 21 у ред. № 400) that BeeOne fills beside its own numbering: «F» + the
 # line of the form + the column (A the base, B the VAT); `blanks.values.VAT_FIELDS` maps them to the XSD
@@ -117,6 +124,9 @@ EXPORT_ZERO, EXPORT_EXEMPT, OTHER_ZERO = "F2.1A", "F2.2A", "F3A"
 CREDIT_FORM_LINES = {"domestic": {20: "F10.1", 7: "F10.2", 14: "F10.3", 0: "F10.4"},
                      "import": {20: "F11.1", 7: "F11.2", 14: "F11.3", 0: "F11.4"}}
 COMPENSATING_LINES = {20: "F4.1", 7: "F4.2", 14: "F4.3"}
+# art. 199.4: the correction of the liabilities of line 4.x by the annual recalculation of the share (lines 4.1.1, 4.2.1, 4.3.1)
+ANNUAL_LINES = {20: "F4.1.1", 7: "F4.2.1", 14: "F4.3.1"}
+D5_CODE = "D5"
 COMPENSATING_CLASS = "compensating"  # VAT Liabilities.operation_class of the invoices «на себе» (T-3030)
 NON_CREDIT_REASONS = ("non_object_operations", "exempt_operations")  # the invoices of 08 / 09 replace the line 4 of a credit «none»
 CREDIT_ADJUSTMENT_LINE = "F14"
@@ -131,6 +141,7 @@ LINE_TITLES = {
     "3.14": "Supplies at 14 %, base",
     "4": "Exempt supplies, base",
     "5": "Supplies outside the scope, base",
+    "5.2": "Services with the place of supply outside Ukraine (art. 186.2, 186.3), base",
     "6.1": "VAT at 20 %",
     "6.7": "VAT at 7 %",
     "6.14": "VAT at 14 %",
@@ -143,6 +154,12 @@ LINE_TITLES = {
     "F4.2B": "Compensating liabilities art. 198.5 / 199 at 7 %, VAT (form line 4.2)",
     "F4.3A": "Compensating liabilities art. 198.5 / 199 at 14 %, base (form line 4.3)",
     "F4.3B": "Compensating liabilities art. 198.5 / 199 at 14 %, VAT (form line 4.3)",
+    "F4.1.1A": "Correction of the liabilities by the annual share, art. 199.4, at 20 %, base (form line 4.1.1)",
+    "F4.1.1B": "Correction of the liabilities by the annual share, art. 199.4, at 20 %, VAT (form line 4.1.1)",
+    "F4.2.1A": "Correction of the liabilities by the annual share, art. 199.4, at 7 %, base (form line 4.2.1)",
+    "F4.2.1B": "Correction of the liabilities by the annual share, art. 199.4, at 7 %, VAT (form line 4.2.1)",
+    "F4.3.1A": "Correction of the liabilities by the annual share, art. 199.4, at 14 %, base (form line 4.3.1)",
+    "F4.3.1B": "Correction of the liabilities by the annual share, art. 199.4, at 14 %, VAT (form line 4.3.1)",
     "10.1": "Total tax liabilities",
     "F10.1A": "Purchases at 20 %, base (form line 10.1)",
     "F10.1B": "Purchases at 20 %, VAT (form line 10.1)",
@@ -180,8 +197,8 @@ LINE_TITLES = {
 }
 
 SECTION_LINES = (
-    ("I", ("1", "2", "3", "3.7", "3.14", "4", "5", "6.1", "6.7", "6.14", "F2.1A", "F2.2A", "F3A", "F4.1A", "F4.1B",
-           "F4.2A", "F4.2B", "F4.3A", "F4.3B", "10.1")),
+    ("I", ("1", "2", "3", "3.7", "3.14", "4", "5", "5.2", "6.1", "6.7", "6.14", "F2.1A", "F2.2A", "F3A", "F4.1A", "F4.1B",
+           "F4.2A", "F4.2B", "F4.3A", "F4.3B", "F4.1.1A", "F4.1.1B", "F4.2.1A", "F4.2.1B", "F4.3.1A", "F4.3.1B", "10.1")),
     ("II", ("F10.1A", "F10.1B", "F10.2A", "F10.2B", "F10.3A", "F10.3B", "F10.4A", "F11.1A", "F11.1B", "F11.2A",
             "F11.2B", "F11.3A", "F11.3B", "F11.4A", "F14A", "F14B", "13", "15", "16", "19", "16.1")),
     ("III", ("17", "18", "20", "F19.1G3", "F19.1", "F20", "F20.1", "F20.2", "21", "F20.2.2", "F20.3", "22")),
@@ -292,6 +309,36 @@ def _liabilities(organization, date_from, date_to):
             frappe.throw(_("VAT rate {0} % has no line in the VAT return").format(percent))
         add(lines[0], "base", row.base)
         add(lines[1], "vat_amount", row.vat_amount)
+    return totals
+
+
+def _outside_scope(organization, date_from, date_to):
+    """{line: base in UAH} of the posted sales documents of the period whose rows have the VAT rate «Не об'єкт»: line «5»
+    (art. 196) and line «5.2» (a service act to a non-resident: the place of supply is abroad, art. 186.2, 186.3). The base is the row
+    total without VAT in the currency of the document × its rate; a cancelled document (docstatus 2) is not counted."""
+    totals = {}
+    nonresidents = {}
+    for doctype, table in OUTSIDE_SCOPE_SOURCES:
+        head = frappe.get_all(
+            doctype,
+            filters={"organization": organization, "docstatus": 1, "posting_date": ["between", [date_from, date_to]]},
+            fields=["name", "counterparty", "exchange_rate", "exchange_multiplicity"],
+            limit_page_length=0,
+        )
+        for doc in head:
+            rows = frappe.get_all(
+                "Sales Shipment Inventory" if doctype == "Sales Shipment" else "Service Act Service",
+                filters={"parent": doc.name, "parenttype": doctype, "parentfield": table},
+                fields=["vat_rate", "total", "vat_amount"],
+                limit_page_length=0,
+            )
+            rate = flt(doc.exchange_rate) / (flt(doc.exchange_multiplicity) or 1) if flt(doc.exchange_rate) else 1.0
+            for row in rows:
+                if not row.vat_rate or frappe.db.get_value("VAT Rate", row.vat_rate, "vat_kind") != "not_object":
+                    continue
+                line = ABROAD_LINE if doctype == "Service Act" and _nonresident(doc.counterparty, nonresidents) \
+                    else NOT_TAXED_LINES["not_object"]
+                totals[line] = totals.get(line, 0.0) + _money((flt(row.total) - flt(row.vat_amount)) * rate)
     return totals
 
 
@@ -457,7 +504,9 @@ def calculate(filters):
     put("3.7", base=get("3.7", "base"))
     put("3.14", base=get("3.14", "base"))
     put("4", base=get("4", "base"))
-    put("5", base=get("5", "base"))
+    outside = _outside_scope(filters.organization, date_from, date_to)
+    put("5", base=get("5", "base") + outside.get("5", 0.0))
+    put(ABROAD_LINE, base=get(ABROAD_LINE, "base") + outside.get(ABROAD_LINE, 0.0))
     put("6.1", vat=get("6.1", "vat_amount"))
     put("6.7", vat=get("6.7", "vat_amount"))
     put("6.14", vat=get("6.14", "vat_amount"))
@@ -473,7 +522,16 @@ def calculate(filters):
     # (base and VAT of a rate keep the kopecks); line 9 of the form adds the compensating liabilities of line 4: the register
     # (`totals` has the invoices «на себе» under F4.x) and the credit
     register = sum(v["vat_amount"] for v in totals.values())
-    liabilities = _uah(register + compensating)
+    # art. 199.4: in the declaration of the last period of the year the credit taken by the share of the previous year is
+    # recalculated by the actual share of the year; the difference is the correction of the liabilities (lines 4.x.1, Д5 table 2)
+    annual = annual_recalculation(filters.organization, date_to.year)["totals"] if date_to.month == 12 else {}
+    corrections = 0.0
+    for percent, line in ANNUAL_LINES.items():
+        entry = annual.get(percent, {"base": 0.0, "vat": 0.0})
+        put(line + "A", base=entry["base"])
+        put(line + "B", vat=entry["vat"])
+        corrections += entry["vat"]
+    liabilities = _uah(register + compensating + corrections)
     put("10.1", vat=liabilities)
     lines["10.1"]["exact"] = _money(register)  # VAT-1 compares the kopecks of the register with appendix D1
 
@@ -634,6 +692,8 @@ def _appendix_checks(lines, rows):
         if purchase != credit else []
     vat3 = []
     for row in rows:
+        if row["appendix_code"] != "D1":  # Д5 has no counterparties
+            continue
         tin = str(row.get("tin") or "").strip()
         if row.get("non_payer") or TIN_PATTERN.match(tin):
             continue
@@ -819,7 +879,7 @@ def appendix_rows(filters, non_payers=()):
     credit without a registered tax invoice are left out, the import by a customs declaration (line 11) too, so
     VAT-1 / VAT-2 hold; the credit of a row is the whole VAT of the tax invoice (the part without the right is line 4).
     `non_payers` are the counterparties flagged as non-payers by the caller. One row per register line, signed amounts.
-    Returns (rows, []): the second list stays for the callers of the former internal D5 and is always empty; each row
+    Returns (rows of D1, rows of Д5 — `d5_rows`); each row
     has `appendix_code`, `line_no`, `source`, `source_type` and the data keys of `_appendix_rows` plus `counterparty`,
     `invoice_number`, `invoice_date`, `base`.
     """
@@ -860,16 +920,44 @@ def appendix_rows(filters, non_payers=()):
 
     for number, item in enumerate(d1, 1):
         item.update(appendix_code="D1", line_no=number)
-    return d1, []
+    return d1, d5_rows(filters.organization, date_from, date_to)
+
+
+def d5_rows(organization, date_from, date_to):
+    """Rows of Д5 (J0215726, art. 199): `table` 1 row 1 — the share of the calendar year, calculated in the declaration of the last
+    period of the year (199.2, 199.4: volumes, taxable, share); table 1 row 2 — the share of the first reporting period in which
+    the operations are declared when the payer has no supplies of the previous year (199.3); `table` 2 — the correction of
+    the VAT by the tax invoice with the credit «pro_rata» (199.4) with the base and the VAT by the rate."""
+    rows = []
+    year = date_to.year
+    if date_to.month == 12:
+        annual = annual_recalculation(organization, year)
+        if annual["credits"]:
+            volumes = annual["volumes"]
+            rows.append({"table": 1, "row": 1, "total": _money(sum(volumes.values())), "taxable": _money(volumes["taxable"]),
+                         "share": annual["share"] or 0.0, "source_type": "", "source": ""})
+            for item in annual["rows"]:
+                rows.append({"table": 2, "date": str(item["date"] or ""), "number": item["number"],
+                             "percent": item["percent"], "base": item["base"], "vat": item["vat"],
+                             "source_type": "VAT Credit" if item.get("source") else "", "source": item.get("source") or ""})
+    if not pro_rata.share_of(pro_rata.year_volumes(organization, year - 1)):
+        first = pro_rata.first_period(organization, year, date_to)
+        if first and date_from.month <= first[0] <= date_to.month:
+            volumes = first[1]
+            rows.append({"table": 1, "row": 2, "total": _money(sum(volumes.values())), "taxable": _money(volumes["taxable"]),
+                         "share": pro_rata.share_of(volumes) or 0.0, "source_type": "", "source": ""})
+    for number, item in enumerate(rows, 1):
+        item.update(appendix_code=D5_CODE, line_no=number)
+    return rows
 
 
 def build_appendices(filters, non_payers=()):
     """{"D1": rows} by the inclusion conditions of docs: D1 when it has rows.
 
     A row without a TIN (9-12 digits) and without the non-payer flag blocks the build."""
-    d1, _none = appendix_rows(filters, non_payers)
+    d1, d5 = appendix_rows(filters, non_payers)
     for row in d1:
         if row["non_payer"] or TIN_PATTERN.match(row["tin"]):
             continue
         frappe.throw(_(MISSING_TIN_TEXT).format("D1", row["source"] or "#{}".format(row["line_no"])))
-    return {"D1": d1} if d1 else {}
+    return {code: rows for code, rows in (("D1", d1), (D5_CODE, d5)) if rows}

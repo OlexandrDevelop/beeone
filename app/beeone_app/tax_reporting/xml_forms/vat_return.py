@@ -19,12 +19,19 @@ newest filed declaration of the period, «4»), as corrected (this report) and t
 entrepreneur files the same forms with C_DOC F02 (F0200126, F0215226, F0299826, F0217026); the register of the forms of
 ДПС (СКЗ 1.34, spr_doc.xml) has no Д1 of F02 in this edition, so its package has no Д1.
 
-Д4 (J0299326 пільги), Д5 (J0215726 частка використання) and Д6 (J0215826) are not made: BeeOne keeps no data of them.
+- Д5 — J0215726 «Розрахунок (перерахунок) частки використання товарів/послуг, необоротних активів в оподатковуваних
+  операціях» (ПКУ ст. 199, T-3040): table 1 row 1 (199.2, 199.4: the volumes of the year, the share) in the declaration of
+  the last period of the year, row 2 (199.3) in the first period of the supplies, table 2 the correction of the VAT by the
+  tax invoices with the credit «pro_rata» (lines 4.x.1 of the declaration); by the rows of the appendix D5 of the report
+  (fill.py → vat_return.d5_rows). An individual entrepreneur has no Д5 in the register of the forms (no F0215726).
+
+Д4 (J0299326 пільги) and Д6 (J0215826) are not made: BeeOne keeps no data of them; the table 3 of Д5 (cash method) too.
 The values come from the report (its rows by the map of the blank, `blanks.values.VAT_FIELDS`, its appendix rows by
 the blank module); nothing is recomputed. The amounts of the declaration and of the «Усього» lines are whole hryvnias
 (DGdecimal0), the rows of the tables keep the kopecks (Decimal2Column) — the builder formats both by the XSD.
 """
 
+import json
 from collections import OrderedDict
 
 import frappe
@@ -37,7 +44,7 @@ from beeone_app.tax_reporting.xml_export import Document, XmlExportError
 from beeone_app.tax_reporting.xml_forms import amount
 
 C_DOC, C_DOC_PERSON, VERSION = "J02", "F02", "26"
-MAIN, D1, D2, D3, CORRECTING = "001", "005", "152", "998", "170"
+MAIN, D1, D2, D3, D5, CORRECTING = "001", "005", "152", "998", "157", "170"
 # the VAT columns of a table by the rate of a row: tables 1.1 / 1.2 / 2.1 (G7 G8 G9) and 2.2 (G5 G6 G7)
 RATE_COLUMNS = {"basic": "G7", "r7": "G8", "r14": "G9"}
 CREDIT_ADJUSTMENT_COLUMNS = {"basic": "G5", "r7": "G6", "r14": "G7"}
@@ -65,10 +72,11 @@ def documents(doc) -> list[Document]:
     appendix_1 = _appendix_1(rows, fill) if rows and not person else None
     appendix_2 = _appendix_2(doc, lines, appendix_1) if appendix_1 else None
     appendix_3 = _appendix_3(doc, lines)
+    appendix_5 = None if person else _appendix_5(doc)
 
     head = {"HNAME": org["HNAME"], "HTIN": org["HTIN"], "HNPDV": org["HNPDV"], "HLOC": org["HLOC"],
             "HTEL": org["HTEL"], "HEMAIL": org["HEMAIL"], "HSTI": org["HSTI"]}
-    marks = {"HD1": bool(appendix_1), "HD2": bool(appendix_2), "HD3": bool(appendix_3), "HFILL": fill, **signers}
+    marks = {"HD1": bool(appendix_1), "HD2": bool(appendix_2), "HD3": bool(appendix_3), "HD5": bool(appendix_5), "HFILL": fill, **signers}
     declaration = _declaration_lines(lines)
     if correcting:
         filed = _filed_lines(doc)
@@ -79,7 +87,7 @@ def documents(doc) -> list[Document]:
         body = {**_choice(doc, ("HZ", "HZN")), **_period(doc), **head, **declaration, **marks}
         out = [Document(c_doc, MAIN, VERSION, body, title=_("Декларація з ПДВ"))]
     for sub, data, title in ((D1, appendix_1, _("Додаток Д1")), (D2, appendix_2, _("Додаток Д2")),
-                             (D3, appendix_3, _("Додаток Д3"))):
+                             (D3, appendix_3, _("Додаток Д3")), (D5, appendix_5, _("Додаток Д5"))):
         if data:
             top = {**_choice(doc, ("HZ", "HZN", "HZU")), **_period(doc), "HNAME": org["HNAME"], "HTIN": org["HTIN"],
                    "HNPDV": org["HNPDV"]}
@@ -338,6 +346,39 @@ def _appendix_2(doc, lines, appendix_1):
         total += part
     out.update({"R01G6": amount(total), "R01G10": amount(total)})
     return out
+
+
+def _appendix_5(doc):
+    """Д5: table 1 (the share of the year, row 1, or of the first period, row 2) and table 2 (the correction of the VAT by
+    the tax invoices of art. 199.1 by the rate: the base G6-G8, the VAT G9-G11); the rows are those of the report."""
+    rows = [json.loads(r.data or "{}") for r in doc.get("appendix_rows") or [] if r.appendix_code in ("D5", "Д5")]
+    if not rows:
+        return None
+    out = {}
+    for row in (r for r in rows if r.get("table") == 1):
+        n = int(row.get("row") or 1)
+        share = flt(row.get("share"), 2)
+        out.update({f"R01{n}G4": amount(row.get("total")), f"R01{n}G5": amount(row.get("taxable")),
+                    f"R01{n}G6": share, f"R01{n}G7": flt(100 - share, 2) if flt(row.get("total")) else None})
+    adjustments = [r for r in rows if r.get("table") == 2]
+    if adjustments:
+        columns = {c: {} for c in ("G2D", "G3S", "G4D", "G5S", "G6", "G7", "G8", "G9", "G10", "G11")}
+        sums = {c: 0.0 for c in ("G6", "G7", "G8", "G9", "G10", "G11")}
+        base_column, vat_column = {20: "G6", 7: "G7", 14: "G8"}, {20: "G9", 7: "G10", 14: "G11"}
+        for n, row in enumerate(adjustments, 1):
+            columns["G2D"][n] = getdate(row["date"]) if row.get("date") else None
+            columns["G3S"][n] = str(row.get("number") or "")
+            columns["G4D"][n] = None
+            columns["G5S"][n] = ""
+            for column in ("G6", "G7", "G8", "G9", "G10", "G11"):
+                columns[column][n] = None
+            columns[base_column[row["percent"]]][n] = _cell(row["base"])
+            columns[vat_column[row["percent"]]][n] = _cell(row["vat"])
+            sums[base_column[row["percent"]]] += flt(row["base"])
+            sums[vat_column[row["percent"]]] += flt(row["vat"])
+        out.update({f"T2RXXXX{c}": v for c, v in columns.items()})
+        out.update({f"R02{c}": amount(v) for c, v in sums.items()})
+    return out or None
 
 
 def _appendix_3(doc, lines):

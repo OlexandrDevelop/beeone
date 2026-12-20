@@ -27,12 +27,14 @@ FIN_FORMS = {"full": ["fin_f1", "fin_f2"], "small": ["fin_small"], "micro": ["fi
 
 # the lines of the VAT return of BeeOne -> the fields of the declaration (наказ МФУ № 21 у редакції № 400 від 09.08.2024):
 # 2.1 the export at 0 %, 2.2 the exempt export, 3 the other 0 %, 4.x the compensating liabilities (art. 198.5 / 199.1),
-# 5 / 5.1 the supplies outside the scope with the exempt ones in 5.1, 10.x the credit by rate, 11.x the import by customs
+# 5 / 5.1 the supplies outside the scope (art. 196, «5»; art. 186.2 / 186.3, «5.2») with the exempt ones («4») in 5.1: R50 = R51 + «5» + «5.2», 10.x the credit by rate, 11.x the import by customs
 # declarations, 14 the adjustments of the credit, 19.1-21 by art. 200.1 / 200¹.3 (report/vat_return LINE_TITLES)
 VAT_FIELDS = {"R11GA": ["1"], "R11GB": ["6.1"], "R12GA": ["3.7"], "R12GB": ["6.7"], "R13GA": ["3.14"], "R13GB": ["6.14"],
               "R21GA": ["F2.1A"], "R22GA": ["F2.2A"], "R30GA": ["F3A"],
               "R41GA": ["F4.1A"], "R41GB": ["F4.1B"], "R42GA": ["F4.2A"], "R42GB": ["F4.2B"], "R43GA": ["F4.3A"],
-              "R43GB": ["F4.3B"], "R50GA": ["4", "5"], "R51GA": ["4"], "R90GB": ["10.1"],
+              "R43GB": ["F4.3B"],
+              "R411GA": ["F4.1.1A"], "R411GB": ["F4.1.1B"], "R421GA": ["F4.2.1A"], "R421GB": ["F4.2.1B"],
+              "R431GA": ["F4.3.1A"], "R431GB": ["F4.3.1B"], "R50GA": ["4", "5", "5.2"], "R51GA": ["4"], "R90GB": ["10.1"],
               "R101GA": ["F10.1A"], "R101GB": ["F10.1B"], "R102GA": ["F10.2A"], "R102GB": ["F10.2B"],
               "R103GA": ["F10.3A"], "R103GB": ["F10.3B"], "R104GA": ["F10.4A"],
               "R111GA": ["F11.1A"], "R111GB": ["F11.1B"], "R112GA": ["F11.2A"], "R112GB": ["F11.2B"],

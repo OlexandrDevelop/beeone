@@ -99,11 +99,17 @@ def on_change_tax_system(doc, row=None):
         doc.single_tax_rate = default_single_tax_rate(
             _get(doc, "organization"), _get(doc, "vat_payer"), _get(doc, "valid_from")
         )
-        warning = vat_registration_warning(_get(doc, "organization"), _get(doc, "vat_payer"), _get(doc, "valid_from"))
-        if warning:
-            frappe.msgprint(warning, indicator="orange")
     else:
         doc.single_tax_rate = None
+    _warn_vat_registration(doc)
+
+
+def _warn_vat_registration(doc):
+    """T-3040: the non-payer of VAT on the general system over the limit of art. 181.1 gets the warning."""
+    warning = vat_registration_warning(_get(doc, "organization"), _get(doc, "vat_payer"), _get(doc, "valid_from"),
+                                       _get(doc, "tax_system"))
+    if warning:
+        frappe.msgprint(warning, indicator="orange")
 
 
 @on_change(DOCTYPE, "vat_payer")
@@ -121,6 +127,7 @@ def on_change_vat_payer(doc, row=None):
             doc.vat_return_periodicity = "month"
     else:
         doc.vat_return_periodicity = None
+    _warn_vat_registration(doc)
 
 
 @on_change(DOCTYPE, "ssc_self_payer")
