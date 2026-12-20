@@ -54,7 +54,6 @@ class TestAutomatedReport(RetailCase):
     def test_a_return_in_the_shift_reduces_income_cash_and_vat_once(self):
         item = {"item": self.item}
         receipts = [frappe._dict(doctype="POS Receipt", inventory=[frappe._dict({**item, **SALE})], payments=[])]
-        returns = [frappe._dict(doctype="POS Return", inventory=[frappe._dict({**item, **BACK})], payments=[])]
         folded = service._rows(receipts)
         self.assertEqual((folded[0]["qty"], folded[0]["total"], folded[0]["vat_amount"]), (10, 1200, 200))
         report = self._report([{"item": self.item, **SALE}])
@@ -72,3 +71,45 @@ class TestAutomatedReport(RetailCase):
         self.assertEqual(net["643"], -180)   # VAT 200 − 20
         self.assertEqual(net["902"], 900)    # cost 1000 − returned 100
         self.assertEqual(net["282"], -900)
+
+
+class TestK1ReceiptCost(TestAutomatedReport):
+    """Average cost: the receipt keeps cost 0, К1 carries the final cost 1000 into ЗРП-7 of the automated report."""
+
+    def _movement(self):
+        return frappe._dict(
+            registrar_type="POS Receipt", registrar="RCPT-1", qty=-10, amount=0, line_no=1, item=self.item,
+            item_variant=None, batch=None, warehouse=self.register.warehouse, posting_time="10:00:00",
+        )
+
+    def test_k1_posts_the_adjustment_through_zrp_7(self):
+        from decimal import Decimal
+
+        from beeone_app.ledger.closing import step_k1
+        from beeone_app.tests.ledger.t2267_harness import ledger_on
+
+        report = self._report([{"item": self.item, **SALE}])
+        with ledger_on():
+            result = step_k1._document_entries(report, self._movement(), Decimal(1000), Decimal(1000))
+        self.assertEqual(len(result), 1)
+        self.assertEqual((result[0]["account_dr"], result[0]["account_cr"], result[0]["amount"], result[0]["rule_code"]), ("902", "282", Decimal(1000), "К1"))
+
+    def test_build_entries_maps_a_receipt_to_the_report_of_its_shift(self):
+        from decimal import Decimal
+
+        from beeone_app.ledger.closing import step_k1
+        from beeone_app.tests.ledger.t2267_harness import ledger_on
+
+        report = self._report([{"item": self.item, **SALE}])
+        adjustment = frappe._dict(amount=-1000, item=self.item, warehouse=self.register.warehouse)
+        with ledger_on(), mock.patch.object(step_k1, "_adjustments", return_value=[adjustment]), mock.patch.object(
+            step_k1, "_source_movement", return_value=self._movement()
+        ), mock.patch.object(step_k1, "_retail_report_of_receipt", return_value=report):
+            result, messages = step_k1.build_entries(frappe._dict())
+        self.assertEqual(messages, [])
+        self.assertEqual([(e["account_dr"], e["account_cr"], e["amount"]) for e in result], [("902", "282", Decimal(1000))])
+        with mock.patch.object(step_k1, "_adjustments", return_value=[adjustment]), mock.patch.object(
+            step_k1, "_source_movement", return_value=self._movement()
+        ), mock.patch.object(step_k1, "_retail_report_of_receipt", return_value=None):
+            result, messages = step_k1.build_entries(frappe._dict())
+        self.assertEqual((result, len(messages)), ([], 1))

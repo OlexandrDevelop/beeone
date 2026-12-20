@@ -40,7 +40,7 @@ SLOTS = (1, 2, 3)
 
 ADJUSTED_RULES = frozenset(
     (
-        "ВН-4", "ВН-5", "ЗКН-3", "ЗРП-4", "ПЧ-3", "ПП-4", "ПвП-1", "ПвП-2", "ПЗ-1", "ПЗ-2", "СЗ-1", "СЗ-2",
+        "ВН-4", "ВН-5", "ЗКН-3", "ЗРП-4", "ЗРП-7", "ПЧ-3", "ПП-4", "ПвП-1", "ПвП-2", "ПЗ-1", "ПЗ-2", "СЗ-1", "СЗ-2",
         "ВР-1", "ВР-3", "ПОМ-1",
         # the output of production: Дт stock (product) Кт 23
         "ВР-2", "ВР-4",
@@ -176,7 +176,7 @@ def _document_entries(source_doc, movement, signed: Decimal, final_cost: Decimal
         for row in _source_rows(source_doc, rule.source):
             if row is not None and not _matches(row, movement):
                 continue
-            ctx = PostingContext(source_doc, row, rule.source, {"adjustment": signed, "final_cost": final_cost})
+            ctx = PostingContext(source_doc, row, rule.source, {"adjustment": signed, "final_cost": final_cost, "movement": movement})
             if rule.when and not rule.when(ctx):
                 continue
             for raw in rule.func(ctx) or []:
@@ -184,6 +184,17 @@ def _document_entries(source_doc, movement, signed: Decimal, final_cost: Decimal
                 if _d(entry.get("amount")):
                     entries.append(entry)
     return entries
+
+
+def _retail_report_of_receipt(receipt: str):
+    """A receipt writes no entries: its cost is posted by ЗРП-7 of the automated retail sales report of its shift (T-3020)."""
+    shift = frappe.db.get_value("POS Receipt", receipt, "shift")
+    name = (
+        frappe.db.get_value("Retail Sales Report Doc", {"shift": shift, "docstatus": 1, "operation_kind": "automated"}, "name")
+        if shift
+        else None
+    )
+    return frappe.get_doc("Retail Sales Report Doc", name) if name else None
 
 
 def build_entries(doc) -> tuple[list[dict], list[str]]:
@@ -207,7 +218,13 @@ def build_entries(doc) -> tuple[list[dict], list[str]]:
             continue
         key = (movement["registrar_type"], movement["registrar"])
         if key not in documents:
-            documents[key] = frappe.get_doc(*key)
+            documents[key] = _retail_report_of_receipt(key[1]) if key[0] == "POS Receipt" else frappe.get_doc(*key)
+        if documents[key] is None:
+            messages.append(
+                f"Не знайдено автоматизований звіт про роздрібні продажі для чека {movement['registrar']}: "
+                f"{adjustment.item}, {adjustment.warehouse}"
+            )
+            continue
         final_cost = abs(_d(movement["amount"]) + _d(adjustment.amount)).quantize(CENT, rounding=ROUND_HALF_UP)
         entries.extend(_document_entries(documents[key], movement, signed, final_cost))
     return entries, messages

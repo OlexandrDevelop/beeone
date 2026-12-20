@@ -202,7 +202,9 @@ def rule_zrp_7(ctx: PostingContext) -> list[dict]:
     """The automated report writes no «Запаси» itself: the cost of the sales is taken from the movements of the receipts of
     the shift (П(С)БО 9 п. 22, Інструкція №291: Дт 902 Кт 282); a return is posted by its own ПЧ-3, so the cost is gross."""
     entries = []
-    for row in _receipt_stock_rows(ctx.doc):
+    # К1 passes the one corrected movement of a receipt; the posting takes all the movements of the shift
+    movement = ctx.extra.get("movement")
+    for row in [movement] if movement else _receipt_stock_rows(ctx.doc):
         row = frappe._dict(row)
         if not c.is_stock_expense(row):
             continue
