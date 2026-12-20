@@ -151,6 +151,13 @@ def report_events(org, today):
     return events
 
 
+def _excess(income, cap):
+    if income <= cap:
+        return ""
+    over = flt(income - cap, 2)
+    return f" Перевищення {_money(over)} грн оподатковується за ставкою 15 % (п. 293.4 ПКУ)."
+
+
 def limit_events(org, today):
     from beeone_app.finance.report.income_expense_cash_report import limits
 
@@ -161,7 +168,8 @@ def limit_events(org, today):
     rows = frappe.get_all("Tax Book Entry", filters={
         "organization": org, "entry_kind": "income", "entry_date": ["between", [first, today]],
     }, fields=["amount"], limit_page_length=0, ignore_permissions=True)
-    share = flt(sum(flt(r.amount) for r in rows) / flt(cap) * 100, 1)
+    income = flt(sum(flt(r.amount) for r in rows), 2)  # all the rates together from the beginning of the year
+    share = flt(income / flt(cap) * 100, 1)
     level = next((value for value in LEVELS if share >= value), None)
     if not level:
         return []
@@ -169,7 +177,7 @@ def limit_events(org, today):
         "key": f"fop-limit:{org}:{today.year}:{level}",
         "title": f"Ліміт доходу: {level} %",
         "text": f"Дохід за {today.year} рік досяг {level} % ліміту єдиного податку ({_money(cap)} грн), "
-                f"зараз {share:g} %. Доходи: {_link('/app/fop-income')}",
+                f"зараз {share:g} %.{_excess(income, cap)} Доходи: {_link('/app/fop-income')}",
         "link": _link("/app/fop-income"),
     }]
 

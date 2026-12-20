@@ -89,6 +89,16 @@ def execute(filters=None):
     liabilities = frappe.get_list("VAT Liabilities", filters={
         "organization": filters.organization, "posting_date": ["between", [year_start, end]],
     }, fields=["posting_date", "operation_class", "base"], limit_page_length=0)
+    # the limit of the group 3 is one for the year: the income of the 3 % and 5 % sections counts together (п. 291.4 ПКУ),
+    # chronologically; the excess is taxed at 15 % (п. 293.4 ПКУ)
+    from beeone_app.tax_reporting.fop_taxes import EXCESS_RATE, split_by_limit
+
+    third = {g: m for g, m in months.items() if g.startswith("ep_group_3")}
+    group3_limit = tax_parameter("ep3_income_limit", filters.organization, year_start) if third else None
+    in_year = lambda month: sum(flt(e.amount) for e in entries if e.entry_date.month == month)
+    chronology = sorted((m, g) for g, ms in third.items() for m in ms)
+    split_now = split_by_limit([(g, in_year(m)) for m, g in chronology], group3_limit or 0)
+    split_before = split_by_limit([(g, in_year(m)) for m, g in chronology if m < current_start.month], group3_limit or 0)
     rows = []
     for group, active_months in sorted(months.items()):
         number = 1 if group == "ep_group_1" else 2 if group == "ep_group_2" else 3
@@ -111,15 +121,19 @@ def execute(filters=None):
             "tax_period": ["between", [year_start, end]], "posting_date": ["<=", end],
         }, fields=["tax_period", "paid"], limit_page_length=0)
         paid = flt(sum(flt(b.paid) for b in budget if policies.get(b.tax_period.month) == group), 2)
-        tax = flt(current * rate / 100, 2)
         limit = parameter(f"ep{number}_income_limit", year_start)
+        over = max(income - limit, 0)
+        tax = flt(current * rate / 100, 2)
+        if number == 3:
+            (base_now, over), (base_then, over_then) = (split_now.get(group, (0, 0)), split_before.get(group, (0, 0)))
+            tax = flt((base_now - base_then) * rate / 100 + (over - over_then) * EXCESS_RATE / 100, 2)
         vat_rows = [r for r in liabilities if policies.get(r.posting_date.month) == group]
         taxable = flt(sum(flt(r.base) for r in vat_rows if r.operation_class in
                           ("taxable_main", "taxable_other", "zero_export", "zero_other")), 2)
         non_taxable = flt(sum(flt(r.base) for r in vat_rows if r.operation_class in
                               ("exempt", "not_object")), 2)
         values = [number, len(active_months), staff, income, previous, current, rate, tax,
-                  ep1, ep2, fixed_tax, paid, taxable + non_taxable, max(income - limit, 0),
+                  ep1, ep2, fixed_tax, paid, taxable + non_taxable, over,
                   tax if number == 3 else fixed_tax - paid]
         titles = ["Група ЄП", "Кількість місяців з групою", "Кількість працівників", "Дохід наростаючим підсумком",
                   "Дохід попередніх періодів", "Дохід поточного кварталу", "Ставка ЄП, %", "ЄП за квартал",

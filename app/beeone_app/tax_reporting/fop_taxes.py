@@ -79,13 +79,25 @@ def _income(organization, first, last):
     return rows
 
 
-def _accrued(sections, limit):
-    """Tax of the cumulative income [(income, rate)] of the sections: the income over the limit is taxed at 15 % only
-    (ПКУ п. 293.4), the rest at the rate of the section — as the declaration does (blanks/forms/ep_fop)."""
+def split_by_limit(months, limit):
+    """{section: [income at the rate, income over the limit]} of the incomes [(section, income)] taken in the order of
+    the months. The limit of the group 3 is one for the whole calendar year (п. 291.4 ПКУ), so the income of all the
+    rates counts together: what exceeds the limit from the beginning of the year is taxed at 15 % (п. 293.4 ПКУ)."""
+    left, out = flt(limit), {}
+    for key, income in months:
+        base = min(income, max(left, 0))
+        left -= base
+        part = out.setdefault(key, [0.0, 0.0])
+        part[0], part[1] = flt(part[0] + base, 2), flt(part[1] + income - base, 2)
+    return out
+
+
+def _accrued(split, rates):
+    """Tax of the split income: the income over the limit at 15 % (ПКУ п. 293.4), the rest at the rate of its section —
+    as the declaration does (blanks/forms/ep_fop)."""
     tax, excess = 0.0, 0.0
-    for income, rate in sections:
-        over = max(income - limit, 0)
-        tax += round((income - over) * rate / 100, 2)
+    for key, (base, over) in split.items():
+        tax += round(base * rates[key] / 100, 2)
         excess += over
     return round(tax + round(excess * EXCESS_RATE / 100, 2), 2)
 
@@ -102,21 +114,21 @@ def _third_group(organization, year, quarter, policies, rows):
     deadline = _working_day(add_days(_working_day(add_days(end, 40)), 10))
     label = _quarter_label(year, quarter)
     limit = _parameter("ep3_income_limit", organization, date(year, 1, 1))
-    # a section is a rate: the months of the year of the 3rd group with the same VAT-payer sign (as the declaration)
-    sections, before = {}, {}
+    # a section is a rate: the months of the year of the 3rd group with the same VAT-payer sign (as the declaration);
+    # the limit is counted on the income of all the sections together from the beginning of the year (п. 291.4 ПКУ)
+    monthly, earlier = [], []
     for m in range(1, quarter * 3 + 1):
         if not (policies[m] and policies[m].tax_system == "simplified_3"):
             continue
-        key = bool(policies[m].vat_payer)
-        total = flt(sum(flt(e.amount) for e in entries if e.entry_date.month == m), 2)
-        sections[key] = flt(sections.get(key, 0) + total, 2)
+        item = (bool(policies[m].vat_payer), flt(sum(flt(e.amount) for e in entries if e.entry_date.month == m), 2))
+        monthly.append(item)
         if m < quarter * 3 - 2:
-            before[key] = flt(before.get(key, 0) + total, 2)
+            earlier.append(item)
+    sections, before = split_by_limit(monthly, limit), split_by_limit(earlier, limit)
     rates = {key: _parameter("ep3_rate_vat" if key else "ep3_rate_no_vat", organization, end) for key in sections}
-    amount = flt(_accrued([(sections[k], rates[k]) for k in sections], limit)
-                 - _accrued([(before.get(k, 0), rates[k]) for k in sections], limit), 2)
+    amount = flt(_accrued(sections, rates) - _accrued(before, rates), 2)
     # the income of this quarter by the rate it was taxed with
-    parts = _quarter_parts(sections, before, rates, limit)
+    parts = _quarter_parts(sections, before, rates)
     if len(parts) == 1:
         rate = parts[0][1]
     elif parts:
@@ -132,13 +144,12 @@ def _third_group(organization, year, quarter, policies, rows):
                          deadline, BASIS_LEVY3, 3))
 
 
-def _quarter_parts(sections, before, rates, limit):
+def _quarter_parts(sections, before, rates):
     """[(income, rate)] of the quarter: cumulative parts less the parts of the previous periods (15 % for the excess)."""
     now, then = {}, {}
-    for key in sections:
-        for target, income in ((now, sections[key]), (then, before.get(key, 0))):
-            over = max(income - limit, 0)
-            target[rates[key]] = target.get(rates[key], 0) + income - over
+    for target, split in ((now, sections), (then, before)):
+        for key, (base, over) in split.items():
+            target[rates[key]] = target.get(rates[key], 0) + base
             target[EXCESS_RATE] = target.get(EXCESS_RATE, 0) + over
     out = [(flt(now[r] - then.get(r, 0), 2), r) for r in now]
     return [(i, r) for i, r in out if i]
