@@ -4,8 +4,10 @@
 """Ф3 «Звіт про рух грошових коштів (за прямим методом)» (НП(С)БО 1, 1С: РегламентированныйОтчетДвижениеДенежныхСредств).
 
 Every entry of the period between a cash account (30, 31, 33) and another account is a flow; the line is chosen by the
-corresponding account (the first matching prefix of RECEIPTS / PAYMENTS), the taxes paid by the tax kind of the debit
-of 64. The transfers between the cash accounts are not flows; the exchange differences of the cash (Дт 3х Кт 714,
+cash flow item of the entry when it has the Form 3 line of the direction (T-3037: the advances of the customers, the
+payment for fixed assets or the loans are settled through the same accounts 36/63/68 as the debts, so the account cannot
+tell them); without the item or its line — by the corresponding account (the first matching prefix of RECEIPTS /
+PAYMENTS). The taxes paid are split by the tax kind of the debit of 64 (income_tax or 6413 → 3116, VAT or 6412 → 3117). The transfers between the cash accounts are not flows; the exchange differences of the cash (Дт 3х Кт 714,
 Дт 945 Кт 3х) are line 3410. Thousands of hryvnias, the payments positive (in the form they are in brackets).
 
 The VAT refunded by the budget (a receipt against 64 of the tax kind VAT) is in 3005 and in its «у тому числі» line 3006. The
@@ -85,15 +87,35 @@ def _line(account, rules, default):
 
 
 def _tax_line(row):
-    """3116 / 3117 / 3118 by the tax kind of the debit of 64."""
+    """3116 / 3117 / 3118 by the tax kind of the debit of 64 (the stored kind is the code: income_tax, vat) or its subaccount
+    (6413 — the profit tax, 6412 — VAT; the chart of the accounts, Інструкція №291)."""
     for n in (1, 2, 3):
         if row.get(f"subconto_dr_kind_{n}") == "tax_kind":
             code = (row.get(f"subconto_dr_{n}") or "").lower()
-            if "profit" in code or "прибут" in code:
+            if code == "income_tax" or "profit" in code or "прибут" in code:
                 return "3116"
             if code == "vat" or "пдв" in code:
                 return "3117"
-    return "3117" if (row.account_dr or "").startswith("6412") else "3118"
+    account = row.account_dr or ""
+    if account.startswith("6413"):
+        return "3116"
+    return "3117" if account.startswith("6412") else "3118"
+
+
+def item_line(row, receipt, cache):
+    """The Form 3 line of the cash flow item of the entry for the direction, or "" (the item is on the cash side first)."""
+    sides = ("dr", "cr") if receipt else ("cr", "dr")
+    for side in sides:
+        for n in (1, 2, 3):
+            if row.get(f"subconto_{side}_kind_{n}") == "cash_flow_item" and row.get(f"subconto_{side}_{n}"):
+                item = row.get(f"subconto_{side}_{n}")
+                if item not in cache:
+                    cache[item] = frappe.db.get_value(
+                        "Cash Flow Item", item, ["form3_receipt_line", "form3_payment_line"], as_dict=True) or {}
+                line = cache[item].get("form3_receipt_line" if receipt else "form3_payment_line")
+                if line:
+                    return line
+    return ""
 
 
 def _is_vat_refund(row):
@@ -118,6 +140,7 @@ def interest_line(row):
 def flows(organization, date_from, date_to) -> dict:
     """{line: hryvnias} of the period."""
     out = {}
+    items = {}
     rows = frappe.db.sql(
         """select account_dr, account_cr, amount, subconto_dr_kind_1, subconto_dr_1, subconto_dr_kind_2, subconto_dr_2,
                   subconto_dr_kind_3, subconto_dr_3, subconto_cr_kind_1, subconto_cr_1, subconto_cr_kind_2, subconto_cr_2,
@@ -132,12 +155,16 @@ def flows(organization, date_from, date_to) -> dict:
         amount = c.flt(r.amount)
         if dr_cash:
             code = _line(r.account_cr, RECEIPTS, "3095")
-            if code == "3215" and (r.account_cr or "").startswith("732"):
+            if code != "3410":  # the exchange differences are not a flow of an item
+                code = item_line(r, True, items) or code
+            if code == "3215" and (r.account_cr or "").startswith("732") and not item_line(r, True, items):
                 code = interest_line(r)
             elif code == "3005" and _is_vat_refund(r):
                 out["3006"] = out.get("3006", 0) + amount
         else:
             code = _line(r.account_dr, PAYMENTS, "3190")
+            if code != "3410":
+                code = item_line(r, False, items) or code
             if code == "3410":
                 amount = -amount
             if code == "3115":

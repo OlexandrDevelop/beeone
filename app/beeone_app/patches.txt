@@ -96,3 +96,4 @@ beeone_app.patches.t2895_cash_receipt_tax_book_register
 beeone_app.patches.t2904_fop_page_names
 beeone_app.patches.t2905_date_format
 beeone_app.patches.t2906_date_format_default
+beeone_app.patches.t3037_cash_flow_item_form3_lines

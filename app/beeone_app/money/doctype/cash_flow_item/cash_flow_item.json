@@ -4,7 +4,7 @@
  "autoname": "field:code",
  "doctype": "DocType",
  "engine": "InnoDB",
- "field_order": ["code", "title", "is_group", "parent_item", "direction", "cash_flow_activity", "comment", "predefined_id", "deletion_mark"],
+ "field_order": ["code", "title", "is_group", "parent_item", "direction", "cash_flow_activity", "form3_receipt_line", "form3_payment_line", "comment", "predefined_id", "deletion_mark"],
  "fields": [
   {"fieldname": "code", "fieldtype": "Data", "label": "Code", "length": 9, "read_only": 1, "reqd": 1, "unique": 1},
   {"fieldname": "title", "fieldtype": "Data", "label": "Title", "length": 100, "reqd": 1, "in_list_view": 1},
@@ -12,6 +12,8 @@
   {"fieldname": "parent_item", "fieldtype": "Link", "label": "Parent Item", "options": "Cash Flow Item", "in_list_view": 0},
   {"fieldname": "direction", "fieldtype": "Select", "label": "Direction", "options": "\nreceipt\npayment", "in_list_view": 1},
   {"fieldname": "cash_flow_activity", "fieldtype": "Select", "label": "Cash Flow Activity", "options": "operating\ninvesting\nfinancing", "in_list_view": 1},
+  {"fieldname": "form3_receipt_line", "fieldtype": "Select", "label": "Form 3 Receipt Line", "options": "\n3000\n3005\n3010\n3020\n3025\n3035\n3095\n3200\n3205\n3215\n3220\n3300\n3305", "description": "Form 3 line of a receipt with this item; empty: by the corresponding account"},
+  {"fieldname": "form3_payment_line", "fieldtype": "Select", "label": "Form 3 Payment Line", "options": "\n3100\n3105\n3110\n3115\n3135\n3140\n3190\n3255\n3260\n3345\n3350\n3355\n3360\n3370", "description": "Form 3 line of a payment with this item; empty: by the corresponding account"},
   {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
   {"fieldname": "predefined_id", "fieldtype": "Data", "hidden": 1, "label": "Predefined ID", "length": 40, "read_only": 1},
   {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"}

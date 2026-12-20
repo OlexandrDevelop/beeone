@@ -5,7 +5,7 @@
 
 import frappe
 
-from beeone_app.money.data.cash_flow_items import CONSTANTS, PREDEFINED
+from beeone_app.money.data.cash_flow_items import CONSTANTS, FORM3_LINES, PREDEFINED
 
 
 def create_cash_flow_items():
@@ -16,7 +16,10 @@ def create_cash_flow_items():
     for predefined_id, title, direction, activity in PREDEFINED:
         if frappe.db.exists("Cash Flow Item", {"predefined_id": predefined_id}):
             continue
+        receipt_line, payment_line = FORM3_LINES.get(predefined_id, ("", ""))
         doc = frappe.get_doc({
+            "form3_receipt_line": receipt_line,
+            "form3_payment_line": payment_line,
             "doctype": "Cash Flow Item",
             "title": title,
             "is_group": 0,

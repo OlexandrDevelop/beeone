@@ -37,6 +37,18 @@ PREDEFINED_T2284 = ["owner_contributions", "dividends_paid", "loan_flows", "leas
 # the item added by T-2752; the patch adopts a user-made payment item with the same title
 PREDEFINED_T2752 = ["customer_refunds"]
 
+# predefined_id -> (Form 3 line of a receipt, Form 3 line of a payment); an item absent here is classified by the account
+# (T-3037; НП(С)БО 1 п. 12–13, Форма 3). The items of both directions carry both lines.
+FORM3_LINES = {
+    "customer_refunds": ("", "3140"),
+    "owner_contributions": ("3300", ""),
+    "dividends_paid": ("", "3350"),
+    "lease_payments": ("", "3360"),
+    "interest_paid": ("", "3355"),
+    "loans": ("3305", "3345"),
+    "loan_flows": ("3305", "3345"),
+}
+
 # BeeOne Settings field -> predefined_id
 CONSTANTS = {
     "cash_flow_item_customer_receipts": "customer_receipts",
