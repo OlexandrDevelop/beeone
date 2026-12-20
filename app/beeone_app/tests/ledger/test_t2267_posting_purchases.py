@@ -162,21 +162,22 @@ class TestSupplierReturnPostings(PostingCase):
         self.assertEntry(result["ПвП-1"], "631", "281", 400, cr__item=self.item, cr__warehouse=self.warehouse, dr__counterparty=self.supplier)
         self.assertEqual(result["ПвП-1"]["qty_cr"], 4)
         self.assertEntry(result["ПвП-3"], "631", "644", 96, cr__counterparty=self.supplier)
-        self.assertNotIn("ПвП-2", result)
+        # T-3027: the difference of the price 480 and the cost 400 is written on the posting
+        self.assertEntry(result["ПвП-2"], "631", "719", 80)
 
-    def test_pvp_2_only_with_the_final_cost_of_the_closing(self):
+    def test_pvp_2_k1_posts_the_change_of_the_difference(self):
         from frappe.beeone.registers.record_set import RecordSet  # noqa: F401
         from beeone_app.ledger.postings import PostingContext, rules_for
 
         doc = self._doc()
         rule = next(r for r in rules_for("Supplier Return", "to_supplier") if r.code == "ПвП-2")
         movement = {"item": self.item, "warehouse": self.warehouse, "qty": -4, "amount": -400}
-        # the price of the return 480, the final cost 400 -> a difference in favour of the supplier account
-        entry = rule.func(PostingContext(doc, frappe_dict(movement), "register:Stock", {"final_cost": Decimal(400)}))[0]
-        self.assertEqual((entry["dr"], entry["cr"], entry["amount"]), ("631", "719", Decimal("80.00")))
-        entry = rule.func(PostingContext(doc, frappe_dict(movement), "register:Stock", {"final_cost": Decimal(500)}))[0]
-        self.assertEqual((entry["dr"], entry["cr"], entry["amount"]), ("949", "631", Decimal("20.00")))
-        self.assertFalse(rule.when(PostingContext(doc, frappe_dict(movement), "register:Stock")))
+        # the price of the return 480, the cost 400 (income 80): the final cost 400 -> no change
+        self.assertEqual(rule.func(PostingContext(doc, frappe_dict(movement), "register:Stock", {"final_cost": Decimal(400)})), [])
+        # the final cost 500: the income 80 becomes the expense 20 — the income is stornoed, the expense is written
+        income, expense = rule.func(PostingContext(doc, frappe_dict(movement), "register:Stock", {"final_cost": Decimal(500)}))
+        self.assertEqual((income["dr"], income["cr"], income["amount"]), ("631", "719", Decimal("-80.00")))
+        self.assertEqual((expense["dr"], expense["cr"], expense["amount"]), ("949", "631", Decimal("20.00")))
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc(), self._stock())
@@ -192,15 +193,18 @@ class TestConsignorReportPostings(PostingCase):
             currency=self.currency,
             commission_amount=100,
             vat_amount=20,
-            inventory=[{"item": self.item, "qty": 3, "amount": 300, "total": 300}],
+            inventory=[{"item": self.item, "qty": 3, "amount": 300, "vat_amount": 20, "total": 300, "row_commission_amount": 100}],
         )
 
     def test_zkt_1_2_3(self):
-        result = by_code(entries(self._doc()))
-        self.assertEntry(result["ЗКт-1"], None, "024", 300, cr__item=self.item, cr__counterparty=self.supplier)
+        # T-3027: 024 at the acceptance price (250 for the 3 sold at 300); the VAT credit of the consignor 100 × 20 / 300 ... see
+        # test_t3027_purchases_accounting for the whole scheme (ПКУ ст. 189.4)
+        movement = {"Consignment Stock": [{"item": self.item, "counterparty": self.supplier, "qty": -3, "amount": -250, "direction": "expense"}]}
+        result = by_code(entries(self._doc(), movement))
+        self.assertEntry(result["ЗКт-1"], None, "024", 250, cr__item=self.item, cr__counterparty=self.supplier)
         self.assertEqual(result["ЗКт-1"]["qty_cr"], 3)
-        self.assertEntry(result["ЗКт-2"], "685", "703", 120, dr__counterparty=self.supplier, dr__contract=self.supplier_contract)
-        self.assertEntry(result["ЗКт-3"], "703", "643", 20, cr__counterparty=self.supplier)
+        self.assertEntry(result["ЗКт-3"], "644", "685", 13.33, dr__counterparty=self.supplier, cr__counterparty=self.supplier)
+        self.assertEntry(result["ЗКт-2"], "685", "703", 93.33, dr__counterparty=self.supplier, dr__contract=self.supplier_contract)
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc())

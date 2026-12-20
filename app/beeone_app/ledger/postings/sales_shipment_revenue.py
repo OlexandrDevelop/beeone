@@ -17,6 +17,9 @@ Rules (operation «Продаж», `operation_kind` = `sale`):
   Content: «ПДВ з доходу».
 - ВН-К1: row with `stock_owner` = «Прийняті на комісію»: Дт РО(розрахунки, Д) (К покупця; Д; ДР) Кт 685 (К = комітент; Д);
   the row total with VAT. ВН-1 and ВН-3 are not written for such a row. Content: «Виручка комітента від продажу».
+- ВН-К2 (T-3027, ПКУ ст. 189.4): a VAT payer, a taxable shipment, a consigned row with `vat_amount` ≠ 0: Дт 685 (К = комітент; Д)
+  Кт 643 (К = покупець; ДР = ця накладна) — the VAT of the whole sale (6432 / 6431 by the first event, as ВН-3).
+  Content: «ПДВ з продажу товарів комітента».
 
 ВН-4…ВН-8 are other tasks (BUH-212). Equal entries are collapsed by the writer (А1, п. 4).
 
@@ -67,6 +70,10 @@ def _is_consigned(row) -> bool:
 
 def _own_row_of(doc, row) -> bool:
     return _is_sale(doc) and not _is_consigned(row)
+
+
+def _consigned_row_of(doc, row) -> bool:
+    return _is_sale(doc) and _is_consigned(row)
 
 
 def _own_row(ctx: PostingContext) -> bool:
@@ -120,12 +127,12 @@ def _revenue_bases(doc) -> dict:
     return common.allocate(doc, "ВН-1", parts, register="Customer Settlements")
 
 
-def _vat_bases(doc, parts: list[tuple]) -> dict:
+def _vat_bases(doc, parts: list[tuple], key: str = "ВН-3") -> dict:
     """{(row number, account): VAT in the accounting currency} of ВН-3: the rounding difference of the document goes to
     the largest part (А3, T-2823)."""
     from beeone_app.ledger.postings import common
 
-    return common.allocate(doc, "ВН-3", parts)
+    return common.allocate(doc, key, parts)
 
 
 def _settlements_side(doc, foreign) -> tuple[str, dict]:
@@ -312,6 +319,59 @@ def rule_vn_k1(ctx: PostingContext) -> list[dict]:
         entry["currency_dr"] = foreign
         entry["currency_amount_dr"] = total
     return [entry]
+
+
+def _when_vn_k2(ctx: PostingContext) -> bool:
+    if not _consigned_row(ctx) or not _taxable(ctx.doc):
+        return False
+    if not is_vat_payer(ctx.doc.organization, ctx.doc.posting_date) or _d(_field(ctx.row, "vat_amount")) == 0:
+        return False
+    from beeone_app.ledger.postings.vat import from_1c
+
+    return not from_1c(ctx.doc)
+
+
+@rule("ВН-К2", DOCTYPE, source="table:inventory", when=_when_vn_k2)
+def rule_vn_k2(ctx: PostingContext) -> list[dict]:
+    """ПДВ з продажу товарів комітента (T-3027, ПКУ ст. 189.4, 187.1): the commission agent is a VAT payer, so he charges the
+    VAT on the whole value of the sale (the tax invoice to the buyer is for the whole amount). The VAT is the budget's, not
+    the consignor's: Дт 685 (К = комітент; Д) Кт 643 (К = покупець; ДР = ця накладна), first event as ВН-3 (6432 / 6431).
+    The credit by the consignor's tax invoice (Дт 644 Кт 685) is ЗКт-3 of the report to the consignor."""
+    from beeone_app.vat import first_event_1c as fe
+
+    doc, row = ctx.doc, ctx.row
+    vat_amount = _d(_field(row, "vat_amount"))
+    consignor_contract = _field(row, "consignor_contract")
+    consignor = (
+        frappe.db.get_value("Counterparty Contract", consignor_contract, "counterparty") if consignor_contract else None
+    )
+    subconto_dr = build(COMMISSION_PAYABLE, counterparty=consignor, contract=consignor_contract)
+    rows = [r for r in doc.get("inventory") or [] if _d(_field(r, "vat_amount")) != 0]
+    split = fe.row_parts(doc, rows)
+    idx = int(_field(row, "idx") or 0)
+    first, rest = split.get(idx, (vat_amount, Decimal(0)))
+    accounts = (fe.account("6432", VAT_LIABILITY), fe.account("6431", VAT_LIABILITY))
+    parts = []
+    for other in rows:
+        if not _field(other, "item") or not _consigned_row_of(doc, other):
+            continue
+        other_vat = _d(_field(other, "vat_amount"))
+        pair = split.get(int(_field(other, "idx") or 0), (other_vat, Decimal(0)))
+        parts += [((int(_field(other, "idx") or 0), code), value) for code, value in zip(accounts, pair)]
+    bases = _vat_bases(doc, parts, "ВН-К2")
+    out = []
+    for code, amount in zip(accounts, (first, rest)):
+        if not amount:
+            continue
+        out.append({
+            "dr": COMMISSION_PAYABLE,
+            "dr_subconto": subconto_dr,
+            "cr": code,
+            "cr_subconto": build(code, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name)),
+            "amount": bases.get((idx, code), _to_base(doc, amount)),
+            "content": "ПДВ з продажу товарів комітента",
+        })
+    return out
 
 
 # ---------------------------------------------------------------- ВН-9, ВН-10: the minimum base (T-2821)

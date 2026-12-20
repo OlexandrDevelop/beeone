@@ -81,8 +81,10 @@ class TestSalesShipmentPostings(PostingCase):
         doc = self._doc(inventory=[{"item": self.item, "stock_owner": "consigned", "qty": 1, "total": 600, "vat_amount": 100, "consignor_contract": consignor_contract}])
         # the goods of the consignor do not leave the register «Запаси» of the organization: no ВН-4
         result = entries(doc)
-        self.assertEqual(codes(result), ["ВН-К1"])
+        # T-3027 (ПКУ ст. 189.4): the payer charges the VAT on the whole sale too (ВН-К2: Дт 685 Кт 6432)
+        self.assertEqual(codes(result), ["ВН-К1", "ВН-К2"])
         self.assertEntry(result[0], "361", "685", 600, cr__counterparty=self.supplier, cr__contract=consignor_contract)
+        self.assertEntry(result[1], "685", "6432", 100, dr__counterparty=self.supplier, cr__counterparty=self.customer)
 
     def test_vn_5_transfer_to_a_commission_agent(self):
         entry = by_code(entries(self._doc("commission_transfer", inventory=[]), self._stock()))["ВН-5"]
