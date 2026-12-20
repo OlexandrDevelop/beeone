@@ -976,8 +976,11 @@ def make_from_customer_return(source_name):
 
 
 def duplicate_exchange_receipt(payment) -> str | None:
-    """The posted «Продаж валюти» Bank Receipt of the same deal as the exchange `payment` (the same two accounts, date and
-    sold amount), if any (T-3025)."""
+    """The posted «Продаж валюти» Bank Receipt of the same deal as the exchange `payment` (the account credited by the
+    payment, the date and the credited amount), if any (T-3025)."""
+    movement = payment.exchange_movement()
+    if not movement:
+        return None
     found = frappe.get_all(
         "Bank Receipt",
         filters={
@@ -986,12 +989,11 @@ def duplicate_exchange_receipt(payment) -> str | None:
             "organization": payment.organization,
             "posting_date": payment.posting_date,
             "bank_account": payment.get("currency_account"),
-            "currency_account": payment.get("bank_account"),
         },
-        fields=["name", "currency_amount"],
+        fields=["name", "document_amount"],
     )
-    amount = float(payment.get("document_amount") or 0)
-    return next((row.name for row in found if abs(float(row.currency_amount or 0) - amount) < 0.005), None)
+    amount = float(movement["amount_currency"])
+    return next((row.name for row in found if abs(float(row.document_amount or 0) - amount) < 0.005), None)
 
 
 @frappe.whitelist()

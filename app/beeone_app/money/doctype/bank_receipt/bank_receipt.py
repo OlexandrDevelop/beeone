@@ -309,25 +309,28 @@ class BankReceipt(BeeOneDocument):
 
     def check_exchange_duplicate(self):
         """T-3025: a «Продаж валюти» of a deal already posted by the Bank Payment «Купівля або продаж валюти» (СР-6, СР-6б,
-        СР-6в, the receipt of the register) is not posted a second time, neither on the basis nor from a statement line."""
-        if self.get("operation_kind") != "currency_sale" or not self.get("currency_account"):
+        СР-6в, the receipt of the register) is not posted a second time, neither on the basis nor from a statement line.
+
+        The deal is found by the organization, the date, the account credited by the payment (= the account of this receipt)
+        and the credited amount (`received_amount`, else the amount of the receipt movement); `currency_account` and
+        `currency_amount` are not needed: a statement line has neither.
+        """
+        if self.get("operation_kind") != "currency_sale":
             return
-        found = frappe.get_all(
-            "Bank Payment",
-            filters={
-                "docstatus": 1,
-                "operation_kind": "currency_exchange",
-                "organization": self.organization,
-                "posting_date": self.posting_date,
-                "bank_account": self.currency_account,
-                "currency_account": self.bank_account,
-            },
-            fields=["name", "document_amount"],
-        )
-        amount = float(self.get("currency_amount") or 0)
-        for row in found:
-            if abs(float(row.document_amount or 0) - amount) < 0.005:
-                frappe.throw(f"Продаж валюти вже проведено списанням {row.name} (обидві частини обміну): надходження продублює проводки")
+        filters = {
+            "docstatus": 1,
+            "operation_kind": "currency_exchange",
+            "organization": self.organization,
+            "posting_date": self.posting_date,
+            "currency_account": self.bank_account,
+        }
+        if self.get("currency_account"):
+            filters["bank_account"] = self.currency_account
+        amount = round(float(self.get("document_amount") or 0), 2)
+        for name in frappe.get_all("Bank Payment", filters=filters, pluck="name"):
+            movement = frappe.get_doc("Bank Payment", name).exchange_movement()
+            if movement and abs(float(movement["amount_currency"]) - amount) < 0.005:
+                frappe.throw(f"Продаж валюти вже проведено списанням {name} (обидві частини обміну): надходження продублює проводки")
 
     def check_amount(self):
         if float(self.get("document_amount") or 0) <= 0:

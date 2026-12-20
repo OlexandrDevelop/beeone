@@ -106,6 +106,56 @@ class TestNoDoubleSale(ExchangeCase):
         self.assertIsNone(duplicate_exchange_receipt(payment))
 
 
+    def _posted_sale(self):
+        """The posted sale of 100 USD for 4 150 UAH."""
+        payment = self._payment()
+        payment.insert(ignore_permissions=True)
+        frappe.db.set_value("Bank Payment", payment.name, "docstatus", 1)
+        return payment
+
+    def _hryvnia_receipt(self):
+        """The receipt of 4 150 UAH as the import makes it: the sold account, no amount of the sold currency."""
+        return self._receipt_4150()
+
+    def _receipt_4150(self):
+        from beeone_app.tests.factories.money import make_bank_receipt, make_cash_flow_item
+
+        return make_bank_receipt(
+            kind="currency_sale", organization=self.payer, bank_account=self.bank, currency_account=self.usd_bank, currency_amount=0,
+            document_amount=4150, posting_date=DAY, cash_flow_item=make_cash_flow_item(direction="receipt").name,
+        )
+
+    def test_manual_receipt_of_4150_uah_for_a_posted_sale_is_refused(self):
+        self._posted_sale()
+        receipt = self._hryvnia_receipt()
+        with self.assertRaises(frappe.ValidationError):
+            receipt.submit()
+        self.assertEqual(frappe.db.get_value("Bank Receipt", receipt.name, "docstatus"), 0, "no second Дт 311 Кт 334 4 150")
+
+    def test_another_amount_is_not_a_duplicate(self):
+        self._posted_sale()
+        receipt = self._hryvnia_receipt()
+        receipt.document_amount = 4000
+        receipt.check_exchange_duplicate()
+
+    def test_statement_line_of_4150_uah_for_a_posted_sale_is_refused(self):
+        import json
+
+        from beeone_app.money.bank_exchange.create_documents import create_documents
+        from beeone_app.tests.factories.money import make_bank_statement_line, make_cash_flow_item
+
+        self._posted_sale()
+        line = make_bank_statement_line(
+            bank_account=self.bank, amount=4150, operation_date=DAY, line_state="matched",
+            allocation=json.dumps({"operation_kind": "currency_sale", "cash_flow_item": make_cash_flow_item(direction="receipt").name, "currency_account": self.usd_bank}),
+        )
+        result = create_documents([line.name], auto_post=1)
+        self.assertEqual(result["errors"], 1, result)
+        self.assertIn("вже проведено списанням", result["error_rows"][0]["message"])
+        receipts = frappe.get_all("Bank Receipt", filters={"statement_line": line.name, "docstatus": 1})
+        self.assertEqual(receipts, [], "no second receipt and no second Cash Balance receipt")
+
+
 def unittest_mock_posted(payment):
     from unittest import mock
 
