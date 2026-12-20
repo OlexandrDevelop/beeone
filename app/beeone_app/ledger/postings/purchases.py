@@ -376,6 +376,13 @@ def _landed_credit_vat(doc) -> Decimal:
     credit = sum((c.d(c.field(r, "allocated_amount")) for r in rows if not _landed_row_in_cost(doc, r)), Decimal(0))
     if credit == total:
         return vat
+    document_amount = c.d(doc.get("document_amount"))
+    if total == document_amount > 0:
+        # ДВ-1 of the rows sums to round(net + VAT in the cost) (`_landed_share`): the credit is what is left of the VAT, so
+        # that ДВ-1 + ДВ-2 equal the document total to the kopeck
+        net = document_amount - (vat if doc.get("amount_includes_vat") else Decimal(0))
+        in_cost = (vat * (total - credit) / total + net).quantize(c.CENT, rounding=ROUND_HALF_UP)
+        return vat - (in_cost - net)
     return (vat * credit / total).quantize(c.CENT, rounding=ROUND_HALF_UP)
 
 
@@ -420,7 +427,14 @@ def _receipt_document(doc) -> tuple[str, str]:
 
 
 def _return_row(doc, movement):
-    """The row of the document the stock movement belongs to (by item, variant and batch)."""
+    """The row of the document the stock movement belongs to: by the line number (the stock writes one movement per row),
+    else by item, variant and batch."""
+    line_no = c.field(movement, "line_no")
+    rows = doc.get("inventory") or []
+    if line_no:
+        for number, row in enumerate(rows, start=1):
+            if number == int(line_no) and c.field(row, "item") == c.field(movement, "item"):
+                return row
     for row in doc.get("inventory") or []:
         if c.field(row, "item") != c.field(movement, "item"):
             continue
@@ -479,7 +493,7 @@ def _difference_entries(doc, old: Decimal, new: Decimal) -> list[dict]:
     """ПвП-2 for the difference (price − cost): an income (+, Дт 631 Кт 719) or an expense (−, Дт 949 Кт 631). ``old`` is the
     difference already posted (0 on the posting of the document); К1 posts the change: the old difference is stornoed
     (a negative amount) and the new one is written, entries of one side are joined."""
-    account, subconto, _currency = c.settlements(doc, doc.contract, doc.counterparty, (doc.doctype, doc.name))
+    account, subconto, _currency = c.settlements(doc, doc.contract, doc.counterparty, _receipt_document(doc))
 
     def pair(sign: int) -> dict:
         if sign > 0:
@@ -534,7 +548,7 @@ def rule_pvp_2(ctx: PostingContext) -> list[dict]:
     entries = _difference_entries(doc, Decimal(0), old)
     if cost == 0 and entries and entries[0]["dr"] != "949":
         # ПвП-1 is not written for a free movement: the foreign balance falls here
-        _account, _subconto, currency = c.settlements(doc, doc.contract, doc.counterparty, (doc.doctype, doc.name))
+        _account, _subconto, currency = c.settlements(doc, doc.contract, doc.counterparty, _receipt_document(doc))
         c.add_currency(entries[0], "dr", currency, price_doc)
     return entries
 

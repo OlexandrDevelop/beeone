@@ -75,6 +75,29 @@ class TestSupplierReturnDifference(PostingCase):
     def test_price_equal_to_cost_has_no_difference(self):
         self.assertEqual(of(entries(self._doc(), self._stock(120)), "ПвП-2"), [])
 
+    def test_rows_of_one_item_take_their_own_price(self):
+        # NPS-1: rows A 1@120 and A 1@100 (VAT 24 and 20), the average cost 110 each: Σ Дт 631 = 220 + 44 = the register
+        doc = self._doc(inventory=[
+            {"item": self.item, "qty": 1, "conversion_factor": 1, "amount": 120, "vat_amount": 24, "total": 144},
+            {"item": self.item, "qty": 1, "conversion_factor": 1, "amount": 100, "vat_amount": 20, "total": 120},
+        ])
+        stock = {"Stock": [
+            {"item": self.item, "warehouse": self.warehouse, "qty": -1, "amount": -110, "line_no": 1},
+            {"item": self.item, "warehouse": self.warehouse, "qty": -1, "amount": -110, "line_no": 2},
+        ]}
+        result = entries(doc, stock)
+        self.assertEqual([Decimal(str(e["amount"])) for e in of(result, "ПвП-2")], [Decimal(10), Decimal(10)])
+        self.assertEqual([e["account_dr"] for e in of(result, "ПвП-2")], ["631", "949"])
+        self.assertEqual(dr_total(result, "631") - cr_total(result, "631"), Decimal(264))
+
+    def test_difference_goes_to_the_document_of_the_receipt(self):
+        # NPS-2: ПвП-1, ПвП-2 and ПвП-3 are on the same ДР — the receipt of the purchase, as the register
+        with mock.patch.object(purchases, "_receipt_vat_in_cost", return_value=False):
+            result = entries(self._doc(base_receipt="ПН-T3027-9"), self._stock(110))
+        for code in ("ПвП-1", "ПвП-2", "ПвП-3"):
+            (entry,) = of(result, code)
+            self.assertEqual(entry["subconto_dr"].get("settlement_document"), ("Purchase Receipt", "ПН-T3027-9"), code)
+
     def _k1(self, final_cost, cost=110):
         doc = self._doc()
         rule = next(r for r in rules_for("Supplier Return", "to_supplier") if r.code == "ПвП-2")
@@ -232,6 +255,20 @@ class TestLandedCostVat(PostingCase):
         self.assertEqual(Decimal(str(of(result, "ДВ-2")[0]["amount"])), Decimal(20))
         self.assertEqual(dr_total(result, "631") + dr_total(result, "281"), dr_total(result, "281") + Decimal(0))
         self.assertEqual(sum((Decimal(str(e["amount"])) for e in result if e.get("account_cr") == "631"), Decimal(0)), Decimal(240))
+
+
+class TestLandedCostKopeck(PostingCase):
+    def test_mixed_receipts_sum_to_the_document_total(self):
+        # NPS-3: 200 + VAT 40.01, 100 in the cost / 100 a credit: Σ Кт 631 = 240.01
+        doc = make_doc("Landed Cost", self.payer, counterparty=self.supplier, contract=self.supplier_contract, currency=self.currency,
+                       document_amount=200, vat_amount=Decimal("40.01"), allocation=[
+            {"idx": 1, "item": self.item, "allocated_amount": 100, "receipt": "ПН-A"},
+            {"idx": 2, "item": self.item, "allocated_amount": 100, "receipt": "ПН-B"}])
+        with mock.patch.object(purchases, "_receipt_vat_in_cost", side_effect=lambda receipt: receipt == "ПН-A"):
+            result = entries(doc)
+        self.assertEqual(cr_total(result, "631"), Decimal("240.01"))
+        self.assertEqual([Decimal(str(e["amount"])) for e in of(result, "ДВ-1")], [Decimal("120.01"), Decimal(100)])
+        self.assertEqual(Decimal(str(of(result, "ДВ-2")[0]["amount"])), Decimal("20.00"))
 
 
 class TestConsignorReport(PostingCase):
