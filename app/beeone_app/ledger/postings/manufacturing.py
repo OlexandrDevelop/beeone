@@ -11,7 +11,7 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 - Material Allocation: РЗ-1 Дт 23 (НГ продукції) Кт 23 (НГ порожня) — the share of the costs given to the product.
 """
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from beeone_app.ledger.postings import PostingContext, rule
 from beeone_app.ledger.postings import common as c
@@ -75,12 +75,24 @@ def rule_vr_4(ctx: PostingContext) -> list[dict]:
     return c.stock_debit(ctx, ACCOUNT, subconto, "Розбирання: оприбуткування складових")
 
 
+def _product_amount(doc, row) -> Decimal:
+    """The sum of the product row: the total of its parts by the cost rows — the same split as the register «Незавершене
+    виробництво» makes (round(amount × share) per cost row, the kopeck rest on the last product), so account 23 and the
+    register agree to the kopeck (T-3042; П(С)БО 16 п. 16-17, Інструкція № 291 рах. 23)."""
+    from beeone_app.manufacturing.doctype.material_allocation.material_allocation_movements import distribution
+
+    products = doc.get("products") or []
+    number = next((no for no, product in enumerate(products, start=1) if product is row), None)
+    if number is None:
+        number = int(c.field(row, "idx") or 0)
+    return sum((part for _cost, no, part in distribution(doc) if no == number), Decimal(0))
+
+
 @rule("РЗ-1", ALLOCATION, source="table:products", when=lambda ctx: bool(ctx.row) and bool(c.field(ctx.row, "item")))
 def rule_rz_1(ctx: PostingContext) -> list[dict]:
     """The sum of the row: the total of the allocated costs by the share of the product."""
     doc, row = ctx.doc, ctx.row
-    total = sum((c.d(c.field(cost, "amount")) for cost in doc.get("costs") or []), Decimal(0))
-    amount = (total * c.d(c.field(row, "share_percent")) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    amount = _product_amount(doc, row)
     if amount <= 0:
         return []
     materials = c.predefined_item("materials")
