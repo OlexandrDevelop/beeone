@@ -76,7 +76,17 @@ class TestRegistration(BeeOneTestCase):
         self.assertEqual(
             sorted(meta.movement_registers(REPORT)),
             # + Ledger Entry: «Бухгалтерський» of docs/закупівлі/звіт-комітенту.md
-            sorted(["Consignment Stock", "Purchases Register", "Supplier Settlements", "Income Expense", "Ledger Entry"]),
+            # + Management Entry: УП-ЗКТ-1 (T-2839), docs/фінанси/регістр-управлінський.md
+            sorted(
+                [
+                    "Consignment Stock",
+                    "Purchases Register",
+                    "Supplier Settlements",
+                    "Income Expense",
+                    "Ledger Entry",
+                    "Management Entry",
+                ]
+            ),
         )
 
 
