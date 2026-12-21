@@ -751,6 +751,114 @@ def reconciliation_act_parts(doc):
     return parts
 
 
+# ------------------------------------------------------------------ «Бланк товарного наповнення»
+BLANK = "blank_tovarnoho_napovnennia.xml"
+# Налаштування за замовчуванням обробки `ПечатьРаскладкиНоменклатурыПоМестамХранения` (`ЗаполнитьПостроительОтчета`):
+# групування «Склад відвантаження → Місце зберігання (родитель) → Номенклатура», поля «після номенклатури»:
+# Кількість, Од. вим., Місце зберігання, Вільний залишок (колонка складу), Вага. (джерело-колонка макета, назва)
+BLANK_FIELDS = [(4, "Кількість"), (4, "Од. вим."), (4, "Місце зберігання"), (5, "Вільний залишок"), (4, "Вага")]
+BLANK_WEIGHT_UNIT = "кг"
+
+
+def _blank_template():
+    """Макет «Макет» обробки: колонки «ДопПоле» розмножені під поля друку (1С виводить область `Шапка|ДопПоле` /
+    `Список|ДопПоле` по разу на поле), параметри колонок перейменовані на «ДопПоле_<n>» / «ЗначениеДопПоля_<n>»."""
+    import copy
+
+    tpl = c.template(BLANK)
+    if getattr(tpl, "derived", False):
+        return tpl
+    new = copy.deepcopy(tpl)
+    cs = new.column_sets[mxl.ZERO_UUID]
+    widths, formats = list(cs.widths), dict(cs.formats)
+    cs.widths = widths[:4] + [widths[src] for src, _name in BLANK_FIELDS]
+    cs.formats = {k: v for k, v in formats.items() if k < 4}
+    cs.count = len(cs.widths)
+    for j, (src, _name) in enumerate(BLANK_FIELDS):
+        cs.formats[4 + j] = formats.get(src)
+    for row in new.rows.values():
+        original = dict(row.cells)
+        for col in (4, 5):
+            row.cells.pop(col, None)
+        for j, (src, _name) in enumerate(BLANK_FIELDS):
+            cell = original.get(src)
+            if cell:
+                cell = copy.deepcopy(cell)
+                cell.col = 4 + j
+                cell.text = {k: (f"{v}_{j}" if v in ("ДопПоле", "ЗначениеДопПоля") else v) for k, v in cell.text.items()}
+                row.cells[4 + j] = cell
+    new.merges = [(l, t, (cs.count - 1 if r == 5 else r), b) for (l, t, r, b) in new.merges]
+    new.derived = True
+    c._CACHE[BLANK] = new
+    return new
+
+
+def _free_stock(doc, item, variant):
+    """1С «Вільний залишок» = залишок на складі − товари до передачі (`ТоварыНаСкладах`, `ТоварыКПередачеСоСкладов`) без
+    рухів самого документа (1С додає їх назад для проведеного документа). Резервів по документах у BeeOne окремого
+    регістра немає."""
+    def balance(register):
+        rows = frappe.get_all(register, filters={"warehouse": doc.warehouse, "item": item, "registrar": ["!=", doc.name]},
+            fields=["direction", "qty"])
+        return sum(flt(r.qty) if r.direction == "receipt" else -flt(r.qty) for r in rows)
+
+    return balance("Stock In Warehouses") - balance("Stock To Ship")
+
+
+def blank_parts(doc):
+    """1С `Обработка.ПечатьРаскладкиНоменклатурыПоМестамХранения.Печать` з налаштуваннями за замовчуванням: Заголовок
+    (документ, склад), ВремяПечати, Шапка, групи «Склад» і «Місце зберігання» (`СписокГруппа`), рядки номенклатури
+    (`Список`: № рядка, найменування, поля) і ИтогоВес. Місце зберігання — комірка рядка документа (`bin`), група місця —
+    сама комірка (рівень 1 мiсць); рядок на кожну пару «номенклатура + одиниця»."""
+    _blank_template()
+    unit = doc.get("warehouse")
+    unit_title = ((frappe.db.get_value("Business Unit", unit, "title") or unit or "") if unit else "").strip()
+    parts = [
+        ("Заголовок", {"ТекстЗаголовка": c.document_presentation(doc.doctype, doc.name).strip(), "Склад": unit_title}),
+        ("ВремяПечати", {"ВремяПечати": "Дата та час друку: " + frappe.utils.format_datetime(frappe.utils.now_datetime(), "dd.MM.yyyy HH:mm:ss")
+            + ". Користувач: " + (frappe.db.get_value("User", frappe.session.user, "full_name") or frappe.session.user)}),
+    ]
+    head = {f"ДопПоле_{j}": name for j, (_src, name) in enumerate(BLANK_FIELDS)}
+    head["ДопПоле_3"] = unit_title + "\nВільний залишок" if unit_title else "Вільний залишок"
+    parts.append(("Шапка", head))
+
+    groups = {}
+    for r in doc.get("inventory") or []:
+        if not r.get("item"):
+            continue
+        bin_title = ""
+        if r.get("bin"):
+            bin_title = (frappe.db.get_value("Storage Bin", r.bin, "title") or r.bin).strip()
+        key = (bin_title, r.item, r.get("item_variant"), r.get("uom"))
+        if key not in groups:
+            groups[key] = frappe._dict(bin=bin_title, item=r.item, variant=r.get("item_variant"), uom=_uom_title(r), qty=0.0,
+                weight=0.0, unit_weight=0.0)
+            groups[key].row = r
+        g = groups[key]
+        g.qty += flt(r.get("qty"))
+    total_weight, weight_missing = 0.0, False
+    parts.append(("СписокГруппа", {"Измерение": unit_title, **{f"ЗначениеДопПоля_{j}": "" for j in range(len(BLANK_FIELDS))}}))
+    number, current_bin = 0, object()
+    for key in sorted(groups, key=lambda k: (k[0], _item_title(k[1]))):
+        g = groups[key]
+        if g.bin != current_bin:
+            current_bin = g.bin
+            parts.append(("СписокГруппа", {"Измерение": g.bin, **{f"ЗначениеДопПоля_{j}": "" for j in range(len(BLANK_FIELDS))}}))
+        number += 1
+        weight = _row_weight(frappe._dict(uom_row=g.row, qty=g.qty))
+        if weight:
+            total_weight += weight
+        else:
+            weight_missing = True
+        values = [g.qty, g.uom, g.bin, _free_stock(doc, g.item, g.variant) if unit else 0.0, weight]
+        row = {"НомерСтроки": number, "Измерение": (frappe.db.get_value("Item", g.item, "item_name") or g.item).strip()}
+        row.update({f"ЗначениеДопПоля_{j}": v for j, v in enumerate(values)})
+        parts.append(("Список", row))
+    parts.append(("ИтогоВес", {"ИтогВес": f"Загальна вага товарів: {mxl.format_value(round(total_weight, 3))} {BLANK_WEIGHT_UNIT}."
+        + (" Вага введена не для всіх товарів." if weight_missing else "")}))
+    return parts
+
+
 FORMS = {
     "sales_shipment": (shipment_parts, NAKLADNA, None),
     "service_act": (service_act_parts, AKT, None),
@@ -762,4 +870,5 @@ FORMS = {
     "att_expense": (att_expense_parts, ATT, None),
     "att_income": (att_income_parts, ATT, None),
     "reconciliation_act": (reconciliation_act_parts, AKT_ZVIRKY, None),
+    "blank": (blank_parts, BLANK, None),
 }

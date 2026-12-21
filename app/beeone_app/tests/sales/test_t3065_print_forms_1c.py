@@ -168,14 +168,47 @@ class TestT3065PrintForms1C(BeeOneTestCase):
         html = onec_form(doc, "reconciliation_act")
         self.assertIn("В результаті звірки виявлена розбіжність інформації про стан розрахунків у розмірі 100,00 грн.", html)
 
+    # -------------------------------------------------- Бланк товарного наповнення
+    def _blank(self, doc, item):
+        html = onec_form(doc, "blank")
+        self.assertIn("Найменування товару", html)
+        self.assertIn("Місце зберігання", html)
+        self.assertIn("Вільний залишок", html)
+        self.assertIn("Загальна вага товарів:", html)
+        self.assertIn(item.item_name, html)
+        parts = build(doc, "blank")[1]
+        self.assertEqual([p[0] for p in parts if p[0] == "Список"], ["Список"])
+        row = [p[1] for p in parts if p[0] == "Список"][0]
+        self.assertEqual((row["НомерСтроки"], row["ЗначениеДопПоля_0"]), (1, 3))
+        return html
+
+    def test_blank_sales_shipment(self):
+        item = _no_vat_item()
+        rows = [{"item": item.name, "stock_owner": "own", "qty": 3, "uom_doctype": "UOM", "uom": item.stock_uom,
+            "conversion_factor": 1, "price": 100, "amount": 300, "vat_rate": item.vat_rate, "vat_amount": 0, "total": 300}]
+        doc = make_sales_shipment(rows=rows)
+        html = self._blank(doc, item)
+        self.assertIn("Видаткова накладна", html)
+
+    def test_blank_customer_return(self):
+        item = _no_vat_item()
+        rows = [{"item": item.name, "qty": 3, "uom_doctype": "UOM", "uom": item.stock_uom, "conversion_factor": 1,
+            "price": 100, "amount": 300, "vat_rate": item.vat_rate, "vat_amount": 0, "total": 300}]
+        self._blank(make_customer_return(rows=rows), item)
+
+    def test_blank_customer_order(self):
+        item = _no_vat_item()
+        self._blank(make_customer_order(inventory=[_order_line(item, 3, 100)]), item)
+
     # -------------------------------------------------- реєстрація форм
     def test_print_menu(self):
         expected = {
             "Customer Order": {"Замовлення покупця (з урахуванням коригувань) (1С)",
+                "Бланк товарного наповнення (Замовлення покупця) (1С)",
                 "Рахунок на оплату (з урахуванням коригувань) (1С)"},
-            "Sales Shipment": {"Список серійних номерів (Видаткова накладна) (1С)",
+            "Sales Shipment": {"Бланк товарного наповнення (Видаткова накладна) (1С)", "Список серійних номерів (Видаткова накладна) (1С)",
                 "Видаток з роздрібних складів в цінах АТТ (Видаткова накладна) (1С)"},
-            "Customer Return": {"Список серійних номерів (Повернення від покупця) (1С)",
+            "Customer Return": {"Бланк товарного наповнення (Повернення від покупця) (1С)", "Список серійних номерів (Повернення від покупця) (1С)",
                 "Надходження на роздрібні склади в цінах АТТ (Повернення від покупця) (1С)"},
             "Reconciliation Act": {"Акт звірки (1С)"},
         }
