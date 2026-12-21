@@ -444,6 +444,7 @@ MENU = {
         "Форма П-4 (1С)", "Форма П-8 (від 09.10.1995) (1С)"],
     "Vacation": ["Форма П3 (1С)", "Форма П6 (від 09.10.1995) (1С)"],
     "Payroll Accrual": ["ПДФО (1С)", "Військовий збір (1С)"],
+    "Timesheet": ["Форма П-5 (1С)"],
     "Payroll Statement": ["Ведомость (1С)", "Відомість (каса) (1С)", "Відомість (банк) (1С)", "Відомість, стара версія (1С)",
         "Відомість (каса), стара версія (1С)", "Відомість (банк), стара версія (1С)", "Податки та внески (1С)"],
     "Asset Acquisition": ["Форма ОЗ-1 (1С)"],
@@ -459,7 +460,7 @@ MENU = {
 # in UTP holds its 1C forms)
 DISABLED = ["hire_order", "transfer_order", "dismissal_order", "vacation_order", "payroll_sheet_print",
     "payroll_summary_print", "payroll_statement_print", "payroll_bank_list", "special_wear_issue_sheet",
-    "special_wear_writeoff_act", "asset_modernization_act"]
+    "special_wear_writeoff_act", "asset_modernization_act", "timesheet_print"]
 
 
 class TestMenu(BeeOneTestCase):
@@ -483,7 +484,7 @@ class TestMenu(BeeOneTestCase):
 
     def test_forms_without_counterpart_in_utp_stay(self):
         # the timesheet П-5 is a report of 1C (ТиповаяФормаП5, not in the dump), the rest has no 1C document
-        for name in ("timesheet_print", "average_earnings_calc", "special_wear_return_act", "asset_revaluation_act"):
+        for name in ("average_earnings_calc", "special_wear_return_act", "asset_revaluation_act"):
             self.assertEqual(frappe.db.get_value("Print Format", name, "disabled"), 0, name)
 
     def test_main_form_of_hire_transfer_dismissal_follows_the_kind(self):
@@ -494,3 +495,41 @@ class TestMenu(BeeOneTestCase):
                 doc = TestHrOrders("test_p1_2008")._hr(kind, **({"dismissal_reason": "за угодою сторін"} if kind == "dismissal" else {}))
                 html = render(doc, "Форма П-1 (1С)")
                 self.assertIn(text, html)
+
+
+class TestTimesheetP5(PrintCase):
+    def test_timesheet_p5(self):
+        enable_options("use_payroll", "use_time_tracking")
+        org = make_organization()
+        department = make_business_unit(unit_type="department", organization=org.name)
+        position = make_position(title="Бухгалтер")
+        employee = make_employee(organization=org.name, employee_number="0777", hire_date="2026-01-01", position=position.name,
+            individual=make_individual(last_name="Савчук", first_name="Марія", middle_name="Іванівна", gender="female").name)
+        make_employee_history(employee=employee.name, period="2026-01-01", department=department.name,
+            work_schedule=make_work_schedule().name, position=position.name)
+        make_planned_earnings(employee=employee.name, period="2026-01-01", amount=15000)
+        sheet = frappe.get_doc({"doctype": "Timesheet", "organization": org.name, "department": department.name,
+            "period_month": "2026-03-01", "posting_date": "2026-03-31", "days": []})
+        for day in (2, 3, 4):
+            sheet.append("days", {"employee": employee.name, "work_date": f"2026-03-{day:02d}", "mark": "worked", "hours": 8})
+        sheet.append("days", {"employee": employee.name, "work_date": "2026-03-05", "mark": "worked", "hours": 10,
+            "overtime_hours": 2, "night_hours": 1})
+        sheet.append("days", {"employee": employee.name, "work_date": "2026-03-16", "mark": "vacation", "hours": 0})
+        sheet.append("days", {"employee": employee.name, "work_date": "2026-03-17", "mark": "vacation", "hours": 0})
+        sheet.append("days", {"employee": employee.name, "work_date": "2026-03-18", "mark": "sick", "hours": 0})
+        sheet.insert(ignore_permissions=True)
+        html = self.html(sheet, "timesheet_p5")
+        self.assertIn("Табель", html)
+        self.assertIn("Савчук", html)
+        row = dict(build(sheet, "timesheet_p5")[1])["Строка"]
+        self.assertEqual(row["Пол"], "ж")
+        self.assertEqual(row["ФИО"], "Савчук М. І.")
+        self.assertEqual((row["Символ2"], row["ДополнительноеЗначение2"]), ("Я", "8"))
+        self.assertEqual((row["Символ5"], row["ДополнительноеЗначение5"]), ("Я/НУ/РН", "8/2/1"))
+        self.assertEqual((row["Символ16"], row["Символ18"]), ("В", "ТН"))
+        # 4 робочі дні, 8 + 8 + 8 + 10 = 34 год, надурочні 2, нічні 1; відпустка 2 дні (графа 1), хвороба 1 (графа 10)
+        self.assertEqual((row["ДниЗаМесяц"], row["ЧасыЗаМесяц"], row["Сверхурочные"], row["Ночные"]), (4, 34, 2, 1))
+        self.assertEqual((row["НеявкиДни1"], row["НеявкиДни10"], row["НеявкиВсегоДни"]), (2, 1, 3))
+        totals = dict(build(sheet, "timesheet_p5")[1])["Итоги"]
+        self.assertEqual((totals["ДниЗаМесяцВсего"], totals["ЧасыЗаМесяцВсего"]), (4, 34))
+        self.assertEqual(row["Оклад"], 15000)

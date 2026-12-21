@@ -31,6 +31,7 @@ VZ = "nakhyslennia_vz.xml"
 STATEMENT_TAXES = "vidomist_podatky.xml"
 STATEMENT_2018 = "vidomist_2018.xml"
 STATEMENT_2009 = "vidomist_2009.xml"
+TIMESHEET_P5 = "p5_timesheet.xml"
 MONTHS_NOMINATIVE = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень",
     "жовтень", "листопад", "грудень"]
 PAGE_BREAK = ("\f", {})
@@ -605,19 +606,21 @@ def _statement_parts(doc, rows, old_version, bank_title=None):
     return parts
 
 
-def _rows_per_page(tpl):
-    """Скільки рядків «Строка» вміщує аркуш (1С: `ПроверитьВывод` за висотою сторінки): висота сторінки без полів
-    мінус «Шапка» і «ИтогПоЛисту», поділена на висоту рядка."""
+def _rows_per_page(tpl, row="Строка", fixed=("Шапка", "ИтогПоЛисту"), landscape=False, margins=None):
+    """Скільки рядків `row` вміщує аркуш (1С: `ПроверитьВывод` за висотою сторінки): висота сторінки без полів
+    мінус області `fixed`, поділена на висоту рядка."""
     page = tpl.page
-    height_mm = 297.0 if page.orientation == "portrait" else 210.0
-    capacity = (height_mm - page.margins_mm[1] - page.margins_mm[3]) / 0.3528  # pt
+    portrait = page.orientation == "portrait" and not landscape
+    height_mm = 297.0 if portrait else 210.0
+    top, bottom = (margins[1], margins[3]) if margins else (page.margins_mm[1], page.margins_mm[3])
+    capacity = (height_mm - top - bottom) / 0.3528  # pt
 
     def area_height(name):
         a = tpl.areas[name]
         return sum((mxl.height_pt(tpl.row_height(r)) if tpl.row_height(r) else 15.0) for r in range(a.top, a.bottom + 1))
 
-    capacity -= area_height("Шапка") + area_height("ИтогПоЛисту")
-    return max(1, int(capacity // area_height("Строка")))
+    capacity -= sum(area_height(name) for name in fixed)
+    return max(1, int(capacity // area_height(row)))
 
 
 def statement_parts(doc):
@@ -686,6 +689,115 @@ def statement_taxes_parts(doc):
     return parts
 
 
+# ------------------------------------------------------------------ Табель, форма П-5 (Отчеты.ТиповаяФормаП5)
+# позначка табеля BeeOne → (буквений код 1С, графа неявок `ГрафаНеявок`): Работа «Я»; відпустка (основна) — графа 1;
+# тимчасова непрацездатність «ТН» — 10; простій «П» — 7; неявки з нез'ясованих причин «НЗ» — 11; відрядження «ВД» —
+# робочий час (графа 0, як `РабочееВремя`)
+TIMESHEET_MARKS = {"worked": ("Я", 0), "vacation": ("В", 1), "sick": ("ТН", 10), "business_trip": ("ВД", 0),
+    "absent": ("НЗ", 11), "idle": ("П", 7)}
+TIMESHEET_PAGE = {"orientation": "landscape", "margins_mm": (0.0, 10.0, 0.0, 10.0)}  # ОриентацияСтраницы.Ландшафт, поля 0
+
+
+def _hours(value):
+    """1С `Формат(Число)`: «8», «7,5»."""
+    return mxl.format_value(flt(value))
+
+
+def timesheet_p5_parts(doc):
+    """1С `Отчеты.ТиповаяФормаП5.СформироватьОтчет(…, "Табель")`: шапка, колонтитул, рядок на працівника (символи й години
+    по днях місяця, підсумки, неявки по графах 1–12), підсумки, підвал. Умовні позначення, примітка й групування
+    підрозділів вимкнені (реквізити звіту без початкових значень), як при друку з документа."""
+    _check_right()
+    from beeone_app.company.responsible import get_responsible
+
+    info = c.organization_info(doc.organization)
+    head = get_responsible(doc.organization, "head", doc.posting_date) or {}
+    boss = _employee_signer(doc.get("responsible"))
+    period = getdate(doc.period_month)
+    start, end = period.replace(day=1), frappe.utils.get_last_day(period)
+    by_employee = {}
+    for row in doc.get("days") or []:
+        by_employee.setdefault(row.employee, []).append(row)
+    people = sorted(((_person(e)["name"], e) for e in by_employee))
+    tpl = c.template(TIMESHEET_P5)
+    per_page = _rows_per_page(tpl, "Строка", ("Шапка", "Колонтитул", "Итоги", "Подвал"), landscape=True,
+        margins=TIMESHEET_PAGE["margins_mm"])
+    parts = [("Шапка", {"ИмяОрганизации": (info.get("ПолноеНаименование") or "").upper(), "ИмяПодразделения": "",
+        "ЕДРПОУ": info.get("КодПоДРФО") or info.get("КодПоЕДРПОУ") or "", "ДатаЗаполнения": getdate(doc.posting_date),
+        "ДатаНач": start, "ДатаКон": end}), ("Колонтитул", {})]
+    totals = dict(days=0, hours=0.0, overtime=0.0, night=0.0, holiday=0.0)
+    for n, (_name, employee) in enumerate(people, 1):
+        if n > 1 and (n - 1) % per_page == 0:
+            parts += [PAGE_BREAK, ("Колонтитул", {})]
+        parts.append(("Строка", _timesheet_row(n, employee, by_employee[employee], period, totals)))
+    parts.append(("Итоги", {"ДниЗаМесяцВсего": totals["days"], "ЧасыЗаМесяцВсего": totals["hours"],
+        "СверхурочныеВсего": totals["overtime"], "НочныеВсего": totals["night"], "ВечерниеВсего": 0,
+        "ВыходныеИПраздникиВсего": totals["holiday"]}))
+    parts.append(("Подвал", {"ДолжностьОтветственного": boss["position"], "ФИООтветственного": dstu_name(boss["name"]),
+        "ДолжностьРуководителя": head.get("position_name") or "", "ФИОРуководителя": dstu_name(head.get("person_name") or ""),
+        "ДолжностьКадровика": "", "ФИОКадровика": ""}))
+    return parts
+
+
+def _employee_signer(employee):
+    if not employee:
+        return {"position": "", "name": ""}
+    return {"position": _position_of_employee(employee), "name": c.person_position_name(employee=employee)}
+
+
+def _position_of_employee(employee):
+    return _title("Position", frappe.db.get_value("Employee", employee, "position"))
+
+
+def _timesheet_row(number, employee, days, period, totals):
+    person = _person(employee)
+    individual = frappe.db.get_value("Employee", employee, "individual")
+    gender = frappe.db.get_value("Individual", individual, "gender") if individual else None
+    full = person["name"].split()
+    params = {"НомерПП": number, "ТабельныйНомер": person["number"], "Пол": {"male": "ч", "female": "ж"}.get(gender, ""),
+        "ФИО": c_short(full), "Должность": _position_of_employee(employee),
+        "Оклад": _previous_salary(employee, frappe.utils.get_last_day(period))}
+    row = dict(days=0, hours=0.0, overtime=0.0, night=0.0, holiday=0.0)
+    absence_days, absence_hours = {}, {}
+    for d in sorted(days, key=lambda r: getdate(r.work_date)):
+        code, column = TIMESHEET_MARKS.get(d.mark, ("", 0))
+        if d.mark == "day_off" or not code:
+            continue  # 1С: ВыходныеДни не виводяться
+        day = getdate(d.work_date).day
+        symbols, hours = [code], []
+        worked = flt(d.hours)
+        if column == 0:
+            regular = worked - flt(d.overtime_hours) - flt(d.holiday_hours) - flt(d.holiday_overtime_hours)
+            hours.append(_hours(regular))
+            for special, kind in ((d.overtime_hours, "НУ"), (d.holiday_hours, "РВ"), (d.night_hours, "РН")):
+                if flt(special):
+                    symbols.append(kind)
+                    hours.append(_hours(special))
+            row["overtime"] += flt(d.overtime_hours)
+            row["holiday"] += flt(d.holiday_hours)
+            row["night"] += flt(d.night_hours)
+            if worked:
+                row["days"] += 1
+                row["hours"] += worked
+        else:
+            absence_days[column] = absence_days.get(column, 0) + 1
+            absence_hours[column] = absence_hours.get(column, 0.0) + flt(d.hours)
+        params[f"Символ{day}"] = "/".join(symbols)
+        params[f"ДополнительноеЗначение{day}"] = "/".join(hours)
+    params.update({"ДниЗаМесяц": row["days"], "ЧасыЗаМесяц": row["hours"], "Сверхурочные": row["overtime"],
+        "Ночные": row["night"], "Вечерние": 0, "ВыходныеИПраздники": row["holiday"]})
+    for column, value in absence_days.items():
+        params[f"НеявкиДни{column}"] = value
+    for column, value in absence_hours.items():
+        if value:
+            params[f"НеявкиЧасы{column}"] = value
+    params["НеявкиВсегоДни"] = sum(absence_days.values())
+    params["НеявкиВсегоЧасы"] = sum(absence_hours.values())
+    for key in ("days", "hours", "overtime", "night", "holiday"):
+        totals[key] += row[key]
+    return params
+
+
 FORMS = {
     "hire_p1_1995": (p1_1995_parts, P1_1995, None),
     "hire_p1_2008": (p1_2008_parts, P1_2008, None),
@@ -703,4 +815,5 @@ FORMS = {
     "statement_cash_old": (statement_cash_old_parts, STATEMENT_2009, None),
     "statement_bank_old": (statement_bank_old_parts, STATEMENT_2009, None),
     "statement_taxes": (statement_taxes_parts, STATEMENT_TAXES, None),
+    "timesheet_p5": (timesheet_p5_parts, TIMESHEET_P5, TIMESHEET_PAGE),
 }

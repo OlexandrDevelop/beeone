@@ -189,4 +189,5 @@ def print_main_formats():
         "Vacation": "Форма П3 (1С)",
         "Payroll Accrual": "ПДФО (1С)",
         "Payroll Statement": "Ведомость (1С)",
+        "Timesheet": "Форма П-5 (1С)",
     }
