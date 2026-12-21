@@ -51,6 +51,9 @@ def _json(name):
 class TestT2776InvoicePrintFormats(BeeOneTestCase):
     def setUp(self):
         super().setUp()
+        # T-3064: the forms without a counterpart in 1C are disabled; their templates are still checked here
+        for name in ("customer_order", "commercial_offer"):
+            frappe.db.set_value("Print Format", name, "disabled", 0)
         self.good = _item()
         self.service = _item(item_type="service")
 
@@ -83,6 +86,8 @@ class TestT2776InvoicePrintFormats(BeeOneTestCase):
 
         invoice = make_invoice_for_payment(inventory=[_line(self.good, qty=2)], services=[_line(self.service, price=50)])
         frappe.db.set_value("Bank Account", invoice.bank_account, "iban", "UA213223130000026007233566001")
+        for name in INVOICE_FORMS:
+            frappe.db.set_value("Print Format", name, "disabled", 0)  # T-3064: only the menu hides them
         for name, root in INVOICE_FORMS.items():
             with self.subTest(print_format=name):
                 html = frappe.get_print(INVOICE, invoice.name, print_format=name, doc=invoice)
@@ -105,9 +110,13 @@ class TestT2776InvoicePrintFormats(BeeOneTestCase):
         from beeone_app.company.printing import list_formats, main_format
 
         self.assertEqual(main_format(INVOICE), "sales_invoice_for_payment_form")
+        # T-3064: the menu keeps only the forms that exist in 1C; the other forms still print (by name)
+        for name in ("sales_invoice_commercial_offer", "sales_invoice_proforma"):
+            frappe.db.set_value("Print Format", name, "disabled", 1)  # as after the migrate
         formats = list_formats(INVOICE)
-        for name in INVOICE_FORMS:
-            self.assertIn(name, formats)
+        self.assertIn("sales_invoice_for_payment_form", formats)
+        for name in ("sales_invoice_commercial_offer", "sales_invoice_proforma"):
+            self.assertNotIn(name, formats)
 
     def test_conflict_guard_runs_before_model_sync(self):
         sections = frappe.read_file(frappe.get_app_path("beeone_app", "patches.txt")).split("[post_model_sync]")
@@ -125,8 +134,11 @@ class TestT2776InvoicePrintFormats(BeeOneTestCase):
         «Proforma Invoice» is only under the old name."""
         for old, new in patch.RENAMED.items():
             frappe.rename_doc("Print Format", new, old, force=True, show_alert=False, rebuild_search=False)
+            frappe.db.set_value("Print Format", old, "disabled", 0)  # the old sites had them enabled (T-3064)
         for new in ("sales_invoice_for_payment_form", "sales_invoice_commercial_offer"):
             import_file_by_path(_json(new), force=True)
+        # the sync sets disabled = 1 (T-3064); a setting cannot name a disabled form, the site had them enabled
+        frappe.db.set_value("Print Format", "sales_invoice_commercial_offer", "disabled", 0)
         frappe.db.delete(SETTING, {"ref_doctype": INVOICE})
         setting = frappe.get_doc({
             "doctype": SETTING,
@@ -141,6 +153,7 @@ class TestT2776InvoicePrintFormats(BeeOneTestCase):
                 {"print_format": "sales_invoice_commercial_offer", "copies": 3},
             ],
         }).insert(ignore_permissions=True)
+        frappe.db.set_value("Print Format", "sales_invoice_commercial_offer", "disabled", 1)  # as in the JSON (T-3064)
         frappe.db.delete("Property Setter", {"doc_type": INVOICE, "property": "default_print_format"})
         frappe.make_property_setter(
             {"doctype": INVOICE, "doctype_or_field": "DocType", "property": "default_print_format",

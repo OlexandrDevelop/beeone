@@ -78,13 +78,24 @@ def effective_setting(doctype, user=None):
     return result
 
 
+ONEC_SUFFIX = " (1С)"
+
+
 def main_format(doctype):
-    """The main print form of the document type declared by the apps (hook `print_main_formats`), or None."""
+    """The main print form of the document type: declared by the apps (hook `print_main_formats`), else the enabled
+    «… (1С)» form of the document (docs/компанія/друковані-форми-1с.md, T-3064), else None."""
     for path in frappe.get_hooks("print_main_formats") or []:
         found = frappe.get_attr(path)() if isinstance(path, str) else path
         if isinstance(found, dict) and found.get(doctype):
             return found[doctype]
-    return None
+    onec = frappe.get_all(
+        "Print Format",
+        filters={"doc_type": doctype, "standard": "Yes", "disabled": 0, "name": ["like", f"%{ONEC_SUFFIX}"]},
+        order_by="name asc",
+        pluck="name",
+        limit=1,
+    )
+    return onec[0] if onec else None
 
 
 def list_formats(doctype, user=None):
