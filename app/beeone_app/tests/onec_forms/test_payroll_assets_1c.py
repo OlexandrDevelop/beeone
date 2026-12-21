@@ -107,6 +107,19 @@ class TestHrOrders(PrintCase):
         self.assertIn("за угодою сторін", html)
         self.assertIn("Шевченко Тарас Григорович", html)
 
+    def test_p4_template_area_bounds_are_normalised(self):
+        # the dump of «П4_от_05_12_2008» stores the area «Форма» as rows 42…0; the reader swaps them
+        area = template("p4_2008.xml").areas["Форма"]
+        self.assertEqual((area.top, area.bottom), (0, 42))
+
+    def test_salary_is_hidden_without_the_right_to_see_rates(self):
+        from unittest import mock
+
+        doc = self._hr("hire")
+        with mock.patch("beeone_app.onec_forms.payroll._can_see_rates", return_value=False):
+            params = dict(build(doc, "hire_p1_2008")[1])["Форма"]
+        self.assertEqual([params[f"Гривны{i}"] for i in range(1, 7)], [" "] * 5 + ["0"])
+
     def test_p8_1995(self):
         doc = self._hr("dismissal", dismissal_reason="за угодою сторін")
         html = self.html(doc, "dismissal_p8_1995")
@@ -211,11 +224,32 @@ class TestPayrollForms(PrintCase):
                 self.assertIn("двадцять тисяч гривень 50 копійок".capitalize(), html)
 
     def test_statement_bank_forms_take_card_rows(self):
-        doc = self._statement()
+        from beeone_app.tests.factories.company import make_bank_account
+        from beeone_app.tests.factories.payroll import add_statement_row, make_payroll_statement
+
+        enable_options("use_payroll")
+        org = make_organization()
+        doc = make_payroll_statement(organization=org.name, payout_method="card", cash_account_type="Bank Account",
+            cash_account=make_bank_account(owner=org.name).name)
+        from beeone_app.tests.factories.company import make_iban
+
+        employee = make_employee(organization=org.name, employee_number="0310", payout_method="card",
+            iban=make_iban("300001", 7),
+            individual=make_individual(last_name="Гнатюк", first_name="Ірина", middle_name="Василівна").name)
+        add_statement_row(doc, employee.name, 7000, paid=7000)
+        doc.save(ignore_permissions=True)
         for form in ("statement_bank", "statement_bank_old"):
             with self.subTest(form=form):
-                # виплата готівкою: у відомості «банк» рядків немає (1С: вибірка за способом виплати)
-                self.assertNotIn("Бондар", self.html(doc, form))
+                html = self.html(doc, form)
+                self.assertIn("Гнатюк Ірина Василівна", html)
+                self.assertIn(nb("7 000,00"), html)
+        for form in ("statement_cash", "statement_cash_old"):
+            with self.subTest(form=form):  # виплата на картку: у відомості «каса» рядків немає (1С: за способом виплати)
+                self.assertNotIn("Гнатюк", self.html(doc, form))
+        cash = self._statement()
+        for form in ("statement_bank", "statement_bank_old"):
+            with self.subTest(form=form):
+                self.assertNotIn("Бондар", self.html(cash, form))
 
     def test_statement_taxes(self):
         from beeone_app.tests.factories.payroll import make_payroll_statement
