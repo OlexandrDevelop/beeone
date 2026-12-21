@@ -19,7 +19,8 @@ SETTING = "Print Form Setting"
 ENABLED = {
     "Customer Order": {"invoice_for_payment"},
     "Sales Invoice for Payment": {"sales_invoice_for_payment_form"},
-    "Sales Shipment": {"sales_shipment", "serial_list"},
+    "Sales Shipment": {"sales_shipment"},
+    "Reconciliation Act": set(),
     "Service Act": set(),
     "Stock Transfer": set(),
     "Stock Write-off": set(),
@@ -32,7 +33,9 @@ ENABLED = {
 DISABLED = {
     "Customer Order": {"commercial_offer", "customer_order", "sales_receipt", "work_order"},
     "Sales Invoice for Payment": {"sales_invoice_commercial_offer", "sales_invoice_proforma"},
-    "Sales Shipment": {"commission_transfer_note", "sales_shipment_invoice", "waybill", "ТТН 2026", "Складська видаткова"},
+    "Sales Shipment": {"commission_transfer_note", "sales_shipment_invoice", "waybill", "ТТН 2026", "Складська видаткова",
+        "serial_list"},  # T-3065: replaced by «Список серійних номерів (Видаткова накладна) (1С)»
+    "Reconciliation Act": {"reconciliation_act_form"},  # T-3065: replaced by «Акт звірки (1С)»
     "Service Act": {"service_act", "invoice"},
     "Stock Transfer": {"stock_transfer_note", "transfer_issue_note"},
     "Stock Write-off": {"stock_write_off_act"},
@@ -60,8 +63,8 @@ class TestT3064PrintForms1C(BeeOneTestCase):
                     self.assertEqual(frappe.db.get_value("Print Format", name, "disabled"), 1)
 
     def test_form_of_1c_name_stays_enabled(self):
-        # «Рахунок на оплату» of the customer order and «Список серійних номерів» exist in UTP (csv)
-        for name in ("invoice_for_payment", "serial_list", "sales_shipment", "sales_invoice_for_payment_form"):
+        # «Рахунок на оплату» of the customer order exists in UTP (csv)
+        for name in ("invoice_for_payment", "sales_shipment", "sales_invoice_for_payment_form"):
             self.assertEqual(frappe.db.get_value("Print Format", name, "disabled"), 0, name)
 
     def test_doctype_without_utp_counterpart_keeps_its_forms(self):

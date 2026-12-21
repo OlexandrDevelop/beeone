@@ -316,6 +316,9 @@ def print_main_formats():
     """Use the invoice's own QR template (T-2776), retaining the other main forms."""
     formats = _print_main_formats_before_t2776()
     formats["Sales Invoice for Payment"] = "sales_invoice_for_payment_form"
+    # the forms «… (1С)» added by T-3065 must not take the first place by the name (company/printing.py: main_format)
+    formats.update({"Customer Order": "Замовлення покупця (1С)", "Customer Return": "Повернення від покупця (1С)",
+        "Reconciliation Act": "Акт звірки (1С)"})
     return formats
 
 

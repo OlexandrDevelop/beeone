@@ -4,6 +4,7 @@
  "search_fields": "number",
  "show_title_field_in_link": 1,
  "title_field": "number",
+ "default_print_format": "Акт звірки (1С)",
  "module": "Settlements",
  "autoname": "numbering",
  "naming_rule": "Expression (old style)",

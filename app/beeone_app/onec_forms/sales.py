@@ -349,15 +349,21 @@ def service_act_parts(doc):
 
 
 # ------------------------------------------------------------------ «Рахунок на оплату» / «Замовлення покупця»
-def _invoice_order_parts(doc, kind, goods, services):
+def _invoice_order_parts(doc, kind, goods, services, corrected=False):
     """1С `ПечатьСчетаЗаказа(Тип)` (СчетНаОплатуПокупателю / ЗаказПокупателя, макет «СчетЗаказ»): [ЗаголовокСчета2020],
     Заголовок, Поставщик, Покупатель, [ДопИнформация], таблиця товарів і послуг, Итого, ИтогоНДС, СуммаПрописью,
     ПодвалСчета / ПодвалЗаказа. `kind`: "Счет" або "Заказ". Місць і зворотної тари в документах BeeOne немає.
-    Організацію постачальника, ПДВ і банківські реквізити може змінити застосунок (хук print_options)."""
+    Організацію постачальника, ПДВ і банківські реквізити може змінити застосунок (хук print_options).
+    `corrected` — `ПечатьСчетаЗаказаКорректировки` («… (з урахуванням коригувань)»): ті самі області макета «СчетЗаказ»;
+    рядки замовлення + проведені «Корректировка заказа покупателя» (у BeeOne такого документа немає — рядки лише
+    замовлення), заголовок рахунку «Рахунок на оплату по замовленню», без доопрацювань ТТВ (хук, вага, націнка)."""
     from beeone_app.core.print_options import print_options
 
     is_invoice = kind == "Счет"
-    options = print_options(doc, "sales_invoice_1c" if is_invoice else "customer_order_1c")
+    if corrected:
+        options = frappe._dict(organization=doc.organization, vat=True, bank=True, weight=False, markup=0)
+    else:
+        options = print_options(doc, "sales_invoice_1c" if is_invoice else "customer_order_1c")
     organization = options.organization
     vat = _vat_counted(doc, ("inventory", "services", "works")) and bool(options.vat)
     includes = bool(doc.get("amount_includes_vat"))
@@ -387,7 +393,10 @@ def _invoice_order_parts(doc, kind, goods, services):
             else:
                 params["МФОБанкаОрганизации"] = frappe.db.get_value("Bank Account", org_account, "bank") or ""
                 parts.append(("ЗаголовокСчета", params))
-        title = "Список товарів на комісію" if commission else "Рахунок на оплату"
+        if corrected:
+            title = "Список товарів на комісію по замовленню" if commission else "Рахунок на оплату по замовленню"
+        else:
+            title = "Список товарів на комісію" if commission else "Рахунок на оплату"
         supplier_requisites = "НомерСчета,Банк,МФО,/,ЮридическийАдрес,Телефоны,/,КодПоЕДРПОУ,КодПоДРФО,ИНН,НомерСвидетельства,/,ИнформацияОСтатусеПлательщикаНалогов,"
     else:
         title = "Замовлення покупця"
@@ -435,7 +444,7 @@ def _invoice_order_parts(doc, kind, goods, services):
         total += r.amount
         total_vat += r.vat
         total_discount += discount
-        if not is_invoice:
+        if not is_invoice and not corrected:
             weight += _row_weight(r)
     totals = {"Всего": c.money(total)}
     if discounts:
@@ -449,7 +458,7 @@ def _invoice_order_parts(doc, kind, goods, services):
     _vat_totals(parts, vat, includes, total, total_vat)
     in_words = total + (0 if includes else total_vat)
     summary = f"Всього найменувань {len(rows)}, на суму {c.money(in_words, currency)}."
-    if not is_invoice:
+    if not is_invoice and not corrected:
         # ТТВ: доопрацювання бази користувача — рядок ваги замовлення перед підсумком
         summary = f"Вага замовлення: {mxl.format_value(round(weight, 3))} кг\n" + summary
     words = c.amount_in_words(in_words, currency)
@@ -482,9 +491,275 @@ def customer_order_parts(doc):
     return _invoice_order_parts(doc, "Заказ", goods, services)
 
 
+def customer_order_corrected_parts(doc):
+    """«Замовлення покупця (з урахуванням коригувань)» (ЗаказПокупателя, `ПечатьСчетаЗаказаКорректировки("ЗаказКорректировка")`)."""
+    goods = [r for r in doc.get("inventory") or [] if r.get("item")]
+    services = [r for r in (doc.get("services") or []) + (doc.get("works") or []) if r.get("item")]
+    return _invoice_order_parts(doc, "Заказ", goods, services, corrected=True)
+
+
+def customer_order_invoice_corrected_parts(doc):
+    """«Рахунок на оплату (з урахуванням коригувань)» (ЗаказПокупателя, `ПечатьСчетаЗаказаКорректировки("Счет")`)."""
+    goods = [r for r in doc.get("inventory") or [] if r.get("item")]
+    services = [r for r in (doc.get("services") or []) + (doc.get("works") or []) if r.get("item")]
+    return _invoice_order_parts(doc, "Счет", goods, services, corrected=True)
+
+
+# ------------------------------------------------------------------ «Список серійних номерів»
+SERIAL_LIST = "spysok_seriinykh_nomeriv.xml"
+
+
+def serial_list_parts(doc):
+    """1С `УчетСерийныхНомеров.ПечатьСерийныхНомеров(Док, "Товары")` (загальний макет «СписокСерийныхНомеров»):
+    Заголовок, ТабШапка, для кожної номенклатури (змінилася номенклатура/характеристика) — ТабНоменклатура, далі
+    ТабСерийныйНомер на кожен серійний номер, ТабПодвал. Порядок — за номером рядка товарів, потім серійних номерів."""
+    rows = {r.idx: r for r in doc.get("inventory") or []}
+    serials = sorted((s for s in doc.get("serial_numbers") or [] if s.get("inventory_row") in rows),
+        key=lambda s: (s.inventory_row, s.idx))
+    parts = [("Заголовок", {"ТекстЗаголовок": c.document_title(doc, "")}), ("ТабШапка", {})]
+    index, current = 0, None
+    for s in serials:
+        r = rows[s.inventory_row]
+        key = (r.item, r.get("item_variant"))
+        if key != current:
+            current = key
+            index += 1
+            parts.append(("ТабНоменклатура", {"НомСтр": index, "ПечНоменклатура": _item_title(r.item) + _variant_suffix(r.get("item_variant")),
+                "Количество": flt(r.get("qty")), "ЕдИзм": _uom_title(r)}))
+        parts.append(("ТабСерийныйНомер", {"ПечСерийныйНомер": frappe.db.get_value("Serial Number", s.serial_number, "serial_number") or s.serial_number}))
+    parts.append(("ТабПодвал", {}))
+    return parts
+
+
+# ------------------------------------------------------------------ «Видаток з / Надходження на роздрібні склади в цінах АТТ»
+ATT = "prykhid_vydatok_att.xml"
+
+
+def _retail_price(unit, item, variant, on_date):
+    """Продажна ціна одиниці зберігання за видом цін роздрібного складу (1С `ТоварыВРознице.СуммаПродажная` — продажні
+    ціни складу; регістра в BeeOne немає, ціна береться з регістра цін на дату документа)."""
+    from beeone_app.sales.doctype.customer_order.pricing import _register_price
+
+    price_type = frappe.db.get_value("Business Unit", unit, "retail_price_type")
+    if not price_type:
+        return 0.0
+    return flt(_register_price(price_type, item, variant, str(getdate(on_date))))
+
+
+def _att_parts(doc, income):
+    """1С `ЗаполнениеДокументов.НапечататьПриходРасходСРозничныхСкладовВЦенахАТТ(Док, Валюта, ЭтоПриход)`: рухи регістра
+    «ТоварыВРознице» документа по розничному складу. У BeeOne регістра немає — рух будується з рядків документа:
+    склад документа — «роздрібний магазин» (`unit_type = retail_store`), кількість — в одиницях зберігання,
+    сума — за видом цін складу. Документ без рухів по роздрібному складу — повідомлення 1С замість форми."""
+    from beeone_app.company.responsible import get_responsible
+
+    currency = doc.get("currency") or "UAH"
+    text = ("Даним документом не виконане надходження на жоден роздрібний склад!" if income
+            else "Даним документом не виконаний видаток з жодного роздрібного складу!")
+    unit = doc.get("warehouse")
+    lines = {}
+    if unit and frappe.db.get_value("Business Unit", unit, "unit_type") == "retail_store":
+        for r in doc.get("inventory") or []:
+            if not r.get("item"):
+                continue
+            qty = flt(r.get("qty")) * (flt(r.get("conversion_factor")) or 1)
+            g = lines.setdefault((r.item, r.get("item_variant")), frappe._dict(item=r.item, variant=r.get("item_variant"), qty=0.0))
+            g.qty += qty
+    rows = []
+    for g in lines.values():
+        g.amount = flt(g.qty * _retail_price(unit, g.item, g.variant, doc.posting_date), 2)
+        if g.qty or g.amount:
+            rows.append(g)
+    rows.sort(key=lambda g: _item_title(g.item))
+    if not rows:
+        return [("Заголовок", {"ТекстЗаголовка": text})]
+    mol = (get_responsible(doc.organization, "storekeeper", doc.posting_date) or {}).get("person_name")
+    parts = [
+        ("Заголовок", {"ТекстЗаголовка": c.document_presentation(doc.doctype, doc.name)}),
+        ("Склад", {"ПредставлениеСклада": (frappe.db.get_value("Business Unit", unit, "title") or unit).strip()
+            + (f" (матеріально-відповідальна особа: {mol})" if mol else "")}),
+        ("ШапкаТаблицы", {}),
+    ]
+    total = 0.0
+    for i, g in enumerate(rows, 1):
+        parts.append(("Строка", {"НомерСтроки": i, "Товар": _item_title(g.item) + _variant_suffix(g.variant),
+            "Количество": g.qty, "ЕдиницаИзмерения": _stock_uom_title(g.item),
+            "Цена": g.amount / g.qty if g.qty else 0, "СуммаПродажная": g.amount}))
+        total += g.amount
+    parts.append(("Итого", {"Всего": c.money(total)}))
+    parts.append(("СуммаПрописью", {
+        "ИтоговаяСтрока": ("Всього прийнято " if income else "Всього відпущено ") + f"{len(rows)} найменувань, на суму {c.money(total, currency)}",
+        "СуммаПрописью": c.amount_in_words(total, currency)}))
+    parts.append(("Подписи", {"ПринялОтпустил": "Прийняв" if income else "Відпустив"}))
+    return parts
+
+
+def att_expense_parts(doc):
+    """«Видаток з роздрібних складів в цінах АТТ» (РеализацияТоваровУслуг, `ЭтоПриход = Ложь`)."""
+    return _att_parts(doc, False)
+
+
+def att_income_parts(doc):
+    """«Надходження на роздрібні склади в цінах АТТ» (ВозвратТоваровОтПокупателя, `ЭтоПриход = Истина`)."""
+    return _att_parts(doc, True)
+
+
+# ------------------------------------------------------------------ «Акт звірки» (АктСверкиВзаиморасчетов, макет «АктСверки»)
+AKT_ZVIRKY = "akt_zvirky.xml"
+BLANK = "________________"
+BLANK_NAME = "_______________________"
+
+
+def _period_text(date_from, date_to):
+    """1С `ПредставлениеПериода(Начало, Конец, "ФП = Истина")` для опису періоду акта: «на дд.мм.рррр» — без початку,
+    «за період: …» — з початком (повний місяць/рік — «Місяць рррр р.»)."""
+    months = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень",
+        "жовтень", "листопад", "грудень"]
+    if date_to and not date_from:
+        return "на " + c.date_short(date_to)
+    if not (date_from and date_to):
+        return ""
+    a, b = getdate(date_from), getdate(date_to)
+    if a == b:
+        text = c.date_short(a)
+    elif a.year == b.year and a.month == 1 and a.day == 1 and b.month == 12 and b.day == 31:
+        text = f"{a.year} р."
+    elif (a.year, a.month) == (b.year, b.month) and a.day == 1 and (b + datetime.timedelta(days=1)).day == 1:
+        text = f"{months[a.month - 1].capitalize()} {a.year} р."
+    else:
+        text = f"{c.date_short(a)} - {c.date_short(b)}"
+    return "за період: " + text
+
+
+def _dstu(full_name):
+    """1С `ИмяФамилияВФорматеДСТУ("Прізвище Ім'я По батькові")` → «Ім'я ПРІЗВИЩЕ»."""
+    names = (full_name or "").split()
+    last, first = (names[0] if names else ""), (names[1] if len(names) > 1 else "")
+    return (first + " " if first else "") + last.upper()
+
+
+def _organization_agent(doc):
+    """1С `ДанныеПредставителяОрганизации`: керівник/головний бухгалтер — з відповідальних осіб, інакше кадрові дані
+    працівника → (посада, ПІБ). Порожнє — рядки підкреслень."""
+    from beeone_app.company.responsible import get_responsible
+
+    employee, position, name = doc.get("signed_by"), "", ""
+    if employee:
+        for kind in ("head", "chief_accountant"):
+            found = get_responsible(doc.organization, kind, doc.posting_date)
+            if found and found.get("employee") == employee:
+                position, name = found.get("position_name") or "", found.get("person_name") or ""
+                break
+        else:
+            row = frappe.db.get_value("Employee", employee, ["title", "individual", "position"], as_dict=True) or frappe._dict()
+            name = (frappe.db.get_value("Individual", row.individual, "full_name") if row.get("individual") else "") or row.get("title") or ""
+            link = frappe.get_meta("Employee").get_field("position").options
+            position = (frappe.db.get_value(link, row.position, "title") or row.position or "") if row.get("position") and link else ""
+    return (position or BLANK).strip(), (name or BLANK_NAME).strip()
+
+
+def _counterparty_agent(counterparty):
+    """1С `ДанныеПредставителяКонтрагента`: представник контрагента — контактна особа з роллю «директор»."""
+    rows = frappe.get_all("Contact Person", filters={"counterparty": counterparty, "contact_role": "director",
+        "deletion_mark": 0}, fields=["contact_name", "position"], order_by="is_main desc, creation asc", limit=1)
+    row = rows[0] if rows else frappe._dict()
+    return (row.get("position") or BLANK).strip(), (row.get("contact_name") or BLANK_NAME).strip()
+
+
+def reconciliation_act_parts(doc):
+    """1С `ПечатьАктаСверки`: Заголовок, ШапкаТаблицы, НачОстатки, рядки «Обороты» (по даних організації ліворуч і по даних
+    контрагента праворуч, коротший список доповнюється порожніми), ОборотыИтог, КонОстатки, Подвал. Колонки контрагента
+    заповнені, лише якщо звірку погоджено (є дані контрагента). Розбиття за договорами — реквізиту в BeeOne немає."""
+    currency = doc.get("currency") or "UAH"
+    org = c.organization_info(doc.organization)
+    buyer = c.counterparty_info(doc.counterparty)
+    org_name = (org.get("ПолноеНаименование") or doc.organization or "").strip()
+    cp_name = (buyer.get("ПолноеНаименование") or doc.counterparty or "").strip()
+    # НаименованиеДСТУ — найменування організації/контрагента для документів (повне; окремого реквізиту немає)
+    org_dstu, cp_dstu = org_name, cp_name
+    agreed = bool(doc.get("their_records"))
+
+    title = "взаємних розрахунків по стану " + _period_text(doc.get("period_from"), doc.get("period_to")) + "\nміж " + org_dstu + "\nі " + cp_dstu
+    contract = c.contract_for_print(doc.get("contract"))
+    if contract:
+        title += "\nза договором " + contract.strip()
+    org_position, org_agent = _organization_agent(doc)
+    cp_position, cp_agent = _counterparty_agent(doc.counterparty)
+    intro = ("Ми, що нижче підписалися, " + org_position + " " + org_name + " " + org_agent + ", з одного боку, "
+        + "і " + cp_position + " " + cp_name + " " + cp_agent + ", з іншого боку, "
+        + "склали даний акт звірки у тому, що стан взаємних розрахунків за даними обліку наступний:")
+    parts = [("Заголовок", {"ТекстЗаголовка": title, "СтрЗаголовокТаблица": intro, "НазваниеОрганизации": org_dstu,
+        "ВалютаДокумента": c.currency_short(currency), "НаименованиеКонтрагента": cp_dstu}), ("ШапкаТаблицы", {})]
+
+    opening = flt(doc.get("our_opening"))
+    ours, theirs = list(doc.get("our_records") or []), list(doc.get("their_records") or [])
+    our_dt = sum(flt(r.our_debit) for r in ours)
+    our_kt = sum(flt(r.our_credit) for r in ours)
+    their_dt = sum(flt(r.their_debit) for r in theirs)
+    their_kt = sum(flt(r.their_credit) for r in theirs)
+    closing = opening + our_dt - our_kt
+    closing_their = -opening + their_dt - their_kt
+    parts.append(("НачОстатки", {"СуммаНачальныйОстатокДт": opening if opening > 0 else 0,
+        "СуммаНачальныйОстатокКт": -opening if opening < 0 else 0}))
+    if ours or theirs:
+        for i in range(max(len(ours), len(theirs))):
+            row = {}
+            if i < len(ours):
+                o = ours[i]
+                row.update({"ДатаДокумента": o.operation_date, "РегистраторПредставление": o.description or o.document or "",
+                    "СуммаОборотДт": flt(o.our_debit), "СуммаОборотКт": flt(o.our_credit)})
+            if i < len(theirs):
+                t = theirs[i]
+                row.update({"ДатаДокументаКонтр": t.operation_date, "РегистраторПредставлениеКонтр": t.description or "",
+                    "СуммаОборотДтКонтр": flt(t.their_debit), "СуммаОборотКтКонтр": flt(t.their_credit)})
+            parts.append(("Обороты", row))
+        total = {"СуммаОборотДт": our_dt, "СуммаОборотКт": our_kt}
+        if agreed:
+            total.update({"СуммаОборотДтКонтр": their_dt, "СуммаОборотКтКонтр": their_kt})
+        parts.append(("ОборотыИтог", total))
+    end = {"СуммаКонечныйОстатокДт": closing if closing > 0 else 0, "СуммаКонечныйОстатокКт": -closing if closing < 0 else 0}
+    if agreed:
+        end.update({"СуммаКонечныйОстатокДтКонтр": closing_their if closing_their > 0 else 0,
+            "СуммаКонечныйОстатокКтКонтр": -closing_their if closing_their < 0 else 0})
+    parts.append(("КонОстатки", end))
+
+    def number(value):
+        return mxl.format_value(flt(value), "ЧЦ=21;ЧДЦ=2")
+
+    def result(balance, positive_org):
+        """Підсумок звірки: `positive_org` — знак залишку, при якому заборгованість на користь організації."""
+        if not doc.get("period_to"):
+            return "<не зазначено дату звірки>"
+        if not doc.get("counterparty"):
+            return "<не зазначений контрагент>"
+        on = c.date_short(doc.period_to)
+        if not balance:
+            return f"на {on} заборгованість відсутня."
+        in_favor = org_name if (balance > 0) == positive_org else cp_name
+        return f"на {on} заборгованість на користь  {in_favor} {number(abs(balance))} {c.currency_short(currency)}"
+
+    footer = {"РезультатыСверки": result(closing, True), "НазваниеОрганизации": org_name, "НаименованиеКонтрагента": cp_name,
+        "Должность": org_position, "ДолжностьК": cp_position,
+        "ФИОПредставителя": "(" + _dstu(org_agent) + ")", "ФИОПредставителяК": "(" + _dstu(cp_agent) + ")"}
+    if agreed:
+        footer["ПоДаннымКонтрагента"] = "За даними " + cp_name
+        footer["РезультатыСверкиК"] = result(closing_their, False)
+        if closing + closing_their:
+            footer["ИтогСверки"] = ("\nВ результаті звірки виявлена розбіжність інформації про стан розрахунків у розмірі "
+                + number(abs(closing + closing_their)) + " " + c.currency_short(currency) + "\n ")
+    parts.append(("Подвал", footer))
+    return parts
+
+
 FORMS = {
     "sales_shipment": (shipment_parts, NAKLADNA, None),
     "service_act": (service_act_parts, AKT, None),
     "sales_invoice": (sales_invoice_parts, RAKHUNOK, None),
     "customer_order": (customer_order_parts, ZAMOVLENNIA, None),
+    "customer_order_corrected": (customer_order_corrected_parts, ZAMOVLENNIA, None),
+    "customer_order_invoice_corrected": (customer_order_invoice_corrected_parts, RAKHUNOK, None),
+    "serial_list": (serial_list_parts, SERIAL_LIST, None),
+    "att_expense": (att_expense_parts, ATT, None),
+    "att_income": (att_income_parts, ATT, None),
+    "reconciliation_act": (reconciliation_act_parts, AKT_ZVIRKY, None),
 }
