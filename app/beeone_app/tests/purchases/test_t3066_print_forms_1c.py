@@ -287,8 +287,9 @@ class TestT3066PrintForms1C(BeeOneTestCase):
         item = _no_vat_item(weight=2.5)
         doc, (source, target) = self._transfer([item, item])
         self._areas_exist(doc, "stock_transfer_ttn")
-        html = onec_form(doc, "stock_transfer_ttn")  # no start date of the 2024 form → ТТН2019, as in 1C
+        html = onec_form(doc, "stock_transfer_ttn")  # always the 2024 form, no settings
         self.assertIn("ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА", html.upper())
+        self.assertIn('"', html.split("року")[0][-40:])  # the date of the 2024 form is in quotes
         self.assertIn(item.item_name, html)
         parts = dict((p[0], p[1]) for p in build(doc, "stock_transfer_ttn")[1] if isinstance(p, tuple))
         self.assertTrue(parts["Шапка"]["НомерДокумента"].startswith("П"))
@@ -298,17 +299,22 @@ class TestT3066PrintForms1C(BeeOneTestCase):
         self.assertEqual(parts["Всего"]["ИтогоКоличество"], 8)
         self.assertEqual(parts["Шапка"].get("ПунктПогрузки", ""), "")  # the dialog fields of 1C are not in the document
 
-    def test_transfer_ttn_2024_form(self):
-        from unittest import mock
-
+    def test_transfer_ttn_2024_form_any_date(self):
         from beeone_app.onec_forms import stock_prints
 
+        self.assertFalse(hasattr(stock_prints, "TTN_2024_START"))
         item = _no_vat_item()
         doc, _units = self._transfer([item])
-        with mock.patch.object(stock_prints, "TTN_2024_START", "2024-01-01"):
-            html = onec_form(doc, "stock_transfer_ttn")
-        self.assertIn("ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА", html.upper())
-        self.assertIn('"', html.split("року")[0][-40:])  # the date of the 2024 form is in quotes
+        for posting_date in ("2018-05-10", "2019-08-01", "2026-12-21"):
+            with self.subTest(posting_date=posting_date):
+                doc.posting_date = posting_date
+                day, month, year = posting_date[8:], posting_date[5:7], posting_date[:4]
+                html = onec_form(doc, "stock_transfer_ttn")
+                self.assertIn("ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА", html.upper())
+                parts = dict((p[0], p[1]) for p in build(doc, "stock_transfer_ttn")[1] if isinstance(p, tuple))
+                self.assertTrue(parts["Шапка"]["ДатаДокумента"].startswith(f'"{day}" '))  # quoted date of the 2024 form
+                self.assertTrue(parts["Шапка"]["ДатаДокумента"].endswith(f"{year} року"))
+                self.assertNotIn("ПлательщикПредставление", parts["Шапка"])
 
     def test_transfer_blank_sender_and_receiver(self):
         item = _no_vat_item()
