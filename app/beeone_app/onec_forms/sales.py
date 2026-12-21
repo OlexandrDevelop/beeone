@@ -752,7 +752,7 @@ def reconciliation_act_parts(doc):
 
 
 # ------------------------------------------------------------------ «Бланк товарного наповнення»
-BLANK = "blank_tovarnoho_napovnennia.xml"
+BLANK_TEMPLATE = "blank_tovarnoho_napovnennia.xml"
 # Налаштування за замовчуванням обробки `ПечатьРаскладкиНоменклатурыПоМестамХранения` (`ЗаполнитьПостроительОтчета`):
 # групування «Склад відвантаження → Місце зберігання (родитель) → Номенклатура», поля «після номенклатури»:
 # Кількість, Од. вим., Місце зберігання, Вільний залишок (колонка складу), Вага. (джерело-колонка макета, назва)
@@ -765,7 +765,7 @@ def _blank_template():
     `Список|ДопПоле` по разу на поле), параметри колонок перейменовані на «ДопПоле_<n>» / «ЗначениеДопПоля_<n>»."""
     import copy
 
-    tpl = c.template(BLANK)
+    tpl = c.template(BLANK_TEMPLATE)
     if getattr(tpl, "derived", False):
         return tpl
     new = copy.deepcopy(tpl)
@@ -789,7 +789,7 @@ def _blank_template():
                 row.cells[4 + j] = cell
     new.merges = [(l, t, (cs.count - 1 if r == 5 else r), b) for (l, t, r, b) in new.merges]
     new.derived = True
-    c._CACHE[BLANK] = new
+    c._CACHE[BLANK_TEMPLATE] = new
     return new
 
 
@@ -870,5 +870,5 @@ FORMS = {
     "att_expense": (att_expense_parts, ATT, None),
     "att_income": (att_income_parts, ATT, None),
     "reconciliation_act": (reconciliation_act_parts, AKT_ZVIRKY, None),
-    "blank": (blank_parts, BLANK, None),
+    "blank": (blank_parts, BLANK_TEMPLATE, None),
 }

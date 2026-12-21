@@ -153,6 +153,8 @@ class TestT3065PrintForms1C(BeeOneTestCase):
         self.assertIn("АКТ ЗВІРКИ", html)
         self.assertIn("взаємних розрахунків по стану за період: Червень 2026 р.", html)
         self.assertIn("Ми, що нижче підписалися", html)
+        self.assertIn("________________", html)  # посада підписанта, якого немає, — підкреслення 1С
+        self.assertNotIn("blank_tovarnoho", html)
         self.assertIn("Видаткова накладна № 5", html)
         self.assertIn("Платіж № 7", html)
         self.assertIn("на 30.06.2026 заборгованість на користь", html)
