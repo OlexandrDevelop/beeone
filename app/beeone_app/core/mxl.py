@@ -1058,10 +1058,10 @@ def _cell_style(tpl: Template, fmt: Format, borders: dict, is_num: bool) -> str:
 	return ";".join(parts)
 
 
-def _render_rows(tpl: Template, top: int, bottom: int, params: dict, lang: str) -> list:
-	"""Render template rows [top, bottom] as <tr> strings (one column set)."""
+def _render_cells(tpl: Template, top: int, bottom: int, params: dict, lang: str, c0: int = 0, c1: int | None = None) -> list:
+	"""Render the columns [c0, c1] of template rows [top, bottom]: a list of (row style attribute, [td strings])."""
 	cs = tpl.column_set_for_row(top)
-	ncols = cs.count
+	ncols = cs.count if c1 is None else c1 + 1
 	# merges clipped to the area
 	spans = {}
 	covered = set()
@@ -1069,7 +1069,9 @@ def _render_rows(tpl: Template, top: int, bottom: int, params: dict, lang: str) 
 		if b < top or t > bottom or tpl.column_set_for_row(t).id != cs.id:
 			continue
 		t2, b2 = max(t, top), min(b, bottom)
-		l2, r2 = max(l, 0), min(r, ncols - 1)
+		l2, r2 = max(l, c0), min(r, ncols - 1)
+		if r2 < l2:
+			continue
 		if (t2, l2) in covered or (t2, l2) in spans:
 			continue
 		spans[(t2, l2)] = (r2 - l2 + 1, b2 - t2 + 1, (l, t, r, b))
@@ -1080,7 +1082,7 @@ def _render_rows(tpl: Template, top: int, bottom: int, params: dict, lang: str) 
 	# format bit 20 = 1 marks a horizontal run of cells joined into one (a cell with the text and the empty cells to
 	# its right, e.g. the payer of a payment order, the title of КО-2): the text spans the whole run, as in 1C
 	for ri in range(top, bottom + 1):
-		ci = 0
+		ci = c0
 		while ci < ncols:
 			if (ri, ci) in covered or (ri, ci) in spans or tpl.effective_format(ri, ci).get("joined") != 1:
 				ci += 1
@@ -1100,7 +1102,7 @@ def _render_rows(tpl: Template, top: int, bottom: int, params: dict, lang: str) 
 		h = tpl.row_height(ri)
 		style = f' style="height:{_num(height_pt(h))}pt"' if h else ""
 		tds = []
-		for ci in range(ncols):
+		for ci in range(c0, ncols):
 			if (ri, ci) in covered:
 				continue
 			colspan, rowspan, full = spans.get((ri, ci), (1, 1, None))
@@ -1129,8 +1131,13 @@ def _render_rows(tpl: Template, top: int, bottom: int, params: dict, lang: str) 
 				# (or both sides); a flex box overflows the same way.
 				inner = f'<div class="mxl-{align[0]}"><span>{inner}</span></div>'
 			tds.append(f'<td{attrs} style="{_cell_style(tpl, fmt, borders, is_num)}">{inner}</td>')
-		out.append(f"<tr{style}>{''.join(tds)}</tr>")
+		out.append((style, tds))
 	return out
+
+
+def _render_rows(tpl: Template, top: int, bottom: int, params: dict, lang: str) -> list:
+	"""Render template rows [top, bottom] as <tr> strings (one column set)."""
+	return [f"<tr{style}>{''.join(tds)}</tr>" for style, tds in _render_cells(tpl, top, bottom, params, lang)]
 
 
 def _table(tpl: Template, cs: ColumnSet, rows_html: list) -> str:
@@ -1149,6 +1156,42 @@ def _row_runs(tpl: Template, top: int, bottom: int):
 		if ri > bottom or tpl.column_set_for_row(ri).id != tpl.column_set_for_row(start).id:
 			yield tpl.column_set_for_row(start), start, ri - 1
 			start = ri
+
+
+def render_joined(tpl: Template, plans: list, lang: str = "uk") -> str:
+	"""One table of column slices placed side by side (1C `Присоединить` of areas «Имя|Колонка»).
+
+	``plans`` is a list of ``(top, bottom, slices, merge_rows)``: the rows [top, bottom] built from ``slices``, a list of
+	``(first column, last column, params)`` in the output order (the same slice may repeat with other params, e.g. one
+	column per kind of accrual); the rows listed in ``merge_rows`` print a run of equal repeated slices as one cell
+	spanning the run (1C `Объединить` of the header). Plans with fewer columns than the widest one are padded with an
+	empty cell, the table takes its widths from the widest plan.
+	"""
+	cs = tpl.column_set_for_row(plans[0][0])
+	widths = max(([cs.widths[c0 + i] for c0, c1, _p in plan[2] for i in range(c1 - c0 + 1)] for plan in plans), key=len)
+	rows_html = []
+	for top, bottom, slices, merge_rows in plans:
+		rendered = [_render_cells(tpl, top, bottom, params, lang, c0, c1) for c0, c1, params in slices]
+		columns = sum(c1 - c0 + 1 for c0, c1, _p in slices)
+		for index in range(bottom - top + 1):
+			tds, style, i = [], rendered[0][index][0], 0
+			while i < len(slices):
+				run = 1
+				if top + index in merge_rows:
+					while i + run < len(slices) and slices[i + run][:2] == slices[i][:2]:
+						run += 1
+				cells = list(rendered[i][index][1])
+				if run > 1 and cells:
+					cells[0] = cells[0].replace("<td", f'<td colspan="{run}"', 1) if "colspan=" not in cells[0][:40] else cells[0]
+				tds += cells
+				i += run
+			if columns < len(widths):
+				tds.append(f'<td colspan="{len(widths) - columns}"></td>')
+			rows_html.append(f"<tr{style}>{''.join(tds)}</tr>")
+	total = sum(widths)
+	cols = "".join(f'<col style="width:{_num(width_mm(w))}mm">' for w in widths)
+	return (f'<table class="mxl" style="width:{_num(width_mm(total))}mm"><colgroup>{cols}</colgroup>'
+		f"<tbody>{''.join(rows_html)}</tbody></table>")
 
 
 def render_area(tpl: Template, area_name: str, params: dict | None = None, lang: str = "uk") -> str:
@@ -1175,6 +1218,10 @@ def render_fragment(tpl: Template, parts, lang: str = "uk") -> str:
 			name, params = item, {}
 		else:
 			name, params = item[0], (item[1] if len(item) > 1 else {}) or {}
+		if name == "\\j":  # columns joined side by side: params = the plans of `render_joined`
+			flush()
+			html_parts.append(render_joined(tpl, params, lang))
+			continue
 		if name == "\f":  # page break
 			flush()
 			html_parts.append('<div class="mxl-page-break"></div>')

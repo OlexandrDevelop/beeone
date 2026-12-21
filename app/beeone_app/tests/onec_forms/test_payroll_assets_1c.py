@@ -34,7 +34,7 @@ class PrintCase(BeeOneTestCase):
         name, parts, _page = build(doc, form)
         tpl = template(name)
         for part in parts:
-            if part[0] != "\f":
+            if part[0] not in ("\f", "\\j"):
                 self.assertIn(part[0], tpl.areas, f"{form}: {part[0]}")
         return parts
 
@@ -152,6 +152,23 @@ class TestVacationForms(PrintCase):
         params = dict(build(doc, "vacation_p3_2008")[1])["Форма"]
         # 14.12–27.12.2026: 14 календарних днів, свято 25.12 (ст. 73 КЗпП) всередині меж — у воєнний стан не виключається
         self.assertEqual([params["Продолжительность1"], params["Продолжительность2"]], ["1", "4"])
+
+    def test_average(self):
+        doc = self._vacation()
+        for month, earnings, days in (("2026-10-01", 15000, 31), ("2026-11-01", 15000, 30)):
+            doc.append("earnings", {"month": month, "earnings": earnings, "days": days, "counted": earnings})
+        doc.period_from, doc.period_to, doc.average_daily, doc.amount = "2026-10-01", "2026-11-30", 491.80, 6885.2
+        html = self.html(doc, "vacation_average")
+        self.assertIn("Розрахунок середнього заробітку", html)
+        self.assertIn("Жовтень", html)
+        self.assertIn("Листопад", html)
+        self.assertIn("Заробітна плата", html)
+        self.assertIn(nb("30 000,00"), html)  # підсумок доходу за 2 місяці
+        self.assertIn("61", html)  # календарні дні: 31 + 30
+        self.assertIn(nb("491,80"), html)
+        self.assertIn(nb("6 885,20"), html)  # нарахування за відпустку
+        self.assertIn("Середньоденна (по календарних):", html)
+        self.assertEqual(html.count("<table"), 3)  # шапка, таблиця розрахунку (joined), решта областей
 
     def test_p6_1995(self):
         doc = self._vacation(kind="annual_additional")
@@ -471,7 +488,7 @@ class TestAssetForms(PrintCase):
 MENU = {
     "Hire Transfer Dismissal": ["Форма П-1 (1С)", "Форма П-1 (від 09.10.1995) (1С)", "Форма П-5 (від 09.10.1995) (1С)",
         "Форма П-4 (1С)", "Форма П-8 (від 09.10.1995) (1С)"],
-    "Vacation": ["Форма П3 (1С)", "Форма П6 (від 09.10.1995) (1С)"],
+    "Vacation": ["Форма П3 (1С)", "Форма П6 (від 09.10.1995) (1С)", "Розрахунок середньої (1С)"],
     "Payroll Accrual": ["ПДФО (1С)", "Військовий збір (1С)"],
     "Timesheet": ["Форма П-5 (1С)"],
     "Payroll Statement": ["Ведомость (1С)", "Відомість (каса) (1С)", "Відомість (банк) (1С)", "Відомість, стара версія (1С)",
@@ -491,7 +508,7 @@ MENU = {
 # in UTP holds its 1C forms)
 DISABLED = ["hire_order", "transfer_order", "dismissal_order", "vacation_order", "payroll_sheet_print",
     "payroll_summary_print", "payroll_statement_print", "payroll_bank_list", "special_wear_issue_sheet",
-    "special_wear_writeoff_act", "asset_modernization_act", "timesheet_print"]
+    "special_wear_writeoff_act", "asset_modernization_act", "timesheet_print", "average_earnings_calc"]
 
 
 class TestMenu(BeeOneTestCase):
@@ -515,7 +532,7 @@ class TestMenu(BeeOneTestCase):
 
     def test_forms_without_counterpart_in_utp_stay(self):
         # the timesheet П-5 is a report of 1C (ТиповаяФормаП5, not in the dump), the rest has no 1C document
-        for name in ("average_earnings_calc", "special_wear_return_act", "asset_revaluation_act"):
+        for name in ("special_wear_return_act", "asset_revaluation_act"):
             self.assertEqual(frappe.db.get_value("Print Format", name, "disabled"), 0, name)
 
     def test_main_form_of_hire_transfer_dismissal_follows_the_kind(self):
@@ -564,3 +581,24 @@ class TestTimesheetP5(PrintCase):
         totals = dict(build(sheet, "timesheet_p5")[1])["Итоги"]
         self.assertEqual((totals["ДниЗаМесяцВсего"], totals["ЧасыЗаМесяцВсего"]), (4, 34))
         self.assertEqual(row["Оклад"], 15000)
+
+
+class TestJoinedColumns(BeeOneTestCase):
+    def test_render_joined_repeats_the_kind_column_and_merges_the_header(self):
+        from beeone_app.core import mxl
+
+        tpl = template("serednia.xml")
+        kinds = ("Оклад", "Премія", "Надбавка")
+        header = [(0, 1, {})] + [(2, 2, {"ВидРасчета": k}) for k in kinds] + [(3, 7, {})]
+        row = [(0, 1, {"Год": "2026", "Месяц": "Жовтень"})] + [(2, 2, {"Результат": v}) for v in (100, 200, 300)] + [
+            (3, 8, {"КалендарныеДни": 31})]
+        html = mxl.render_joined(tpl, [(15, 16, header, {15}), (17, 17, row, set())])
+        for kind in kinds:
+            self.assertIn(kind, html)
+        self.assertEqual(html.count('colspan="3"'), 2)  # «Дохід» над трьома колонками + «Відпрацьовано» (3 колонки макета)
+        self.assertEqual(html.count("<col "), 2 + 3 + 6)  # Начало + 3 × ВидРасчета + Конец (найширша область)
+        for value in ("100", "200", "300"):
+            self.assertIn(value, html)
+        # the plain renderer is unchanged: the whole row, one cell per column of the template
+        single = mxl.render_fragment(tpl, [("СтрокаСреднего", {"Год": "2026"})])
+        self.assertEqual(single.count("<col "), 9)

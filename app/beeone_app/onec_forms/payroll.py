@@ -32,6 +32,7 @@ STATEMENT_TAXES = "vidomist_podatky.xml"
 STATEMENT_2018 = "vidomist_2018.xml"
 STATEMENT_2009 = "vidomist_2009.xml"
 TIMESHEET_P5 = "p5_timesheet.xml"
+AVERAGE = "serednia.xml"
 MONTHS_NOMINATIVE = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень",
     "жовтень", "листопад", "грудень"]
 PAGE_BREAK = ("\f", {})
@@ -798,6 +799,50 @@ def _timesheet_row(number, employee, days, period, totals):
     return params
 
 
+# ------------------------------------------------------------------ Розрахунок середньої (НачислениеОтпускаРаботникамОрганизаций.ПечатьСредняя)
+VACATION_KIND_TITLES = {"annual_main": "Оплата за середнім (відпустка основна)", "annual_additional": "Оплата за середнім (відпустка додаткова)",
+    "study": "Відпустка у зв'язку з навчанням", "unpaid": "Відпустка за свій рахунок", "unpaid_statutory": "Відпустка за свій рахунок",
+    "maternity": "Відпустка у зв'язку з вагітністю і пологами", "childcare": "Відпустка для догляду за дитиною"}
+
+
+def vacation_average_parts(doc):
+    """1С `ПечатьСредняя`: шапка, таблиця «Розрахунок середнього заробітку» (рік, місяць, дохід по видах розрахунку, відпрацьовано,
+    календарні дні, коефіцієнт; підсумки — область «Присоединить» колонок `ВидРасчета`), середня, нарахування, підвал.
+    BeeOne зберігає базу по місяцях одним сумарним значенням (`Average Earnings Month`), тож колонка виду розрахунку одна;
+    «відпрацьовано днів/годин» і коефіцієнт підвищення окладів у документі не ведуться."""
+    _check_right()
+    info = c.organization_info(doc.organization)
+    person = _person(doc.employee)
+    tin = _tin(doc.employee)
+    months = sorted(doc.get("earnings") or [], key=lambda r: getdate(r.month))
+    kind_title = "Заробітна плата"
+    header = [(0, 1, {}), (2, 2, {"ВидРасчета": kind_title}), (3, 7, {})]
+    rows_plan = [(15, 16, header, {15})]
+    total_days, total = 0, 0.0
+    for r in months:
+        d = getdate(r.month)
+        rows_plan.append((17, 17, [(0, 1, {"Год": str(d.year), "Месяц": MONTHS_NOMINATIVE[d.month - 1].capitalize()}),
+            (2, 2, {"Результат": flt(r.counted)}),
+            (3, 8, {"КалендарныеДни": r.days or 0, "КоэффициентПовышенияОкладов": 1})], set()))
+        total_days += r.days or 0
+        total += flt(r.counted)
+    rows_plan.append((18, 18, [(0, 1, {"ЧислоМесяцев": len(months)}), (2, 2, {"Результат": total}),
+        (3, 8, {"КалендарныеДни": total_days})], set()))
+    parts = [("Шапка", {"Номер": c.number_for_print(doc), "Дата": c.date_short(doc.posting_date), "Сотрудник": person["name"],
+        "КодПоДРФО": tin, "Организация": info.get("ПолноеНаименование") or "", "ТабельныйНомер": person["number"],
+        "ДатаНачала": c.date_short(doc.date_from), "ДатаОкончания": c.date_short(doc.date_to),
+        "ПериодРасчетаСреднегоНачало": c.date_short(doc.period_from) if doc.period_from else "",
+        "ПериодРасчетаСреднегоКонец": c.date_short(doc.period_to) if doc.period_to else ""}),
+        ("\\j", rows_plan),
+        ("Шапка2", {"СредняяТекст": "Середньоденна (по календарних):", "СуммаСредней": flt(doc.average_daily)}),
+        ("СтрокаНачисления", {"ДатаНачала": getdate(doc.date_from), "ДатаОкончания": getdate(doc.date_to),
+            "ВидРасчета": VACATION_KIND_TITLES.get(doc.vacation_kind, ""), "Результат": flt(doc.amount),
+            "НормаДней": "", "НормаЧасов": "", "КалендарныеДни": doc.days or 0}),
+        ("ИтогиНачислений", {"Результат": flt(doc.amount), "НормаДней": "", "НормаЧасов": "", "КалендарныеДни": doc.days or 0}),
+        ("Подвал", {"Ответственный": c.person_position_name(user=doc.get("responsible"))})]
+    return parts
+
+
 FORMS = {
     "hire_p1_1995": (p1_1995_parts, P1_1995, None),
     "hire_p1_2008": (p1_2008_parts, P1_2008, None),
@@ -806,6 +851,7 @@ FORMS = {
     "dismissal_p4_2008": (p4_2008_parts, P4_2008, None),
     "vacation_p3_2008": (p3_2008_parts, P3_2008, None),
     "vacation_p6_1995": (p6_1995_parts, P6_1995, None),
+    "vacation_average": (vacation_average_parts, AVERAGE, None),
     "accrual_pdfo": (pdfo_parts, PDFO, None),
     "accrual_vz": (vz_parts, VZ, None),
     "statement": (statement_parts, STATEMENT_2018, None),
