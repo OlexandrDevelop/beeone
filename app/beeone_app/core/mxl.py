@@ -774,9 +774,11 @@ def _parse_xml(data: bytes) -> Template:
 		if kind is None:  # drawings etc. have no cell area
 			continue
 		name = _kid_text(ni, "name")
+		top, bottom = int(_kid_text(area, "beginRow")), int(_kid_text(area, "endRow"))
+		if top > bottom:  # the dump of some areas (П-4: 42..0) has the bounds reversed
+			top, bottom = bottom, top
 		areas[name] = Area(
-			name, kind,
-			int(_kid_text(area, "beginRow")), int(_kid_text(area, "endRow")),
+			name, kind, top, bottom,
 			int(_kid_text(area, "beginColumn")), int(_kid_text(area, "endColumn")),
 			_kid_text(area, "columnsID", ZERO_UUID) or ZERO_UUID,
 		)

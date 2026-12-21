@@ -7,7 +7,7 @@
 import importlib
 
 # модулі форм; кожен має FORMS = {форма: (функція побудови областей, макет, сторінка mxl.Page(**) або None)}
-MODULES = ("sales", "purchases", "inventory", "money", "stock_prints")
+MODULES = ("sales", "purchases", "inventory", "money", "stock_prints", "payroll", "assets")
 
 
 def forms():
