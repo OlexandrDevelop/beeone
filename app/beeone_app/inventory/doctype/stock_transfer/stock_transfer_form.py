@@ -301,14 +301,15 @@ def _bin_from_for(doc, item):
 
 def fill_row_by_item(doc, row):
     item = pricing._get(row, "item")
-    stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
-    if not stock_uom:
+    if not item:
         return
     for field in ("item_variant", "batch", "bin_from", "bin_to"):
         pricing._set(row, field, None)
     pricing._set(row, "uom_doctype", "UOM")
-    pricing._set(row, "uom", stock_uom)
-    pricing._set(row, "conversion_factor", 1)
+    from beeone_app.products.platform import get_document_uom
+    doc_uom = get_document_uom(item)
+    pricing._set(row, "uom", doc_uom["uom"])
+    pricing._set(row, "conversion_factor", doc_uom["conversion_factor"])
     pricing._set(row, "qty", 1)
     pricing._set(row, "bin_from", _bin_from_for(doc, item))
     pricing._set(row, "bin_to", _main_bin(doc.get("warehouse_to")))

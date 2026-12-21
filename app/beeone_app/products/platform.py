@@ -1,4 +1,75 @@
+import frappe
+
 import beeone_app.products.doctype.serial_number.serial_number_form  # noqa: F401
+
+
+def get_document_uom(item_name):
+	"""Get the UOM and conversion factor for documents.
+
+	Returns a dict with 'uom' (UOM name from document_uom or stock_uom) and 'conversion_factor' (1.0 or the factor).
+	If item is not found or document_uom is not set, returns stock_uom with conversion_factor=1.0.
+	"""
+	item = frappe.db.get_value(
+		"Item",
+		item_name,
+		["stock_uom", "document_uom"],
+		as_dict=True
+	)
+	if not item:
+		return {"uom": None, "conversion_factor": 1.0}
+
+	if not item.get("document_uom"):
+		return {"uom": item.get("stock_uom"), "conversion_factor": 1.0}
+
+	# Get the conversion factor from the Item UOM record
+	uom_data = frappe.db.get_value(
+		"Item UOM",
+		item.get("document_uom"),
+		["uom", "conversion_factor"],
+		as_dict=True
+	)
+	if not uom_data:
+		return {"uom": item.get("stock_uom"), "conversion_factor": 1.0}
+
+	return {
+		"uom": uom_data.get("uom"),
+		"conversion_factor": float(uom_data.get("conversion_factor") or 1.0)
+	}
+
+
+def get_report_uom(item_name):
+	"""Get the UOM and conversion factor for reports.
+
+	Returns a dict with 'uom' (UOM name from report_uom or stock_uom) and 'conversion_factor' (1.0 or the factor).
+	If item is not found or report_uom is not set, returns stock_uom with conversion_factor=1.0.
+	"""
+	item = frappe.db.get_value(
+		"Item",
+		item_name,
+		["stock_uom", "report_uom"],
+		as_dict=True
+	)
+	if not item:
+		return {"uom": None, "conversion_factor": 1.0}
+
+	if not item.get("report_uom"):
+		return {"uom": item.get("stock_uom"), "conversion_factor": 1.0}
+
+	# Get the conversion factor from the Item UOM record
+	uom_data = frappe.db.get_value(
+		"Item UOM",
+		item.get("report_uom"),
+		["uom", "conversion_factor"],
+		as_dict=True
+	)
+	if not uom_data:
+		return {"uom": item.get("stock_uom"), "conversion_factor": 1.0}
+
+	return {
+		"uom": uom_data.get("uom"),
+		"conversion_factor": float(uom_data.get("conversion_factor") or 1.0)
+	}
+
 
 DESK = {
     "sales": [

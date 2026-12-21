@@ -33,8 +33,22 @@ def renumber(doc, table=TABLE):
 
 def unit_of(item, uom):
     """(uom_doctype, uom, conversion_factor) of a unit of the item: the main unit or a packing of the item."""
+    if not uom:
+        from beeone_app.products.platform import get_document_uom
+        doc_uom = get_document_uom(item)
+        stock_uom = doc_uom["uom"]
+        if doc_uom["conversion_factor"] == 1:
+            return "UOM", stock_uom, 1
+        else:
+            # document_uom is set, return the Item UOM record
+            doc_uom_name = frappe.db.get_value(
+                "Item UOM", {"item": item, "uom": stock_uom, "disabled": 0}, "name"
+            )
+            if doc_uom_name:
+                return "Item UOM", doc_uom_name, doc_uom["conversion_factor"]
+            return "UOM", stock_uom, 1
     stock_uom = frappe.db.get_value("Item", item, "stock_uom")
-    if not uom or uom == stock_uom:
+    if uom == stock_uom:
         return "UOM", stock_uom, 1
     packing = frappe.db.get_value(
         "Item UOM", {"item": item, "name": uom, "disabled": 0}, ["name", "conversion_factor"], as_dict=True

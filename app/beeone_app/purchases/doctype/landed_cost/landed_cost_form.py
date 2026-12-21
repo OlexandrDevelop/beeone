@@ -121,8 +121,10 @@ def on_change_cost_item(doc, row=None):
     _set(row, "cost_kind", "other")
     _set(row, "qty", 1)
     _set(row, "uom_doctype", "UOM")
-    _set(row, "uom", stock_uom)
-    _set(row, "conversion_factor", 1)
+    from beeone_app.products.platform import get_document_uom
+        doc_uom = get_document_uom(item)
+        _set(row, "uom", doc_uom["uom"])
+        _set(row, "conversion_factor", doc_uom["conversion_factor"])
     _set(row, "vat_rate", common.exempt_vat_rate() if _get(doc, "vat_taxation", "taxable") != "taxable" else vat_rate)
     price, _warning = pricing.price_for_row(doc, {"item": _get(row, "item"), "conversion_factor": 1, "vat_rate": _get(row, "vat_rate")})
     _set(row, "price", price)

@@ -368,13 +368,16 @@ def on_change_item(doc, row=None):
     if row is None:
         return
     item = _get(row, "item")
-    stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
     for field in ("item_variant", "batch", "bin"):
         _set(row, field, None)
-    if stock_uom:
+    if item:
+        from beeone_app.products.platform import get_document_uom
+        doc_uom = get_document_uom(item)
         _set(row, "uom_doctype", "UOM")
-        _set(row, "uom", stock_uom)
-    _set(row, "conversion_factor", 1)
+        _set(row, "uom", doc_uom["uom"])
+        _set(row, "conversion_factor", doc_uom["conversion_factor"])
+    else:
+        _set(row, "conversion_factor", 1)
     _set(row, "qty", 1)
     # an empty batch stays empty: the new one is created at posting (date of the document)
     _set(row, "bin", _main_bin(doc.get("warehouse")))

@@ -161,8 +161,14 @@ def _on_item_change(doc, row):
     item = _get(row, "item")
     if _get(row, "item_variant") and (not item or not _variant_belongs(item, _get(row, "item_variant"))):
         _set(row, "item_variant", None)
-    _set(row, "uom", frappe.db.get_value("Item", item, "stock_uom") if item else None)
-    _set(row, "conversion_factor", 1)
+    if item:
+        from beeone_app.products.platform import get_document_uom
+        doc_uom = get_document_uom(item)
+        _set(row, "uom", doc_uom["uom"])
+        _set(row, "conversion_factor", doc_uom["conversion_factor"])
+    else:
+        _set(row, "uom", None)
+        _set(row, "conversion_factor", 1)
     refresh_old_price(doc, row)
     _set(row, "price", _get(row, "old_price") or 0)
     if _row_table(doc, row) == "counterparty_prices":

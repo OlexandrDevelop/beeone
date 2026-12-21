@@ -113,14 +113,15 @@ def on_change_item(doc, row=None):
     if row is None:
         return
     item = pricing._get(row, "item")
-    stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
-    if not stock_uom:
+    if not item:
         return
     for field in ("item_variant", "batch"):
         pricing._set(row, field, None)
     pricing._set(row, "uom_doctype", "UOM")
-    pricing._set(row, "uom", stock_uom)
-    pricing._set(row, "conversion_factor", 1)
+    from beeone_app.products.platform import get_document_uom
+    doc_uom = get_document_uom(item)
+    pricing._set(row, "uom", doc_uom["uom"])
+    pricing._set(row, "conversion_factor", doc_uom["conversion_factor"])
     pricing._set(row, "qty", 1)
     for field in ORDER_FIELDS:
         _warn_item_not_in_order(row, field)

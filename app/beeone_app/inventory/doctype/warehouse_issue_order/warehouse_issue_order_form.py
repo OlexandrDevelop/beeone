@@ -346,14 +346,15 @@ def _refresh_row(doc, line):
 
 def fill_row_by_item(doc, line):
     item = _get(line, "item")
-    stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
-    if not stock_uom:
+    if not item:
         return
     for field in ("item_variant", "batch", "bin"):
         _set(line, field, None)
     _set(line, "uom_doctype", "UOM")
-    _set(line, "uom", stock_uom)
-    _set(line, "conversion_factor", 1)
+    from beeone_app.products.platform import get_document_uom
+    doc_uom = get_document_uom(item)
+    _set(line, "uom", doc_uom["uom"])
+    _set(line, "conversion_factor", doc_uom["conversion_factor"])
     _set(line, "qty", 1)
     _refresh_row(doc, line)
 

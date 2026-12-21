@@ -176,8 +176,10 @@ def fill_row_by_item(doc, row):
     for fieldname in ("item_variant", "batch", "bin"):  # 1
         pricing._set(row, fieldname, None)
     pricing._set(row, "uom_doctype", "UOM")  # 2
-    pricing._set(row, "uom", values.stock_uom)
-    pricing._set(row, "conversion_factor", 1)
+    from beeone_app.products.platform import get_document_uom
+    doc_uom = get_document_uom(item)
+    pricing._set(row, "uom", doc_uom["uom"])
+    pricing._set(row, "conversion_factor", doc_uom["conversion_factor"])
     pricing._set(row, "qty", 1)  # 3
     _fill_vat_and_price(doc, row, values)  # 4–6
     pricing._set(row, "content", None)  # 7

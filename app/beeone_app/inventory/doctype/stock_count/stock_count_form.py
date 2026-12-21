@@ -328,13 +328,19 @@ def refresh_balances(doc):
 
 
 def fill_row_by_item(doc, row):
-    """The row after the choice of an item: the base unit, the balance of the item, nothing counted yet, the cost."""
+    """The row after the choice of an item: the document unit, the balance of the item, nothing counted yet, the cost."""
     item = _get(row, "item")
     for field in ("item_variant", "batch", "bin"):
         _set(row, field, None)
     _set(row, "uom_doctype", "UOM")
-    _set(row, "uom", _base_uom(item))
-    _set(row, "conversion_factor", 1)
+    if item:
+        from beeone_app.products.platform import get_document_uom
+        doc_uom = get_document_uom(item)
+        _set(row, "uom", doc_uom["uom"])
+        _set(row, "conversion_factor", doc_uom["conversion_factor"])
+    else:
+        _set(row, "uom", None)
+        _set(row, "conversion_factor", 1)
     _set(row, "actual_qty", 0)
     _read_row_balance(doc, row)
     _read_row_cost(doc, row)

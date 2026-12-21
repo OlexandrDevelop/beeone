@@ -137,8 +137,10 @@ def on_change_item(doc, row=None):
     if not values:
         return
     pricing._set(row, "uom_doctype", "UOM")
-    pricing._set(row, "uom", values.stock_uom)
-    pricing._set(row, "conversion_factor", 1)
+    from beeone_app.products.platform import get_document_uom
+    doc_uom = get_document_uom(item)
+    pricing._set(row, "uom", doc_uom["uom"])
+    pricing._set(row, "conversion_factor", doc_uom["conversion_factor"])
     if not pricing._dec(pricing._get(row, "qty")):
         pricing._set(row, "qty", 1)
     variant = pricing._get(row, "item_variant")

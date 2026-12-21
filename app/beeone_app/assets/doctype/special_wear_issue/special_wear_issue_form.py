@@ -121,7 +121,13 @@ def on_change_writeoff_method(doc, row=None):
 def on_change_item(doc, row=None):
     if row is None:
         return
-    row.uom = frappe.db.get_value("Item", row.item, "stock_uom") if _get(row, "item") else None
+    item = _get(row, "item")
+    if item:
+        from beeone_app.products.platform import get_document_uom
+        doc_uom = get_document_uom(item)
+        row.uom = doc_uom["uom"]
+    else:
+        row.uom = None
     if not _get(row, "quantity"):
         row.quantity = 1
 

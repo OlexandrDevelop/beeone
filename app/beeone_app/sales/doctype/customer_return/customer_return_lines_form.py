@@ -101,7 +101,7 @@ def renumber_inventory(doc):
 
 
 def fill_row_by_item(doc, row):
-    """«При зміні» of `item`: dependants are cleared, unit is the base one, quantity 1, VAT rate, price, A2."""
+    """«При зміні» of `item`: dependants are cleared, unit is the document one, quantity 1, VAT rate, price, A2."""
     item = pricing._get(row, "item")
     values = frappe.db.get_value("Item", item, ["stock_uom", "vat_rate"], as_dict=True) if item else None
     if not values:
@@ -109,8 +109,10 @@ def fill_row_by_item(doc, row):
     for fieldname in ("item_variant", "batch", "bin", "shipment_row"):
         pricing._set(row, fieldname, None)
     pricing._set(row, "uom_doctype", "UOM")
-    pricing._set(row, "uom", values.stock_uom)
-    pricing._set(row, "conversion_factor", 1)
+    from beeone_app.products.platform import get_document_uom
+    doc_uom = get_document_uom(item)
+    pricing._set(row, "uom", doc_uom["uom"])
+    pricing._set(row, "conversion_factor", doc_uom["conversion_factor"])
     pricing._set(row, "qty", 1)
     base_row = _base_row_of_item(doc, item)
     bin_ = (base_row.get("bin") if base_row else None) or _default_bin(pricing._get(doc, "warehouse"))
