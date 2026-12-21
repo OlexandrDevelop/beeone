@@ -37,7 +37,7 @@ frappe.query_reports["Stock Balance Report"] = {
 		{ fieldname: "only_nonzero", label: __("Only Non-zero"), fieldtype: "Check", default: 1 },
 		{ fieldname: "show_cost", label: __("Show Cost"), fieldtype: "Check", default: 1 },
 		{ fieldname: "show_reserve", label: __("Show Reserve"), fieldtype: "Check", default: 1 },
-		{ fieldname: "display_uom", label: __("Display Unit"), fieldtype: "Select", options: "Базова\nОдиниця зберігання номенклатури", default: "Базова" },
+		{ fieldname: "display_uom", label: __("Display Unit"), fieldtype: "Select", options: "Базова\nДля звітів", default: "Базова" },
 		{ fieldname: "display_currency", label: __("Display Currency"), fieldtype: "Link", options: "Currency" },
 	],
 	// negative values are red, the cost mark «⚠ без вартості»; turnover, reserve and balance cells drill down

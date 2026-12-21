@@ -39,6 +39,7 @@ frappe.ui.form.on("Item", {
 					key: "uom",
 					label: "Одиниці виміру",
 					fields: ["document_uom", "report_uom"],
+					tables: ["uom_rows"],
 				},
 				{
 					key: "stock",
@@ -60,6 +61,13 @@ frappe.ui.form.on("Item", {
 	},
 
 	refresh(frm) {
+		// «Одиниці виміру»: рядки правляться в комірках; рядок не видаляють — ставлять «Позначка на видалення»
+		// (docs/номенклатура/одиниці-виміру.md, «Вкладка в картці»)
+		const uom_grid = frm.fields_dict.uom_rows && frm.fields_dict.uom_rows.grid;
+		if (uom_grid) {
+			uom_grid.cannot_delete_rows = true;
+			uom_grid.cannot_delete_all_rows = true;
+		}
 		setTimeout(() => item_overview(frm), 0);
 	},
 });

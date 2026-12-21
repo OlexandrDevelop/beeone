@@ -17,6 +17,7 @@
   "stock_uom",
   "document_uom",
   "report_uom",
+  "uom_rows",
   "vat_rate",
   "vat_benefit_code",
   "customs_code",
@@ -120,6 +121,13 @@
    "fieldtype": "Link",
    "label": "Unit for Reports",
    "options": "Item UOM",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "uom_rows",
+   "fieldtype": "Table",
+   "label": "Units of Measurement",
+   "options": "Item UOM Row",
    "depends_on": "eval:!doc.is_group"
   },
   {

@@ -3,72 +3,65 @@ import frappe
 import beeone_app.products.doctype.serial_number.serial_number_form  # noqa: F401
 
 
-def get_document_uom(item_name):
-	"""Get the UOM and conversion factor for documents.
+def _unit(item_name, field):
+	"""The unit of an item chosen in `field` («Одиниця для документів» / «Одиниця для звітів»).
 
-	Returns a dict with 'uom' (UOM name from document_uom or stock_uom) and 'conversion_factor' (1.0 or the factor).
-	If item is not found or document_uom is not set, returns stock_uom with conversion_factor=1.0.
+	Returns {"uom_doctype", "uom", "conversion_factor", "uom_label"}: «UOM» + the base unit with the factor 1 when the field
+	is empty (or its packing is disabled), otherwise «Item UOM» + the packing with its factor. Registers stay in the base unit.
 	"""
-	item = frappe.db.get_value(
-		"Item",
-		item_name,
-		["stock_uom", "document_uom"],
-		as_dict=True
-	)
+	if not item_name:
+		return {"uom_doctype": "UOM", "uom": None, "conversion_factor": 1.0, "uom_label": None}
+	item = frappe.db.get_value("Item", item_name, ["stock_uom", field], as_dict=True)
 	if not item:
-		return {"uom": None, "conversion_factor": 1.0}
-
-	if not item.get("document_uom"):
-		return {"uom": item.get("stock_uom"), "conversion_factor": 1.0}
-
-	# Get the conversion factor from the Item UOM record
-	uom_data = frappe.db.get_value(
-		"Item UOM",
-		item.get("document_uom"),
-		["uom", "conversion_factor"],
-		as_dict=True
+		return {"uom_doctype": "UOM", "uom": None, "conversion_factor": 1.0, "uom_label": None}
+	base = {"uom_doctype": "UOM", "uom": item.stock_uom, "conversion_factor": 1.0, "uom_label": item.stock_uom}
+	packing = item.get(field)
+	if not packing:
+		return base
+	values = frappe.db.get_value(
+		"Item UOM", packing, ["item", "uom", "uom_name", "conversion_factor", "disabled"], as_dict=True
 	)
-	if not uom_data:
-		return {"uom": item.get("stock_uom"), "conversion_factor": 1.0}
-
+	if not values or values.disabled or values["item"] != item_name or not values.conversion_factor:
+		return base
 	return {
-		"uom": uom_data.get("uom"),
-		"conversion_factor": float(uom_data.get("conversion_factor") or 1.0)
+		"uom_doctype": "Item UOM",
+		"uom": packing,
+		"conversion_factor": float(values.conversion_factor),
+		"uom_label": values.uom_name or values.uom,
 	}
+
+
+def get_document_uom(item_name):
+	"""The unit for the rows of documents (НП(С)БО: quantity is kept in the unit of the document, registers in the base one)."""
+	return _unit(item_name, "document_uom")
 
 
 def get_report_uom(item_name):
-	"""Get the UOM and conversion factor for reports.
+	"""The unit for the reports; the quantity of a register is divided by its `conversion_factor`."""
+	return _unit(item_name, "report_uom")
 
-	Returns a dict with 'uom' (UOM name from report_uom or stock_uom) and 'conversion_factor' (1.0 or the factor).
-	If item is not found or report_uom is not set, returns stock_uom with conversion_factor=1.0.
+
+def report_units(items):
+	"""{item: (conversion_factor, unit label)} of «Одиниця для звітів» for the items; the base unit (1, stock_uom) when empty.
+
+	A report in this mode divides the quantity of a register (kept in the base unit) by the factor.
 	"""
-	item = frappe.db.get_value(
-		"Item",
-		item_name,
-		["stock_uom", "report_uom"],
-		as_dict=True
-	)
-	if not item:
-		return {"uom": None, "conversion_factor": 1.0}
-
-	if not item.get("report_uom"):
-		return {"uom": item.get("stock_uom"), "conversion_factor": 1.0}
-
-	# Get the conversion factor from the Item UOM record
-	uom_data = frappe.db.get_value(
-		"Item UOM",
-		item.get("report_uom"),
-		["uom", "conversion_factor"],
-		as_dict=True
-	)
-	if not uom_data:
-		return {"uom": item.get("stock_uom"), "conversion_factor": 1.0}
-
-	return {
-		"uom": uom_data.get("uom"),
-		"conversion_factor": float(uom_data.get("conversion_factor") or 1.0)
-	}
+	items = list(items)
+	if not items:
+		return {}
+	result = {}
+	for item in frappe.get_all(
+		"Item", filters={"name": ["in", items]}, fields=["name", "stock_uom", "report_uom"], limit_page_length=0
+	):
+		result[item.name] = (1.0, item.stock_uom)
+		if not item.report_uom:
+			continue
+		packing = frappe.db.get_value(
+			"Item UOM", item.report_uom, ["uom", "uom_name", "conversion_factor", "disabled", "item"], as_dict=True
+		)
+		if packing and not packing.disabled and packing["item"] == item.name and packing.conversion_factor:
+			result[item.name] = (float(packing.conversion_factor), packing.uom_name or packing.uom)
+	return result
 
 
 DESK = {

@@ -51,6 +51,11 @@ FILTERS = [{'fieldname': 'date_from', 'label': 'Period From', 'fieldtype': 'Date
   'label': 'Display Currency',
   'fieldtype': 'Link',
   'options': 'Currency'},
+ {'fieldname': 'display_uom',
+  'label': 'Display Unit',
+  'fieldtype': 'Select',
+  'options': 'Базова\nДля звітів',
+  'default': 'Базова'},
  {'fieldname': 'show_vat', 'label': 'Show VAT', 'fieldtype': 'Check', 'default': '1'},
  {'fieldname': 'show_profit',
   'label': 'Show Cost and Profit',
@@ -228,6 +233,11 @@ def execute(filters=None):
     if filters.get("date_from") and filters.get("date_to"):
         report_filters.check_unit_types(filters)
     columns = report_filters.visible_columns(filters, get_columns())
+    in_report_units = filters.get("display_uom") == report_compose.DISPLAY_UOM_REPORT
+    if in_report_units:
+        # T-3061: the quantity is in «Одиниця для звітів» of the item; the unit stands next to it (rows of an item)
+        at = next((i for i, c in enumerate(columns) if c["fieldname"] == "qty"), -1) + 1
+        columns = [*columns[:at], {"fieldname": "uom", "label": "Unit", "fieldtype": "Data", "width": 100}, *columns[at:]]
     if not (filters.get("date_from") and filters.get("date_to")):
         return columns, []
 
@@ -240,7 +250,7 @@ def execute(filters=None):
         # without a grouping in the filters the levels of the tab «Структура» (None: the default of the report)
         group_by = report_structure.chosen_levels(structure, user_settings) or group_by
     composed = report_compose.compose(filters, group_by, filters.get("columns_by"))
-    fields = [c["fieldname"] for c in columns]
+    fields = [c["fieldname"] for c in columns if c["fieldname"] != "uom"]
     depth = report_tones.depth(row["level"] for row in composed["rows"])
     levels = report_compose.check_group_by(group_by)
     label = report_structure.labeller(doctypes=_level_doctypes(levels), labels=_document_labels(composed["rows"], levels))
@@ -249,6 +259,8 @@ def execute(filters=None):
         key = levels[row["level"]] if row["level"] < len(levels) else None
         text = label(key, row["label"]) if key else row["label"]
         data.append(_data_row(row, text, row["level"], fields, depth, "group"))
+        if in_report_units and key == "item":
+            data[-1]["uom"] = report_compose.report_unit_label(row["label"])
     total = {"values": composed["total"], "drill": None, "level": 0}
     data.append(_data_row(total, frappe._("Total"), 0, fields, depth, "total"))
     group_column = {"fieldname": "group", "label": "Group", "fieldtype": "Data", "width": 260}

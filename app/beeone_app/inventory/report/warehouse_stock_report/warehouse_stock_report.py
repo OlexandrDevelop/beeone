@@ -18,7 +18,7 @@ from beeone_app.core.forms import on_change, on_create
 DOCTYPE = "Warehouse Stock Report"
 STORAGE_TYPES = ("warehouse", "retail_store")
 DISPLAY_UOM_BASE = "Базова"
-DISPLAY_UOM_STORAGE = "Одиниця зберігання"
+DISPLAY_UOM_STORAGE = "Для звітів"
 DISPLAY_UOM_VALUES = (DISPLAY_UOM_BASE, DISPLAY_UOM_STORAGE)
 
 # Grouping dimensions (docs "Групування"): the order is the user's.
@@ -361,21 +361,11 @@ def _query(filters, register, bin_level, with_basis=False):
     return frappe.db.sql(sql, values, as_dict=True)
 
 
-def _storage_units(items):
-    """Base units in one storage unit and its name (the first enabled «Одиниця виміру» of the item)."""
-    units = {}
-    if not items:
-        return units
-    for row in frappe.get_all(
-        "Item UOM",
-        filters={"item": ["in", list(items)], "disabled": 0},
-        fields=["item", "conversion_factor", "uom_name", "uom"],
-        order_by="creation asc, name asc",
-        limit_page_length=0,
-    ):
-        if row.item not in units and row.conversion_factor:
-            units[row.item] = (float(row.conversion_factor), row.uom_name or row.uom)
-    return units
+def _report_units(items):
+    """{item: (base units in «Одиниця для звітів», its name)} (T-3061); the base unit (1) when the field is empty."""
+    from beeone_app.products.platform import report_units
+
+    return report_units(items)
 
 
 def _clock(value):
@@ -414,7 +404,7 @@ def build_records(filters):
             for row in _query(filters, register, False, with_basis=True):
                 record(row, row.basis_document_type, row.basis_document)[measure] += flt(row.qty)
 
-    units = _storage_units({r["item"] for r in records.values()}) if filters.display_uom == DISPLAY_UOM_STORAGE else {}
+    units = _report_units({r["item"] for r in records.values()}) if filters.display_uom == DISPLAY_UOM_STORAGE else {}
     # by the documents a position is shown or hidden by its whole balance, as without them (the key without the registrar)
     positions = {}
     for key, rec in records.items():

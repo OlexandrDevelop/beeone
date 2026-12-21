@@ -287,11 +287,11 @@ def fill_row_by_item(doc, row):
         return
     for field in ("item_variant", "batch", "bin"):
         _set(row, field, None)
-    _set(row, "uom_doctype", "UOM")
     from beeone_app.products.platform import get_document_uom
-        doc_uom = get_document_uom(item)
-        _set(row, "uom", doc_uom["uom"])
-        _set(row, "conversion_factor", doc_uom["conversion_factor"])
+    doc_uom = get_document_uom(item)
+    _set(row, "uom_doctype", doc_uom["uom_doctype"])
+    _set(row, "uom", doc_uom["uom"])
+    _set(row, "conversion_factor", doc_uom["conversion_factor"])
     _set(row, "qty", 1)
     _set(row, "bin", _default_bin(_get(doc, "warehouse")))
     recalculate_expected(doc, row)

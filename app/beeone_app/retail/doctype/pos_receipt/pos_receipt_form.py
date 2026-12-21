@@ -306,11 +306,21 @@ def _barcode_uom(row):
     return frappe.db.get_value("Item Barcode", {"barcode": code, "item": _get(row, "item")}, "uom")
 
 
+def _document_uom_of(item):
+    """The unit of a POS row: the classifier unit of «Одиниця для документів» of the item (the main unit when it is empty)."""
+    from beeone_app.products.platform import get_document_uom
+
+    unit = get_document_uom(item)
+    if unit["uom_doctype"] == "Item UOM":
+        return frappe.db.get_value("Item UOM", unit["uom"], "uom")
+    return unit["uom"]
+
+
 def _fill_row_by_item(doc, row, uom=None, barcode=None, throw=True):
     item = _get(row, "item")
     if not item:
         return
-    uom = uom or _barcode_uom(row) or frappe.db.get_value("Item", item, "stock_uom")
+    uom = uom or _barcode_uom(row) or _document_uom_of(item)
     _set(row, "uom", uom)
     _set(row, "conversion_factor", _uom_factor(item, uom))
     _set(row, "item_variant", None)

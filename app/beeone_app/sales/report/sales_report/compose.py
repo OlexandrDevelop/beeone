@@ -73,6 +73,16 @@ def check_group_by(group_by) -> list:
     return levels
 
 
+DISPLAY_UOM_REPORT = "Для звітів"
+
+
+def report_unit_label(item):
+    """The name of «Одиниця для звітів» of the item (the base unit when it is empty)."""
+    from beeone_app.products.platform import report_units
+
+    return report_units([item]).get(item, (1.0, None))[1]
+
+
 def _display_factors(filters):
     """(quantity divisor, money factor): the display unit coefficient and the rate on the end of the period."""
     coefficient = flt(filters.get("display_unit_coefficient")) or 1
@@ -86,12 +96,12 @@ def _display_factors(filters):
     return coefficient, money
 
 
-def read_rows(register_filter, levels, columns_by=None) -> list:
+def read_rows(register_filter, levels, columns_by=None, by_item=False) -> list:
     """Register rows summed by the register dimensions of `levels` (and by the day for the period groupings)."""
     from beeone_app.sales import sales_register_queries as queries
 
     fields = [REGISTER_DIMENSIONS[level] for level in levels if level in REGISTER_DIMENSIONS]
-    if "item_group" in levels and "item" not in fields:
+    if ("item_group" in levels or by_item) and "item" not in fields:
         fields.append("item")
     periods = {level for level in levels if level in PERIOD_DIMENSIONS} | ({columns_by} if columns_by else set())
 
@@ -130,9 +140,10 @@ def read_rows(register_filter, levels, columns_by=None) -> list:
     return result
 
 
-def _scale(rows, qty_divisor, money_factor):
+def _scale(rows, qty_divisor, money_factor, item_factors=None):
+    """The register keeps the base unit: with `item_factors` the quantity of a row is divided by the factor of its item."""
     for row in rows:
-        row["qty"] = _num(row["qty"]) / qty_divisor
+        row["qty"] = _num(row["qty"]) / qty_divisor / ((item_factors or {}).get(row.get("item")) or 1)
         for field in MONEY_FIELDS:
             if row.get(field) is not None:
                 row[field] = _num(row[field]) * money_factor
@@ -204,7 +215,14 @@ def compose(filters, group_by=None, columns_by=None) -> dict:
     register_filter = report_filters.to_register_filter(filters)
     qty_divisor, money_factor = _display_factors(filters)
 
-    rows = _scale(read_rows(register_filter, levels, columns_by), qty_divisor, money_factor)
+    in_report_units = filters.get("display_uom") == DISPLAY_UOM_REPORT
+    rows = read_rows(register_filter, levels, columns_by, by_item=in_report_units)
+    item_factors = None
+    if in_report_units:
+        from beeone_app.products.platform import report_units
+
+        item_factors = {item: factor for item, (factor, _label) in report_units({r.get("item") for r in rows if r.get("item")}).items()}
+    rows = _scale(rows, qty_divisor, money_factor, item_factors)
     groups, total = _compose_rows(rows, levels)
     total_amount = total["values"]["amount"]
 

@@ -111,9 +111,12 @@ def item_defaults(doc, row, *, with_unit=True):
         for field in ("item_variant", "batch", "bin"):
             if field in _row_fields(row):
                 _set(row, field, None)
-        _set(row, "uom_doctype", "UOM")
-        _set(row, "uom", values.stock_uom)
-        _set(row, "conversion_factor", 1)
+        from beeone_app.products.platform import get_document_uom
+
+        unit = get_document_uom(item)
+        _set(row, "uom_doctype", unit["uom_doctype"])
+        _set(row, "uom", unit["uom"])
+        _set(row, "conversion_factor", unit["conversion_factor"])
     _set(row, "qty", 1)
     vat_rate = values.vat_rate
     if _get(doc, "vat_taxation", "taxable") != "taxable":

@@ -81,7 +81,7 @@
       "fieldname": "display_uom",
       "label": "Display Unit",
       "fieldtype": "Select",
-      "options": "Базова\nОдиниця зберігання",
+      "options": "Базова\nДля звітів",
       "default": "Базова"
     }
   ],

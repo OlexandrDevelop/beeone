@@ -230,14 +230,12 @@ def _previous_quantity(row):
 
 @on_change(DOCTYPE, "products.item")
 def on_change_product_item(doc, row=None):
-    """The unit is the document one, the quantity is 1."""
+    """The unit is the base one, the quantity is 1."""
     if row is None:
         return
     item = _get(row, "item")
     if item:
-        from beeone_app.products.platform import get_document_uom
-        doc_uom = get_document_uom(item)
-        _set(row, "uom", doc_uom["uom"])
+        _set(row, "uom", frappe.db.get_value("Item", item, "stock_uom"))
     if not _get(row, "quantity"):
         _set(row, "quantity", 1)
     if not _get(row, "distribution_base"):
@@ -259,9 +257,7 @@ def on_change_product_quantity(doc, row=None):
 @on_change(DOCTYPE, "materials_used.item")
 def on_change_material_item(doc, row=None):
     if row is not None and _get(row, "item"):
-        from beeone_app.products.platform import get_document_uom
-        doc_uom = get_document_uom(_get(row, "item"))
-        _set(row, "uom", doc_uom["uom"])
+        _set(row, "uom", frappe.db.get_value("Item", _get(row, "item"), "stock_uom"))
 
 
 # ---------------------------------------------------------------- totals

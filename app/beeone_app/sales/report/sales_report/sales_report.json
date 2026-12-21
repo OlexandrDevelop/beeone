@@ -111,6 +111,13 @@
       "options": "Currency"
     },
     {
+      "fieldname": "display_uom",
+      "label": "Display Unit",
+      "fieldtype": "Select",
+      "options": "Базова\nДля звітів",
+      "default": "Базова"
+    },
+    {
       "fieldname": "show_vat",
       "label": "Show VAT",
       "fieldtype": "Check",

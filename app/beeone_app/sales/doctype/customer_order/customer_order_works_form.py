@@ -192,9 +192,9 @@ def on_change_work_item(doc, row=None):
     values = frappe.db.get_value("Item", item, ["stock_uom", "vat_rate", "standard_duration_hours"], as_dict=True)
     if not values:
         return
-    pricing._set(row, "uom_doctype", "UOM")
     from beeone_app.products.platform import get_document_uom
     doc_uom = get_document_uom(item)
+    pricing._set(row, "uom_doctype", doc_uom["uom_doctype"])
     pricing._set(row, "uom", doc_uom["uom"])
     pricing._set(row, "conversion_factor", doc_uom["conversion_factor"])
     if not pricing._dec(pricing._get(row, "qty")):

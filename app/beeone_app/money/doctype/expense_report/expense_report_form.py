@@ -207,12 +207,7 @@ def on_item_change(doc, row=None):
     rate = values.vat_rate if values else None
     _set(row, "vat_rate", rate if rate and _vat_payer(doc) else None)
     _set(row, "item_variant", None)
-    if item:
-        from beeone_app.products.platform import get_document_uom
-        doc_uom = get_document_uom(item)
-        _set(row, "uom", doc_uom["uom"])
-    else:
-        _set(row, "uom", None)
+    _set(row, "uom", values.stock_uom if values else None)
     _set(row, "_previous_uom", _get(row, "uom"))
     if not _get(row, "qty"):
         _set(row, "qty", 1)

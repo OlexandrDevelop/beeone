@@ -374,6 +374,7 @@ def on_change_item(doc, row=None):
         from beeone_app.products.platform import get_document_uom
         doc_uom = get_document_uom(item)
         _set(row, "uom_doctype", "UOM")
+        _set(row, "uom_doctype", doc_uom["uom_doctype"])
         _set(row, "uom", doc_uom["uom"])
         _set(row, "conversion_factor", doc_uom["conversion_factor"])
     else:

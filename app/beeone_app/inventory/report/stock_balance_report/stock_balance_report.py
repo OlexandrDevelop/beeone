@@ -22,7 +22,7 @@ REPORT = "Stock Balance Report"
 COST_RIGHT = "Бачити собівартість"
 STORAGE_TYPES = ("warehouse", "retail_store")
 DISPLAY_UOM_BASE = "Базова"
-DISPLAY_UOM_STORAGE = "Одиниця зберігання номенклатури"
+DISPLAY_UOM_STORAGE = "Для звітів"
 DISPLAY_UOM_VALUES = (DISPLAY_UOM_BASE, DISPLAY_UOM_STORAGE)
 
 # Grouping dimensions (docs "Групування"): up to 3 levels, the order is the user's.
@@ -291,7 +291,11 @@ def get_columns(filters=None):
         names += (*COST_MEASURES, "avg_cost")
     if filters.get("measures"):
         names = [n for n in names if n in filters.measures]
-    return [{"fieldname": "group", "label": "Group", "fieldtype": "Data", "width": 260}] + [column(n) for n in names]
+    head = [{"fieldname": "group", "label": "Group", "fieldtype": "Data", "width": 260}]
+    if filters.get("display_uom") == DISPLAY_UOM_STORAGE:
+        # T-3061: the quantities are in «Одиниця для звітів» of the item, the unit stands next to them (rows of an item)
+        head.append({"fieldname": "uom", "label": "Unit", "fieldtype": "Data", "width": 100})
+    return head + [column(n) for n in names]
 
 
 def _condition(filters, values):
@@ -357,20 +361,11 @@ def _query(filters):
     return frappe.db.sql(sql, values, as_dict=True)
 
 
-def _storage_factors(items):
-    """Base units in one storage unit of the item (its first enabled «Одиниця виміру»); 1 when it has none."""
-    if not items:
-        return {}
-    factors = {}
-    for row in frappe.get_all(
-        "Item UOM",
-        filters={"item": ["in", list(items)], "disabled": 0},
-        fields=["item", "conversion_factor"],
-        order_by="creation asc, name asc",
-    ):
-        if row.item not in factors and row.conversion_factor:
-            factors[row.item] = float(row.conversion_factor)
-    return factors
+def _report_factors(items):
+    """Base units in «Одиниця для звітів» of the item (T-3061); 1 when the field is empty."""
+    from beeone_app.products.platform import report_units
+
+    return {item: factor for item, (factor, _label) in report_units(items).items()}
 
 
 def _finish(row):
@@ -390,7 +385,7 @@ def _finish_avg(row):
 
 def _details(filters):
     rows = [dict(r) for r in _query(filters)]
-    factors = _storage_factors({r["item"] for r in rows}) if filters.display_uom == DISPLAY_UOM_STORAGE else {}
+    factors = _report_factors({r["item"] for r in rows}) if filters.display_uom == DISPLAY_UOM_STORAGE else {}
     rate = 1.0
     if filters.get("display_currency"):
         from beeone_app.company import currency_rates
@@ -484,6 +479,13 @@ def get_data(filters):
         row["_sort"] = item_names.get(row["item"]) or row["item"]
     details.sort(key=lambda r: (r["_sort"] or "").lower())
     data = _build_tree(details, levels, names)
+    if filters.display_uom == DISPLAY_UOM_STORAGE:
+        from beeone_app.products.platform import report_units
+
+        units = report_units({r["item"] for r in details})
+        for row in data:
+            if row.get("dimension") == "item" and row["path"].get("item") in units:
+                row["uom"] = units[row["path"]["item"]][1]
     depth = report_tones.depth(row["indent"] for row in data)
     for row in data:
         for name in (*QTY_MEASURES, *RESERVE_MEASURES):

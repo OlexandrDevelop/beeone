@@ -86,59 +86,118 @@ class Item(BeeOneCatalog):
     def clear_element_attributes(self):
         for name in (
             "item_type", "category", "stock_uom", "vat_rate", "service_code", "weight",
-            "standard_duration_hours", "min_stock", "order_multiple", "write_off_method",
-            "document_uom", "report_uom",
+            "standard_duration_hours", "min_stock", "order_multiple", "write_off_method", "document_uom", "report_uom",
         ):
             self.set(name, None)
+        self.set("uom_rows", [])
         for name in ("use_variants", "use_batches", "use_serial_numbers"):
             self.set(name, 0)
 
     def validate_element(self):
-        for name, label in ((“item_type”, “Тип номенклатури”), (“stock_uom”, “Одиниця виміру”), (“vat_rate”, “Ставка ПДВ”)):
+        for name, label in (("item_type", "Тип номенклатури"), ("stock_uom", "Одиниця виміру"), ("vat_rate", "Ставка ПДВ")):
             if not self.get(name):
-                frappe.throw(_(“Не заповнено поле „{0}””).format(_(label)), frappe.MandatoryError)
+                frappe.throw(_("Не заповнено поле „{0}“").format(_(label)), frappe.MandatoryError)
         if self.service_code:
             self.service_code = self.service_code.strip()
-            if self.item_type not in (“service”, “work”):
-                frappe.throw(_(“Код послуги допустимий лише для типів „Послуга” та „Робота””))
+            if self.item_type not in ("service", "work"):
+                frappe.throw(_("Код послуги допустимий лише для типів „Послуга“ та „Робота“"))
             if not SERVICE_CODE_RE.match(self.service_code):
-                frappe.throw(_(“Код послуги має формат NN.NN.NN”))
+                frappe.throw(_("Код послуги має формат NN.NN.NN"))
         self.validate_type_option()
         self.validate_document_and_report_uom()
-        if self.item_type != “stock”:
+        if self.item_type != "stock":
             # docs/номенклатура/номенклатура.md: for the types other than «Запас» the replenishment and write-off methods are empty
             self.replenishment_method = None
             self.write_off_method = None
             if self.use_batches:
-                frappe.throw(_(“Облік за партіями допустимий лише для типу „Запас””))
+                frappe.throw(_("Облік за партіями допустимий лише для типу „Запас“"))
             if self.use_serial_numbers:
-                frappe.throw(_(“Облік за серійними номерами допустимий лише для типу „Запас””))
-        if self.item_type == “bundle” and self.use_variants:
-            frappe.throw(_(“Облік за характеристиками не допустимий для типу „Набір””))
+                frappe.throw(_("Облік за серійними номерами допустимий лише для типу „Запас“"))
+        if self.item_type == "bundle" and self.use_variants:
+            frappe.throw(_("Облік за характеристиками не допустимий для типу „Набір“"))
 
     def validate_type_option(self):
-        “””«Набір» is offered only with the option «Набори» (checked when the type is set, not on every later save).”””
-        if self.item_type != “bundle”:
+        """«Набір» is offered only with the option «Набори» (checked when the type is set, not on every later save)."""
+        if self.item_type != "bundle":
             return
         previous = self.get_doc_before_save()
-        if previous and previous.item_type == “bundle”:
+        if previous and previous.item_type == "bundle":
             return
         from beeone_app.company.settings import is_enabled
 
-        if not is_enabled(“use_bundles”):
-            frappe.throw(_(“Тип „{0}” недоступний: вимкнено відповідну опцію”).format(_(“Набір”)))
+        if not is_enabled("use_bundles"):
+            frappe.throw(_("Тип „{0}“ недоступний: вимкнено відповідну опцію").format(_("Набір")))
 
     def validate_document_and_report_uom(self):
-        “””Validate document_uom and report_uom are either empty or point to this item's Item UOM records.”””
-        for field in (“document_uom”, “report_uom”):
-            uom_name = self.get(field)
-            if not uom_name:
+        """«Одиниця для документів» / «Одиниця для звітів»: empty (the base unit) or an enabled packing of this item."""
+        for field, label in (("document_uom", "Одиниця для документів"), ("report_uom", "Одиниця для звітів")):
+            packing = self.get(field)
+            if not packing:
                 continue
-            uom_doc = frappe.db.get_value(“Item UOM”, uom_name, [“item”], as_dict=True)
-            if not uom_doc:
-                frappe.throw(_(“Одиниця „{0}” не знайдена”).format(uom_name))
-            if uom_doc.item != self.name:
-                frappe.throw(_(“Одиниця „{0}” належить іншій номенклатурі”).format(uom_name))
+            values = frappe.db.get_value("Item UOM", packing, ["item", "disabled"], as_dict=True)
+            if not values or values["item"] != self.name:
+                frappe.throw(_("„{0}“: одиниця має бути базовою або упаковкою цієї номенклатури").format(_(label)))
+            if values.disabled:
+                frappe.throw(_("„{0}“: одиницю позначено на видалення").format(_(label)))
+
+    def onload(self):
+        """The tab «Одиниці виміру» shows the Item UOM records of the item."""
+        if not self.is_group and not self.is_new():
+            self.set_uom_rows()
+
+    def set_uom_rows(self):
+        self.set("uom_rows", [])
+        for packing in frappe.get_all(
+            "Item UOM",
+            filters={"item": self.name},
+            fields=["name", "uom", "conversion_factor", "weight", "volume", "disabled"],
+            order_by="creation asc",
+        ):
+            self.append(
+                "uom_rows",
+                {
+                    "item_uom": packing.name,
+                    "uom": packing.uom,
+                    "conversion_factor": packing.conversion_factor,
+                    "weight": packing.weight,
+                    "volume": packing.volume,
+                    "disabled": packing.disabled,
+                },
+            )
+
+    def on_update(self):
+        if not self.is_group:
+            self.save_uom_rows()
+
+    def save_uom_rows(self):
+        """The rows of «Одиниці виміру» are written to Item UOM (all its checks run); the rows themselves are not stored.
+
+        A row is never deleted: «Позначка на видалення» (`disabled`) of the Item UOM is the removal mark, so the references of
+        documents, prices and barcodes stay valid.
+        """
+        rows = list(self.get("uom_rows") or [])
+        for row in rows:
+            if row.item_uom:
+                packing = frappe.get_doc("Item UOM", row.item_uom)
+                if packing.item != self.name:
+                    frappe.throw(_("Одиниця „{0}“ належить іншій номенклатурі").format(row.item_uom))
+            else:
+                packing = frappe.new_doc("Item UOM")
+                packing.item = self.name
+            changed = packing.is_new()
+            for field in ("uom", "conversion_factor", "weight", "volume", "disabled"):
+                value = row.get(field)
+                if not changed and field in ("conversion_factor", "weight", "volume"):
+                    changed = abs(float(packing.get(field) or 0) - float(value or 0)) >= 0.0005
+                elif not changed:
+                    changed = (packing.get(field) or 0) != (value or 0)
+                packing.set(field, value)
+            if changed:
+                packing.flags.ignore_permissions = True
+                packing.save()
+        if rows:
+            frappe.db.delete("Item UOM Row", {"parent": self.name, "parenttype": "Item"})
+            self.set_uom_rows()
 
     def on_trash(self):
         if frappe.db.exists("Item", {"parent_item": self.name}):

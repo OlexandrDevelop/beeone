@@ -41,7 +41,7 @@ frappe.query_reports["Warehouse Stock Report"] = {
 		{ fieldname: "show_bins", label: __("Show Bins"), fieldtype: "Check", default: 1 },
 		{ fieldname: "show_pending", label: __("Show Pending"), fieldtype: "Check", default: 0 },
 		{ fieldname: "only_nonzero", label: __("Only Non-zero"), fieldtype: "Check", default: 1 },
-		{ fieldname: "display_uom", label: __("Display Unit"), fieldtype: "Select", options: "Базова\nОдиниця зберігання", default: "Базова" },
+		{ fieldname: "display_uom", label: __("Display Unit"), fieldtype: "Select", options: "Базова\nДля звітів", default: "Базова" },
 	],
 	// negative balances are red (docs "Оформлення"); the balance and the pending columns drill down
 	formatter(value, row, column, data, default_formatter) {

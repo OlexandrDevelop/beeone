@@ -93,7 +93,7 @@
       "fieldname": "display_uom",
       "label": "Display Unit",
       "fieldtype": "Select",
-      "options": "Базова\nОдиниця зберігання номенклатури",
+      "options": "Базова\nДля звітів",
       "default": "Базова"
     },
     {
