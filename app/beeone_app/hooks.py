@@ -563,6 +563,8 @@ jinja = {
 
 # PRD-15-1: the main print form of a document type opens first in the print menu
 print_main_formats = [*globals().get("print_main_formats", []), "beeone_app.sales.platform.print_main_formats"]
+# T-3066: main forms of purchase and warehouse documents (1C UTP)
+print_main_formats = [*print_main_formats, "beeone_app.onec_forms.stock_prints.print_main_formats"]
 # NOM-05: quick search of an item also by its barcode
 standard_queries = {**globals().get("standard_queries", {}), "Item": "beeone_app.products.item_search.search_link"}
 # ADM-01: supplied access profiles on a new site (an existing site: patch administration.setup_profiles.execute)

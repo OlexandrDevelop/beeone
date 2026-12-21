@@ -22,6 +22,7 @@ NADKHODZHENNIA = "nadkhodzhennia_nakladna.mxl"
 ZAMOVLENNIA = "zamovlennia_postachalnyku.mxl"
 POVERNENNIA_POSTACHALNYKU = "povernennia_postachalnyku.mxl"
 POVERNENNIA_VID_POKUPTSIA = "povernennia_vid_pokuptsia.mxl"
+ATT = "prykhid_vydatok_att.xml"
 
 
 # ------------------------------------------------------------------ рядки
@@ -54,7 +55,7 @@ def _grouped_rows(doc, table="inventory", discount=False):
         key = (r.item, r.get("item_variant"), r.get("batch"), r.get("uom"), flt(r.get("price")), r.get("vat_rate"),
                flt(r.get("discount_percent")) if discount else 0)
         if key not in groups:
-            groups[key] = frappe._dict(title=_item_title(r.item) + _series(r), uom=_uom_title(r), price=flt(r.get("price")),
+            groups[key] = frappe._dict(item=r.item, title=_item_title(r.item) + _series(r), uom=_uom_title(r), price=flt(r.get("price")),
                 discount_percent=key[-1], qty=0.0, amount=0.0, vat=0.0)
             rows.append(groups[key])
         g = groups[key]
@@ -119,17 +120,23 @@ def _head(title, supplier, supplier_fields, buyer, buyer_fields, contract):
     return parts
 
 
-def _table(doc, rows, packaging=(), discounts=False):
+def _table(doc, rows, packaging=(), discounts=False, code_column=None):
     """Шапка таблиці, рядки, Итого(Скидка), ИтогоНДС, таблиця зворотної тари, СуммаПрописью — однакові в процедурах
-    друку всіх чотирьох документів."""
+    друку всіх чотирьох документів. `code_column` — назва додаткової колонки «Код/Артикул» (області «…СКодом», код у
+    `r.code`; 1С `ВыводитьКоды`)."""
     vat = vat_counted(doc)
     includes = bool(doc.get("amount_includes_vat"))
     currency = doc.get("currency") or "UAH"
     head, line, total_area = ("ШапкаТаблицы", "Строка", "Итого")
+    if code_column:
+        head, line = "ШапкаСКодом", "СтрокаСКодом"
     if discounts:
         head, line, total_area = head + "Скидка", line + "Скидка", total_area + "Скидка"
     suffix = (" з " if includes else " без ") + "ПДВ" if vat else ""
-    parts = [(head, {"Цена": "Ціна" + suffix, "Сумма": "Сума" + suffix})]
+    head_params = {"Цена": "Ціна" + suffix, "Сумма": "Сума" + suffix}
+    if code_column:
+        head_params["Колонка"] = code_column
+    parts = [(head, head_params)]
     total = total_vat = total_discount = 0.0
     for i, r in enumerate(rows, 1):
         params = {"НомерСтроки": i, "Товар": r.title.strip(), "Количество": r.qty, "ЕдиницаЦены": r.uom,
@@ -137,6 +144,8 @@ def _table(doc, rows, packaging=(), discounts=False):
         discount = _discount_amount(r.amount, r.get("discount_percent")) if discounts else 0.0
         if discounts:
             params.update({"Скидка": discount, "СуммаБезСкидки": r.amount + discount})
+        if code_column:
+            params["КодАртикул"] = r.get("code") or ""
         parts.append((line, params))
         total += r.amount
         total_vat += r.vat
@@ -151,10 +160,14 @@ def _table(doc, rows, packaging=(), discounts=False):
             parts.append(("ИтогоНДС", {"ВсегоНДС": c.money(total + total_vat), "НДС": "Всього із ПДВ:"}))
     packaging_total = 0.0
     if packaging:
-        parts += [("Пробел", {}), ("ШапкаТаблицыТара", {})]
+        parts += [("Пробел", {}), ("ШапкаСКодомТара" if code_column else "ШапкаТаблицыТара",
+            {"Колонка": code_column} if code_column else {})]
         for i, r in enumerate(packaging, 1):
-            parts.append(("СтрокаТара", {"НомерСтроки": i, "Товар": r.title.strip(), "Количество": r.qty,
-                "ЕдиницаЦены": r.uom, "Цена": r.price, "Сумма": r.amount}))
+            params = {"НомерСтроки": i, "Товар": r.title.strip(), "Количество": r.qty,
+                "ЕдиницаЦены": r.uom, "Цена": r.price, "Сумма": r.amount}
+            if code_column:
+                params["КодАртикул"] = r.get("code") or ""
+            parts.append(("СтрокаСКодомТара" if code_column else "СтрокаТара", params))
             packaging_total += r.amount
         parts.append(("ИтогоТара", {"Всего": c.money(packaging_total)}))
     return parts, frappe._dict(total=total, vat_total=total_vat, vat=vat, includes=includes, currency=currency,
@@ -193,19 +206,54 @@ def receipt_parts(doc):
 
 
 # ------------------------------------------------------------------ Замовлення постачальнику
-def supplier_order_parts(doc):
-    """1С `ПечатьСчетаЗаказа("Заказ")`: рядки ТЧ Товары/Оборудование/Услуги, згруповані за номенклатурою, одиницею
-    й ціною в порядку першого рядка; підпис «Отримав» — відповідальний."""
+def _supplier_sku(counterparty, item):
+    """1С `РегистрСведений.НоменклатураКонтрагентов.АртикулНоменклатурыКонтрагента`: артикул постачальника — останнє
+    значення в цінах контрагента (`Counterparty Item Price.supplier_sku`)."""
+    found = frappe.get_all("Counterparty Item Price", filters={"counterparty": counterparty, "item": item,
+        "supplier_sku": ["is", "set"]}, fields=["supplier_sku"], order_by="period desc, creation desc", limit=1)
+    return found[0].supplier_sku if found else ""
+
+
+def _supplier_order(doc, supplier_data=False, corrected=False):
+    """1С `ПечатьСчетаЗаказа(Тип)` / `ПечатьСчетаЗаказаКорректировки("ЗаказКорректировка")`: рядки ТЧ, згруповані за
+    номенклатурою, одиницею й ціною в порядку першого рядка; підпис «Отримав» — відповідальний.
+    `supplier_data` («ЗаказПоДаннымПоставщика»): додаткова колонка «Артикул постачальника» (області «…СКодом») і назва
+    номенклатури постачальника (реєстру «Номенклатура контрагентів» з назвами в BeeOne немає — повна назва).
+    `corrected`: рядки замовлення + проведені «Корректировка заказа поставщику» (такого документа в BeeOne немає —
+    лише рядки замовлення); реквізити покупця доповнює «Платник податку на прибуток»."""
+    buyer_fields = "НомерСчета,Банк,МФО,/,ЮридическийАдрес,Телефоны,/,КодПоЕДРПОУ,КодПоДРФО,ИНН,НомерСвидетельства,"
+    if corrected:
+        buyer_fields += "/,ПлательщикНалогаНаПрибыль,"
     parts = _head(c.document_title(doc, "Замовлення постачальнику"),
         c.counterparty_info(doc.counterparty), "ФактическийАдрес,Телефоны,",
-        c.organization_info(doc.organization, doc.get("bank_account")),
-        "НомерСчета,Банк,МФО,/,ЮридическийАдрес,Телефоны,/,КодПоЕДРПОУ,КодПоДРФО,ИНН,НомерСвидетельства,",
-        doc.get("contract"))
-    table, totals = _table(doc, _grouped_rows(doc))
+        c.organization_info(doc.organization, doc.get("bank_account")), buyer_fields, doc.get("contract"))
+    rows = _grouped_rows(doc)
+    code_column = None
+    if supplier_data:
+        code_column = "Артикул\nпостачальника"
+        sku = {}
+        for r in rows:
+            r.code = sku.setdefault(r.item, _supplier_sku(doc.counterparty, r.item))
+    table, totals = _table(doc, rows, code_column=code_column)
     parts += table
     parts.append(_in_words(totals))
     parts.append(("Подписи", {"Отпустил": "", "Получил": c.person_position_name(employee=doc.get("responsible"))}))
     return parts
+
+
+def supplier_order_parts(doc):
+    """1С `ПечатьСчетаЗаказа("Заказ")`."""
+    return _supplier_order(doc)
+
+
+def supplier_order_supplier_data_parts(doc):
+    """1С `ПечатьСчетаЗаказа("ЗаказПоДаннымПоставщика")`."""
+    return _supplier_order(doc, supplier_data=True)
+
+
+def supplier_order_corrected_parts(doc):
+    """1С `ПечатьСчетаЗаказаКорректировки("ЗаказКорректировка")`."""
+    return _supplier_order(doc, corrected=True)
 
 
 # ------------------------------------------------------------------ Повернення постачальнику
@@ -245,9 +293,29 @@ def customer_return_parts(doc):
     return parts
 
 
+# «Список серійних номерів», «Бланк товарного наповнення», «… в цінах АТТ» і «Цінники / Етикетки» документів закупівель —
+# спільні форми `onec_forms/stock_prints.py` і `sales.py` (процедури 1С — спільні для документів)
+def att_income_parts(doc):
+    """`ЗаполнениеДокументов.НапечататьПриходРасходСРозничныхСкладовВЦенахАТТ(…, ЭтоПриход = Истина)` (Прибуткова накладна)."""
+    from beeone_app.onec_forms.sales import _att_parts
+
+    return _att_parts(doc, True)
+
+
+def att_expense_parts(doc):
+    """… `ЭтоПриход = Ложь` (Повернення постачальнику)."""
+    from beeone_app.onec_forms.sales import _att_parts
+
+    return _att_parts(doc, False)
+
+
 FORMS = {
     "purchase_receipt": (receipt_parts, NADKHODZHENNIA, None),
+    "purchase_receipt_att_income": (att_income_parts, ATT, None),
+    "supplier_return_att_expense": (att_expense_parts, ATT, None),
     "supplier_order": (supplier_order_parts, ZAMOVLENNIA, None),
+    "supplier_order_supplier_data": (supplier_order_supplier_data_parts, ZAMOVLENNIA, None),
+    "supplier_order_corrected": (supplier_order_corrected_parts, ZAMOVLENNIA, None),
     "supplier_return": (supplier_return_parts, POVERNENNIA_POSTACHALNYKU, None),
     "customer_return": (customer_return_parts, POVERNENNIA_VID_POKUPTSIA, None),
 }

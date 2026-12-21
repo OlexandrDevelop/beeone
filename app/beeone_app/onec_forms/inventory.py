@@ -13,6 +13,7 @@
 import frappe
 from frappe.utils import flt
 
+from beeone_app.inventory.storekeeper_prints import number_in_words_whole
 from beeone_app.onec_forms import common as c
 
 PEREMISHCHENNIA = "peremishchennia.mxl"
@@ -274,8 +275,94 @@ def surplus_parts(doc):
     return parts
 
 
+# ------------------------------------------------------------------ Інвентаризація товарів на складі
+AKT_INVENTARYZATSII = "akt_inventaryzatsii.xml"
+OPYS_M21 = "inventaryzatsiinyi_opys_m21.xml"
+
+
+def _count_rows(doc):
+    return [r for r in doc.get("inventory") or [] if r.get("item")]
+
+
+def stock_count_parts(doc):
+    """1С `ПечатьДокумента` (форма «Акт інвентаризації товарів на складі», макет «ИнвентаризацияТоваровНаСкладе»):
+    Заголовок, Поставщик (організація), ДопИнформация (склад, валюта), ШапкаТаблицы, Строка × N, Итого, СуммаПрописью,
+    Подписи (комісія — у документі BeeOne не ведеться, порожньо). Ціна — вартість одиниці (`unit_cost`); у НТТ 1С бере
+    роздрібну ціну — окремої роздрібної ціни в рядку інвентаризації немає. Кількість за обліком — `accounting_qty`,
+    фактична — `actual_qty`."""
+    currency = _print_currency()
+    org = c.organization_info(doc.organization)
+    parts = [
+        ("Заголовок", {"ТекстЗаголовка": c.document_title(doc, "Інвентаризація товарів на складі")}),
+        ("Поставщик", {
+            "ПредставлениеПоставщика": c.describe(org, "ПолноеНаименование,"),
+            "РеквизитыПоставщика": c.describe(org, "ЮридическийАдрес,Телефоны,/,КодПоЕДРПОУ,КодПоДРФО,ИНН,НомерСвидетельства,"),
+        }),
+    ]
+    for row in c.additional_info([("Склад:", _title("Business Unit", doc.get("warehouse"))), ("Валюта:", _currency_name(currency))]):
+        parts.append(("ДопИнформация", row))
+    parts.append(("ШапкаТаблицы", {}))
+    total = total_accounting = 0.0
+    rows = _count_rows(doc)
+    for i, r in enumerate(rows, 1):
+        price = flt(r.get("unit_cost"))
+        amount, accounting_amount = flt(r.get("actual_qty")) * price, flt(r.get("accounting_qty")) * price
+        parts.append(("Строка", {"НомерСтроки": i, "Товар": _goods(doc, r).rstrip(), "Количество": flt(r.get("actual_qty")),
+            "КоличествоПоУчету": flt(r.get("accounting_qty")), "ЕдиницаИзмерения": _uom_title(r), "Цена": price,
+            "Сумма": amount, "СуммаПоУчету": accounting_amount}))
+        total += amount
+        total_accounting += accounting_amount
+    parts.append(("Итого", {"Всего": c.money(total), "ВсегоПоУчету": c.money(total_accounting)}))
+    parts.append(("СуммаПрописью", {
+        "ИтоговаяСтрока": f"Всього найменувань {len(rows)}, на суму {_sum_text(total, currency)}.",
+        "СуммаПрописью": c.amount_in_words(total, currency),
+    }))
+    members = _commission()
+    parts.append(("Подписи", {k: members.get(k, "") for k in (
+        "ПредседательКомиссии", "ПервыйЧленКомиссии", "ВторойЧленКомиссии", "ТретийЧленКомиссии")}))
+    return parts
+
+
+def stock_count_m21_parts(doc):
+    """1С `ПечатьМ21` («Інвентаризаційний опис (М-21)», макет «ИнвентаризационнаяОпись_М21»): Шапка (організація, ЄДРПОУ,
+    дата, склад, матеріально відповідальна особа — відповідальна особа «Комірник» організації), ШапкаТаблицы, Строка × N
+    (номенклатурний номер — код номенклатури, ціна регл. — вартість одиниці), Подвал (кількість найменувань, дата; склад
+    комісії порожній)."""
+    from beeone_app.company.responsible import get_responsible
+
+    org = c.organization_info(doc.organization)
+    blank = " " * 16  # 1С `&ПустаяСтрока`
+    keeper = (get_responsible(doc.organization, "storekeeper", doc.posting_date) or {}).get("person_name") or ""
+    date = c.date_short(doc.posting_date)
+    parts = [
+        ("Шапка", {"НазваниеОрганизации": c.describe(org, "ПолноеНаименование,", False),
+            "ЕДРПОУОрганизации": c.describe(org, "КодПоЕДРПОУ,", False), "Дата": date,
+            "ПредставлениеСклада": _title("Business Unit", doc.get("warehouse")), "ДолжностьМатериальноОтветственного": blank,
+            "МатериальноОтветственный": keeper}),
+        ("ШапкаТаблицы", {}),
+    ]
+    rows = _count_rows(doc)
+    for i, r in enumerate(rows, 1):
+        parts.append(("Строка", {"НомерСтроки": r.get("idx") or i,
+            "НоменклатурныйНомер": frappe.db.get_value("Item", r.item, "item_code") or "",
+            "Товар": _item_title(r.item).rstrip(),
+            "Характеристика": _title("Item Variant", r.get("item_variant"), "variant_name") if r.get("item_variant") else "",
+            "ЕдиницаИзмерения": _uom_title(r), "Количество": flt(r.get("actual_qty")), "ЦенаРегл": flt(r.get("unit_cost"))}))
+    members = _commission()
+    parts.append(("Подвал", {
+        "КоличествоНаименований": len(rows), "КоличествоНаименованийПрописью": number_in_words_whole(len(rows)),
+        "ДолжностьПредседателяКомиссии": blank, "ПредседательКомиссии": members.get("ПредседательКомиссии", ""),
+        "ДолжностьПервогоЧленаКомиссии": "", "ПервыйЧленКомиссии": members.get("ПервыйЧленКомиссии", ""),
+        "ДолжностьВторогоЧленаКомиссии": "", "ВторойЧленКомиссии": members.get("ВторойЧленКомиссии", ""),
+        "ДолжностьТретьегоЧленаКомиссии": "", "ТретийЧленКомиссии": members.get("ТретийЧленКомиссии", ""),
+        "Дата": date}))
+    return parts
+
+
 FORMS = {
     "stock_transfer": (transfer_parts, PEREMISHCHENNIA, None),
     "stock_write_off": (write_off_parts, SPYSANNIA, None),
     "stock_surplus": (surplus_parts, OPRYBUTKUVANNIA, None),
+    "stock_count": (stock_count_parts, AKT_INVENTARYZATSII, None),
+    "stock_count_m21": (stock_count_m21_parts, OPYS_M21, None),
 }
