@@ -575,3 +575,15 @@ BASIS += [
         "when": {"asset_state": ["in_use"]},
     },
 ]
+
+
+# T-3068: the main print form of an asset document is the form of 1C UTP 1.2.76.1 (docs/компанія/друковані-форми-1с.md).
+def print_main_formats():
+    return {
+        "Asset Acquisition": "Форма ОЗ-1 (1С)",
+        "Asset Transfer": "Форма ОЗ-1 (упр. облік) (1С)",
+        "Asset Disposal": "Форма ОЗ-3(упр. облік) (1С)",
+        "Asset Modernization": "Форма ОЗ-2(упр. облік) (1С)",
+        "Special Wear Issue": "Відомість МШ-2 (1С)",
+        "Special Wear Writeoff": "Відомість МШ-8 (1С)",
+    }

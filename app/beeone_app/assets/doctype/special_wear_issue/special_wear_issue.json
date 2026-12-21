@@ -1,6 +1,7 @@
 {
  "doctype": "DocType",
  "name": "Special Wear Issue",
+ "default_print_format": "Відомість МШ-2 (1С)",
  "search_fields": "number",
  "show_title_field_in_link": 1,
  "title_field": "number",

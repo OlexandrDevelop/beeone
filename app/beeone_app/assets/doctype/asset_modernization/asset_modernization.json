@@ -1,6 +1,7 @@
 {
  "doctype": "DocType",
  "name": "Asset Modernization",
+ "default_print_format": "Форма ОЗ-2(упр. облік) (1С)",
  "search_fields": "number",
  "show_title_field_in_link": 1,
  "title_field": "number",

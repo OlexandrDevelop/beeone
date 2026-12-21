@@ -567,6 +567,9 @@ print_main_formats = [*globals().get("print_main_formats", []), "beeone_app.sale
 print_main_formats = [*print_main_formats, "beeone_app.onec_forms.stock_prints.print_main_formats"]
 # T-3067: main forms of money documents (1C UTP)
 print_main_formats = [*print_main_formats, "beeone_app.onec_forms.money.print_main_formats"]
+# T-3068: main forms of payroll and asset documents (1C UTP)
+print_main_formats = [*print_main_formats, "beeone_app.payroll.platform.print_main_formats",
+    "beeone_app.assets.platform.print_main_formats"]
 # NOM-05: quick search of an item also by its barcode
 standard_queries = {**globals().get("standard_queries", {}), "Item": "beeone_app.products.item_search.search_link"}
 # ADM-01: supplied access profiles on a new site (an existing site: patch administration.setup_profiles.execute)

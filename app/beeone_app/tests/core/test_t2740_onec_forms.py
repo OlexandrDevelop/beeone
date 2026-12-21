@@ -28,9 +28,12 @@ class TestOnecForms(BeeOneTestCase):
                 self.assertTrue(template(name).areas)
         for path in glob.glob(os.path.join(APP, "*", "print_format", "*_1c", "*_1c.json")):
             data = json.load(open(path))
-            form = re.search(r'onec_form\(doc, "([a-z_]+)"\)', data["html"]).group(1)
+            # one form, or a dispatch by the kind of the document: {"hire": "hire_p1_2008", ...}[doc.operation_kind] (T-3068)
+            used = re.findall(r'(?:onec_form\(doc, |: )"([a-z][a-z0-9_]+)"', data["html"])
             with self.subTest(print_format=data["name"]):
-                self.assertIn(form, registered)
+                self.assertTrue(used, data["html"])
+                for form in used:
+                    self.assertIn(form, registered)
                 self.assertEqual(frappe.get_meta(data["doc_type"]).default_print_format, data["name"])
 
     def _areas_exist(self, doc, form):

@@ -10,15 +10,23 @@ import frappe
 from beeone_app.onec_forms import build, onec_form
 from beeone_app.onec_forms.common import template
 from beeone_app.tests.base import BeeOneTestCase
+from beeone_app.tests.factories import make_tag
 from beeone_app.tests.factories.company import enable_options, make_business_unit, make_organization
 from beeone_app.tests.factories.payroll import (
+    make_earning_deduction_kind,
     make_employee,
     make_employee_history,
     make_individual,
     make_planned_earnings,
     make_position,
     make_work_schedule,
+    make_working_employee,
 )
+
+
+def nb(text):
+    """Number as the 1C format prints it: thousands are separated by a no-break space."""
+    return text.replace(" ", "\u00a0")
 
 
 class PrintCase(BeeOneTestCase):
@@ -41,12 +49,13 @@ class TestHrOrders(PrintCase):
         org = make_organization()
         individual = make_individual(last_name="Шевченко", first_name="Тарас", middle_name="Григорович")
         employee = make_employee(individual=individual.name, organization=org.name, employee_number="0042")
-        department = make_business_unit(unit_type="department", organization=org.name, title="Відділ збуту")
-        position = make_position(title="Менеджер з продажу")
+        tag = make_tag(4)
+        department = make_business_unit(unit_type="department", organization=org.name, title=f"Відділ збуту {tag}")
+        position = make_position(title=f"Менеджер з продажу {tag}")
         schedule = make_work_schedule()
         if kind != "hire":  # переведення й звільнення: працівник уже працює у «Відділі закупівель»
-            old_department = make_business_unit(unit_type="department", organization=org.name, title="Відділ закупівель")
-            old_position = make_position(title="Закупівельник")
+            old_department = make_business_unit(unit_type="department", organization=org.name, title=f"Відділ закупівель {tag}")
+            old_position = make_position(title=f"Закупівельник {tag}")
             make_employee_history(employee=employee.name, period="2026-01-01", department=old_department.name,
                 position=old_position.name, work_schedule=schedule.name)
             make_planned_earnings(employee=employee.name, period="2026-01-01", amount=10000)
@@ -85,8 +94,8 @@ class TestHrOrders(PrintCase):
         self.assertIn("Шевченко Тарас Григорович", html)
         self.assertIn("Відділ збуту", html)
         parts = dict(build(doc, "transfer_p5_1995")[1])["Форма"]
-        self.assertEqual(parts["ПрежнееПодразделение"], "Відділ закупівель")
-        self.assertEqual(parts["ПрежняяДолжность"], "Закупівельник")
+        self.assertTrue(parts["ПрежнееПодразделение"].startswith("Відділ закупівель"))
+        self.assertTrue(parts["ПрежняяДолжность"].startswith("Закупівельник"))
         self.assertEqual(parts["ПрежнийОкладТарифнаяСтавка"], 10000)
         self.assertEqual(parts["ОкладТарифнаяСтавка"], 12345.67)
         self.assertIn("Відділ закупівель", html)
@@ -103,3 +112,339 @@ class TestHrOrders(PrintCase):
         html = self.html(doc, "dismissal_p8_1995")
         self.assertIn("за угодою сторін", html)
         self.assertIn("Шевченко Тарас Григорович", html)
+
+
+class TestVacationForms(PrintCase):
+    def _vacation(self, kind="annual_main", date_from="2026-12-14", date_to="2026-12-27"):
+        enable_options("use_payroll")
+        org = make_organization()
+        individual = make_individual(last_name="Коваль", first_name="Ірина", middle_name="Олегівна", gender="female")
+        employee = make_employee(individual=individual.name, organization=org.name, employee_number="0107")
+        department = make_business_unit(unit_type="department", organization=org.name, title="Відділ кадрів")
+        position = make_position(title="Інспектор")
+        make_employee_history(employee=employee.name, period="2026-01-01", department=department.name,
+            position=position.name, work_schedule=make_work_schedule().name)
+        make_planned_earnings(employee=employee.name, period="2026-01-01", amount=15000)
+        doc = frappe.get_doc({"doctype": "Vacation", "organization": org.name, "employee": employee.name,
+            "vacation_kind": kind, "posting_date": "2026-12-10", "date_from": date_from, "date_to": date_to, "days": 14})
+        doc.insert(ignore_permissions=True)
+        return doc
+
+    def test_p3_2008(self):
+        doc = self._vacation()
+        html = self.html(doc, "vacation_p3_2008")
+        self.assertIn("Коваль Ірина Олегівна", html)
+        self.assertIn("щорічна основна", html)
+        self.assertIn("Відділ кадрів", html)
+        params = dict(build(doc, "vacation_p3_2008")[1])["Форма"]
+        # 14.12–27.12.2026: 14 календарних днів, свято 25.12 (ст. 73 КЗпП) всередині меж — у воєнний стан не виключається
+        self.assertEqual([params["Продолжительность1"], params["Продолжительность2"]], ["1", "4"])
+
+    def test_p6_1995(self):
+        doc = self._vacation(kind="annual_additional")
+        html = self.html(doc, "vacation_p6_1995")
+        self.assertIn("Коваль Ірина Олегівна", html)
+        params = dict(build(doc, "vacation_p6_1995")[1])["Форма"]
+        self.assertEqual(params["Продолжительность"], 0)
+        self.assertEqual(params["ПродолжительностьДоп"], 14)
+        self.assertEqual(params["Оклад"], 15000)
+
+
+class TestPayrollForms(PrintCase):
+    def _accrual(self):
+        from beeone_app.tests.factories.payroll import add_accrual_row, make_payroll_accrual
+
+        enable_options("use_payroll")
+        org = make_organization()
+        individual = make_individual(last_name="Мельник", first_name="Олег", middle_name="Іванович")
+        employee = make_working_employee(individual=individual.name, organization=org.name, employee_number="0201")
+        tax = lambda code: frappe.db.get_value("Tax Kind", {"code": code})
+        deduction = dict(is_taxable=0, in_ssc_base=0)
+        salary = make_earning_deduction_kind(calc_method="salary")
+        pit = make_earning_deduction_kind(earning_class="deduction", calc_method="pit", tax=tax("pit"),
+            rates=[{"valid_from": "2026-01-01", "rate_percent": 18}], **deduction)
+        levy = make_earning_deduction_kind(earning_class="deduction", calc_method="military_levy", tax=tax("military_levy"),
+            rates=[{"valid_from": "2026-01-01", "rate_percent": 5}], **deduction)
+        doc = make_payroll_accrual(organization=org.name)
+        add_accrual_row(doc, employee.name, salary.name, 10000)
+        doc.append("deductions", {"employee": employee.name, "earning_kind": pit.name, "base_amount": 10000, "amount": 1800})
+        doc.append("deductions", {"employee": employee.name, "earning_kind": levy.name, "base_amount": 10000, "amount": 500})
+        return doc
+
+    def test_pdfo(self):
+        doc = self._accrual()
+        html = self.html(doc, "accrual_pdfo")
+        self.assertIn(nb("1 800,00"), html)
+        self.assertNotIn("500,00", html)
+        self.assertIn("Мельник Олег Іванович", html)
+        self.assertIn("березень 2026", html)
+
+    def test_vz(self):
+        doc = self._accrual()
+        html = self.html(doc, "accrual_vz")
+        self.assertIn("500,00", html)
+        self.assertIn("Мельник Олег Іванович", html)
+
+    # -------------------------------------------------- Payroll Statement
+    def _statement(self, **values):
+        from beeone_app.tests.factories.payroll import add_statement_row, make_payroll_statement
+
+        enable_options("use_payroll")
+        org = make_organization()
+        doc = make_payroll_statement(organization=org.name, **values)
+        for last, number, amount in (("Бондар", "0301", 12000.5), ("Лисенко", "0302", 8000)):
+            employee = make_employee(organization=org.name, employee_number=number,
+                individual=make_individual(last_name=last, first_name="Андрій", middle_name="Петрович").name)
+            add_statement_row(doc, employee.name, amount, paid=amount)
+        doc.save(ignore_permissions=True)
+        return doc
+
+    def test_statement_forms(self):
+        doc = self._statement()
+        for form in ("statement", "statement_cash", "statement_old", "statement_cash_old"):
+            with self.subTest(form=form):
+                html = self.html(doc, form)
+                self.assertIn("Бондар Андрій Петрович", html)
+                self.assertIn("Лисенко Андрій Петрович", html)
+                self.assertIn(nb("12 000,50"), html)
+                self.assertIn(nb("20 000,50"), html)  # підсумок «Разом на аркуші»
+                self.assertIn("двадцять тисяч гривень 50 копійок".capitalize(), html)
+
+    def test_statement_bank_forms_take_card_rows(self):
+        doc = self._statement()
+        for form in ("statement_bank", "statement_bank_old"):
+            with self.subTest(form=form):
+                # виплата готівкою: у відомості «банк» рядків немає (1С: вибірка за способом виплати)
+                self.assertNotIn("Бондар", self.html(doc, form))
+
+    def test_statement_taxes(self):
+        from beeone_app.tests.factories.payroll import make_payroll_statement
+
+        enable_options("use_payroll")
+        accrual = self._accrual()
+        accrual.save(ignore_permissions=True)
+        self.assertEqual(frappe.db.count("Payroll Accrual Deduction", {"parent": accrual.name}), 2)
+        doc = make_payroll_statement(organization=accrual.organization, statement_kind="contributions")
+        doc.payroll_accrual = accrual.name  # the link is checked on save only; the form reads the accrual rows
+        html = self.html(doc, "statement_taxes")
+        self.assertIn("ПДФО", html)
+        self.assertIn(nb("1 800,00"), html)
+        with self.assertRaises(frappe.ValidationError):
+            onec_form(doc, "statement")
+
+
+DATE = "2026-03-15"
+
+
+def _new(doctype, **values):
+    return frappe.get_doc({"doctype": doctype, "posting_date": DATE, "posting_time": "10:00:00", **values}).insert(
+        ignore_permissions=True)
+
+
+class TestAssetForms(PrintCase):
+    def setUp(self):
+        super().setUp()
+        from beeone_app.company.settings import clear_settings_cache
+        from beeone_app.finance.data.management_accounts import ensure_management_accounts
+        from beeone_app.tests.factories.company import make_currency
+        from beeone_app.tests.factories.finance import make_business_line, make_income_expense_item
+
+        if not frappe.db.get_single_value("BeeOne Settings", "accounting_currency"):
+            frappe.db.set_single_value("BeeOne Settings", "accounting_currency", make_currency().name)
+        if not frappe.db.get_single_value("BeeOne Settings", "accounting_start_date"):
+            frappe.db.set_single_value("BeeOne Settings", "accounting_start_date", "2026-01-01")
+        frappe.db.set_single_value("BeeOne Settings", "use_fixed_assets", 1)
+        clear_settings_cache()
+        ensure_management_accounts()
+        self.org = make_organization(full_name="ТОВ «Основа»").name
+        self.dep_a = make_business_unit(unit_type="department", organization=self.org, title="Цех 1").name
+        self.dep_b = make_business_unit(unit_type="department", organization=self.org, title="Цех 2").name
+        self.line = make_business_line().name
+        self.expense = make_income_expense_item().name
+        self.employee = make_working_employee(organization=self.org, employee_number="0555",
+            individual=make_individual(last_name="Захарченко", first_name="Віктор", middle_name="Ігорович").name).name
+        frappe.db.set_value("Employee", self.employee, "hire_date", "2026-01-01")  # the choice of a holder checks it
+
+    def _acquire(self):
+        from beeone_app.tests.factories.assets import make_fixed_asset
+
+        asset = make_fixed_asset(asset_group="machinery", title="Верстат токарний", inventory_number="ІН-001",
+            serial_number="SN-77", manufacture_year=2020)
+        row = {"asset": asset.name, "cost": 1000, "opening_depreciation": 100, "commissioning_date": DATE,
+            "depreciation_method": "straight_line", "useful_life_months": 24, "liquidation_value": 10,
+            "income_expense_item": self.expense, "business_line": self.line}
+        doc = _new("Asset Acquisition", organization=self.org, operation_kind="from_investments",
+            department=self.dep_a, responsible=self.employee, assets=[row])
+        doc.submit()
+        return doc, asset
+
+    def test_oz1_acquisition(self):
+        doc, asset = self._acquire()
+        html = self.html(doc, "asset_acquisition_oz1")
+        self.assertIn("Введення в експлуатацію", html)
+        self.assertIn("Верстат токарний", html)
+        self.assertIn("ІН-001", html)
+        self.assertIn(nb("1 000,00"), html)
+        params = dict(build(doc, "asset_acquisition_oz1")[1])["ОЗ1"]
+        self.assertEqual((params["СчетДт"], params["СчетКт"]), ("104", "152"))  # Інструкція № 291: 104 «Машини», 152
+        self.assertEqual(params["ПервоначальнаяСтоимость"], 1000)
+        self.assertEqual(params["ПолучилФИО"], "Захарченко В. І.")
+
+    def test_oz1_transfer(self):
+        acq, asset = self._acquire()
+        doc = _new("Asset Transfer", organization=self.org, department_to=self.dep_b, responsible_to=self.employee,
+            assets=[{"asset": asset.name, "department_from": self.dep_a, "responsible_from": self.employee,
+                "department_to": self.dep_b, "responsible_to": self.employee}])
+        for form, accounting in (("asset_transfer_oz1_management", False), ("asset_transfer_oz1_accounting", True)):
+            with self.subTest(form=form):
+                html = self.html(doc, form)
+                self.assertIn("Внутр. перемі", html)
+                self.assertIn("Цех 1", html)
+                self.assertIn("Цех 2", html)
+                self.assertIn(nb("1 000,00"), html)  # первісна вартість з регістра «Майно»
+                self.assertEqual("Управлінський облік" in html, not accounting)
+        params = dict(build(doc, "asset_transfer_oz1_accounting")[1])["ОЗ1"]
+        self.assertEqual((params["СчетДт"], params["СчетКт"], params["ПервоначальнаяСтоимость"]), ("104", "104", 1000))
+
+    def test_oz3_disposal(self):
+        acq, asset = self._acquire()
+        doc = _new("Asset Disposal", organization=self.org, operation_kind="write_off", reason="Моральний знос",
+            income_expense_item=self.expense, business_line=self.line,
+            assets=[{"asset": asset.name, "department": self.dep_a, "cost": 1000, "depreciation_before": 100,
+                "final_depreciation": 0, "residual_value": 900}])
+        for form in ("asset_disposal_oz3_management", "asset_disposal_oz3_accounting"):
+            with self.subTest(form=form):
+                html = self.html(doc, form)
+                self.assertIn("Списання", html)
+                self.assertIn("Моральний знос", html)
+                self.assertIn(nb("900,00"), html)  # залишкова вартість
+                self.assertIn(nb("100,00"), html)  # знос
+        params = dict(build(doc, "asset_disposal_oz3_accounting")[1])["ОЗ3"]
+        # Інструкція № 291: Дт 976 «Списання необоротних активів», Кт 104; знос — 131
+        self.assertEqual((params["СчетДт"], params["СчетКт"], params["КодСчетаИАналитикиПоАмортизации"]),
+            ("976", "104", "131"))
+        self.assertEqual((params["ОстаточнаяСтоимость"], params["Амортизация"]), (900, 100))
+
+    def test_oz2_modernization(self):
+        acq, asset = self._acquire()
+        doc = _new("Asset Modernization", organization=self.org, asset=asset.name, amount=300)
+        for form in ("asset_modernization_oz2_management", "asset_modernization_oz2_accounting"):
+            with self.subTest(form=form):
+                html = self.html(doc, form)
+                self.assertIn("Верстат токарний", html)
+                self.assertIn(nb("300,00"), html)
+        params = dict(build(doc, "asset_modernization_oz2_accounting")[1])["ОЗ2"]
+        self.assertEqual((params["СчетДт"], params["СуммаМодернизацииИРемонта"]), ("104", 300))
+
+    # -------------------------------------------------- МШП
+    def _issue(self, posted=True):
+        from beeone_app.tests.factories.assets import make_special_wear_issue
+        from beeone_app.tests.factories.products import make_item
+
+        enable_options("use_payroll")
+        from beeone_app.tests.factories.ledger import make_ledger_account_mapping
+
+        item = make_item(item_name="Рукавиці робочі", full_name="Рукавиці робочі брезентові")
+        make_ledger_account_mapping(account_purpose="stock", organization=self.org, object_type="Item", object=item.name,
+            account="221")  # МШП на рахунку 22 (221)
+        doc = make_special_wear_issue(organization=self.org, warehouse=make_business_unit(unit_type="warehouse", organization=self.org).name,
+            employee=self.employee, department=self.dep_a, useful_life_months=6, posting_date=DATE, items=[
+            {"item": item.name, "quantity": 4}])
+        if posted:  # як після проведення: вартість рядка обчислює проведення (А1)
+            doc.items[0].cost = 480
+            doc.docstatus = 1
+        return doc
+
+    def test_msh2_msh7_m11_issue(self):
+        doc = self._issue()
+        for form, text in (("special_wear_issue_msh2", "Рукавиці робочі брезентові"),
+                ("special_wear_issue_msh7", "Рукавиці робочі брезентові"), ("special_wear_issue_m11", "Рукавиці робочі брезентові")):
+            with self.subTest(form=form):
+                html = self.html(doc, form)
+                self.assertIn(text, html)
+                self.assertIn("Захарченко", html)
+        m11 = onec_form(doc, "special_wear_issue_m11")
+        self.assertIn(nb("480,00"), m11)  # вартість (проведений документ)
+        self.assertIn(nb("120,00"), m11)  # ціна = 480 / 4
+        self.assertIn("Чотириста вісімдесят гривень".lower(), m11.lower())
+        draft = self._issue(posted=False)
+        self.assertNotIn("480,00", onec_form(draft, "special_wear_issue_m11"))  # чернетка — без вартості, як у 1С
+
+    def test_oz1_issue_is_empty_like_1c(self):
+        doc = self._issue()
+        self.assertEqual([p[0] for p in build(doc, "special_wear_issue_oz1")[1]], ["НетДанных"])
+        self.assertIn("У документі немає необоротних активів", self.html(doc, "special_wear_issue_oz1"))
+
+    def test_msh8_m11_msh7_writeoff(self):
+        from beeone_app.tests.factories.products import make_item
+
+        item = make_item(item_name="Каска захисна", full_name="Каска захисна будівельна")
+        doc = _new("Special Wear Writeoff", organization=self.org, employee=self.employee, department=self.dep_a,
+            reason="Зношення", business_line=self.line, items=[{"item": item.name, "quantity": 2}])
+        doc.append("allocations", {"issue_line": "ПЕ-1#1", "item": item.name, "quantity": 2, "cost": 300})
+        doc.docstatus = 1
+        for form in ("special_wear_writeoff_msh8", "special_wear_writeoff_msh7", "special_wear_writeoff_m11"):
+            with self.subTest(form=form):
+                html = self.html(doc, form)
+                self.assertIn("Каска захисна будівельна", html)
+        self.assertIn(nb("300,00"), onec_form(doc, "special_wear_writeoff_msh8"))
+        self.assertIn(nb("150,00"), onec_form(doc, "special_wear_writeoff_msh8"))  # ціна = 300 / 2
+        self.assertEqual([p[0] for p in build(doc, "special_wear_writeoff_oz3")[1]], ["НетДанных"])
+
+
+# doctype -> the print forms of 1C UTP 1.2.76.1 in the menu «Друк» (name of the form + « (1С)»), the first is the main one
+MENU = {
+    "Hire Transfer Dismissal": ["Форма П-1 (1С)", "Форма П-1 (від 09.10.1995) (1С)", "Форма П-5 (від 09.10.1995) (1С)",
+        "Форма П-4 (1С)", "Форма П-8 (від 09.10.1995) (1С)"],
+    "Vacation": ["Форма П3 (1С)", "Форма П6 (від 09.10.1995) (1С)"],
+    "Payroll Accrual": ["ПДФО (1С)", "Військовий збір (1С)"],
+    "Payroll Statement": ["Ведомость (1С)", "Відомість (каса) (1С)", "Відомість (банк) (1С)", "Відомість, стара версія (1С)",
+        "Відомість (каса), стара версія (1С)", "Відомість (банк), стара версія (1С)", "Податки та внески (1С)"],
+    "Asset Acquisition": ["Форма ОЗ-1 (1С)"],
+    "Asset Transfer": ["Форма ОЗ-1 (упр. облік) (1С)", "Форма ОЗ-1 (бух. облік) (1С)"],
+    "Asset Disposal": ["Форма ОЗ-3(упр. облік) (1С)", "Форма ОЗ-3(бух. облік) (1С)"],
+    "Asset Modernization": ["Форма ОЗ-2(упр. облік) (1С)", "Форма ОЗ-2(бух. облік) (1С)"],
+    "Special Wear Issue": ["Відомість МШ-2 (1С)", "Відомість МШ-7 (Передача спецодягу) (1С)",
+        "Накладная M-11 (Передача спецодягу) (1С)", "Форма ОЗ-1 (Передача спецодягу) (1С)"],
+    "Special Wear Writeoff": ["Відомість МШ-8 (1С)", "Відомість МШ-7 (Списання спецодягу) (1С)",
+        "Накладная M-11 (Списання спецодягу) (1С)", "Форма ОЗ-3 (Списання спецодягу) (1С)"],
+}
+# forms of BeeOne with a counterpart in 1C are replaced by the forms above (T-3064 rule: the menu of a document that exists
+# in UTP holds its 1C forms)
+DISABLED = ["hire_order", "transfer_order", "dismissal_order", "vacation_order", "payroll_sheet_print",
+    "payroll_summary_print", "payroll_statement_print", "payroll_bank_list", "special_wear_issue_sheet",
+    "special_wear_writeoff_act", "asset_modernization_act"]
+
+
+class TestMenu(BeeOneTestCase):
+    def test_menu_has_the_forms_of_1c_and_the_main_one_first(self):
+        from beeone_app.company.printing import list_formats, main_format
+
+        for doctype, names in MENU.items():
+            with self.subTest(doctype=doctype):
+                formats = list_formats(doctype)
+                for name in names:
+                    self.assertIn(name, formats)
+                    self.assertEqual(frappe.db.get_value("Print Format", name, "doc_type"), doctype)
+                self.assertEqual(main_format(doctype), names[0])
+                self.assertEqual(formats[0], names[0])
+                self.assertEqual(frappe.get_meta(doctype).default_print_format, names[0])
+
+    def test_forms_of_beeone_without_1c_counterpart_are_off(self):
+        for name in DISABLED:
+            with self.subTest(form=name):
+                self.assertEqual(frappe.db.get_value("Print Format", name, "disabled"), 1)
+
+    def test_forms_without_counterpart_in_utp_stay(self):
+        # the timesheet П-5 is a report of 1C (ТиповаяФормаП5, not in the dump), the rest has no 1C document
+        for name in ("timesheet_print", "average_earnings_calc", "special_wear_return_act", "asset_revaluation_act"):
+            self.assertEqual(frappe.db.get_value("Print Format", name, "disabled"), 0, name)
+
+    def test_main_form_of_hire_transfer_dismissal_follows_the_kind(self):
+        from beeone_app.company.printing import render
+
+        for kind, text in (("hire", "Типова форма N П-1"), ("transfer", "П-5"), ("dismissal", "про припинення трудового")):
+            with self.subTest(kind=kind):
+                doc = TestHrOrders("test_p1_2008")._hr(kind, **({"dismissal_reason": "за угодою сторін"} if kind == "dismissal" else {}))
+                html = render(doc, "Форма П-1 (1С)")
+                self.assertIn(text, html)

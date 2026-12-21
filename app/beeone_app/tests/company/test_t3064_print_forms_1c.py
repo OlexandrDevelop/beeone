@@ -68,9 +68,9 @@ class TestT3064PrintForms1C(BeeOneTestCase):
             self.assertEqual(frappe.db.get_value("Print Format", name, "disabled"), 0, name)
 
     def test_doctype_without_utp_counterpart_keeps_its_forms(self):
-        doctype = "Asset Modernization"
+        doctype = "Asset Revaluation"  # T-3068: «Модернізація майна» (МодернизацияОС) now has the 1C forms ОЗ-2
         all_forms = set(frappe.get_all("Print Format", filters={"doc_type": doctype}, pluck="name"))
-        self.assertIn("asset_modernization_act", all_forms)
+        self.assertIn("asset_revaluation_act", all_forms)
         self.assertEqual(set(list_formats(doctype)), all_forms)
         self.assertEqual(frappe.db.count("Print Format", {"doc_type": doctype, "disabled": 1}), 0)
 

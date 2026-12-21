@@ -180,3 +180,13 @@ DESK['payroll'].extend([
 
 # T-2596: the report «Розрахунки з ПФУ за лікарняними».
 DESK['payroll'].append({'doctype': 'PFU Sick Leave Settlements', 'subsection': 'Звіти', 'column': 'reps'})
+
+
+# T-3068: the main print form of a payroll document is the form of 1C UTP 1.2.76.1 (docs/компанія/друковані-форми-1с.md).
+def print_main_formats():
+    return {
+        "Hire Transfer Dismissal": "Форма П-1 (1С)",
+        "Vacation": "Форма П3 (1С)",
+        "Payroll Accrual": "ПДФО (1С)",
+        "Payroll Statement": "Ведомость (1С)",
+    }
