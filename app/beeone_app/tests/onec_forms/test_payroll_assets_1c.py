@@ -311,10 +311,10 @@ class TestAssetForms(PrintCase):
             individual=make_individual(last_name="Захарченко", first_name="Віктор", middle_name="Ігорович").name).name
         frappe.db.set_value("Employee", self.employee, "hire_date", "2026-01-01")  # the choice of a holder checks it
 
-    def _acquire(self):
+    def _acquire(self, title="Верстат токарний", inventory="ІН-001"):
         from beeone_app.tests.factories.assets import make_fixed_asset
 
-        asset = make_fixed_asset(asset_group="machinery", title="Верстат токарний", inventory_number="ІН-001",
+        asset = make_fixed_asset(asset_group="machinery", title=title, inventory_number=inventory,
             serial_number="SN-77", manufacture_year=2020)
         row = {"asset": asset.name, "cost": 1000, "opening_depreciation": 100, "commissioning_date": DATE,
             "depreciation_method": "straight_line", "useful_life_months": 24, "liquidation_value": 10,
@@ -370,6 +370,35 @@ class TestAssetForms(PrintCase):
         self.assertEqual((params["СчетДт"], params["СчетКт"], params["КодСчетаИАналитикиПоАмортизации"]),
             ("976", "104", "131"))
         self.assertEqual((params["ОстаточнаяСтоимость"], params["Амортизация"]), (900, 100))
+
+    def test_inventory_forms(self):
+        acq, asset = self._acquire()
+        missing = self._acquire("Прес гідравлічний", "ІН-002")[1]
+        doc = _new("Asset Count", organization=self.org, department=self.dep_a, responsible=self.employee,
+            commission_head=self.employee, basis="наказ № 5",
+            assets=[{"asset": asset.name, "department": self.dep_a, "responsible": self.employee, "accounting_qty": 1,
+                "actual_qty": 1, "residual_value": 900},
+                {"asset": missing.name, "department": self.dep_a, "responsible": self.employee, "accounting_qty": 1,
+                "actual_qty": 0, "residual_value": 900}])
+        listing = self.html(doc, "asset_count_listing")
+        self.assertIn("Верстат токарний", listing)
+        self.assertIn(nb("2 000"), listing)  # за обліком: 2 × 1 000 (колонка без копійок)
+        self.assertIn(nb("1 000"), listing)  # фактично: 1 засіб
+        self.assertIn("2020", listing)
+        self.assertIn("Захарченко В. І.", listing)
+        totals = [p[1] for p in build(doc, "asset_count_listing")[1] if p[0] == "Итоги"][0]
+        self.assertEqual((totals["КоличествоПорядковыхНомеровПрописью"], totals["КоличествоФактическоеПрописью"],
+            totals["КоличествоПрописью"]), ("два", "один", "два"))
+        self.assertIn("Одна тисяча гривень", totals["СтоимостьФактическаяПрописью"])
+        foot = [p for p in build(doc, "asset_count_reconciliation")[1] if p[0] == "ПодвалТаблицы"][0][1]
+        # нестача: 1 засіб на 1 000,00, надлишку немає
+        self.assertEqual((foot["ИтогНедостачаКоличество"], foot["ИтогНедостачаСтоимость"], foot["ИтогИзлишекКоличество"]),
+            (1, 1000, 0))
+        self.assertIn(nb("1 000"), self.html(doc, "asset_count_reconciliation"))
+        self.assertIn("Захарченко", self.html(doc, "asset_count_reconciliation_old"))
+        self.assertIn("наказ № 5", self.html(doc, "asset_count_order"))
+        for form in ("asset_count_oz9_management", "asset_count_oz9_accounting"):
+            self.assertIn("Верстат токарний", self.html(doc, form))
 
     def test_oz2_modernization(self):
         acq, asset = self._acquire()
@@ -451,6 +480,8 @@ MENU = {
     "Asset Transfer": ["Форма ОЗ-1 (упр. облік) (1С)", "Форма ОЗ-1 (бух. облік) (1С)"],
     "Asset Disposal": ["Форма ОЗ-3(упр. облік) (1С)", "Форма ОЗ-3(бух. облік) (1С)"],
     "Asset Modernization": ["Форма ОЗ-2(упр. облік) (1С)", "Форма ОЗ-2(бух. облік) (1С)"],
+    "Asset Count": ["Інвентаризаційний опис (1С)", "Звіряльна відомість (1С)", "(застар.) Порівнювальна відомість (1С)",
+        "Наказ (1С)", "Форма ОЗ-9(упр. облік) (1С)", "Форма ОЗ-9(бух. облік) (1С)"],
     "Special Wear Issue": ["Відомість МШ-2 (1С)", "Відомість МШ-7 (Передача спецодягу) (1С)",
         "Накладная M-11 (Передача спецодягу) (1С)", "Форма ОЗ-1 (Передача спецодягу) (1С)"],
     "Special Wear Writeoff": ["Відомість МШ-8 (1С)", "Відомість МШ-7 (Списання спецодягу) (1С)",

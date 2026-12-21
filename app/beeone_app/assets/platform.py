@@ -586,4 +586,5 @@ def print_main_formats():
         "Asset Modernization": "Форма ОЗ-2(упр. облік) (1С)",
         "Special Wear Issue": "Відомість МШ-2 (1С)",
         "Special Wear Writeoff": "Відомість МШ-8 (1С)",
+        "Asset Count": "Інвентаризаційний опис (1С)",
     }
