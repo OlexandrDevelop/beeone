@@ -15,6 +15,8 @@
   "item_type",
   "category",
   "stock_uom",
+  "document_uom",
+  "report_uom",
   "vat_rate",
   "vat_benefit_code",
   "customs_code",
@@ -104,6 +106,20 @@
    "label": "Stock UOM",
    "options": "UOM",
    "mandatory_depends_on": "eval:!doc.is_group",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "document_uom",
+   "fieldtype": "Link",
+   "label": "Unit for Documents",
+   "options": "Item UOM",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "report_uom",
+   "fieldtype": "Link",
+   "label": "Unit for Reports",
+   "options": "Item UOM",
    "depends_on": "eval:!doc.is_group"
   },
   {

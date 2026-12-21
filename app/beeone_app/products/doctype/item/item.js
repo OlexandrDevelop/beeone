@@ -36,6 +36,11 @@ frappe.ui.form.on("Item", {
 					fields: ["item_name", "item_type", "parent_item", "full_name", "sku", "stock_uom", "category", "vat_rate", "customs_code", "service_code", "item_code", "disabled"],
 				},
 				{
+					key: "uom",
+					label: "Одиниці виміру",
+					fields: ["document_uom", "report_uom"],
+				},
+				{
 					key: "stock",
 					label: "Облік і поповнення",
 					fields: [
@@ -50,6 +55,8 @@ frappe.ui.form.on("Item", {
 			totals: [],
 		};
 		frm.set_query("parent_item", () => ({ filters: { is_group: 1, name: ["!=", frm.doc.name || ""] } }));
+		frm.set_query("document_uom", () => ({ filters: { item: frm.doc.name } }));
+		frm.set_query("report_uom", () => ({ filters: { item: frm.doc.name } }));
 	},
 
 	refresh(frm) {
