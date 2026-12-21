@@ -178,10 +178,17 @@ class TestPayrollForms(PrintCase):
             rates=[{"valid_from": "2026-01-01", "rate_percent": 18}], **deduction)
         levy = make_earning_deduction_kind(earning_class="deduction", calc_method="military_levy", tax=tax("military_levy"),
             rates=[{"valid_from": "2026-01-01", "rate_percent": 5}], **deduction)
+        ssc = make_earning_deduction_kind(earning_class="employer_contribution", calc_method="ssc", tax=tax("ssc"),
+            rates=[{"valid_from": "2026-01-01", "rate_percent": 22}], **deduction)
+        alimony = make_earning_deduction_kind(earning_class="deduction", calc_method="fixed", title="Аліменти", **deduction)
         doc = make_payroll_accrual(organization=org.name)
         add_accrual_row(doc, employee.name, salary.name, 10000)
-        doc.append("deductions", {"employee": employee.name, "earning_kind": pit.name, "base_amount": 10000, "amount": 1800})
-        doc.append("deductions", {"employee": employee.name, "earning_kind": levy.name, "base_amount": 10000, "amount": 500})
+        doc.append("contributions", {"employee": employee.name, "earning_kind": ssc.name, "base_amount": 10000, "rate_percent": 22,
+            "amount": 2200, "department": doc.accruals[0].department, "business_line": doc.accruals[0].business_line,
+            "income_expense_item": doc.accruals[0].income_expense_item})
+        doc.append("deductions", {"employee": employee.name, "earning_kind": alimony.name, "base_amount": 10000, "rate_percent": 10, "amount": 1000})
+        doc.append("deductions", {"employee": employee.name, "earning_kind": pit.name, "base_amount": 10000, "rate_percent": 18, "amount": 1800})
+        doc.append("deductions", {"employee": employee.name, "earning_kind": levy.name, "base_amount": 10000, "rate_percent": 5, "amount": 500})
         return doc
 
     def test_pdfo(self):
@@ -257,12 +264,17 @@ class TestPayrollForms(PrintCase):
         enable_options("use_payroll")
         accrual = self._accrual()
         accrual.save(ignore_permissions=True)
-        self.assertEqual(frappe.db.count("Payroll Accrual Deduction", {"parent": accrual.name}), 2)
+        self.assertEqual(frappe.db.count("Payroll Accrual Deduction", {"parent": accrual.name}), 3)
         doc = make_payroll_statement(organization=accrual.organization, statement_kind="contributions")
         doc.payroll_accrual = accrual.name  # the link is checked on save only; the form reads the accrual rows
         html = self.html(doc, "statement_taxes")
         self.assertIn("ПДФО", html)
-        self.assertIn(nb("1 800,00"), html)
+        self.assertIn(nb("1 800,00"), html)  # ПДФО 18 % від 10 000,00
+        self.assertIn(nb("2 200,00"), html)  # ЄСВ 22 % від 10 000,00
+        self.assertIn(nb("500,00"), html)  # військовий збір 5 %
+        self.assertEqual(html.count(nb("10 000,00")), 3)  # бази ПДФО, ВЗ, ЄСВ
+        self.assertNotIn("Аліменти", html)  # 1С виводить лише податки й внески
+        self.assertNotIn(nb("1 000,00"), html)
         with self.assertRaises(frappe.ValidationError):
             onec_form(doc, "statement")
 

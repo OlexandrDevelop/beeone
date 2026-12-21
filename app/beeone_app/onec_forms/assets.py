@@ -210,12 +210,13 @@ def _oz3(doc, accounting):
         cost, wear = flt(row.cost), flt(row.depreciation_before) + flt(row.final_depreciation)
         if not cost:  # чернетка: вартість і знос з регістра до документа
             cost, wear = _balance(doc, row.asset)
+        residual = flt(row.residual_value) or cost - wear  # як СМ-2/СМ-3 проводок (postings/assets.py `_residual`)
         _mol_code, place, _resp = _mol(doc, row.asset)
         cost_account, wear_account = _account_titles(row.asset)
         params = {
             **_oz_header(doc, info, accounting),
             "ВидОперации": "Списання", "СдалоПодразделение": _title("Business Unit", row.get("department")) or place,
-            "ОстаточнаяСтоимость": cost - wear, "Амортизация": wear,
+            "ОстаточнаяСтоимость": residual, "Амортизация": wear,
             "ИнвентарныйНомер": asset.get("inventory_number") or "", "ЗаводскойНомер": asset.get("serial_number") or "",
             "ГодВыпуска": _year(asset), "ДатаВвода": _commissioning_date(doc, row.asset),
             "НаименованиеОС": asset.get("full_name") or asset.get("title") or row.asset,

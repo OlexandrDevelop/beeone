@@ -374,8 +374,10 @@ def _vacation_class(doc):
 def _vacation_data(doc):
     """Спільна частина `ПечатьП3` і `ПечатьП6`: дні (календарні без свят між межами), види, межі «Всього»."""
     start, end = getdate(doc.date_from), getdate(doc.date_to)
-    days = (end - start).days + 1 - _holidays_inside(start, end)
     kind = _vacation_class(doc)
+    # ЗУ «Про відпустки» ст. 5: святкові дні не враховуються лише в щорічній і додаткових відпустках
+    holidays = _holidays_inside(start, end) if kind != "unpaid" else 0
+    days = (end - start).days + 1 - holidays
     return {"annual": days if kind == "annual" else 0, "additional": days if kind != "annual" else 0, "start": start,
         "end": end, "kind": kind}
 
@@ -654,10 +656,14 @@ def statement_taxes_parts(doc):
     chief = get_responsible(doc.organization, "chief_accountant", doc.posting_date) or {}
     accrual = frappe.get_doc("Payroll Accrual", doc.payroll_accrual) if doc.get("payroll_accrual") else None
     lines = {}
-    for table in ("deductions", "contributions"):
+    # 1С: лише «Взносы», «ВзносыФОТ», «НДФЛ» — податки й внески; аліменти, профспілкові внески, виконавчі листи не виводяться
+    for table, methods in (("deductions", ("pit", "military_levy")), ("contributions", ("ssc",))):
         for row in (accrual.get(table) if accrual else None) or []:
-            title = frappe.db.get_value("Earning Deduction Kind", row.earning_kind, "title") or ""
-            if frappe.db.get_value("Earning Deduction Kind", row.earning_kind, "calc_method") == "pit":
+            kind = frappe.db.get_value("Earning Deduction Kind", row.earning_kind, ["title", "calc_method"], as_dict=True) or {}
+            if kind.get("calc_method") not in methods:
+                continue
+            title = kind.get("title") or ""
+            if kind.get("calc_method") == "pit":
                 title = "ПДФО"  # 1С: СтатьяНалоговойДекларации = "НДФЛ" → НСтр uk «ПДФО»
             base, amount = lines.get(title, (0.0, 0.0))
             lines[title] = (base + flt(row.base_amount), amount + flt(row.amount))
