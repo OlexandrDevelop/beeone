@@ -293,3 +293,120 @@ class TestReportUnits(BeeOneTestCase):
         self.assertEqual(compose.report_unit_label(plain.name), plain.stock_uom)
         base = compose._scale([dict(r) for r in rows], 1, 1.0)
         self.assertEqual([r["qty"] for r in base], [24, 5])
+
+
+class TestPostedDocumentsInBoxes(BeeOneTestCase):
+    """AC3: a document in the unit for documents posts base units to the registers; the amount is price × factor.
+
+    Example: a piece costs 10; the box is 12 pieces, the price of the row is 120 per box, 2 boxes = 240.
+    """
+
+    module = "Sales"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        from beeone_app.tests.factories.closing import ensure_closing_data
+
+        ensure_closing_data()
+        frappe.db.commit()
+
+    def setUp(self):
+        from beeone_app.tests.factories.closing import _enable_accounting
+        from beeone_app.tests.factories.company import make_accounting_policy, make_business_unit, make_organization
+        from beeone_app.tests.factories.products import make_vat_rate
+
+        self.organization = make_organization().name
+        _enable_accounting(self.organization)
+        make_accounting_policy(organization=self.organization, cost_method="fifo")
+        self.warehouse = make_business_unit(unit_type="warehouse").name
+        self.no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or make_vat_rate(vat_kind="not_object", rate=0).name
+        self.item = make_item(vat_rate=self.no_vat)
+        self.box = make_item_uom(item=self.item.name, conversion_factor=12)
+        self.item.document_uom = self.box.name
+        self.item.save(ignore_permissions=True)
+
+    def _box_row(self, qty, price):
+        amount = qty * price
+        return {
+            "item": self.item.name, "qty": qty, "uom_doctype": "Item UOM", "uom": self.box.name, "conversion_factor": 12,
+            "price": price, "amount": amount, "vat_rate": self.no_vat, "vat_amount": 0, "total": amount,
+        }
+
+    def _stock(self, doctype, name):
+        qty = sum(r.qty for r in frappe.get_all("Stock In Warehouses", {"registrar_type": doctype, "registrar": name}, ["qty"]))
+        amount = sum(r.amount for r in frappe.get_all("Stock", {"registrar_type": doctype, "registrar": name}, ["amount"]))
+        return qty, amount
+
+    def test_sales_shipment_of_two_boxes(self):
+        """Receipt 30 pieces for 300 (10 each). Shipment 2 boxes × 120 = 240: the register gives −24 pieces, the cost 240."""
+        from beeone_app.tests.factories.sales import make_sales_shipment
+        from datetime import date, datetime, timedelta
+        from frappe.beeone.registers.posting import Moment
+        from beeone_app.tests.factories.inventory import put_record
+
+        moment = Moment(date(2026, 6, 1), timedelta(0), datetime(2026, 6, 1), "AAA")
+        dims = {"organization": self.organization, "warehouse": self.warehouse, "item": self.item.name, "qty": 30}
+        put_record("Stock In Warehouses", "receipt", moment=moment, bin="", **dims)
+        put_record("Stock", "receipt", moment=moment, amount=300, **dims)
+
+        shipment = make_sales_shipment(
+            rows=[self._box_row(2, 120)], organization=self.organization, warehouse=self.warehouse, submit=True,
+            posting_date="2026-06-15",
+        )
+        qty, amount = self._stock("Sales Shipment", shipment.name)
+        self.assertEqual((qty, amount), (-24, -240))
+        self.assertEqual(shipment.inventory[0].amount, 240)
+        sales = frappe.get_all("Sales Register", {"registrar_type": "Sales Shipment", "registrar": shipment.name}, ["qty", "amount", "cost"])
+        self.assertEqual((sum(r.qty for r in sales), sum(r.amount for r in sales), sum(r.cost for r in sales)), (24, 240, 240))
+
+    def test_purchase_receipt_of_two_boxes(self):
+        """Receipt 2 boxes × 120 = 240: +24 pieces, the stock cost 240 (10 per piece)."""
+        from beeone_app.tests.factories.purchases import make_purchase_receipt
+
+        receipt = make_purchase_receipt(
+            organization=self.organization, warehouse=self.warehouse, inventory=[self._box_row(2, 120)],
+            vat_taxation="not_taxable",
+        )
+        receipt.submit()
+        qty, amount = self._stock("Purchase Receipt", receipt.name)
+        self.assertEqual((qty, amount), (24, 240))
+
+    def test_bundle_component_price_is_per_component_unit(self):
+        """A set with the document unit «box» is expanded: the component (2 pcs, base price 10) costs 10 per piece, 20 for 2."""
+        from beeone_app.sales.doctype.sales_shipment import sales_shipment_items_form as form
+        from beeone_app.tests.factories.products import make_item_bundle
+
+        pricing = form.pricing
+
+        component = make_item(vat_rate=self.no_vat)
+        component_box = make_item_uom(item=component.name, conversion_factor=12)
+        component.document_uom = component_box.name  # the row first takes the box (factor 12, price 120), then the component unit
+        component.save(ignore_permissions=True)
+        bundle = make_item_bundle(components=[{"component": component.name, "qty": 2, "uom": component.stock_uom, "conversion_factor": 1}])
+        with patch.object(pricing, "price_for_row", side_effect=lambda doc, row: (10.0 * float(pricing._get(row, "conversion_factor") or 1), None)):
+            doc = frappe.get_doc({"doctype": "Sales Shipment"})
+            row = doc.append("inventory", {"item": bundle.name, "qty": 1})
+            created = form.expand_bundle(doc, row)
+        (new,) = created
+        self.assertEqual((new.uom_doctype, new.uom, new.conversion_factor, new.qty), ("UOM", component.stock_uom, 1, 2))
+        self.assertEqual((new.price, new.amount), (10, 20))
+
+
+class TestStockCountStaysInBaseUnit(BeeOneTestCase):
+    """Stock count: 5 pieces on hand, the document unit is the box of 12 — the row stays in pieces (no 0.417 box residue)."""
+
+    module = "Inventory"
+
+    def test_row_is_in_the_base_unit(self):
+        from beeone_app.inventory.doctype.stock_count import stock_count_form as form
+
+        item, box = _item_with_box(12)
+        item.document_uom = box.name
+        item.save(ignore_permissions=True)
+        row = SimpleNamespace(item=item.name)
+        with patch.object(form, "_read_row_balance"), patch.object(form, "_read_row_cost"), patch.object(form, "recalc_row"):
+            form.fill_row_by_item(frappe._dict(), row)
+        self.assertEqual((row.uom_doctype, row.uom, row.conversion_factor), ("UOM", item.stock_uom, 1))
+        # in pieces the shortage is exactly 5; in boxes it would be round(5 / 12, 3) × 12 = 5.004
+        self.assertEqual(round(5 / 12, 3) * 12, 5.004)

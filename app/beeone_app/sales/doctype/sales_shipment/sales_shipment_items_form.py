@@ -215,8 +215,12 @@ def expand_bundle(doc, row):
             price, _warning = pricing.price_for_row(doc, new)
             pricing._set(new, "price", price)
         if component.uom:
+            # the unit of the component is a classifier unit with its own factor, not the packing of the document unit
+            pricing._set(new, "uom_doctype", "UOM")
             pricing._set(new, "uom", component.uom)
-        pricing._set(new, "conversion_factor", component.conversion_factor or 1)
+            pricing._set(new, "conversion_factor", component.conversion_factor or 1)
+            price, _warning = pricing.price_for_row(doc, new)  # base price × the factor of the component
+            pricing._set(new, "price", price)
         pricing._set(new, "qty", (component.qty or 1) * (pricing._get(row, "qty") or 1))
         pricing.recalc_row(doc, new)
         created.append(new)
