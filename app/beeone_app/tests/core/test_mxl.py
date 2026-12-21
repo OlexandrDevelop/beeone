@@ -91,7 +91,10 @@ class TestParse(unittest.TestCase):
 		self.assertEqual(self.skl.lines[0], mxl.Line(1, 2))
 		self.assertEqual(self.skl.page.orientation, "portrait")
 		self.assertEqual(self.ttn.page.orientation, "landscape")
-		self.assertTrue(self.ttn.page.fit_to_width)
+		# the template itself is not "fit to page" (key 3 of the print settings is "collate", fitToPage is key 12): the
+		# module passes fit_to_width=True; margins: top/bottom 10, left/right 0 for the warehouse form (T-3063)
+		self.assertFalse(self.ttn.page.fit_to_width)
+		self.assertEqual(self.skl.page.margins_mm, (0.0, 10.0, 0.0, 10.0))
 
 
 class TestRender(unittest.TestCase):

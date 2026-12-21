@@ -396,7 +396,8 @@ def _parse_font(rec: list) -> Font:
 	#  underline, strikeout, charset, out_precision, clip_precision, quality,
 	#  pitch_and_family, "FaceName", ?, scale}  (kind 0 = explicit LOGFONT)
 	# {7, 2, 0, {style}, 0, scale}               (kind 2 = style font)
-	if len(rec) >= 19 and rec[1] == "0":
+	# The older record version {6, 0, ...} has no "?" before the scale (18 fields instead of 19).
+	if len(rec) >= 18 and rec[1] == "0" and rec[0] in ("6", "7"):
 		return Font(
 			name=str(rec[16]) or DEFAULT_FONT[0],
 			size=int(rec[3]) / 10.0 or DEFAULT_FONT[1],
@@ -404,7 +405,7 @@ def _parse_font(rec: list) -> Font:
 			italic=rec[8] != "0",
 			underline=rec[9] != "0",
 			strike=rec[10] != "0",
-			scale=int(rec[18]),
+			scale=int(rec[-1]),
 			raw=rec,
 		)
 	return Font(raw=rec)
@@ -440,7 +441,11 @@ def _parse_column_set(node: list) -> ColumnSet:
 
 
 def parse(source) -> Template:
-	"""Parse a MOXCEL template from a path, bytes or a binary file object."""
+	"""Parse a template from a path, bytes or a binary file object.
+
+	Binary MOXCEL (``*.mxl``) and the Configurator's XML dump (``Template.xml``, ``<document xmlns=".../spreadsheet">``)
+	give the same model; the format is detected by the first byte.
+	"""
 	if isinstance(source, (bytes, bytearray)):
 		data = bytes(source)
 	elif hasattr(source, "read"):
@@ -448,6 +453,8 @@ def parse(source) -> Template:
 	else:
 		with open(os.fspath(source), "rb") as fh:
 			data = fh.read()
+	if data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<"):
+		return _parse_xml(data)
 	root = _load_root(data)
 
 	# [3] languages: {default, default, ?, count, (code, name, name)*, ?}
@@ -570,6 +577,11 @@ def parse(source) -> Template:
 	)
 	# [4] the sheet's default format: its width is the width of the columns without their own
 	sheet = _parse_format(root[4]) if isinstance(root[4], list) and root[4] else None
+	return _finish(tpl, sets, sheet)
+
+
+def _finish(tpl: Template, sets: list, sheet: Format | None) -> Template:
+	"""Column widths of every set (the sheet's default format gives the width of columns without their own)."""
 	default_width = (sheet.get("width") if sheet else None) or DEFAULT_COLUMN_WIDTH
 	for s in sets:
 		s.widths = []
@@ -579,6 +591,249 @@ def parse(source) -> Template:
 			w = fmt.get("width") if fmt else None
 			s.widths.append(w if w else default_width)
 	return tpl
+
+
+# ---------------------------------------------------------------------------
+# XML (Configurator dump, Template.xml)
+# ---------------------------------------------------------------------------
+
+_XML_LINE = {"None": 0, "Solid": 1, "Dotted": 2, "Dashed": 3, "ThinDashed": 4, "DashDotted": 5, "Double": 6}
+_XML_H_ALIGN = {"Left": 0, "Right": 2, "Justify": 4, "Center": 6}  # Auto = no value
+_XML_V_ALIGN = {"Top": 0, "Bottom": 8, "Center": 24}
+_XML_PLACEMENT = {"Auto": 0, "Cut": 1, "Block": 2, "Wrap": 3}
+_XML_FILL = {"Text": 0, "Parameter": 1, "Template": 2}
+# integer format children -> format bit (see FORMAT_BITS); the borders hold an index into the line list
+_XML_FORMAT_INT = {"font": 0, "leftBorder": 1, "topBorder": 2, "rightBorder": 3, "bottomBorder": 4, "height": 6, "width": 7}  # name -> bit
+_XML_AREA_KIND = {"Rows": 1, "Columns": 2, "Rectangle": 3}
+
+
+def _local(e) -> str:
+	return e.tag.rsplit("}", 1)[-1]
+
+
+def _kids(e, name: str) -> list:
+	return [k for k in e if _local(k) == name]
+
+
+def _kid(e, name: str):
+	for k in e:
+		if _local(k) == name:
+			return k
+	return None
+
+
+def _kid_text(e, name: str, default: str | None = None) -> str | None:
+	k = _kid(e, name)
+	return (k.text or "").strip() if k is not None else default
+
+
+def _xml_text(node) -> dict:
+	# <tl><v8:item><v8:lang>ru</v8:lang><v8:content>text</v8:content></v8:item>...</tl>
+	out = {}
+	for item in node:
+		if _local(item) == "item":
+			content = _kid(item, "content")  # not stripped: spaces in the text are significant
+			out[_kid_text(item, "lang", "")] = (content.text or "") if content is not None else ""
+	return out
+
+
+def _xml_color(text: str):
+	text = (text or "").strip()
+	if re.fullmatch(r"#[0-9A-Fa-f]{6}", text):
+		return text.lower()
+	return None  # style:* colors: auto (as for binary style colors)
+
+
+def _parse_xml(data: bytes) -> Template:
+	import xml.etree.ElementTree as ET
+
+	doc = ET.fromstring(data)
+	if _local(doc) != "document":
+		raise ValueError("not a 1C spreadsheet XML document")
+
+	ls = _kid(doc, "languageSettings")
+	languages, default_lang = [], "ru"
+	if ls is not None:
+		default_lang = _kid_text(ls, "defaultLanguage", "ru") or "ru"
+		languages = [_kid_text(li, "id", "") for li in _kids(ls, "languageInfo")]
+
+	lines = []
+	for ln in _kids(doc, "line"):
+		style = _kid(ln, "style")
+		lines.append(Line(_XML_LINE.get((style.text or "").strip() if style is not None else "Solid", 1), int(ln.get("width", "1"))))
+
+	fonts = []
+	for fn in _kids(doc, "font"):
+		if fn.get("kind") == "Absolute":
+			fonts.append(Font(
+				name=fn.get("faceName") or DEFAULT_FONT[0],
+				size=float(fn.get("height") or 0) or DEFAULT_FONT[1],
+				bold=fn.get("bold") == "true",
+				italic=fn.get("italic") == "true",
+				underline=fn.get("underline") == "true",
+				strike=fn.get("strikeout") == "true",
+				scale=int(fn.get("scale", "100")),
+			))
+		else:  # a style font (style:TextFont ...): the default font, with the explicit flags if any
+			fonts.append(Font(
+				bold=fn.get("bold") == "true", italic=fn.get("italic") == "true",
+				underline=fn.get("underline") == "true", strike=fn.get("strikeout") == "true",
+			))
+
+	colors: list = []
+	number_formats: list = [{}]  # index 0 = no format, as in the binary template
+
+	def color_index(text: str) -> int:
+		c = _xml_color(text)
+		if c not in colors or c is None:
+			colors.append(c)
+			return len(colors) - 1
+		return colors.index(c)
+
+	formats = []
+	for fm in _kids(doc, "format"):
+		raw = {}
+		for ch in fm:
+			name, val = _local(ch), (ch.text or "").strip()
+			if name in _XML_FORMAT_INT:
+				raw[_XML_FORMAT_INT[name]] = int(val)
+			elif name == "border":  # one line for all four sides
+				for bit in (1, 2, 3, 4):
+					raw.setdefault(bit, int(val))
+			elif name == "horizontalAlignment" and val in _XML_H_ALIGN:
+				raw[8] = _XML_H_ALIGN[val]
+			elif name == "verticalAlignment" and val in _XML_V_ALIGN:
+				raw[9] = _XML_V_ALIGN[val]
+			elif name == "textColor":
+				raw[10] = color_index(val)
+			elif name == "backColor":
+				raw[11] = color_index(val)
+			elif name == "textPlacement" and val in _XML_PLACEMENT:
+				raw[14] = _XML_PLACEMENT[val]
+			elif name == "fillType" and val in _XML_FILL:
+				raw[15] = _XML_FILL[val]
+			elif name == "bySelectedColumns":
+				raw[20] = 1 if val == "true" else 0
+			elif name == "format":  # the number format ("Формат"), per language
+				nf = _xml_text(ch)
+				if nf:
+					if nf not in number_formats:
+						number_formats.append(nf)
+					raw[24] = number_formats.index(nf)
+		formats.append(Format(dict(sorted(raw.items()))))
+
+	# column sets: <columns> without <id> is the default one
+	sets, by_id = [], {}
+	for col in _kids(doc, "columns"):
+		cid = _kid_text(col, "id", ZERO_UUID) or ZERO_UUID
+		cformats = {}
+		default_fi = _kid_text(col, "formatIndex")
+		if default_fi:
+			cformats[-1] = int(default_fi)
+		for item in _kids(col, "columnsItem"):
+			c = _kid(item, "column")
+			fi = _kid_text(c, "formatIndex") if c is not None else None
+			if fi:
+				cformats[int(_kid_text(item, "index"))] = int(fi)
+		cs = ColumnSet(id=cid, count=int(_kid_text(col, "size", "0")), formats=cformats)
+		sets.append(cs)
+		by_id[cid] = cs
+	if ZERO_UUID not in by_id:
+		raise ValueError("default column set not found")
+	sets.sort(key=lambda s: s.id != ZERO_UUID)
+
+	rows, row_column_set = {}, {}
+	for ri_node in _kids(doc, "rowsItem"):
+		first = int(_kid_text(ri_node, "index"))
+		last = int(_kid_text(ri_node, "indexTo", str(first)))
+		rnode = _kid(ri_node, "row")
+		fmt_index = int(_kid_text(rnode, "formatIndex", "0") or 0)
+		set_id = _kid_text(rnode, "columnsID")
+		for ri in range(first, last + 1):
+			row = Row(ri, fmt_index)
+			ci = -1
+			for cnode in _kids(rnode, "c"):
+				idx = _kid_text(cnode, "i")
+				ci = int(idx) if idx else ci + 1
+				row.cells[ci] = _parse_xml_cell(ri, ci, _kid(cnode, "c"), formats)
+			rows[ri] = row
+			if set_id:
+				row_column_set[ri] = set_id
+
+	merges = []
+	for m in _kids(doc, "merge"):
+		r, c = int(_kid_text(m, "r")), int(_kid_text(m, "c"))
+		if r < 0 or c < 0:
+			continue
+		merges.append((c, r, c + int(_kid_text(m, "w", "0")), r + int(_kid_text(m, "h", "0"))))
+
+	areas = {}
+	for ni in _kids(doc, "namedItem"):
+		area = _kid(ni, "area")
+		kind = _XML_AREA_KIND.get(_kid_text(area, "type", "")) if area is not None else None
+		if kind is None:  # drawings etc. have no cell area
+			continue
+		name = _kid_text(ni, "name")
+		areas[name] = Area(
+			name, kind,
+			int(_kid_text(area, "beginRow")), int(_kid_text(area, "endRow")),
+			int(_kid_text(area, "beginColumn")), int(_kid_text(area, "endColumn")),
+			_kid_text(area, "columnsID", ZERO_UUID) or ZERO_UUID,
+		)
+
+	page = Page()
+	ps = _kid(doc, "printSettings")
+	if ps is not None:
+		def num(name):
+			v = _kid_text(ps, name)
+			try:
+				return int(v) if v not in (None, "") else None
+			except ValueError:
+				return None
+		raw = {}
+		for key, name in ((0, "paper"), (2, "scale"), (6, "topMargin"), (7, "leftMargin"), (8, "bottomMargin"), (9, "rightMargin"),
+				(10, "headerSize"), (11, "footerSize")):
+			if num(name) is not None:
+				raw[key] = num(name)
+		raw[1] = 2 if _kid_text(ps, "pageOrientation") == "Landscape" else 1
+		raw[12] = 1 if _kid_text(ps, "fitToPage") == "true" else 0
+		raw[14] = _kid_text(ps, "printerName", "") or ""
+		page = _page_from_settings(raw)
+
+	tpl = Template(
+		languages=languages,
+		default_lang=default_lang,
+		lines=lines,
+		rows=rows,
+		row_count=int(_kid_text(doc, "height", "0") or 0),
+		column_sets={s.id: s for s in sets},
+		row_column_set=row_column_set,
+		merges=merges,
+		areas=areas,
+		formats=formats,
+		fonts=fonts,
+		number_formats=number_formats,
+		colors=colors,
+		page=page,
+	)
+	dfi = int(_kid_text(doc, "defaultFormatIndex", "0") or 0)
+	return _finish(tpl, sets, tpl.format(dfi))
+
+
+def _parse_xml_cell(row: int, col: int, node, formats: list) -> Cell:
+	cell = Cell(row=row, col=col, format_index=0)
+	if node is None:
+		return cell
+	f = _kid_text(node, "f")
+	cell.format_index = int(f) if f else 0
+	fmt = formats[cell.format_index - 1] if 0 < cell.format_index <= len(formats) else Format()
+	param, tl = _kid_text(node, "parameter"), _kid(node, "tl")
+	if param and (fmt.fill == "parameter" or tl is None):
+		cell.text = {"": param}
+	elif tl is not None:
+		cell.text = _xml_text(tl)
+	cell.details = _kid_text(node, "detailParameter")
+	return cell
 
 
 def _parse_color(node: list):
@@ -597,8 +852,9 @@ def _page_from_settings(raw: dict) -> Page:
 		paper=raw.get(0, 9),
 		orientation="landscape" if raw.get(1) == 2 else "portrait",
 		scale=raw.get(2, 100) or 100,
-		fit_to_width=bool(raw.get(3, 0)),
-		margins_mm=(mm(6, 10), mm(7, 10), mm(8, 10), mm(9, 10)),
+		fit_to_width=bool(raw.get(12, 0)),  # key 3 is "collate" (Разобрать по копиям), 12 is fitToPage
+		# keys 6..9 are top, left, bottom, right (the order of printSettings in the XML); margins_mm is left, top, right, bottom
+		margins_mm=(mm(7, 10), mm(6, 10), mm(9, 10), mm(8, 10)),
 		header_mm=mm(10, 10),
 		footer_mm=mm(11, 10),
 		printer=str(raw.get(14, "")),
