@@ -234,6 +234,18 @@ class TestT3066PrintForms1C(BeeOneTestCase):
         self.assertIn("Всього найменувань 1, на суму 300,00", html)
         self.assertIn("Триста гривень", html)
 
+    def test_supplier_order_with_vat(self):
+        rate = frappe.db.get_value("VAT Rate", {"rate": 20}, "name") or make_vat_rate(vat_kind="taxable", rate=20).name
+        item = make_item(vat_rate=rate)
+        doc = make_supplier_order(inventory=[_order_row(item, qty=3, price=100)])  # 300 + 60 ПДВ
+        html = onec_form(doc, "supplier_order_corrected")
+        self.assertIn("Сума ПДВ:", html)
+        self.assertIn("60,00", html)
+        self.assertIn("Всього із ПДВ:", html)
+        self.assertIn("360,00", html)
+        self.assertIn("Триста шістдесят гривень", html)
+        self.assertIn("У т.ч. ПДВ: Шістдесят гривень", html)
+
     # -------------------------------------------------- Stock Surplus
     def _surplus(self, items, **values):
         organization = make_organization().name
@@ -273,18 +285,30 @@ class TestT3066PrintForms1C(BeeOneTestCase):
 
     def test_transfer_ttn(self):
         item = _no_vat_item(weight=2.5)
-        doc, (source, target) = self._transfer([item])
+        doc, (source, target) = self._transfer([item, item])
         self._areas_exist(doc, "stock_transfer_ttn")
-        html = onec_form(doc, "stock_transfer_ttn")
+        html = onec_form(doc, "stock_transfer_ttn")  # no start date of the 2024 form → ТТН2019, as in 1C
         self.assertIn("ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА", html.upper())
-        self.assertIn("Вантажовідправник", html)
         self.assertIn(item.item_name, html)
-        self.assertIn(source.title, html)  # пункт навантаження
-        self.assertIn(target.title, html)  # пункт розвантаження
         parts = dict((p[0], p[1]) for p in build(doc, "stock_transfer_ttn")[1] if isinstance(p, tuple))
-        self.assertEqual(parts["Всего"]["ИтогоКоличество"], 4)
-        self.assertEqual(parts["Строка"]["Количество"], 4)
-        self.assertEqual(parts["Шапка"]["ПунктПогрузки"].split(",")[0], source.title)
+        self.assertTrue(parts["Шапка"]["НомерДокумента"].startswith("П"))
+        self.assertEqual(parts["Шапка"]["ОтпущеноНаСуммуПрописью"].split()[0], "Нуль")
+        self.assertEqual(parts["Шапка"]["КоличествоМестПрописью"], "вісім")  # 2 rows × 4 → grouped 8
+        self.assertEqual(parts["Строка"]["Количество"], 8)  # the same item and unit are grouped
+        self.assertEqual(parts["Всего"]["ИтогоКоличество"], 8)
+        self.assertEqual(parts["Шапка"].get("ПунктПогрузки", ""), "")  # the dialog fields of 1C are not in the document
+
+    def test_transfer_ttn_2024_form(self):
+        from unittest import mock
+
+        from beeone_app.onec_forms import stock_prints
+
+        item = _no_vat_item()
+        doc, _units = self._transfer([item])
+        with mock.patch.object(stock_prints, "TTN_2024_START", "2024-01-01"):
+            html = onec_form(doc, "stock_transfer_ttn")
+        self.assertIn("ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА", html.upper())
+        self.assertIn('"', html.split("року")[0][-40:])  # the date of the 2024 form is in quotes
 
     def test_transfer_blank_sender_and_receiver(self):
         item = _no_vat_item()
@@ -328,6 +352,20 @@ class TestT3066PrintForms1C(BeeOneTestCase):
         self.assertEqual((parts["Итого"]["Всего"], parts["Итого"]["ВсегоПоУчету"]), ("60,00", "100,00"))
         self.assertIn("Всього найменувань 1, на суму 60,00 грн", html)
         self.assertIn("Шістдесят гривень", html)
+
+    def test_stock_count_act_rounds_rows_before_totals(self):
+        doc, _item = self._count()
+        template_row = doc.inventory[0]
+        doc.inventory = []
+        for _ in range(3):
+            row = doc.append("inventory", {"item": template_row.item, "uom_doctype": "UOM", "uom": template_row.uom,
+                "conversion_factor": 1})
+            row.accounting_qty, row.actual_qty, row.unit_cost = 0.333, 0.333, 10.05  # 3.34665 → 3,35 per row
+        parts = build(doc, "stock_count")[1]
+        self.assertEqual([p[1]["Сумма"] for p in parts if p[0] == "Строка"], [3.35, 3.35, 3.35])
+        totals = dict((p[0], p[1]) for p in parts)["Итого"]
+        self.assertEqual((totals["Всего"], totals["ВсегоПоУчету"]), ("10,05", "10,05"))
+        self.assertIn("Всього найменувань 3, на суму 10,05 грн", onec_form(doc, "stock_count"))
 
     def test_stock_count_m21(self):
         doc, item = self._count()

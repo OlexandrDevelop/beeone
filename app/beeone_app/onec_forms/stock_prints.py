@@ -6,8 +6,8 @@
 (`УправлениеРозничнойТорговлей.НапечататьЭтикеткиИзДокумента`), «1-ТН» переміщення (обробка `ПечатьТТН`) і «Бланк товарного
 наповнення, склад відправник / одержувач» (`ПечатьРаскладкиНоменклатурыПоМестамХранения`).
 
-Чого немає у вивантаженні 1С (тому не перенесено дослівно): код форми обробки `ПечатьТТН` (діалог із реквізитами
-перевезення), макет й код форми обробки `ПечатьЭтикеток` (друк штрихкодів — COM-компонента `V8.Barcod.1`).
+Джерела: `DataProcessors/ПечатьТТН/Forms/Форма/Ext/Module.bsl` (`ЗаполнитьТТН2019/2024`, `ПечатьТТН_ПеремещениеТоваров`),
+`DataProcessors/ПечатьЭтикеток/Forms/Форма/Ext/Module.bsl` (`Печать`) і загальний макет «Этикетка».
 """
 
 import copy
@@ -209,20 +209,37 @@ def ean_svg(code, module_mm=0.33, height_mm=14):
             f'viewBox="0 0 {len(bars)} {height_mm / module_mm:.1f}" preserveAspectRatio="none" shape-rendering="crispEdges">{rects}</svg>')
 
 
+def _valid_barcode(code, kind):
+    """1С `РаботаСТорговымОборудованием.ПроверитьШтрихКод`: довжина й контрольна цифра EAN-13 / EAN-8."""
+    if not code or not code.isdigit() or len(code) != (13 if kind == "ean13" else 8):
+        return False
+    body, check = code[:-1], int(code[-1])
+    total = sum(int(d) * (3 if i % 2 == (1 if kind == "ean13" else 0) else 1) for i, d in enumerate(body))
+    return (10 - total % 10) % 10 == check
+
+
+def _row_unit(row):
+    """Одиниця рядка в одиницях довідника «Одиниці виміру» (1С `ЕдиницаИзмерения` регістра штрихкодів)."""
+    if row.get("uom_doctype") == "Item UOM":
+        return frappe.db.get_value("Item UOM", row.uom, "uom")
+    return row.get("uom") or frappe.db.get_value("Item", row.item, "stock_uom")
+
+
 def label_rows(doc):
-    """1С `НапечататьЭтикеткиИзДокумента`: рядки «Товары» з внутрішнім з'єднанням зі штрихкодами за номенклатурою і
-    характеристикою; штрихкоди — EAN-13 / EAN-8. Рядок без штрихкоду пропускається. Кількість етикеток — кількість у
-    рядку документа (округлена вгору)."""
+    """1С `НапечататьЭтикеткиИзДокумента`: рядки «Товары» з внутрішнім з'єднанням з регістром штрихкодів за номенклатурою,
+    одиницею, характеристикою й серією (рядок без штрихкоду не потрапляє в друк). Друк (`Печать` форми обробки): тип коду
+    EAN-13 / EAN-8 з перевіркою контрольної цифри — інакше «штрихкод не заданий або має невірний формат» і позиція
+    пропускається; етикеток — `Количество` рядка (цикл `Для Копий = 1 По Количество` — цілі копії)."""
     out = []
     for r in doc.get("inventory") or []:
         if not r.get("item"):
             continue
-        found = frappe.get_all("Item Barcode", filters={"item": r.item, "barcode_type": ["in", ["ean13", "ean8"]]},
-            fields=["barcode", "item_variant"], order_by="creation")
-        found.sort(key=lambda b: (b.item_variant or "") != (r.get("item_variant") or ""))
-        found = [b for b in found if not b.item_variant or b.item_variant == r.get("item_variant")]
-        if found:
-            out.append(frappe._dict(row=r, barcode=found[0].barcode, copies=int(-(-flt(r.get("qty")) // 1)) or 1))
+        for b in frappe.get_all("Item Barcode", filters={"item": r.item, "uom": _row_unit(r)},
+                fields=["barcode", "barcode_type", "item_variant", "batch"], order_by="creation"):
+            if (b.item_variant or None) == (r.get("item_variant") or None) and (b.batch or None) == (r.get("batch") or None):
+                if b.barcode_type in ("ean13", "ean8") and _valid_barcode(b.barcode, b.barcode_type):
+                    out.append(frappe._dict(row=r, barcode=b.barcode, copies=int(flt(r.get("qty")))))
+                break
     return out
 
 
@@ -230,81 +247,107 @@ def label_parts(doc):
     return [("Этикетка", {"row": g.row, "barcode": g.barcode, "copies": g.copies}) for g in label_rows(doc)]
 
 
+# Налаштування за замовчуванням форми обробки (`ПриОткрытии`): формат «А4», етикетка 38 × 20, 5 колонок × 19 рядків на
+# сторінці; висота рядка в 1С (`ВысотаЭтикетки * 2.65`) — умовні одиниці, на А4 вісімнадцять рядків — 14,5 мм.
+LABEL_WIDTH_MM, LABEL_HEIGHT_MM = 38, 14.5
+LABEL_COLUMNS, LABEL_ROWS_ON_PAGE = 5, 19
+LABEL_SHARES = (0.3, 0.5, 0.2)  # найменування, штрихкод, ціна: `ВысотаЭтикетки * 2.65 * 0.3 / 0.5 / 0.2`
+
+
 def render_labels(doc, form):
-    """Етикетка: найменування (+ характеристика), штрихкод EAN і його цифри. Макета етикетки у вивантаженні 1С немає
-    (формується COM-компонентою друку штрихкодів), тому розмітка — проста: 60 × 30 мм."""
+    """Етикетки за загальним макетом «Этикетка» (область 4 рядки × 2 колонки: «Номенклатура», «ОбластьШтрихкод» із
+    малюнком штрихкоду, «Цена»; праві й нижні границі) і `Печать` форми обробки: A4, колонками по 5, 19 рядків на сторінці.
+    Ціна не друкується: документи викликають `НапечататьЭтикеткиИзДокумента` без колонки ціни (`ПечататьЦену = Ложь`)."""
     cells = []
     for _name, p in label_parts(doc):
-        title = frappe.utils.escape_html(_item_title(p["row"].item) + _variant_suffix(p["row"].get("item_variant")))
+        row = p["row"]
+        series = []
+        if row.get("item_variant"):
+            series.append(frappe.db.get_value("Item Variant", row.item_variant, "variant_name") or row.item_variant)
+        if row.get("batch"):
+            series.append(frappe.db.get_value("Item Batch", row.batch, "batch_no") or row.batch)
+        title = (frappe.db.get_value("Item", row.item, "item_name") or row.item).strip()
+        title = frappe.utils.escape_html(title + (f" ({'; '.join(series)})" if series else ""))
+        height = [LABEL_HEIGHT_MM * share for share in LABEL_SHARES]
         for _ in range(p["copies"]):
-            cells.append(f'<div class="bo-label"><div class="bo-label-title">{title}</div>'
-                f'{ean_svg(p["barcode"])}<div class="bo-label-code">{p["barcode"]}</div></div>')
-    style = (".bo-label{display:inline-block;width:60mm;height:30mm;box-sizing:border-box;padding:1.5mm;overflow:hidden;"
-        "border:1px dashed #999;text-align:center;font:8pt Arial,sans-serif;page-break-inside:avoid}"
-        ".bo-label-title{height:8mm;overflow:hidden;font-weight:bold}.bo-label-code{letter-spacing:1px}")
-    return f'<style>{style}</style><div class="mxl-doc">{"".join(cells)}</div>'
+            cells.append(
+                f'<td class="bo-label"><div class="bo-label-title" style="height:{height[0]:.2f}mm">{title}</div>'
+                f'<div class="bo-label-code" style="height:{height[1]:.2f}mm">{ean_svg(p["barcode"], height_mm=height[1] - 2.5)}'
+                f'<div class="bo-label-digits">{p["barcode"]}</div></div><div style="height:{height[2]:.2f}mm"></div></td>')
+    rows = []
+    for start in range(0, len(cells), LABEL_COLUMNS):
+        chunk = cells[start:start + LABEL_COLUMNS]
+        chunk += ['<td class="bo-label bo-label-empty"></td>'] * (LABEL_COLUMNS - len(chunk))
+        if rows and len(rows) % LABEL_ROWS_ON_PAGE == 0:
+            rows.append('<tr class="bo-page-break"><td colspan="5"></td></tr>')
+        rows.append(f"<tr>{''.join(chunk)}</tr>")
+    style = (f".bo-labels{{border-collapse:collapse;table-layout:fixed}}.bo-label{{width:{LABEL_WIDTH_MM}mm;height:{LABEL_HEIGHT_MM}mm;"
+        "box-sizing:border-box;padding:0 .5mm;overflow:hidden;text-align:center;vertical-align:top;border-right:.5pt solid #000;"
+        "border-bottom:.5pt solid #000;font:7pt Arial,sans-serif}.bo-label-title{overflow:hidden;line-height:1.1}"
+        ".bo-label-digits{font-size:6pt;line-height:1}.bo-page-break{page-break-after:always;height:0}"
+        ".bo-page-break td{border:0;height:0;padding:0}")
+    return f'<style>{style}</style><div class="mxl-doc"><table class="bo-labels">{"".join(rows)}</table></div>'
 
 
 # ------------------------------------------------------------------ 1-ТН (Переміщення товарів)
-def _unit_title(unit):
-    return ((frappe.db.get_value("Business Unit", unit, "title") if unit else None) or unit or "").strip()
+TTN_2019 = "ttn_2019.xml"
+# 1С: форма ТТН2024 вмикається з дати налаштування `ДатаНачалаИспользованияФормыТТН2024` (регістр
+# `НастройкиЗаконодательныхИзменений`); у BeeOne такого налаштування немає — поки не задано, друкується ТТН2019, як у 1С.
+TTN_2024_START = None
 
 
-def _unit_address(unit):
-    """Пункт завантаження / розвантаження: склад і його адреса."""
-    if not unit:
-        return ""
-    address = (frappe.db.get_value("Business Unit", unit, "address") or "").strip()
-    return ", ".join(p for p in (_unit_title(unit), address) if p)
+def _ttn_template(doc):
+    d = getdate(doc.posting_date)
+    return TTN if TTN_2024_START and getdate(TTN_2024_START) <= d else TTN_2019
 
 
 def ttn_parts(doc):
-    """Обробка `ПечатьТТН` (макет ТТН2024): Шапка, розрив сторінки, ЗаголовокТаблицы, Строка × N, Всего, Подписи,
-    ПогрузочныеОперации. Код форми обробки (діалог перевезення) у вивантаженні відсутній: вантажовідправник і одержувач —
-    організація документа, пункти — склади відправник і одержувач, реквізити перевезення порожні для заповнення від руки;
-    ціна й сума — роздрібні (рядки «Переміщення» з роздрібною ціною)."""
-    from beeone_app.inventory.storekeeper_prints import (
-        _mass_t,
-        _organization_description,
-        number_for_print,
-        number_in_words,
-        number_in_words_whole,
-    )
+    """Обробка `ПечатьТТН`, `ПечатьТТН_ПеремещениеТоваров` → `ЗаполнитьТТН2024` / `ЗаполнитьТТН2019` (код форми з
+    `Forms/Форма/Ext/Module.bsl`): номер «П<номер>»; вантажовідправник, вантажоодержувач — організація документа; рядки
+    згруповані за номенклатурою, одиницею й характеристикою (сума кількостей, перший номер рядка), без ціни й суми (у
+    `ЗаполнитьТТН*` для переміщення сума = 0), кількість місць = ціла частина загальної кількості (+1 для дробу) словами,
+    сума прописом — нуль. Реквізити перевезення (автомобіль, водій, причіп, перевізник, габарити, маса, пункти) — поля
+    діалогу обробки; у «Переміщення запасів» таких полів немає — порожні."""
+    from beeone_app.inventory.storekeeper_prints import number_for_print, number_in_words_whole
 
-    rows = []
+    rows, groups = [], {}
     for r in doc.get("inventory") or []:
-        if not r.get("item"):
+        if not r.get("item"):  # 1С: рядок без номенклатури при друку пропускається
             continue
-        rows.append({"row": r, "item": r.item, "qty": flt(r.get("qty")), "price": flt(r.get("retail_price")),
-            "sum": flt(r.get("retail_amount")) or flt(r.get("retail_price")) * flt(r.get("qty")), "mass": _mass_t(r)})
-    total_qty = sum(r["qty"] for r in rows)
-    total_sum = sum(r["sum"] for r in rows)
-    total_mass = sum(r["mass"] for r in rows)
+        key = (r.item, r.get("uom_doctype"), r.get("uom"), r.get("item_variant"), r.get("batch"))
+        if key not in groups:
+            groups[key] = frappe._dict(row=r, qty=0.0)
+            rows.append(groups[key])
+        groups[key].qty += flt(r.get("qty"))
+    total_qty = sum(g.qty for g in rows)
+    places = total_qty if int(total_qty) == total_qty else int(total_qty) + 1
     d = getdate(doc.posting_date)
-    organization = _organization_description(doc.get("organization"))
-    description = f"Переміщення товарів №{number_for_print(doc)} від {d.strftime('%d.%m.%Y')}р."
+    new_form = _ttn_template(doc) == TTN
+    organization = c.organization_info(doc.get("organization"), None)
+    if new_form:
+        date_text = f'"{d.day:02d}" {c.MONTHS[d.month - 1]} {d.year} року'
+        party = c.describe(organization, "ПолноеНаименование,КодПоЕДРПОУ,КодПоДРФО")
+    else:
+        date_text = f"{d.day:02d} {c.MONTHS[d.month - 1]} {d.year} року"
+        party = c.describe(organization, "ПолноеНаименование,ИНН,ФактическийАдрес,Телефоны,НомерСчета,Банк,МФО,КодПоЕДРПОУ")
     head = {
-        "НомерДокумента": number_for_print(doc),
-        "ДатаДокумента": f'"{d.day:02d}" {c.MONTHS[d.month - 1]} {d.year} року',
-        "ГрузоотправительПредставление": organization,
-        "ГрузополучательПредставление": organization,
-        "ПунктПогрузки": _unit_address(doc.get("warehouse_from")),
-        "ПунктРазгрузки": _unit_address(doc.get("warehouse_to")),
-        "КоличествоМестПрописью": number_in_words_whole(total_qty),
-        "ВидПеревозки": "Вантажні",
-        "Масса": total_mass,
-        "ОтпущеноНаСуммуПрописью": number_in_words(total_sum) if total_sum else "",
-        "СуммаНДС": "",
+        "НомерДокумента": "П" + number_for_print(doc), "ДатаДокумента": date_text,
+        "ГрузоотправительПредставление": party, "ГрузополучательПредставление": party,
+        "КоличествоМестПрописью": number_in_words_whole(places),
+        "ОтпущеноНаСуммуПрописью": c.amount_in_words(0, "UAH"),
     }
+    if not new_form:
+        head["ПлательщикПредставление"] = ""
     parts = [("Шапка", head), "\f", ("ЗаголовокТаблицы", {})]
-    for i, r in enumerate(rows, 1):
-        parts.append(("Строка", {"НомерСтроки": i, "ТоварНаименование": _item_title(r["item"]),
-            "БазоваяЕдиницаНаименование": _uom_title(r["row"]), "Количество": r["qty"],
-            "Цена": r["price"] or "", "Сумма": r["sum"] or "", "ВидУпаковки": "індивідуальна",
-            "ДокументыСопровождения": description, "Масса": r["mass"]}))
-    parts += [("Всего", {"ИтогоКоличество": total_qty, "ИтогоСуммаСНДС": total_sum or "", "ИтогоМасса": total_mass}),
-        ("Подписи", {}), ("ПогрузочныеОперации", {})]
+    for i, g in enumerate(rows, 1):
+        parts.append(("Строка", {"НомерСтроки": i, "ТоварНаименование": _item_title(g.row.item),
+            "БазоваяЕдиницаНаименование": _uom_title(g.row), "Количество": g.qty, "Цена": 0, "Сумма": 0}))
+    parts += [("Всего", {"ИтогоКоличество": total_qty, "ИтогоСуммаСНДС": 0}), ("Подписи", {}), ("ПогрузочныеОперации", {})]
     return parts
+
+
+def render_ttn(doc, form):
+    return c.render(_ttn_template(doc), ttn_parts(doc), TTN_PAGE)
 
 
 # ------------------------------------------------------------------ Бланк товарного наповнення, склад відправник / одержувач
@@ -337,7 +380,7 @@ FORMS = {
 
 
 # форми з власним малюванням (`onec_forms.renderers`): ценники — смуги з макета «Ценник», етикетки — без макета 1С
-RENDERERS = {"price_tags": render_price_tags, "labels": render_labels}
+RENDERERS = {"price_tags": render_price_tags, "labels": render_labels, "stock_transfer_ttn": render_ttn}
 
 
 def print_main_formats():

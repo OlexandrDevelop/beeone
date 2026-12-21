@@ -306,7 +306,9 @@ def stock_count_parts(doc):
     rows = _count_rows(doc)
     for i, r in enumerate(rows, 1):
         price = flt(r.get("unit_cost"))
-        amount, accounting_amount = flt(r.get("actual_qty")) * price, flt(r.get("accounting_qty")) * price
+        # 1С зберігає Сумма / СуммаУчет рядка з точністю (15,2) — підсумки рахуються по округлених рядках
+        amount = round(flt(r.get("actual_qty")) * price, 2)
+        accounting_amount = round(flt(r.get("accounting_qty")) * price, 2)
         parts.append(("Строка", {"НомерСтроки": i, "Товар": _goods(doc, r).rstrip(), "Количество": flt(r.get("actual_qty")),
             "КоличествоПоУчету": flt(r.get("accounting_qty")), "ЕдиницаИзмерения": _uom_title(r), "Цена": price,
             "Сумма": amount, "СуммаПоУчету": accounting_amount}))
