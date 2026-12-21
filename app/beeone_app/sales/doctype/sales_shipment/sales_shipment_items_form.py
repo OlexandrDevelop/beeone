@@ -13,6 +13,7 @@ import frappe
 
 from beeone_app.core.choice import choice
 from beeone_app.core.forms import on_change, on_copy
+from beeone_app.products.platform import fill_places
 from beeone_app.sales.doctype.customer_order import pricing
 from beeone_app.sales.doctype.sales_shipment.sales_shipment_header2_form import (
     _discount_percent,
@@ -181,6 +182,7 @@ def fill_row_by_item(doc, row):
     pricing._set(row, "uom", doc_uom["uom"])
     pricing._set(row, "conversion_factor", doc_uom["conversion_factor"])
     pricing._set(row, "qty", 1)  # 3
+    fill_places(row, reset_unit=True)  # places unit of the item, «Кількість місць»
     _fill_vat_and_price(doc, row, values)  # 4–6
     pricing._set(row, "content", None)  # 7
     if _setting("use_batches") and values.use_batches and _uses_fifo(doc, item):  # 8
@@ -222,6 +224,7 @@ def expand_bundle(doc, row):
             price, _warning = pricing.price_for_row(doc, new)  # base price × the factor of the component
             pricing._set(new, "price", price)
         pricing._set(new, "qty", (component.qty or 1) * (pricing._get(row, "qty") or 1))
+        fill_places(new)
         pricing.recalc_row(doc, new)
         created.append(new)
     rows = _rows(doc)
@@ -335,6 +338,7 @@ def add_item(doc, item, item_variant=None, batch=None, uom=None):
         ):
             pricing._set(row, "qty", pricing._get(row, "qty") + 1)
             pricing.recalc_row(doc, row)
+            fill_places(row)
             return row
     new = doc.append(TABLE, {"item": item}) if hasattr(doc, "append") else {"item": item}
     pricing._set(new, "stock_owner", stock_owner)
@@ -350,6 +354,7 @@ def add_item(doc, item, item_variant=None, batch=None, uom=None):
         pricing._set(new, "batch", batch)
     if uom:
         pricing._set(new, "uom", uom)
+        fill_places(new)
     if stock_owner == CONSIGNED:
         on_change_stock_owner(doc, new)
     pricing.renumber(doc)

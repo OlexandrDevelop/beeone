@@ -3,7 +3,7 @@
 import frappe
 
 from beeone_app.migration.utp.base import date, text
-from beeone_app.migration.utp.documents import header, item_row, mapper, party, vat_fields
+from beeone_app.migration.utp.documents import header, item_row, mapper, party, places_fields, vat_fields
 
 
 def supplier_order_state(ctx, posted):
@@ -58,6 +58,7 @@ def purchase_receipt(ctx, r):
 				{"account_purpose": "stock", "object_type": "Item", "object": x["item"]}):
 			assets_1c.stock_mapping(x["item"], account)
 		x["content"] = text(row.get("Содержание"))
+		places_fields(ctx, row, x)
 		x["row_supplier_order"] = ctx.ref(row.get("ЗаказПоставщику"), "Supplier Order")
 		x["row_customer_order"] = ctx.ref(row.get("Заказ"), "Customer Order")
 		rows.append(x)

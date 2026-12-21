@@ -16,6 +16,8 @@
   "uom_doctype",
   "uom",
   "conversion_factor",
+  "places_uom",
+  "places_qty",
   "price",
   "discount_percent",
   "discount_amount",
@@ -98,6 +100,18 @@
    "precision": "3",
    "default": "1",
    "hidden": 1
+  },
+  {
+   "fieldname": "places_uom",
+   "fieldtype": "Link",
+   "label": "Places Unit",
+   "options": "Item UOM"
+  },
+  {
+   "fieldname": "places_qty",
+   "fieldtype": "Float",
+   "label": "Places Qty",
+   "precision": "3"
   },
   {
    "fieldname": "price",

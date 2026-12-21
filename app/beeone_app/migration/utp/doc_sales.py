@@ -4,7 +4,7 @@ import frappe
 
 from beeone_app.migration.utp.base import date, empty, text
 from beeone_app.migration.utp.documents import (
-	business_line, default_department, default_warehouse, header, item_row, mapper, party, vat_fields,
+	business_line, default_department, default_warehouse, header, item_row, mapper, party, places_fields, vat_fields,
 )
 
 
@@ -80,6 +80,8 @@ def sales_shipment(ctx, r):
 		x["stock_owner"] = "own"
 		x["content"] = text(row.get("Содержание"))
 		x["row_order"] = own_order(ctx, row.get("ЗаказПокупателя"), vals)
+		if frappe.db.get_value("Item", x["item"], "item_type") in ("stock", "bundle"):
+			places_fields(ctx, row, x)
 		rows.append(x)
 	if not rows:
 		return []

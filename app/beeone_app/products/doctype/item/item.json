@@ -17,6 +17,7 @@
   "stock_uom",
   "document_uom",
   "report_uom",
+  "places_uom",
   "uom_rows",
   "vat_rate",
   "vat_benefit_code",
@@ -120,6 +121,13 @@
    "fieldname": "report_uom",
    "fieldtype": "Link",
    "label": "Unit for Reports",
+   "options": "Item UOM",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "places_uom",
+   "fieldtype": "Link",
+   "label": "Places Unit",
    "options": "Item UOM",
    "depends_on": "eval:!doc.is_group"
   },

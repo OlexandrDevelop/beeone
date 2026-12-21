@@ -84,8 +84,8 @@ HEADER_LINKS = {
 # stored columns of the table «Запаси»: the documented columns without `idx` (a Frappe standard column);
 # the composite «Одиниця виміру» is stored as uom_doctype + uom, plus conversion_factor
 ROW_COLUMNS = {
-    "item", "item_variant", "batch", "bin", "qty", "uom_doctype", "uom", "conversion_factor", "price", "amount",
-    "vat_rate", "vat_amount", "total", "supplier_sku", "row_supplier_order", "row_customer_order", "content",
+    "item", "item_variant", "batch", "bin", "qty", "uom_doctype", "uom", "conversion_factor", "places_uom", "places_qty",
+    "price", "amount", "vat_rate", "vat_amount", "total", "supplier_sku", "row_supplier_order", "row_customer_order", "content",
 }
 
 

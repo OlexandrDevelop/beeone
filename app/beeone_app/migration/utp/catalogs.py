@@ -561,6 +561,36 @@ def item_uoms(ctx):
 	each(ctx, "Справочник.ЕдиницыИзмерения", one, groups_first=False)
 
 
+def item_packing(ctx, unit_ref, item):
+	"""Упаковка (Item UOM) номенклатури для одиниці 1С (ЕдиницыИзмерения); None, коли одиниця — базова одиниця
+	номенклатури (у BeeOne це сама UOM), порожня або чужа (належить іншій номенклатурі)."""
+	if empty(unit_ref):
+		return None
+	hit = ctx.map.target(unit_ref)
+	if not hit or hit[0] != "Item UOM":
+		return None
+	if frappe.db.get_value("Item UOM", hit[1], "item") != item:
+		return None
+	return hit[1]
+
+
+def item_units(ctx):
+	"""УТП: ЕдиницаХраненияОстатков → `document_uom`, ЕдиницаДляОтчетов → `report_uom`, ЕдиницаИзмеренияМест →
+	`places_uom` (T-3061, T-3062). Йде після `item_uoms`; одиниця, що збігається з базовою, лишає поле порожнім."""
+	def one(r):
+		if r.get("ЭтоГруппа"):
+			return
+		item = ctx.ref(r["Ссылка"], "Item")
+		if not item:
+			return
+		frappe.db.set_value("Item", item, {
+			"document_uom": item_packing(ctx, r.get("ЕдиницаХраненияОстатков"), item),
+			"report_uom": item_packing(ctx, r.get("ЕдиницаДляОтчетов"), item),
+			"places_uom": item_packing(ctx, r.get("ЕдиницаИзмеренияМест"), item),
+		}, update_modified=False)
+	each(ctx, "Справочник.Номенклатура", one, groups_first=False)
+
+
 def cash_flow_items(ctx):
 	def one(r):
 		vals = {"code": short_code(ctx, r, "Cash Flow Item", ""), "title": unique_title(ctx, r, "Cash Flow Item", "parent_item"), "is_group": int(bool(r.get("ЭтоГруппа"))),
@@ -659,6 +689,6 @@ CATALOGS_WITH_MARKS = ["Справочник.Контрагенты", "Спра�
 LOADERS = [
 	currencies, banks, organizations, accounting_policies, business_units, counterparties, bank_accounts, cash_boxes, organization_links,
 	price_types, counterparty_price_types, contracts, counterparty_links, contact_persons,
-	uoms, item_categories, customs_codes, items, item_uoms, cash_flow_items, income_expense_items,
+	uoms, item_categories, customs_codes, items, item_uoms, item_units, cash_flow_items, income_expense_items,
 	counterparty_item_prices, drivers, vehicles,
 ]

@@ -142,6 +142,21 @@ def item_row(ctx, row, *, price_field="Цена", with_vat=True, includes_vat=Tr
 	return vals
 
 
+def places_fields(ctx, row, vals):
+	"""УТП: КоличествоМест рядка → `places_qty`, ЕдиницаИзмеренияМест → `places_uom` (T-3062). Одиниця — упаковка номенклатури
+	(Item UOM): з рядка 1С, а за її відсутності — `places_uom` номенклатури; без одиниці або кількості поля лишаються порожніми.
+	Лише для рядків запасів (Надходження, Відвантаження): в інших таблицях цих полів немає."""
+	from beeone_app.migration.utp.catalogs import item_packing
+
+	qty = num(row.get("КоличествоМест"))
+	if not qty:
+		return
+	unit = item_packing(ctx, row.get("ЕдиницаИзмеренияМест"), vals["item"]) or frappe.db.get_value("Item", vals["item"], "places_uom")
+	if unit:
+		vals["places_uom"] = unit
+		vals["places_qty"] = qty
+
+
 def default_org(ctx):
 	return frappe.db.get_single_value("BeeOne Settings", "default_organization") or frappe.db.get_value("Organization", {}, "name")
 

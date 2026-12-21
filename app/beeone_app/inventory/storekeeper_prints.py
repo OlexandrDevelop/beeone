@@ -166,6 +166,13 @@ def _uom_title(row):
     return _title("UOM", uom, "uom_name")
 
 
+def _places_title(row):
+    """Назва одиниці місць рядка (`places_uom` — одиниця номенклатури), порожня, якщо кількість місць не заповнена."""
+    if not row.get("places_uom") or not flt(row.get("places_qty")):
+        return ""
+    return frappe.db.get_value("Item UOM", row.get("places_uom"), "uom_name") or row.get("places_uom")
+
+
 def _base_uom_and_weight(row):
     """(загальна одиниця, вага одиниці в кг) рядка; одиниця номенклатури посилається на загальну одиницю. Одиниця без
     своєї ваги — вага нетто номенклатури (`Item.weight`, на базову одиницю) × коефіцієнт одиниці."""
@@ -201,11 +208,15 @@ def skladska_parts(doc):
     for r in doc.get("inventory") or []:
         key = (r.item, r.get("uom"), flt(r.get("price")))
         if key not in groups:
-            groups[key] = {"item": r.item, "uom": r.get("uom"), "uom_doctype": r.get("uom_doctype"), "qty": 0.0}
+            groups[key] = {"item": r.item, "uom": r.get("uom"), "uom_doctype": r.get("uom_doctype"), "qty": 0.0,
+                           "places": 0.0, "places_uom": _places_title(r)}
             rows.append(groups[key])
         groups[key]["qty"] += flt(r.get("qty"))
+        groups[key]["places"] += flt(r.get("places_qty"))
+        groups[key]["places_uom"] = groups[key]["places_uom"] or _places_title(r)
     for r in doc.get("services") or []:
         rows.append({"item": r.item, "uom": r.get("uom"), "uom_doctype": r.get("uom_doctype"), "qty": flt(r.get("qty"))})
+    with_places = any(r.get("places") for r in rows)
     vehicle = _vehicle(doc)
     signature = {"Автомобиль": f"{vehicle.get('title') or ''} {vehicle.get('driver_title') or ''}"}
     parts = []
@@ -213,14 +224,18 @@ def skladska_parts(doc):
         parts += [("Заголовок", head), ("Поставщик", head), ("Покупатель", head)]
         if deal:
             parts.append(("ДопИнформация", {"НазваниеПараметра": "Угода:", "ЗначениеПараметра": deal}))
-        parts.append(("ШапкаТаблицы", {}))
+        parts.append(("ШапкаТаблицыМест" if with_places else "ШапкаТаблицы", {}))
         for i, r in enumerate(rows, 1):
-            parts.append(("Строка", {
+            values = {
                 "НомерСтроки": i,
                 "Товар": (_item_name(r["item"]) or "").strip(),
                 "Количество": r["qty"],
                 "ЕдиницаЦены": _uom_title(r),
-            }))
+            }
+            if with_places:
+                values["КоличествоМест"] = r["places"] or ""
+                values["ЕдиницаМест"] = r["places_uom"]
+            parts.append(("СтрокаМест" if with_places else "Строка", values))
         parts.append(("ПодписиДоп", signature))
     return parts
 
@@ -261,8 +276,11 @@ def ttn_parts(doc):
         total = flt(r.get("total"))
         vat = flt(r.get("vat_amount")) if doc.get("vat_taxation") != "not_taxable" else 0
         rows.append({"item": r.item, "uom": r.get("uom"), "uom_doctype": r.get("uom_doctype"), "qty": flt(r.get("qty")), "sum": total, "vat": vat,
-                     "without_vat": total - vat, "mass": _mass_t(r)})
-    total_qty = sum(r["qty"] for r in rows)
+                     "without_vat": total - vat, "mass": _mass_t(r), "places": flt(r.get("places_qty"))})
+    # графа 6 «Кількість місць»: кількість місць рядка (T-3062), а в рядку без неї — кількість, як друкувала 1С
+    for r in rows:
+        r["shown"] = r["places"] or r["qty"]
+    total_qty = sum(r["shown"] for r in rows)
     total_sum = sum(r["sum"] for r in rows)
     total_vat = sum(r["vat"] for r in rows)
     total_mass = sum(r["mass"] for r in rows)
@@ -299,7 +317,7 @@ def ttn_parts(doc):
             "НомерСтроки": i,
             "ТоварНаименование": _item_name(r["item"]),
             "БазоваяЕдиницаНаименование": _uom_title(r),
-            "Количество": r["qty"],
+            "Количество": r["shown"],
             "Цена": mxl.format_value(r["without_vat"] / r["qty"], "ЧДЦ=2") if (with_ledger and r["qty"]) else "",
             "Сумма": r["sum"] if with_ledger else "",
             "ВидУпаковки": "індивідуальна",

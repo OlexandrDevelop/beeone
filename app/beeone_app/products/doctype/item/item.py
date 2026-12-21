@@ -86,7 +86,7 @@ class Item(BeeOneCatalog):
     def clear_element_attributes(self):
         for name in (
             "item_type", "category", "stock_uom", "vat_rate", "service_code", "weight",
-            "standard_duration_hours", "min_stock", "order_multiple", "write_off_method", "document_uom", "report_uom",
+            "standard_duration_hours", "min_stock", "order_multiple", "write_off_method", "document_uom", "report_uom", "places_uom",
         ):
             self.set(name, None)
         self.set("uom_rows", [])
@@ -130,7 +130,7 @@ class Item(BeeOneCatalog):
 
     def validate_document_and_report_uom(self):
         """«Одиниця для документів» / «Одиниця для звітів»: empty (the base unit) or an enabled packing of this item."""
-        for field, label in (("document_uom", "Одиниця для документів"), ("report_uom", "Одиниця для звітів")):
+        for field, label in (("document_uom", "Одиниця для документів"), ("report_uom", "Одиниця для звітів"), ("places_uom", "Одиниця місць")):
             packing = self.get(field)
             if not packing:
                 continue

@@ -42,6 +42,8 @@ def build_context(doc, invoice=False):
         "vat_total": vat,
         "total": total,
         "mass": sum(r["mass"] for r in rows),
+        "has_places": any(r["places_qty"] for r in rows),
+        "places_total": sum(r["places_qty"] for r in rows),
         "released_by": _released_by(doc),
         "received_by": _received_by(doc),
     }
@@ -107,6 +109,13 @@ def _uom(r):
     return frappe.db.get_value("UOM", r.uom, "symbol") or r.uom
 
 
+def _places_uom(r):
+    """Назва одиниці місць рядка (одиниця номенклатури); порожня, якщо кількість місць не заповнена."""
+    if not r.get("places_uom") or not flt(r.get("places_qty")):
+        return ""
+    return frappe.db.get_value("Item UOM", r.places_uom, "uom_name") or r.places_uom
+
+
 def _vat_name(rate):
     return (frappe.db.get_value("VAT Rate", rate, "vat_name") or "") if rate else ""
 
@@ -118,6 +127,8 @@ def _row(index, r, taxable):
         "name": _item_name(r),
         "uom": _uom(r),
         "qty": flt(r.qty),
+        "places_qty": flt(r.get("places_qty")),
+        "places_uom": _places_uom(r),
         "price": flt(r.price),
         "discount_percent": flt(r.discount_percent),
         "discount_amount": flt(r.discount_amount),

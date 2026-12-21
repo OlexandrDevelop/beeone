@@ -41,6 +41,62 @@ def get_report_uom(item_name):
 	return _unit(item_name, "report_uom")
 
 
+def get_places_unit(item_name):
+	"""«Одиниця місць» of the item: {"uom": Item UOM name, "conversion_factor"}, or None when empty (or its packing is unusable)."""
+	if not item_name:
+		return None
+	packing = frappe.db.get_value("Item", item_name, "places_uom")
+	if not packing:
+		return None
+	values = frappe.db.get_value("Item UOM", packing, ["item", "conversion_factor", "disabled"], as_dict=True)
+	if not values or values.disabled or values["item"] != item_name or not values.conversion_factor:
+		return None
+	return {"uom": packing, "conversion_factor": float(values.conversion_factor)}
+
+
+def count_places(qty, row_factor, places_factor):
+	"""Number of places: quantity in the base unit (`qty` × `row_factor`) / factor of the places unit, rounded up.
+
+	Example: 25 шт, a place = «Коробка» of 12 шт → ceil(25 / 12) = 3 (the last box is not full but is a whole place).
+	"""
+	from decimal import ROUND_CEILING, Decimal
+
+	if not places_factor:
+		return 0
+	base = (Decimal(str(qty or 0)) * Decimal(str(row_factor or 1))).quantize(Decimal("0.000001"))  # float noise is not a place
+	return float((base / Decimal(str(places_factor))).to_integral_value(rounding=ROUND_CEILING))
+
+
+def _row_get(row, field):
+	return row.get(field) if isinstance(row, dict) else getattr(row, field, None)
+
+
+def _row_set(row, field, value):
+	if isinstance(row, dict):
+		row[field] = value
+	else:
+		setattr(row, field, value)
+
+
+def fill_places(row, *, reset_unit=False):
+	"""The fields «Одиниця місць» (`places_uom`) and «Кількість місць» (`places_qty`) of a document row of «Запаси».
+
+	`reset_unit` (the item changed): the unit is taken from the item. Then the count is recalculated from the quantity of the row;
+	without a places unit both stay empty. The user may correct `places_qty` by hand afterwards (in the next change of the
+	quantity or unit it is recalculated again).
+	"""
+	item = _row_get(row, "item")
+	if reset_unit:
+		unit = get_places_unit(item)
+		_row_set(row, "places_uom", unit["uom"] if unit else None)
+	packing = _row_get(row, "places_uom")
+	if not packing:
+		_row_set(row, "places_qty", 0)
+		return
+	factor = frappe.db.get_value("Item UOM", packing, "conversion_factor")
+	_row_set(row, "places_qty", count_places(_row_get(row, "qty"), _row_get(row, "conversion_factor"), factor))
+
+
 def report_units(items):
 	"""{item: (conversion_factor, unit label)} of «Одиниця для звітів» for the items; the base unit (1, stock_uom) when empty.
 

@@ -52,7 +52,7 @@ CHILDREN = {
 STORED = {
     "inventory": {
         "item", "item_variant", "batch", "bin", "stock_owner", "consignor_contract", "qty", "uom_doctype",
-        "uom", "conversion_factor", "price", "discount_percent", "discount_amount", "amount", "vat_rate",
+        "uom", "conversion_factor", "places_uom", "places_qty", "price", "discount_percent", "discount_amount", "amount", "vat_rate",
         "vat_amount", "total", "row_order", "content",
     },
     "auto_discount_detail": {"inventory_row", "discount", "percent", "amount", "is_winner"},
@@ -247,9 +247,9 @@ class TestPrd008SalesShipmentStructure(BeeOneTestCase):
             "beeone_app.sales.doctype.sales_shipment_inventory.sales_shipment_inventory"
         )
         self.assertEqual(_columns(meta), STORED["inventory"])
-        # 17 documented columns: the stored ones without the service uom_doctype and conversion_factor
-        # are 17 plus the composite uom pair
-        self.assertEqual(len(STORED["inventory"] - {"uom_doctype", "conversion_factor"}), 17)
+        # 19 documented columns (17 + «Одиниця місць» and «Кількість місць», T-3062): the stored ones without the
+        # service uom_doctype and conversion_factor are 19 plus the composite uom pair
+        self.assertEqual(len(STORED["inventory"] - {"uom_doctype", "conversion_factor"}), 19)
 
         inventory = _fields(meta)
         self.assertEqual(inventory["stock_owner"]["fieldtype"], "Select")

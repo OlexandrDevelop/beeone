@@ -38,7 +38,7 @@ frappe.ui.form.on("Item", {
 				{
 					key: "uom",
 					label: "Одиниці виміру",
-					fields: ["document_uom", "report_uom"],
+					fields: ["document_uom", "report_uom", "places_uom"],
 					tables: ["uom_rows"],
 				},
 				{
@@ -58,6 +58,7 @@ frappe.ui.form.on("Item", {
 		frm.set_query("parent_item", () => ({ filters: { is_group: 1, name: ["!=", frm.doc.name || ""] } }));
 		frm.set_query("document_uom", () => ({ filters: { item: frm.doc.name } }));
 		frm.set_query("report_uom", () => ({ filters: { item: frm.doc.name } }));
+		frm.set_query("places_uom", () => ({ filters: { item: frm.doc.name } }));
 	},
 
 	refresh(frm) {

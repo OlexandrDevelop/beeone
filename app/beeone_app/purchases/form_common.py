@@ -118,6 +118,10 @@ def item_defaults(doc, row, *, with_unit=True):
         _set(row, "uom", unit["uom"])
         _set(row, "conversion_factor", unit["conversion_factor"])
     _set(row, "qty", 1)
+    if with_unit and "places_uom" in _row_fields(row):
+        from beeone_app.products.platform import fill_places
+
+        fill_places(row, reset_unit=True)
     vat_rate = values.vat_rate
     if _get(doc, "vat_taxation", "taxable") != "taxable":
         vat_rate = exempt_vat_rate()
@@ -146,3 +150,12 @@ def uom_changed(doc, row):
     _set(row, "conversion_factor", float(factor))
     _set(row, "price", float(pricing._round2(pricing._dec(_get(row, "price")) / old * factor)))
     pricing.recalc_row(doc, row)
+    recount_places(row)
+
+
+def recount_places(row):
+    """The quantity or the unit of a row changed: «Кількість місць» = ceil(qty × factor / factor of the places unit)."""
+    if "places_uom" in _row_fields(row):
+        from beeone_app.products.platform import fill_places
+
+        fill_places(row)

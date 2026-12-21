@@ -216,6 +216,7 @@ def on_change_item_variant(doc, row=None):
 def on_change_qty(doc, row=None):
     if row is not None:
         pricing.recalc_row(doc, row)
+        common.recount_places(row)
     _totals(doc)
 
 
@@ -224,6 +225,12 @@ def on_change_uom(doc, row=None):
     if row is not None:
         common.uom_changed(doc, row)
     _totals(doc)
+
+
+@on_change(DOCTYPE, "inventory.places_uom")
+def on_change_places_uom(doc, row=None):
+    if row is not None:
+        common.recount_places(row)
 
 
 @on_change(DOCTYPE, "inventory.price")

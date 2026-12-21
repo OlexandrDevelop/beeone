@@ -13,6 +13,7 @@ import frappe
 
 from beeone_app.core.choice import choice
 from beeone_app.core.forms import on_change, on_copy
+from beeone_app.products.platform import fill_places
 from beeone_app.sales.doctype.customer_order import pricing
 from beeone_app.sales.doctype.sales_shipment.sales_shipment_header2_form import _exempt_vat_rate
 from beeone_app.sales.platform import SALES_PRICE_EDITOR_ROLE
@@ -44,6 +45,7 @@ def on_change_qty(doc, row=None):
     if row is None:
         return
     pricing.recalc_row(doc, row)
+    fill_places(row)
     _apply_auto_discounts(doc)
 
 
@@ -65,7 +67,14 @@ def on_change_uom(doc, row=None):
         price = float(pricing._round2(pricing._dec(pricing._get(row, "price")) * factor / old_factor))
     pricing._set(row, "price", price)
     pricing.recalc_row(doc, row)
+    fill_places(row)
     _apply_auto_discounts(doc)
+
+
+@on_change(DOCTYPE, "inventory.places_uom")
+def on_change_places_uom(doc, row=None):
+    if row is not None:
+        fill_places(row)
 
 
 @choice(DOCTYPE, "inventory.uom")

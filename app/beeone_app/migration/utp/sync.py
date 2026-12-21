@@ -94,7 +94,7 @@ def _loaders():
 		catalogs.banks, catalogs.organizations, catalogs.business_units, catalogs.counterparties, catalogs.bank_accounts,
 		catalogs.cash_boxes, catalogs.price_types, catalogs.counterparty_price_types, catalogs.contracts,
 		catalogs.contact_persons, catalogs.uoms, catalogs.item_categories, catalogs.customs_codes, catalogs.items,
-		catalogs.item_uoms, catalogs.cash_flow_items, catalogs.income_expense_items, catalogs.drivers, catalogs.vehicles,
+		catalogs.item_uoms, catalogs.item_units, catalogs.cash_flow_items, catalogs.income_expense_items, catalogs.drivers, catalogs.vehicles,
 		doc_payroll.individuals, doc_payroll.positions, doc_payroll.employees, doc_payroll.fixed_assets,
 	]
 
