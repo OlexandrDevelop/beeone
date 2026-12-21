@@ -4,7 +4,7 @@
  "creation": "2026-11-23 18:00:00.000000",
  "custom_format": 1,
  "default_print_language": "uk",
- "disabled": 0,
+ "disabled": 1,
  "doc_type": "Sales Shipment",
  "docstatus": 0,
  "doctype": "Print Format",

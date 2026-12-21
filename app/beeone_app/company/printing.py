@@ -37,7 +37,10 @@ def _settings(doctype, user):
 
 
 def effective_setting(doctype, user=None):
-    """Per-field merge: user setting -> general setting -> defaults (copies 1, no signature)."""
+    """Per-field merge: user setting -> general setting -> defaults (copies 1, no signature).
+
+    If default_print_format is disabled, replace it with the main (1С) format.
+    """
     user = user or frappe.session.user
     own, general = _settings(doctype, user)
     result = {
@@ -65,6 +68,13 @@ def effective_setting(doctype, user=None):
         )
         if batch:
             result["batch_formats"] = batch
+
+    # If default_print_format is disabled, use main format instead
+    if result["default_print_format"]:
+        disabled = frappe.db.get_value("Print Format", result["default_print_format"], "disabled")
+        if disabled:
+            result["default_print_format"] = main_format(doctype)
+
     return result
 
 
