@@ -781,3 +781,8 @@ app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_fop_desk.js"]
 
 # T-2936: «Обробка табличної частини» — the button over every table of goods or services (docs/платформа-обробка-табличної-частини.md)
 app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_table_processing.js"]
+
+# T-3092: the extra operation kinds of the receipts of money (Cash Receipt, Bank Receipt) registered by a client app through the
+# hook `money_operation_kinds` (money/operation_kinds.py); BeeOne has none of its own, the options are synced after every migrate
+money_operation_kinds = []
+after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate), "beeone_app.money.operation_kinds.sync_meta"]

@@ -40,7 +40,10 @@ def field(obj, name):
 
 
 def kind(doc) -> str | None:
-    return doc.get("operation_kind")
+    """The operation kind the rules decide by: the base kind of an extra kind of a money receipt (T-3092)."""
+    from beeone_app.money.operation_kinds import base_kind
+
+    return base_kind(doc.get("doctype"), doc.get("operation_kind"))
 
 
 def accounting_currency() -> str:

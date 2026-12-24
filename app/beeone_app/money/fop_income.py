@@ -69,7 +69,9 @@ def classify(doctype, name=None, statement_line=None) -> dict:
     if doctype not in RECEIPTS:
         return {"income": False, "reason": _("Це не надходження"), "kind": "unknown"}
     doc = frappe.get_doc(doctype, name)
-    return _classify_kind(doc.get("operation_kind"), doc.get("income_expense_item"))
+    from beeone_app.money.operation_kinds import base_kind
+
+    return _classify_kind(base_kind(doctype, doc.get("operation_kind")), doc.get("income_expense_item"))
 
 
 def _classify_line(line) -> dict:

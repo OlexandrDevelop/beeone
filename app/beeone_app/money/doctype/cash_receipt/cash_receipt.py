@@ -13,6 +13,7 @@ import frappe
 from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.money import settlement_account
+from beeone_app.money import operation_kinds
 
 DEFAULT_PREFIX = "ПКО"
 
@@ -138,7 +139,7 @@ class CashReceipt(BeeOneDocument):
         """The fields that do not belong to the operation kind are cleared silently."""
         from beeone_app.money.doctype.cash_receipt.cash_receipt_form import KIND_FIELDS, TABLE_KINDS
 
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Cash Receipt", self.get("operation_kind"))
         for fieldname, kinds in KIND_FIELDS.items():
             if kind not in kinds:
                 self.set(fieldname, None)
@@ -154,7 +155,7 @@ class CashReceipt(BeeOneDocument):
         for fieldname, label in MANDATORY:
             if not self.get(fieldname):
                 missing(label)
-        kind = self.operation_kind
+        kind = operation_kinds.base_kind("Cash Receipt", self.operation_kind)
         if kind in TABLE_KINDS and not self.get("counterparty"):
             missing(LABELS["counterparty"])
         for fieldname, kinds in KIND_MANDATORY.items():
@@ -289,7 +290,7 @@ class CashReceipt(BeeOneDocument):
         from beeone_app.money.cash_limits import check_counterparty_daily_limit
         from beeone_app.money.doctype.cash_receipt import movements
 
-        if not self.get("counterparty") or self.get("operation_kind") in ("from_bank", "other"):
+        if not self.get("counterparty") or operation_kinds.base_kind("Cash Receipt", self.get("operation_kind")) in ("from_bank", "other"):
             return
         check_counterparty_daily_limit(
             self.organization,

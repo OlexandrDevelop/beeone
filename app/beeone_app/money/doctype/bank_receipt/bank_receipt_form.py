@@ -11,6 +11,7 @@ import frappe
 
 from beeone_app.core.choice import choice
 from beeone_app.core.forms import confirm, on_change, on_copy, on_create, totals
+from beeone_app.money import operation_kinds
 from beeone_app.money.doctype.cash_payment.cash_payment_form import (
     _recalculate_rows,
     _user_organization,
@@ -76,7 +77,7 @@ def default_cash_flow_item(kind):
     from beeone_app.company.settings import get_setting
     from beeone_app.money.data.cash_flow_items import get_predefined
 
-    constant, predefined_id = CASH_FLOW_ITEMS.get(kind or "", (None, None))
+    constant, predefined_id = CASH_FLOW_ITEMS.get(operation_kinds.base_kind(DOCTYPE, kind) or "", (None, None))
     if not predefined_id:
         return None
     if constant and frappe.get_meta("BeeOne Settings").has_field(constant):
@@ -105,7 +106,7 @@ def kind_allowed(kind):
 
 
 def check_kind_allowed(doc):
-    kind = doc.get("operation_kind")
+    kind = operation_kinds.base_kind(DOCTYPE, doc.get("operation_kind"))
     if not kind_allowed(kind):
         frappe.throw(KIND_OPTION_TITLES[kind])
 
@@ -193,7 +194,7 @@ def _incompatible(doc, kind):
 
 @on_change(DOCTYPE, "operation_kind")
 def on_change_operation_kind(doc, row=None):
-    kind = doc.get("operation_kind")
+    kind = operation_kinds.base_kind(DOCTYPE, doc.get("operation_kind"))
     check_kind_allowed(doc)
     fields, tables = _incompatible(doc, kind)
     if fields or tables:
@@ -205,6 +206,7 @@ def on_change_operation_kind(doc, row=None):
     item = default_cash_flow_item(kind)
     if item:
         doc.cash_flow_item = item
+    operation_kinds.apply_defaults(doc)
     if kind == "other" and not doc.get("business_line"):
         doc.business_line = main_business_line()
     if kind == "pfu_reimbursement" and not doc.get("counterparty") and doc.get("organization"):
@@ -434,7 +436,7 @@ def on_change_cash_box(doc, row=None):
 
 @on_change(DOCTYPE, "operation_kind")
 def on_change_operation_kind_parties(doc, row=None):
-    kind = doc.get("operation_kind")
+    kind = operation_kinds.base_kind(DOCTYPE, doc.get("operation_kind"))
     if kind == "collection" and not doc.get("cash_box"):
         box = main_cash_box(doc.get("organization"))
         currency = frappe.db.get_value("Cash Box", box, "currency") if box else None
@@ -470,7 +472,7 @@ def on_change_currency_account(doc, row=None):
 
 @_choice("counterparty")
 def counterparty_choice(doc, row=None):
-    kind = doc.get("operation_kind")
+    kind = operation_kinds.base_kind(DOCTYPE, doc.get("operation_kind"))
     filters = {"deletion_mark": 0}
     if kind in COUNTERPARTY_FLAGS:
         filters[COUNTERPARTY_FLAGS[kind]] = 1
@@ -667,7 +669,7 @@ def _sum(doc, table, field):
 @totals(DOCTYPE)
 def calculate_totals_bank_receipt(doc):
     """Підсумки документа: document_amount and bank_commission follow the rows; the other kinds enter the amount by hand."""
-    kind = doc.get("operation_kind")
+    kind = operation_kinds.base_kind(DOCTYPE, doc.get("operation_kind"))
     if kind in TABLES["payment_details"]:
         doc.document_amount = _sum(doc, "payment_details", "payment_amount")
     elif kind == "from_acquirer":

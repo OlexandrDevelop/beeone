@@ -15,6 +15,7 @@ from frappe.utils import cint, flt
 from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 from beeone_app.money import settlement_account
+from beeone_app.money import operation_kinds
 from beeone_app.payroll import pfu_settlements
 
 DEFAULT_PREFIX = "НР"
@@ -210,7 +211,7 @@ class BankReceipt(BeeOneDocument):
         """The fields and the tables that do not belong to the operation kind are cleared silently."""
         from beeone_app.money.doctype.bank_receipt.bank_receipt_form import KIND_FIELDS, TABLES
 
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Bank Receipt", self.get("operation_kind"))
         for fieldname, kinds in KIND_FIELDS.items():
             if kind not in kinds:
                 self.set(fieldname, None)
@@ -226,7 +227,7 @@ class BankReceipt(BeeOneDocument):
             if not self.get(fieldname):
                 missing(fieldname)
         for fieldname, kinds in KIND_MANDATORY.items():
-            if self.operation_kind in kinds and not self.get(fieldname):
+            if operation_kinds.base_kind("Bank Receipt", self.operation_kind) in kinds and not self.get(fieldname):
                 missing(fieldname)
         if not self.get("posting_date"):
             frappe.throw("Не заповнено поле „Дата“", frappe.MandatoryError)
@@ -442,7 +443,7 @@ class BankReceipt(BeeOneDocument):
         """The tables of the kind are filled and their sum is the amount of the document."""
         from beeone_app.money.doctype.bank_receipt.bank_receipt_form import TABLES
 
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Bank Receipt", self.get("operation_kind"))
         if kind == "from_delivery_service":
             from beeone_app.delivery import settlement
 
@@ -559,7 +560,7 @@ class BankReceipt(BeeOneDocument):
         currency is split in proportion, the rounding rest goes to the last part."""
         from beeone_app.money.amounts import share
 
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Bank Receipt", self.get("operation_kind"))
         if kind == "customer_payment":
             register, order_field = "Customer Settlements", "customer_order"
         elif kind == "supplier_refund":
@@ -713,7 +714,7 @@ class BankReceipt(BeeOneDocument):
     def income_expense_movements(self) -> list[dict]:
         """«Доходи і витрати»: «Інше» is an income by the item; «Від еквайрера» is the commission expense by the item of
         the acquiring agreement."""
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Bank Receipt", self.get("operation_kind"))
         if kind == "other":
             return [
                 {
@@ -746,7 +747,7 @@ class BankReceipt(BeeOneDocument):
         реалізації»), «Від еквайрера» the commission expense, «Інше» an income by the item; only with the option on."""
         from beeone_app.company.settings import is_enabled
 
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Bank Receipt", self.get("operation_kind"))
         if kind not in ("customer_payment", "from_acquirer", "other") or not is_enabled("use_cash_basis_reporting"):
             return []
         base = {"organization": self.organization, "payment_document_type": "Bank Receipt", "payment_document": self.get("name")}
@@ -860,7 +861,7 @@ class BankReceipt(BeeOneDocument):
         contribution of the owner (item of the kind «Інше») are «Не дохід»; the date is the date of the receipt."""
         from beeone_app.retail import tax_adapter
 
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Bank Receipt", self.get("operation_kind"))
         if kind not in ("customer_payment", "supplier_refund", "loan_received", "other"):
             return []
         if tax_adapter.book_kind(self.organization, self.posting_date) is None:
@@ -904,7 +905,7 @@ class BankReceipt(BeeOneDocument):
         from beeone_app.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
 
         chart = _chart()
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Bank Receipt", self.get("operation_kind"))
         bank = (self.bank_account,)
         specs = []
 
@@ -959,7 +960,7 @@ class BankReceipt(BeeOneDocument):
     def make_movements(self):
         # the rows with zero resources are dropped by the platform (FND-006)
         rows = self.settlement_movements()
-        kind = self.get("operation_kind")
+        kind = operation_kinds.base_kind("Bank Receipt", self.get("operation_kind"))
         result = {
             "Cash Balance": [self.cash_movement()],
             "Customer Settlements": rows if kind == "customer_payment" else [],

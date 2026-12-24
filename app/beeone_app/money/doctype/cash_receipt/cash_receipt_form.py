@@ -13,6 +13,7 @@ from beeone_app.core import forms
 from beeone_app.core.choice import choice
 from beeone_app.core.forms import confirm, on_change, on_copy, on_create, totals
 from beeone_app.money import amounts
+from beeone_app.money import operation_kinds
 
 DOCTYPE = "Cash Receipt"
 TABLE = "payment_details"
@@ -51,7 +52,7 @@ def default_cash_flow_item(kind):
     from beeone_app.company.settings import get_setting
     from beeone_app.money.data.cash_flow_items import get_predefined
 
-    constant, predefined_id = CASH_FLOW_ITEMS.get(kind or "", (None, None))
+    constant, predefined_id = CASH_FLOW_ITEMS.get(operation_kinds.base_kind(DOCTYPE, kind) or "", (None, None))
     if not predefined_id:
         return None
     if constant and frappe.get_meta("BeeOne Settings").has_field(constant):
@@ -238,7 +239,7 @@ def on_change_posting_date(doc, row=None):
 
 @on_change(DOCTYPE, "operation_kind")
 def on_change_operation_kind(doc, row=None):
-    kind = doc.get("operation_kind")
+    kind = operation_kinds.base_kind(DOCTYPE, doc.get("operation_kind"))
     if _rows(doc):
         confirm(CONFIRM_DETAILS, key="clear_payment_details")
         doc.set(TABLE, [])
@@ -248,6 +249,7 @@ def on_change_operation_kind(doc, row=None):
     item = default_cash_flow_item(kind)
     if item:
         doc.cash_flow_item = item
+    operation_kinds.apply_defaults(doc)
     if kind in TABLE_KINDS:
         doc.document_amount = sum(float(row.get("payment_amount") or 0) for row in _rows(doc))
 

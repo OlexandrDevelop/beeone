@@ -10,11 +10,18 @@ The rows with zero resources are dropped by the platform (FND-006).
 
 import frappe
 
+from beeone_app.money import operation_kinds
+
 CUSTOMER_PAYMENT = "customer_payment"
 FAR_DATE = "9999-12-31"
 ADVANCE_HOLDER_RETURN = "advance_holder_return"
 OTHER = "other"
 REVENUE_ITEM = "sales_revenue"
+
+
+def _kind(doc):
+    """The kind the movements are decided by: the base kind of an extra kind of a client application."""
+    return operation_kinds.base_kind("Cash Receipt", doc.get("operation_kind"))
 
 
 def base_amount(doc, amount) -> float:
@@ -311,7 +318,7 @@ def advance_holder_rows(doc) -> list[dict]:
 
 def income_expense_rows(doc) -> list[dict]:
     """«Інше»: an income by the item and the business line of the header, in the accounting currency."""
-    if doc.get("operation_kind") != OTHER:
+    if _kind(doc) != OTHER:
         return []
     return [
         {
@@ -338,7 +345,7 @@ def cash_basis_enabled(doc) -> bool:
 def cash_basis_rows(doc) -> list[dict]:
     """The income of the cash method: «Інше» by the item of the document; «Оплата від покупця» per row of the details,
     the payment without VAT, the item «Виручка від реалізації», the settlement document of the row."""
-    kind = doc.get("operation_kind")
+    kind = _kind(doc)
     if kind not in (OTHER, CUSTOMER_PAYMENT) or not cash_basis_enabled(doc):
         return []
     base = {
@@ -380,7 +387,7 @@ def tax_book_rows(doc) -> list[dict]:
     the contribution of the owner (item `owner_contribution` of the kind «Інше») is «Не дохід»; the rest is not written."""
     from beeone_app.retail import tax_adapter
 
-    kind = doc.get("operation_kind")
+    kind = _kind(doc)
     if kind not in (CUSTOMER_PAYMENT, OTHER) or tax_adapter.book_kind(doc.organization, doc.posting_date) is None:
         return []
     item = None

@@ -37,7 +37,9 @@ def _shares(total, amounts):
 def management_entries(doc, movements, receipt):
     from beeone_app.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
 
-    kind = doc.get("operation_kind")
+    from beeone_app.money.operation_kinds import base_kind
+
+    kind = base_kind(doc.doctype, doc.get("operation_kind"))
     chart = _chart()
     cash_values = ((CASH_BOX, doc.get("cash_box")),)
     specs = []  # (code, name, own account, own values, amount, resources of the own side)
