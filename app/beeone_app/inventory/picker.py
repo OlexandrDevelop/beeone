@@ -17,7 +17,7 @@ from frappe.utils import flt
 from beeone_app.inventory.platform import PICKER_DOCTYPES, PURCHASE_PICKER_DOCTYPES
 
 LAST_GROUP_KEY = "picker_last_group"
-WAREHOUSE_FIELDS = ("warehouse", "reserve_warehouse", "source_warehouse", "sender_warehouse", "target_warehouse")
+WAREHOUSE_FIELDS = ("warehouse", "warehouse_from", "reserve_warehouse", "source_warehouse", "sender_warehouse", "target_warehouse")
 WAREHOUSE_UNIT_TYPES = ("warehouse", "retail_store")
 ISSUE_DOCTYPES = ("Sales Shipment", "Stock Transfer", "Stock Write-off", "Supplier Return", "Stock Reservation")
 # Documents that never have a warehouse; Customer Order has one only when it reserves.
