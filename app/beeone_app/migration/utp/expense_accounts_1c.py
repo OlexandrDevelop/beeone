@@ -16,6 +16,7 @@ import json
 import frappe
 
 from beeone_app.migration.utp.package import read_jsonl
+from beeone_app.money import operation_kinds
 
 EXPENSE_CLASSES = ("8", "9")
 
@@ -138,7 +139,7 @@ def run(path="/home/frappe/utp-dump", dry=True):
 	for onec, doctype in (("ПлатежноеПоручениеИсходящее", "Bank Payment"), ("ПлатежноеПоручениеВходящее", "Bank Receipt")):
 		for r in read_jsonl(f"{path}/documents/{onec}.jsonl"):
 			name = mapped(f"Документ.{onec}", r["Ссылка"]["ref"], doctype)
-			if not name or frappe.db.get_value(doctype, name, "operation_kind") != "other":
+			if not name or operation_kinds.base_kind(doctype, frappe.db.get_value(doctype, name, "operation_kind")) != "other":
 				continue
 			value = settlement_account(r, codes)
 			if value:

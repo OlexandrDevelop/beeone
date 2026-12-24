@@ -80,6 +80,17 @@ def defaults(doctype: str, kind: str | None) -> dict:
     return {k: v for k, v in (values or {}).items() if k in ALLOWED_DEFAULTS and v not in (None, "")}
 
 
+def kind_by_cash_flow_item(doctype: str, base: str, cash_flow_item: str | None) -> str:
+    """The kind of a document imported from 1C (T-3093): an extra kind of the same base whose default cash flow item is the
+    item of the document, the base kind otherwise. The other values (the reflect flags, the income item) stay as imported."""
+    if not cash_flow_item:
+        return base
+    for item in registered(doctype):
+        if item["base"] == base and defaults(doctype, item["value"]).get("cash_flow_item") == cash_flow_item:
+            return item["value"]
+    return base
+
+
 def apply_defaults(doc) -> None:
     """The form handler of the choice of the kind: the defaults of an extra kind into the document."""
     meta = frappe.get_meta(doc.doctype)

@@ -138,6 +138,15 @@ def other(ctx, vals, kind, r):
 	return vals
 
 
+def extra_kind(doctype, vals):
+	"""T-3093: «Інше надходження» зі статтею руху коштів додаткового виду (хук money_operation_kinds) — цим видом."""
+	if vals.get("operation_kind") != "other":
+		return vals.get("operation_kind")
+	from beeone_app.money import operation_kinds
+
+	return operation_kinds.kind_by_cash_flow_item(doctype, "other", vals.get("cash_flow_item"))
+
+
 def with_party(ctx, r, vals, contract_kind, order_types, receipt=False):
 	cp = ctx.ref(r.get("Контрагент"), "Counterparty")
 	if not cp:
@@ -167,6 +176,7 @@ def cash_receipt(ctx, r):
 	else:
 		other(ctx, vals, "income", r)
 		vals["cash_flow_item"] = cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r)
+		vals["operation_kind"] = extra_kind("Cash Receipt", vals)
 		vals["comment"] = note(r, f"1С: {op}", text(ctx.get(r.get("Контрагент")) and ctx.get(r.get("Контрагент"))["Наименование"]))
 	return [("Cash Receipt", vals)]
 
@@ -206,6 +216,7 @@ def bank_receipt(ctx, r):
 	else:
 		other(ctx, vals, "income", r)
 		vals["cash_flow_item"] = cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r)
+		vals["operation_kind"] = extra_kind("Bank Receipt", vals)
 		vals["comment"] = note(r, f"1С: {op}", text(ctx.get(r.get("Контрагент")) and ctx.get(r.get("Контрагент"))["Наименование"]))
 	if not vals["bank_account"]:
 		raise ValueError("рахунок організації не перенесено")
