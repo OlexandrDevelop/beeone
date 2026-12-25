@@ -163,7 +163,7 @@ class TestAIRegistry(IntegrationTestCase):
 				}
 			).insert()
 		if not frappe.db.exists("User", NO_ROLES):
-			frappe.get_doc({"doctype": "User", "email": NO_ROLES, "first_name": "NoRoles", "send_welcome_email": 0}).insert()
+			frappe.get_doc({"doctype": "User", "email": NO_ROLES, "first_name": "NoRoles", "last_name": "Test", "send_welcome_email": 0}).insert()
 		frappe.db.commit()
 
 	@classmethod
@@ -306,7 +306,7 @@ class TestAIRegistry(IntegrationTestCase):
 		user = "beeone-ai-registry-doc@example.com"
 		if not frappe.db.exists("User", user):
 			frappe.get_doc(
-				{"doctype": "User", "email": user, "first_name": "Doc", "send_welcome_email": 0, "roles": [{"role": "Desk User"}]}
+				{"doctype": "User", "email": user, "first_name": "Doc", "last_name": "Test", "send_welcome_email": 0, "roles": [{"role": "Desk User"}]}
 			).insert()
 		# a role with read on the catalog but not among the roles of the report
 		with patch.object(frappe, "has_permission", return_value=True):
