@@ -252,6 +252,18 @@ class TestDemoSite(BeeOneTestCase):
 
 	WINDOW = {"windows": [{"key": "List/ToDo", "route": ["List", "ToDo"], "x": 10, "y": 10, "w": 800, "h": 500}]}
 
+	def stored(self):
+		from frappe.beeone import shell
+
+		t = frappe.qb.Table("__UserSettings")
+		return frappe.qb.from_(t).select(t.data).where((t.user == self.user) & (t.doctype == shell.SETTINGS_KEY)).run()
+
+	def store(self):
+		from frappe.beeone import db, shell
+
+		db.upsert("__UserSettings", ["user", "doctype"], ["data"],
+			[((self.user, shell.SETTINGS_KEY), (frappe.as_json({"windows": self.WINDOW["windows"]}),))], add=False)
+
 	def test_demo_desk_is_not_shared_between_visitors(self):
 		"""AC1/AC2: a visitor saves a window, the next visitor gets the start desk: no windows, 6 widgets of the app."""
 		from frappe.beeone import shell
@@ -260,14 +272,14 @@ class TestDemoSite(BeeOneTestCase):
 		frappe.set_user(self.user)
 		saved = shell.save_layout(self.WINDOW)
 		self.assertEqual(len(saved["windows"]), 1)  # the visitor gets his own desk back
-		self.assertFalse(frappe.db.exists("__UserSettings", {"user": self.user, "doctype": shell.SETTINGS_KEY}))
+		self.assertFalse(self.stored())
 		for layout in (shell.get_saved_layout(), shell.get_layout(self.user)):
 			self.assertEqual(layout["windows"], [])
 			self.assertEqual([w["type"] for w in layout["widgets"]], [w["type"] for w in demo_site.DESK_WIDGETS])
 			self.assertGreaterEqual(len(layout["widgets"]), 3)
 		# even a desk written to the table earlier (before the mode) is not shown
-		frappe.db.sql("INSERT INTO `__UserSettings` (`user`, `doctype`, `data`) VALUES (%s, %s, %s)",
-			(self.user, shell.SETTINGS_KEY, frappe.as_json({"windows": self.WINDOW["windows"]})))
+		self.store()
+		self.assertTrue(self.stored())
 		self.assertEqual(shell.get_saved_layout()["windows"], [])
 		self.assertEqual(shell.reset_layout()["windows"], [])
 		self.assertEqual(frappe.get_attr("frappe.beeone.demo_mode.extend_bootinfo")(b := frappe._dict()), None)
@@ -277,11 +289,11 @@ class TestDemoSite(BeeOneTestCase):
 		"""AC3: the nightly reset deletes the saved desk of the demo user."""
 		from frappe.beeone import shell
 
-		frappe.db.sql("INSERT INTO `__UserSettings` (`user`, `doctype`, `data`) VALUES (%s, %s, %s)",
-			(self.user, shell.SETTINGS_KEY, frappe.as_json({"windows": self.WINDOW["windows"]})))
+		self.store()
+		self.assertTrue(self.stored())
 		self.demo()
 		demo_mode.reset_layout()
-		self.assertFalse(frappe.db.exists("__UserSettings", {"user": self.user, "doctype": shell.SETTINGS_KEY}))
+		self.assertFalse(self.stored())
 		self.assertEqual(shell.get_layout(self.user)["windows"], [])
 
 	def test_other_users_and_normal_site_keep_their_layout(self):
