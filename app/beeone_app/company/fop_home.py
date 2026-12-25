@@ -98,7 +98,7 @@ def _profile_missing(org):
 
 def tasks(org, data) -> list[dict]:
     """«Що зробити зараз» (as the checklist of Taxer): the steps in the order a sole proprietor does them; a step is
-    `bad` (overdue), `todo` or `done`; the last one is «Усе в порядку», done when nothing else is left."""
+    `bad` (overdue), `todo` or `done`; «Усе в порядку» is added only when every step is done."""
     today = nowdate()
     # what fell due before the sole proprietor came to BeeOne may well be paid and filed — BeeOne just does not know it:
     # one calm step «перенести історію» instead of a red «борг»
@@ -151,9 +151,10 @@ def tasks(org, data) -> list[dict]:
                     "route": ["fop-taxes"], "cta": "Сплатити", "deadline": coming[0]["deadline"]})
     elif not overdue:
         out.append({"key": "pay", "state": "done", "title": "Сплатити податки", "text": "Нових податків до сплати немає", "route": ["fop-taxes"]})
-    left = [t for t in out if t["state"] != "done"]
-    out.append({"key": "ok", "state": "done" if not left else "wait", "title": "Усе в порядку!",
-                "text": "Можна спокійно працювати — ми нагадаємо про наступний крок" if not left else f"Залишилось кроків: {len(left)}"})
+    # T-3100: «Усе в порядку!» is shown only when nothing is left; with open steps the card never says both
+    if all(t["state"] == "done" for t in out):
+        out.append({"key": "ok", "state": "done", "title": "Усе в порядку!",
+                    "text": "Можна спокійно працювати — ми нагадаємо про наступний крок"})
     return out
 
 

@@ -243,8 +243,12 @@ def _fop_tiles(desks: dict) -> dict:
             return desks
     except Exception:
         return desks
-    # the sections of the mode (fop-*) are not the ids of HUBS: the roles of the mode see all of them
-    return {role: {**row, "sections": "*", "tiles": [dict(tile) for tile in FOP_TILES]} if role in FOP_TILE_ROLES else row
+    # the sections of the mode (fop-*) are not the ids of HUBS: the roles of the mode see exactly them. T-3100: not «*» —
+    # that would add the platform section «Реєстри» of the core, which a sole proprietor does not need (menu «Ще» of a phone)
+    from beeone_app.core.desk import FOP_HUBS
+
+    sections = [hub[0] for hub in FOP_HUBS]
+    return {role: {**row, "sections": sections, "tiles": [dict(tile) for tile in FOP_TILES]} if role in FOP_TILE_ROLES else row
             for role, row in desks.items()}
 
 

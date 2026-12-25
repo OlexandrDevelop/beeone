@@ -59,6 +59,13 @@ frappe.pages["fop-reports"].on_page_load = function (wrapper) {
 					}).join("")}</div></div>
 				</div>
 				<div class="fop-rep-list">${data.rows.map((row, i) => item(row, i)).join("") || '<div class="fop-card fop-muted">За цей рік звітів немає</div>'}</div>`);
+			// T-3100: «Подати» from the home screen (route option open) goes straight into the declaration: 1 tap from the home
+			const opts = frappe.route_options || {};
+			if (opts.open) {
+				frappe.route_options = null;
+				const target = data.rows.find((r) => r.wizard && ["ready", "rejected", "signed", "not_created"].includes(r.state) && String(r.deadline) >= today) || next;
+				if (target && target.wizard && target.state !== "early") return open_report(target);
+			}
 			root.find(".fop-rep-ics").on("click", () => window.beeone_fop && beeone_fop.ics(`Подати ${short_name(next)} · ${period_text(next)}`, next.deadline, "BeeOne → Звіти → Заповнити і подати"));
 			root.find("[data-y]").on("click", function () { current.year = +this.dataset.y; show_list(); });
 			root.find("[data-open]").on("click", function () { open_report(data.rows[+this.dataset.open]); });
@@ -175,4 +182,11 @@ frappe.pages["fop-reports"].on_page_load = function (wrapper) {
 
 	page.set_secondary_action("Оновити", show_list);
 	show_list();
+	// the page stays loaded: the next visit with the route option open shows the declaration again
+	wrapper.fop_fresh = true;
+	wrapper.fop_apply = () => {
+		if (wrapper.fop_fresh) { wrapper.fop_fresh = false; return; }
+		if ((frappe.route_options || {}).open) show_list();
+	};
 };
+frappe.pages["fop-reports"].on_page_show = function (wrapper) { if (wrapper.fop_apply) wrapper.fop_apply(); };

@@ -43,7 +43,7 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 		</aside>
 	</div>`).appendTo($(page.body));
 
-	const S = { kind: "invoice", defaults: {}, org_title: "", client: null, new_client: null, currency: "UAH", no_vat: 1, rows: [], invoice: null, sent: null, link: null };
+	const S = { kind: "invoice", defaults: {}, org_title: "", client: null, new_client: null, currency: "UAH", no_vat: 1, rows: [], invoice: null, sent: null, link: null, acts: {}, act_from: null };
 	const total = () => S.rows.reduce((s, r) => s + (r.qty || 0) * (r.price || 0), 0);
 
 	// ------------------------------------------------------------------ 1. the client
@@ -179,12 +179,17 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 			cta.html(`<button class="fop-btn fop-btn--primary fop-btn--lg fop-btn--block" data-act="create" ${ready ? "" : "disabled"}>${icon("check")}<span>${K().create}${total() > 0 ? " · " + esc(money(total(), S.currency)) : ""}</span></button>
 				<p class="fop-muted fop-cta-hint">${ready ? "Після створення — надішліть клієнту або скопіюйте посилання" : !client ? "Оберіть клієнта" : "Вкажіть послугу та ціну"}</p>`);
 		} else {
-			cta.html(`<div class="fop-success">${icon("check")}<div><b>${inv.date ? `${K().one} від ` + esc(frappe.datetime.str_to_user(inv.date)) : K().made}</b><span>${inv.status === "Оплачений" ? "Клієнт оплатив" : "Що далі?"}</span></div></div>
+			// T-3100: the act made from this invoice is confirmed on the screen with the way to it, not by a vanishing alert
+			const made = S.acts[inv.name];
+			const from = act && S.act_from ? S.act_from : null;
+			const confirm = from ? `<div class="fop-success is-act" data-fop-act-made="1">${icon("check")}<div><b>Акт № ${esc(no(inv.number))} створено за рахунком № ${esc(no(from.number))}</b>
+					<span>Він проведений і є в «Мої акти». <button class="fop-link" type="button" data-act="acts">Мої акти</button> · <button class="fop-link" type="button" data-act="to_invoice">До рахунку</button></span></div></div>` : "";
+			cta.html(`${confirm}<div class="fop-success">${icon("check")}<div><b>${inv.date ? `${K().one} від ` + esc(frappe.datetime.str_to_user(inv.date)) : K().made}</b><span>${inv.status === "Оплачений" ? "Клієнт оплатив" : "Що далі?"}</span></div></div>
 				<div class="fop-next">
 					<button class="fop-btn fop-btn--primary" data-act="send">${icon("inbox")}<span>${S.sent ? "Надіслано" : "Надіслати на пошту"}</span></button>
 					<button class="fop-btn" data-act="link">${icon("link")}<span>${S.link ? "Скопійовано" : "Посилання"}</span></button>
 					<button class="fop-btn" data-act="print">${icon("printer")}<span>PDF</span></button>
-					${act ? "" : `<button class="fop-btn" data-act="act">${icon("file")}<span>Акт</span></button>`}
+					${act ? "" : made ? `<button class="fop-btn" data-act="open_act">${icon("file")}<span>Акт № ${esc(no(made.number))} · відкрити</span></button>` : `<button class="fop-btn" data-act="act">${icon("file")}<span>Акт</span></button>`}
 				</div>
 				${S.link ? `<input class="fop-linkbox" readonly value="${esc(S.link)}">` : ""}
 				<button class="fop-link fop-new" data-act="new">${icon("plus")} ${act ? "Новий акт" : "Новий рахунок"}</button>`);
@@ -201,6 +206,7 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 		S.rows = state.rows && state.rows.length ? state.rows : S.rows;
 		S.invoice = state;
 		S.sent = S.link = null;
+		if (!(kind === "act" && S.act_from && S.act_from.act === state.name)) S.act_from = null;
 		page.set_title(`${K().one} № ${no(state.number)}`);
 		root.addClass("is-done");
 		render_all();
@@ -246,10 +252,17 @@ frappe.pages["fop-invoice"].on_page_load = function (wrapper) {
 			if (need()) return;
 			frappe.call({ method: "beeone_app.sales.fop_act.from_invoice", args: { name: S.invoice.name }, freeze: true }).then((r) => {
 				if (!r.message) return;
+				const from = { name: S.invoice.name, number: S.invoice.number, act: r.message.name };
+				S.acts[from.name] = { name: r.message.name, number: r.message.number };
 				show_doc(r.message, "act");
-				frappe.show_alert({ message: __("Акт створено за рахунком"), indicator: "green" });
+				S.act_from = from;
+				paint();
+				frappe.show_alert({ message: __("Акт № {0} створено за рахунком № {1}", [no(r.message.number), no(from.number)]), indicator: "green" });
 			});
 		},
+		open_act() { if (!need()) open_act(S.acts[S.invoice.name].name); },
+		acts() { my_docs("act"); },
+		to_invoice() { if (S.act_from) open_invoice(S.act_from.name); },
 		new() {
 			Object.assign(S, { client: null, new_client: null, invoice: null, sent: null, link: null, rows: [{ qty: 1, price: 0 }] });
 			page.set_title(K().page_title);

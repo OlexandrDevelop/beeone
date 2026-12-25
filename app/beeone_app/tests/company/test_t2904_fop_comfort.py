@@ -55,7 +55,9 @@ class TestFopComfort(BeeOneTestCase):
 		tiles = desks["Адміністратор"]["tiles"]
 		self.assertEqual(["Рахунок", "Доходи", "Податки", "Звіти", "Банк"], [t["label"] for t in tiles])
 		self.assertEqual(["fop-invoice", "fop-income", "fop-taxes", "fop-reports", "fop-bank"], [t["target"] for t in tiles])
-		self.assertEqual("*", desks["Керівник"]["sections"])
+		# T-3100: exactly the sections of the mode — no platform section «Реєстри» in the menu «Ще» of a phone
+		self.assertEqual(["dashboard", "fop-income", "fop-invoices", "fop-taxes", "fop-reports", "settings"], desks["Керівник"]["sections"])
+		self.assertNotIn("registers", desks["Керівник"]["sections"])
 		self.set_options(use_fop_mode=0)
 		self.assertEqual([{"section": "settings"}], platform.get_beeone_role_desks()["Адміністратор"]["tiles"])
 

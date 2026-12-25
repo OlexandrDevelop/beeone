@@ -69,8 +69,10 @@
 		// the name of the boot (fop_mode.boot: the proprietor when the owner is named after the company of the signup)
 		const info = frappe.user_info ? frappe.user_info(frappe.session.user) : null;
 		const name = ((info && info.fullname) || frappe.session.user_fullname || "").split(" ")[0];
+		// T-3100: the shared demo user is «Демо BeeOne» and a cloud owner may be named after the product: not a person's name
+		const generic = ["administrator", "guest", "beeone", "демо", "demo", "власник"].includes(name.toLowerCase());
 		const hello = h < 5 ? "Доброї ночі" : h < 12 ? "Доброго ранку" : h < 18 ? "Доброго дня" : "Доброго вечора";
-		return name && name !== "Administrator" ? `${hello}, ${name}` : hello;
+		return name && !generic ? `${hello}, ${name}` : hello;
 	}
 
 	function card(cls, title, body, action) {
@@ -129,7 +131,7 @@
 			`<div class="fop-report"><div class="fop-cal"><span>${esc(MONTHS[day(d.deadline).getMonth()])}</span><b>${day(d.deadline).getDate()}</b></div>
 			<div><b class="fop-report-title" title="${esc(d.title)}">${esc(d.title)}</b><span class="fop-muted">${esc(d.period)}</span>
 			<div class="fop-report-chips"><span class="fop-chip is-${tone}">${esc(d.state_label)}</span><span class="fop-chip is-none">${esc(in_days(left))}</span></div></div></div>
-			<button class="fop-btn fop-btn--block" ${go(["fop-reports"])}>Перейти до звітів</button>`);
+			<button class="fop-btn fop-btn--block fop-btn--primary" ${go(["fop-reports"], { open: 1 })}>${["accepted", "sent"].includes(d.state) ? "Перейти до звітів" : "Подати декларацію"}</button>`);
 	}
 
 	function bank_card(d) {
@@ -158,18 +160,24 @@
 			`<button class="fop-link" ${go(["fop-invoice"], { list: 1 })}>Усі ${icon("chevron")}</button>`);
 	}
 
+	// T-3100: only the open steps are numbered (1, 2, 3 …); the done ones are one compact line of ticks below them
 	function tasks_card(list) {
 		if (!list || !list.length) return "";
-		const left = list.filter((t) => t.state !== "done" && t.key !== "ok").length;
-		const steps = list.map((t, i) => {
-			const mark = t.state === "done" ? icon("check") : t.state === "bad" ? "!" : String(i + 1);
-			const action = t.state !== "done" && t.cta ? `<button class="fop-btn fop-btn--sm ${t.state === "bad" ? "fop-btn--danger" : "fop-btn--primary"}" ${go(t.route)}>${esc(t.cta)}</button>` : "";
-			return `<li class="fop-step-i is-${esc(t.state)}${t.key === "ok" ? " is-final" : ""}"><span class="fop-step-n">${mark}</span>
+		const open = list.filter((t) => t.state !== "done");
+		const done = list.filter((t) => t.state === "done" && t.key !== "ok");
+		const final = list.find((t) => t.key === "ok" && t.state === "done");
+		const steps = open.map((t, i) => {
+			const mark = t.state === "bad" ? "!" : String(i + 1);
+			const action = t.cta ? `<button class="fop-btn fop-btn--sm ${t.state === "bad" ? "fop-btn--danger" : "fop-btn--primary"}" ${go(t.route, t.key === "report" ? { open: 1 } : undefined)}>${esc(t.cta)}</button>` : "";
+			return `<li class="fop-step-i is-${esc(t.state)}"><span class="fop-step-n">${mark}</span>
 				<div class="fop-step-b"><b>${esc(t.title)}</b><small>${esc(t.text)}</small></div>
-				<div class="fop-step-a">${t.deadline && t.state !== "done" ? cal(`${t.title} (BeeOne)`, t.deadline, t.text) : ""}${action}</div></li>`;
+				<div class="fop-step-a">${t.deadline ? cal(`${t.title} (BeeOne)`, t.deadline, t.text) : ""}${action}</div></li>`;
 		}).join("");
+		const ticks = done.map((t) => `<li class="fop-done-i" title="${esc(t.text)}" ${go(t.route)}>${icon("check")}<span>${esc(t.title)}</span></li>`).join("");
+		const all_ok = final ? `<div class="fop-all-ok">${icon("check")}<div><b>${esc(final.title)}</b><span>${esc(final.text)}</span></div></div>` : "";
 		return `<section class="fop-card fop-tasks"><header class="fop-card-h"><h3>Що зробити зараз</h3>
-			<span class="fop-chip is-${left ? "warn" : "good"}">${left ? `залишилось ${left}` : "усе зроблено"}</span></header><ol class="fop-steps">${steps}</ol></section>`;
+			<span class="fop-chip is-${open.length ? "warn" : "good"}">${open.length ? `залишилось ${open.length}` : "усе зроблено"}</span></header>
+			${all_ok}${steps ? `<ol class="fop-steps">${steps}</ol>` : ""}${ticks ? `<ul class="fop-done-row">${ticks}</ul>` : ""}</section>`;
 	}
 
 	function render_home(el, h) {

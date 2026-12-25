@@ -62,8 +62,9 @@ class TestFopDemo(BeeOneTestCase):
 		self.assertTrue(fop_mode.is_fop_mode())
 		self.assertEqual(frappe.db.get_value("Accounting Policy", {"organization": self.org}, "vat_payer", order_by="valid_from desc"), 0)
 		kinds = [d["doctype"] for d in result["documents"]]
-		for doctype in ("Sales Invoice for Payment", "Service Act", "Bank Receipt"):
-			self.assertEqual(kinds.count(doctype), 12, doctype)
+		# T-3100: 12 paid invoices with act and payment + 2 open invoices (overdue, in time)
+		for doctype, count in (("Sales Invoice for Payment", 14), ("Service Act", 12), ("Bank Receipt", 12)):
+			self.assertEqual(kinds.count(doctype), count, doctype)
 		# three clients, one of them foreign with the settlements in USD at the rate of the Currency Rate register
 		clients = {frappe.db.get_value("Sales Invoice for Payment", d["name"], "counterparty") for d in result["documents"] if d["doctype"] == "Sales Invoice for Payment"}
 		self.assertEqual(len(clients), 3)
@@ -149,6 +150,67 @@ class TestFopDemo(BeeOneTestCase):
 		for row in fop_declaration.reports(self.org, today.year):
 			if row["wizard"] and fop_declaration.period_end(row["year"], row["periodicity"], row["period_number"]) < today:
 				self.assertEqual(row["state"], "accepted", row["period_label"])
+
+	def test_income_of_every_past_month_of_the_year_and_the_sums_by_month(self):
+		"""AC4 (T-3100): the income book has income in every past month of the year; the sum of a month = Σ of its receipts
+		in UAH (USD at the rate of the day of the payment, п. 292.15 ПКУ); the quarters are filed and paid."""
+		result = self.generate()
+		today = getdate(nowdate())
+		by_month = {}
+		for d in result["documents"]:
+			if d["doctype"] == "Bank Receipt":
+				receipt = frappe.get_doc("Bank Receipt", d["name"])
+				key = getdate(receipt.posting_date).replace(day=1)
+				by_month[key] = by_month.get(key, 0) + flt(receipt.document_amount) * flt(receipt.exchange_rate) / (flt(receipt.exchange_multiplicity) or 1)
+		past = [m for m in by_month if m < today.replace(day=1)]
+		self.assertGreaterEqual(len(past), 11)
+		for month in sorted(by_month):
+			end = frappe.utils.get_last_day(month)
+			self.assertEqual(fop_income.income_total(self.org, str(month), str(end)), round(by_month[month], 2), str(month))
+			self.assertGreater(by_month[month], 0)
+		# part of the income is in foreign currency
+		self.assertTrue(frappe.db.exists("Bank Receipt", {"organization": self.org, "currency": "USD", "docstatus": 1}))
+
+	def test_open_invoices_are_in_different_states_and_do_not_add_income(self):
+		"""AC4 (T-3100): 12 invoices are paid, one is overdue (the client is late), one is in time; the unpaid ones are no income."""
+		from beeone_app.sales.doctype.sales_invoice_for_payment import sales_invoice_for_payment_status as status
+
+		result = self.generate()
+		names = [d["name"] for d in result["documents"] if d["doctype"] == "Sales Invoice for Payment"]
+		states = [v["status"] for v in status.list_statuses(names).values()]
+		self.assertEqual(states.count(status.PAID), 12, states)
+		self.assertEqual(sorted(s for s in states if s != status.PAID), sorted([status.OVERDUE, status.NOT_PAID]), states)
+		self.assertEqual(fop_income.income_total(self.org, "1900-01-01", "2999-12-31"), result["income"])
+
+	def test_home_of_the_demo_has_no_overdue_steps_and_shows_the_figures(self):
+		"""AC1/AC4 (T-3100): the home screen of the demo: income of the year, no step «борг» / «позначити сплачені до BeeOne» /
+		«позначити подані декларації», the tile «Усе в порядку» only if no step is open, nothing is overdue."""
+		from beeone_app.company import fop_home
+
+		self.generate()
+		home = fop_home.get_home()
+		self.assertGreater(home["income"]["year"], 0)
+		self.assertFalse([r for r in (home["due"] or {}).get("items", []) if r["overdue"]], home["due"])
+		keys = {t["key"]: t["state"] for t in home["tasks"]}
+		for key in ("history_taxes", "history_reports", "debt"):
+			self.assertNotIn(key, keys)
+		open_steps = [t for t in home["tasks"] if t["state"] != "done"]
+		self.assertEqual("ok" in keys, not open_steps, keys)
+		self.assertEqual(len(home["invoices"]["items"]), 5)
+
+	def test_demo_user_without_system_manager_sees_the_income_on_the_home(self):
+		"""AC4 (T-3100): the demo site is opened by a user with the profile «Демо» (no System Manager): the figures are not empty."""
+		from beeone_app.company import demo_site, fop_home
+
+		self.generate()
+		email = f"demo-{frappe.generate_hash(length=6)}@example.com"
+		frappe.get_doc({"doctype": "User", "email": email, "first_name": "Демо", "last_name": "BeeOne", "send_welcome_email": 0}).insert(ignore_permissions=True)
+		demo_site.grant(email)
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(email)
+		home = fop_home.get_home()
+		self.assertGreater((home["income"] or {}).get("year") or 0, 0, home)
+		self.assertTrue(home["invoices"], home)
 
 	def test_delete_leaves_no_records_of_the_demo_fop(self):
 		"""AC4: the deletion of the demo leaves no records of the demo FOP."""

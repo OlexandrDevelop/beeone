@@ -108,5 +108,12 @@
 .fop-debt-table td small { display: block; font-size: 11px; color: var(--fop-ink-3); font-weight: 400; }
 .fop-debt-note { margin: 0; font-size: 12px; color: var(--fop-ink-3); }
 @container (max-width: 560px) {
-	.fop-debt-table tr > :nth-child(2), .fop-debt-table tr > :nth-child(3) { display: none; }
+	.fop-debt-table, .fop-debt-table tbody { display: block; table-layout: auto; }
+	.fop-debt-table thead { display: none; }
+	.fop-debt-table tr { display: block; margin-bottom: 10px; padding: 8px 12px; border: 1px solid var(--fop-line); border-radius: 12px; background: var(--fop-card); }
+	.fop-debt-table td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: auto !important; padding: 6px 0; border-top: 0; white-space: normal; }
+	.fop-debt-table td.fop-debt-tax { font-weight: 700; padding-bottom: 8px; border-bottom: 1px solid var(--fop-line); margin-bottom: 4px; }
+	.fop-debt-table td[data-label]::before { content: attr(data-label); color: var(--fop-ink-3); font-size: 12px; font-weight: 500; }
+	.fop-debt-table td.is-none { display: none; }
+	.fop-debt-table td small { display: inline; margin-left: 6px; }
 }

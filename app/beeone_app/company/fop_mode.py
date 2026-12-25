@@ -124,7 +124,7 @@ def display_name(user: str, full_name: str | None, org=None) -> str | None:
     name = (full_name or "").strip()
     # the owner of a cloud site is named after the company of the signup («ФОП Іваненко…», «Власник …»): not a person
     # (the platform stores it «<rest> ФОП»: the word may stand anywhere)
-    company = bool({w.upper() for w in name.split()} & {"ФОП", "ТОВ", "ПП", "ВЛАСНИК"}) if name else False
+    company = bool({w.upper() for w in name.split()} & {"ФОП", "ТОВ", "ПП", "ВЛАСНИК", "BEEONE"}) if name else False
     if name and not company and name.lower() not in {(user or "").lower(), (user or "").split("@")[0].lower(), "administrator"}:
         return name
     org = _organization(org)

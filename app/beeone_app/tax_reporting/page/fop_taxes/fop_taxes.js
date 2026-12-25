@@ -191,9 +191,11 @@ frappe.pages["fop-taxes"].on_page_load = function (wrapper) {
 		debt_year = year.year;
 		const chip = (y) => `<button type="button" data-dy="${y.year}" class="fop-debt-year ${y.year === year.year ? "is-on" : ""}">${y.year}
 			<span class="fop-chip is-${y.debt > 0 ? "bad" : y.overpaid > 0 ? "plan" : "good"}">${y.debt > 0 ? "−" + plain(y.debt) : y.overpaid > 0 ? "+" + plain(y.overpaid) : "✓"}</span></button>`;
-		const rows = year.taxes.map((t) => `<tr><td>${esc(t.label)}</td><td class="num">${plain(t.amount)}</td><td class="num">${plain(t.paid)}</td>
-			<td class="num ${t.debt > 0 ? "is-bad" : ""}">${t.debt > 0 ? plain(t.debt) : "—"}${t.overdue_since ? `<small>з ${date_full(t.overdue_since)}</small>` : ""}</td>
-			<td class="num">${t.to_pay > 0 ? plain(t.to_pay) : "—"}</td><td class="num">${t.overpaid > 0 ? plain(t.overpaid) : "—"}</td></tr>`).join("");
+		// T-3100: every cell has its caption (data-label): on a phone the table becomes one card per tax and the captions are read
+		const cell = (label, value, cls) => `<td class="num ${cls || ""}${value === "—" ? " is-none" : ""}" data-label="${label}">${value}</td>`;
+		const rows = year.taxes.map((t) => `<tr><td class="fop-debt-tax">${esc(t.label)}</td>${cell("Нараховано", plain(t.amount))}${cell("Сплачено", plain(t.paid))}
+			${cell("Борг", t.debt > 0 ? plain(t.debt) + (t.overdue_since ? `<small>з ${date_full(t.overdue_since)}</small>` : "") : "—", t.debt > 0 ? "is-bad" : "")}
+			${cell("До сплати", t.to_pay > 0 ? plain(t.to_pay) : "—")}${cell("Переплата", t.overpaid > 0 ? plain(t.overpaid) : "—")}</tr>`).join("");
 		const verdict = data.debt > 0
 			? `<div class="fop-debt-verdict is-bad">${icon("alert")}<div><b>Борг ${money(data.debt)} ₴</b><span>За нашими даними є прострочені податки. Сплатіть їх у таблиці нижче — щодня може нараховуватись пеня.</span></div></div>`
 			: `<div class="fop-debt-verdict is-good">${icon("check")}<div><b>Боргів немає</b><span>За даними BeeOne усі строки дотримано${data.overpaid > 0 ? `, переплата ${money(data.overpaid)} ₴` : ""}.</span></div></div>`;

@@ -87,6 +87,8 @@
 .fop-inv-cta { display: grid; gap: 10px; }
 .fop-cta-hint { margin: 0; text-align: center; font-size: 13px; }
 .fop-success { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--fop-good-soft); color: var(--fop-good-text); }
+.fop-success.is-act { margin-bottom: 8px; }
+.fop-success .fop-link { display: inline; padding: 0; }
 .fop-success > svg { width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: var(--fop-good); color: #fff; }
 .fop-success div { display: flex; flex-direction: column; }
 .fop-next { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -101,7 +103,7 @@
 		backdrop-filter: blur(8px); box-shadow: 0 8px 30px -8px rgb(16 24 40 / .25); }
 	.fop-inv.is-done .fop-inv-form { display: none; }
 	.fop-inv:not(.is-done) .fop-cta-hint { display: none; }
-	.fop-inv:not(.is-done) .fop-inv-form { padding-bottom: 90px; }
+	.fop-inv:not(.is-done) .fop-inv-form { padding-bottom: 170px; } /* T-3100: the fixed button (64 px above the nav bar) must not cover «3 Куди платити» */
 }
 .fop-inv .fop-kind { justify-self: start; margin: 0; }
 .fop-inv .fop-kind button { min-width: 96px; }

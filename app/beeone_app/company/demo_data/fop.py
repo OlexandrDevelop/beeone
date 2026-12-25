@@ -137,6 +137,20 @@ class FopDemo:
 		self.pay(invoice, min(getdate(add_days(day, 9)), self.today))
 		return act
 
+	def open_invoices(self):
+		"""T-3100: invoices in other states than «Оплачений» — one overdue by ~10 days (the client is late) and one
+		issued yesterday (in time); without acts and payments. Not income: the income book counts payments only."""
+		from beeone_app.sales import fop_invoice
+
+		for number, (back, client) in enumerate(((20, 0), (2, 1))):
+			day = getdate(add_days(self.today, -back))
+			customer = dict(self.customers[client])
+			currency = customer.pop("currency")
+			invoice = frappe.get_doc("Sales Invoice for Payment", fop_invoice.create_invoice({
+				**customer, "rows": [{"service": SERVICES[number], "qty": 1, "price": 12000 + number * 3000}], "no_vat": 1,
+				"posting_date": str(day), "due_date": str(add_days(day, 10))})["name"])
+			self.documents.append({"doctype": invoice.doctype, "name": invoice.name})
+
 	def act(self, invoice, day):
 		from beeone_app.sales.doctype.sales_invoice_for_payment import sales_invoice_for_payment_basis as basis
 
@@ -214,6 +228,7 @@ class FopDemo:
 		self.treasury()
 		for index in range(12):
 			self.month(index)
+		self.open_invoices()
 		self.taxes()
 		report = self.declaration()
 		return {"documents": self.documents, "declaration": report, "income": flt(self.income, 2), "currency_rates": self.rates}
@@ -225,7 +240,8 @@ def generate(created, seed) -> dict:
 
 
 def check(result) -> dict:
-	"""Усі документи проведені, по 12 рахунків, актів і оплат, у книзі доходів лише надходження демо, декларація прийнята."""
+	"""Усі документи проведені: 12 актів і оплат, 14 рахунків (12 оплачених + 2 відкриті, T-3100), у книзі доходів лише
+	надходження демо, декларація прийнята."""
 	from beeone_app.money import fop_income
 
 	documents = result.get("documents") or []
@@ -235,6 +251,6 @@ def check(result) -> dict:
 	declaration = result.get("declaration")
 	accepted = bool(declaration) and frappe.db.get_value("Regulated Report", declaration, "status") == "accepted"
 	book = fop_income.income_total(result["organization"], "1900-01-01", "2999-12-31")
-	return {"ok": len(posted) == len(documents) and set(counts.values()) == {12} and accepted
+	return {"ok": len(posted) == len(documents) and counts == {"Sales Invoice for Payment": 14, "Service Act": 12, "Bank Receipt": 12} and accepted
 		and flt(book, 2) == flt(result.get("income"), 2),
 		"posted": len(posted), "income": flt(book, 2), "declaration": declaration}

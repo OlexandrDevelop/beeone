@@ -16,7 +16,7 @@ import frappe
 
 from beeone_app.company.settings import clear_settings_cache
 from beeone_app.money.bank_exchange import create_documents, recognize
-from beeone_app.sales import fop_invoice
+from beeone_app.sales import fop_act, fop_invoice
 from beeone_app.sales.doctype.sales_invoice_for_payment import sales_invoice_for_payment_status as status
 from beeone_app.tests.base import BeeOneTestCase
 from beeone_app.tests.factories.company import make_bank_account, make_organization
@@ -132,6 +132,26 @@ class TestFopInvoice(BeeOneTestCase):
         self.assertEqual([(r.item, r.qty, r.price, r.amount) for r in act.services],
                          [(r.item, r.qty, r.price, r.amount) for r in invoice.services])
         self.assertEqual(act.document_amount, invoice.document_amount)
+
+    def test_the_act_button_returns_the_posted_act_to_show_and_to_find_in_my_acts(self):
+        """T-3100: «Акт» on an invoice of 3 × 5 000 + 700 = 15 700 ₴: the act is posted, shown with the number and the sum,
+        is in «Мої акти», and its movements are the debt of the client and the revenue of 15 700."""
+        invoice = self.invoice(rows=[{"service": "Консультація", "qty": 3, "price": 5000}, {"service": "Аудит", "qty": 1, "price": 700}])
+        state = fop_act.from_invoice(invoice.name)
+        self.assertEqual((state["kind"], state["status"], state["docstatus"], state["amount"], state["currency"]),
+                         ("act", "Складено", 1, 15700.0, invoice.currency))
+        self.assertEqual([(r["qty"], r["price"]) for r in state["rows"]], [(3.0, 5000.0), (1.0, 700.0)])
+        self.assertTrue(state["number"])
+        mine = {r["name"]: r for r in fop_act.get_acts()}
+        self.assertEqual((mine[state["name"]]["amount"], mine[state["name"]]["status"]), (15700.0, "Складено"))
+        # a sole proprietor on the single tax keeps no double-entry ledger (the income is taxed on receipt, п. 292.1 ПКУ):
+        # the act moves the registers «Розрахунки з покупцями» (debt of the client +15 700) and «Доходи і витрати» (revenue 15 700)
+        debt = frappe.get_all("Customer Settlements", filters={"registrar": state["name"]}, fields=["amount"])
+        self.assertEqual(sum(row.amount for row in debt), 15700.0)
+        revenue = frappe.get_all("Income Expense", filters={"registrar": state["name"]}, fields=["income"])
+        self.assertEqual(sum(row.income for row in revenue), 15700.0)
+        # the act is not an income of the tax book: it appears there only with the money received
+        self.assertFalse(frappe.db.exists("Tax Book Entry", {"organization": invoice.organization, "source_document": state["name"]}))
 
     # ------------------------------------------------------------------ the payment
 

@@ -42,10 +42,10 @@ body.bo-fop-desk .bo-task-count { display: none; }
 	radial-gradient(1200px 420px at 0% -10%, color-mix(in srgb, var(--fop-accent) 10%, transparent), transparent 70%),
 	radial-gradient(900px 360px at 100% -20%, color-mix(in srgb, var(--fop-good) 9%, transparent), transparent 70%),
 	var(--fop-bg); }
-.fop-home-in { max-width: 1280px; margin: 0 auto; padding: 28px 32px 40px; }
+.fop-home-in { max-width: 1280px; margin: 0 auto; padding: 18px 32px 40px; }
 
-.fop-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
-.fop-hero h1 { margin: 2px 0 8px; font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+.fop-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.fop-hero h1 { margin: 2px 0 6px; font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
 .fop-date { display: inline-block; color: var(--fop-ink-3); font-size: 13px; }
 .fop-date::first-letter { text-transform: uppercase; }
 .fop-org { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--fop-ink-2); }
@@ -191,7 +191,7 @@ body.bo-fop-desk .bo-task-count { display: none; }
 /* ------------------------------------------------------------------ «Що зробити зараз» */
 .fop-tasks { margin-bottom: var(--fop-gap); }
 .fop-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-.fop-step-i { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--fop-line); background: var(--fop-card); }
+.fop-step-i { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--fop-line); background: var(--fop-card); }
 .fop-step-i.is-todo { border-color: color-mix(in srgb, var(--fop-accent) 35%, var(--fop-line)); box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--fop-accent) 60%, transparent); }
 .fop-step-i.is-bad { border-color: color-mix(in srgb, var(--fop-bad) 45%, var(--fop-line)); background: linear-gradient(180deg, var(--fop-bad-soft), var(--fop-card) 70%); }
 .fop-step-i.is-done { background: var(--fop-bg); border-color: transparent; }
@@ -207,6 +207,14 @@ body.bo-fop-desk .bo-task-count { display: none; }
 .fop-step-b small { color: var(--fop-ink-2); font-size: 12px; line-height: 1.4; }
 .fop-step-a { display: flex; gap: 6px; align-items: center; }
 .fop-step-a .fop-btn { flex: 1; }
+.fop-done-row { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; }
+.fop-done-i { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--fop-good-soft);
+	color: var(--fop-ink-2); font-size: 12px; cursor: pointer; }
+.fop-done-i svg { width: 14px; height: 14px; color: var(--fop-good); }
+.fop-all-ok { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, var(--fop-good-soft), var(--fop-card)); }
+.fop-all-ok svg { width: 22px; height: 22px; color: var(--fop-good); }
+.fop-all-ok div { display: flex; flex-direction: column; gap: 2px; }
+.fop-all-ok span { color: var(--fop-ink-2); font-size: 12px; }
 .fop-btn--sm { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
 .fop-btn--danger { border-color: transparent; color: #fff; background: var(--fop-bad); }
 .fop-btn--danger:hover { background: var(--bo-danger-text, var(--fop-bad)); }
