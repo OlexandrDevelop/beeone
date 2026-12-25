@@ -653,5 +653,48 @@ class TestAICommand(IntegrationTestCase):
 		self.assertEqual(parser.date_pairs(fields), [("date_from", "date_to"), ("from_date", "to_date"), ("start_date", "end_date")])
 
 
+class Answer:
+	def __init__(self, status, body):
+		self.status_code = status
+		self._body = body
+
+	def json(self):
+		return self._body
+
+
+class TestCompleteJson(IntegrationTestCase):
+	"""The client of the structured call: the same refusals as `complete`."""
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		frappe.db.set_single_value("BeeOne Account", {"server_url": "https://admin.example"})
+		account = frappe.get_single("BeeOne Account")
+		account.installation_key = "bo_key"
+		account.flags.from_check = True
+		account.save()
+		frappe.clear_document_cache("BeeOne Account", "BeeOne Account")
+
+	def test_complete_json_posts_to_parse(self):
+		body = {"message": {"json": {"verb": "open"}, "tokens_in": 1400, "tokens_out": 150}}
+		schema = {"type": "object", "properties": {}}
+		with patch.object(providers.requests, "post", return_value=Answer(200, body)) as post:
+			reply = providers.get_provider().complete_json("sys", "usr", schema)
+		self.assertEqual((reply.json, reply.tokens_in, reply.tokens_out), ({"verb": "open"}, 1400, 150))
+		self.assertEqual(post.call_args[0][0], "https://admin.example/api/method/beeone_admin.api.ai.parse")
+		self.assertEqual(post.call_args[1]["json"], {"system": "sys", "user": "usr", "schema": schema})
+		self.assertEqual(post.call_args[1]["headers"], {"X-BeeOne-Key": "bo_key"})
+		text = {"message": {"json": '{"verb": "save"}'}}
+		with patch.object(providers.requests, "post", return_value=Answer(200, text)):
+			self.assertEqual(providers.get_provider().complete_json("s", "u", {}).json, {"verb": "save"})
+
+	def test_complete_json_refusals(self):
+		for status, error, kind in ((402, "subscription", "subscription"), (429, "limit", "limit"), (429, None, "quota"), (401, "key", "key"), (503, None, "unavailable")):
+			answer = Answer(status, {"message": {"error": error, "message": "m"}} if error else {})
+			with patch.object(providers.requests, "post", return_value=answer):
+				with self.assertRaises(ProviderError) as caught:
+					providers.get_provider().complete_json("s", "u", {})
+			self.assertEqual(caught.exception.kind, kind, status)
+
+
 REAL_HOOKS = frappe.get_hooks
 REAL_CARDS = registry.cards_for_user
