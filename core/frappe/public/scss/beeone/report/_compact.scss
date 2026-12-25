@@ -325,3 +325,67 @@ html[data-theme="dark"] body.bo-shell .bo-report .bo-band {
 		gap: 8px;
 	}
 }
+
+// T-3098: every filter of a report has a visible caption over its field (query_report.js bo_label_filter): small and
+// muted, so the filter row stays low. A check box carries its own label.
+.bo-filters-fold .page-form .frappe-control.bo-has-label {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+
+	> .bo-filter-label {
+		margin: 0 0 1px;
+		font-size: 11px;
+		line-height: 13px;
+		font-weight: 500;
+		color: var(--bo-text-3, var(--text-muted));
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+}
+
+// (class bo-filters-fold: set by query_report.js with the bar, also on a report with no rows drawn)
+// the line «period, company [Filters]» is for a phone only
+.bo-filters-fold .bo-filters-bar {
+	display: none;
+}
+
+// T-3098: a phone (narrow screen): the filters are folded in one line, the table is seen at once; the button
+// «Filters» opens them one under another, with their captions.
+@media (max-width: 767.98px) {
+	.bo-filters-fold {
+		.bo-filters-bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			padding: 4px 8px;
+			font-size: 12px;
+
+			.bo-filters-summary {
+				flex: 1;
+				min-width: 0;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				color: var(--bo-text, var(--text-color));
+			}
+
+			.bo-filters-toggle {
+				flex: none;
+				height: 28px;
+			}
+		}
+
+		&:not(.bo-filters-open) .page-form {
+			display: none !important;
+		}
+
+		&.bo-filters-open .page-form .frappe-control {
+			flex: 1 1 100%;
+			max-width: 100%;
+			width: 100%;
+		}
+	}
+}

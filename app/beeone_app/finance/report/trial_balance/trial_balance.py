@@ -231,4 +231,10 @@ def execute(filters=None):
     defaults = get_default_filters()
     for key in ("period_from", "period_to", "show"):
         filters[key] = filters.get(key) or defaults[key]
-    return structure.stack(get_columns(filters), calculate(filters), get_report_structure(filters), settings)
+    columns, data = structure.stack(get_columns(filters), calculate(filters), get_report_structure(filters), settings)
+    # T-3098: the lines after the last filled part of a stacked cell («Кількість», «Валютна сума» with no value) are not
+    # drawn: a row of a group with the amount only is one line high. A middle empty line stays (alignment of the parts).
+    for column in columns:
+        if isinstance(column, dict) and column.get("bo_stack"):
+            column["bo_trim_stack"] = 1
+    return columns, data

@@ -683,10 +683,12 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 				};
 
 				f = Object.assign(f, df);
+				this.bo_label_filter(f, df);
 
 				return f;
 			})
 			.filter(Boolean);
+		this.bo_setup_filters_bar();
 		if (this.report_settings.separate_check_filters) this.move_check_filter_area();
 		if (this.report_settings.collapsible_filters) {
 			this.filters_hidden = true;
@@ -701,6 +703,60 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		} else {
 			this.page.show_form();
 		}
+	}
+
+	// beeone (T-3098): every filter of a report has a visible caption over its field. page.add_field builds the field
+	// without a label (only_input) and leaves the caption to the placeholder, which is gone once a value is set.
+	// A check box carries its own label; a Button and an HTML field have none.
+	bo_label_filter(f, df) {
+		if (!f || !f.wrapper || ["Check", "Button", "HTML"].includes(df.fieldtype)) return;
+		const $wrapper = $(f.wrapper);
+		if ($wrapper.children(".bo-filter-label").length) return;
+		$("<label class='bo-filter-label'></label>")
+			.text(__(df.label || df.fieldname, null, df.parent))
+			.prependTo($wrapper);
+		$wrapper.addClass("bo-has-label");
+	}
+
+	// beeone (T-3098): on a narrow screen (phone) the filters are folded into one line: the period, the company and
+	// the button «Filters»; the table is seen at once. The same for every report (a report has no code of its own).
+	bo_setup_filters_bar() {
+		const form = this.page.page_form;
+		if (!form || !form.length) return;
+		form.siblings(".bo-filters-bar").remove();
+		this.page.wrapper.addClass("bo-filters-fold").removeClass("bo-filters-open");
+		this.$filters_bar = $(
+			`<div class="bo-filters-bar">
+				<span class="bo-filters-summary"></span>
+				<button type="button" class="btn btn-default btn-xs bo-filters-toggle" aria-expanded="false">${__("Filters")}</button>
+			</div>`
+		).insertBefore(form);
+		this.$filters_bar.find(".bo-filters-toggle").on("click", () => {
+			const open = !this.page.wrapper.hasClass("bo-filters-open");
+			this.page.wrapper.toggleClass("bo-filters-open", open);
+			this.$filters_bar.find(".bo-filters-toggle").attr("aria-expanded", open ? "true" : "false");
+			this.bo_fit_height();
+		});
+		this.bo_update_filters_summary();
+	}
+
+	// the summary line: the period (two dates as «from – to») and the first links of the filters
+	bo_update_filters_summary() {
+		if (!this.$filters_bar) return;
+		const dates = [];
+		const others = [];
+		(this.filters || []).forEach((f) => {
+			const type = f.df && f.df.fieldtype;
+			const v = f.get_value && f.get_value();
+			if (!v) return;
+			if (type === "Date") dates.push(frappe.datetime.str_to_user(v));
+			else if (type === "DateRange" && Array.isArray(v)) dates.push(v.map((d) => frappe.datetime.str_to_user(d)).join(" – "));
+			else if (type === "Link") others.push((f.$input && f.$input.val()) || String(v)); // the title shown, not the id
+		});
+		const parts = [dates.slice(0, 2).join(" – "), ...others.slice(0, 2)].filter(Boolean);
+		this.$filters_bar
+			.find(".bo-filters-summary")
+			.text(parts.join(" · ") || __("Filters"));
 	}
 
 	move_check_filter_area() {
@@ -1335,6 +1391,7 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 		this.$report.addClass("bo-report");
 		this.page.wrapper.addClass("bo-report-page");
 		this.bo_render_bands();
+		this.bo_update_filters_summary();
 		this.bo_fit_height();
 		// Every change of the rows in view goes through the body renderer, which puts the rows into the body anew: a
 		// group opened or closed (its toggle, the keyboard), the level buttons, «Розгорнути / Згорнути все», sorting.
@@ -1806,15 +1863,21 @@ frappe.views.QueryReport = class QueryReport extends frappe.views.BaseList {
 				// (the datatable takes an array value for a cell object, so the parts are read from the row)
 				const parts = column.bo_stack && data && !bo_total ? column.bo_stack.map((p) => data[p.fieldname]) : null;
 				const stack = parts ? column.bo_stack : null;
-				const lines = stack ? stack.map((part, i) => as_text(parts[i], part)) : null;
+				let lines = stack ? stack.map((part, i) => as_text(parts[i], part)) : null;
+				if (lines && column.bo_trim_stack) {
+					// T-3098: the lines after the last filled one are dropped (the row is as high as its filled lines)
+					let last = lines.length;
+					while (last > 0 && lines[last - 1] === "") last--;
+					lines = lines.slice(0, last);
+				}
 				// a resource with all its parts empty is an empty cell: no elements for lines with nothing in them
 				const text = !stack
 					? as_text(value, column)
 					: lines.some((line) => line !== "")
-					? `<span class="bo-stack">${stack
-							.map((part, i) => {
-								const negative = tones.is_negative(parts[i], part.fieldtype);
-								return `<span class="bo-stack-line${negative ? " bo-rt-neg" : ""}">${lines[i]}</span>`;
+					? `<span class="bo-stack">${lines
+							.map((line, i) => {
+								const negative = tones.is_negative(parts[i], stack[i].fieldtype);
+								return `<span class="bo-stack-line${negative ? " bo-rt-neg" : ""}">${line}</span>`;
 							})
 							.join("")}</span>`
 					: "";
