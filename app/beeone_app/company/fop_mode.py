@@ -98,7 +98,7 @@ def set_mode(simple=1) -> dict:
 
 
 def fop_premium() -> bool:
-    """The features once of «ФОП Преміум» (the bank synchronized hourly, Telegram, the cabinet of the ДПС, the AI tools of
+    """The features once of the former «ФОП Преміум» plan, which no longer exists (the bank synchronized hourly, Telegram, the cabinet of the ДПС, the AI tools of
     the mode): since 2026-12-15 every plan has them — the cloud plans differ only by organizations and users."""
     return True
 

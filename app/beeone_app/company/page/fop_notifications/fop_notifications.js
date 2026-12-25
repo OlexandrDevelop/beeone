@@ -34,7 +34,7 @@ frappe.pages["fop-notifications"].on_page_load = function (wrapper) {
 				.text(
 					s.cloud
 						? __("Бот Telegram доступний у підписці BeeOne з функцією Telegram.")
-						: __("Підключіть підписку BeeOne з функцією Telegram або вкажіть власного бота нижче.")
+						: __("Підключіть бота BeeOne (потрібна підписка BeeOne) або вкажіть власного бота нижче.")
 				)
 				.appendTo(box);
 			return;

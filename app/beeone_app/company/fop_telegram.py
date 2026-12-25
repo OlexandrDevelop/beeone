@@ -30,7 +30,7 @@ TIMEOUT = 20
 OWN, BEEONE = "own", "beeone"
 BEEONE_PATH = "/api/method/beeone_admin.api.telegram."
 WEBHOOK_METHOD = "beeone_app.company.fop_telegram.webhook"
-NOT_PREMIUM = "Telegram-сповіщення доступні в тарифі ФОП Преміум"
+NOT_PREMIUM = "Telegram-сповіщення недоступні для цієї інсталяції"
 STATUS_KINDS = {401: "key", 402: "subscription", 404: "not_linked", 410: "unlinked", 429: "limit", 503: "unavailable"}
 KIND_MESSAGES = {
     "key": "Сервер BeeOne не прийняв ключ інсталяції",

@@ -282,3 +282,16 @@ class TestSimpleModeCheckbox(BeeOneTestCase):
         self.save(org, 0)
         self.assertFalse(fop_mode.is_fop_mode())
         self.assertEqual(frappe.db.get_single_value("BeeOne Settings", "use_crm"), 1)
+
+
+class TestFreePlanTexts(BeeOneTestCase):
+    """T-3101: the free plan «ФОП» has the Telegram reminders; no text names the plan «Преміум» that does not exist."""
+
+    def test_free_plan_is_allowed_and_the_refusal_names_no_premium_plan(self):
+        with patch("beeone_app.company.fop_mode.fop_premium", return_value=True):
+            self.assertIsNone(fop_telegram._require_premium())
+        self.assertNotIn("Преміум", fop_telegram.NOT_PREMIUM)
+        self.assertNotIn("Преміум", fop_telegram.KIND_MESSAGES["subscription"])
+        with patch("beeone_app.company.fop_mode.fop_premium", return_value=False), patch.object(fop_telegram, "fop_premium", return_value=False):
+            with self.assertRaises(frappe.PermissionError):
+                fop_telegram._require_premium()
