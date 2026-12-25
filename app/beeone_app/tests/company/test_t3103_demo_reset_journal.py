@@ -47,3 +47,24 @@ class TestDemoResetJournal(BeeOneTestCase):
 		self.assertEqual((result["failed"], result["deleted"].get("ToDo")), (0, 1))
 		self.assertEqual(self.rows(), [])
 		self.assertFalse(frappe.db.exists("ToDo", self.todo))
+
+	def test_delete_of_the_demo_goes_on_after_a_failure_and_raises_with_the_records_and_the_reason(self):
+		"""AC3: one record that cannot be deleted does not stop the others; the reset raises with the reason after them."""
+		from frappe.beeone import demo
+
+		tag = "t3103-" + frappe.generate_hash(length=6)
+		notes = [frappe.get_doc({"doctype": "Note", "title": f"{tag} {i}", "public": 0}).insert(ignore_permissions=True).name for i in range(3)]
+		demo.tag_records(tag, "Note", notes)
+		provider = {"tag": tag, "documents": [], "catalogs": [("Note", False)]}
+		real = frappe.delete_doc
+		stuck = notes[1]
+
+		def refuse(doctype, name, *args, **kwargs):
+			if name == stuck:
+				frappe.throw("blocked by a test")
+			return real(doctype, name, *args, **kwargs)
+
+		with patch.object(frappe, "delete_doc", refuse), patch.object(frappe.db, "commit"):
+			with self.assertRaisesRegex(frappe.ValidationError, f"Note {stuck}: ValidationError: blocked by a test"):
+				demo.delete_demo(provider)
+		self.assertEqual(demo.tagged(tag, "Note"), [stuck])
