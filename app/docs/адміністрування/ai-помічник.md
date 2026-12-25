@@ -124,6 +124,7 @@
 - `beeone_ai_personal_fields` — поля з персональними даними;
 - `beeone_ai_views` — аналітичні SQL-представлення (view), доступні в `query_data`;
 - `beeone_ai_sql_guard` — перевірка прав і обмеження рядків (організації, собівартість) для `query_data`.
+- `beeone_ai_cards` — уточнення карток реєстру можливостей AI-команд (`frappe.beeone.ai.registry`): синоніми, `kind`, `hidden`, приклади. Реєстр збирається з метаданих (DocType, Report, Page) усіх застосунків і кешується на мову сайту; скидається `clear-cache` і `migrate`.
 
 Формат описано в `frappe/hooks.py` і в docstring модулів `frappe/beeone/ai/`. Інструкція в `docs/довідка/` має заголовок «# Як …», коментар `<!-- doctypes: … -->` (види документів або звіти) і розділи `##` до 2400 символів.
 
