@@ -25,6 +25,8 @@ Each entry is a dotted path to a function that returns one provider (a dict) or 
 		"before_cancel": fn() -> None,    # optional: runs once before the documents are cancelled (e.g. clears the
 		                                  # state of demo records that forbids cancelling, such as a fake registration)
 		"before_delete": fn() -> None,    # optional: clears links that block the deletion
+		"prepare": fn() -> None,          # optional: runs first; tags the records of other owners that refer to the demo
+		                                  # data, so that the reset cancels and deletes them with it
 	}
 """
 
@@ -128,7 +130,11 @@ def delete_demo(provider: dict) -> dict[str, int]:
 
 def _delete_demo(provider: dict) -> dict[str, int]:
 	tag = provider["tag"]
-	counts = {}
+	counts, errors = {}, {}
+	if provider.get("prepare"):
+		# T-3103: records of other owners that refer to the demo data are joined to it (tagged) before the reset
+		provider["prepare"]()
+		frappe.db.commit()
 	if provider.get("before_cancel"):
 		provider["before_cancel"]()
 		frappe.db.commit()
@@ -141,8 +147,7 @@ def _delete_demo(provider: dict) -> dict[str, int]:
 				doc.cancel()
 			if i % 50 == 0:
 				frappe.db.commit()
-		for name in names:
-			frappe.delete_doc(doctype, name, force=1, ignore_permissions=True, delete_permanently=True)
+		_delete_rows(doctype, names, errors)
 		counts[doctype] = len(names)
 		frappe.db.commit()
 
@@ -150,13 +155,39 @@ def _delete_demo(provider: dict) -> dict[str, int]:
 		provider["before_delete"]()
 	for doctype, is_tree in provider.get("catalogs", []):
 		names = tagged(tag, doctype, order_by="lft desc" if is_tree else "creation desc")
-		for i, name in enumerate(names, start=1):
-			frappe.delete_doc(doctype, name, force=1, ignore_permissions=True, delete_permanently=True)
-			if i % 200 == 0:
-				frappe.db.commit()
+		_delete_rows(doctype, names, errors)
 		counts[doctype] = len(names)
 		frappe.db.commit()
+	if errors:
+		lines = [f"{doctype} {name}: {reason}" for (doctype, name), reason in list(errors.items())[:50]]
+		frappe.throw(_("The demo data was not deleted completely ({0} records):").format(len(errors)) + "\n" + "\n".join(lines))
 	return {k: v for k, v in counts.items() if v}
+
+
+def _delete_rows(doctype: str, names: list[str], errors: dict) -> list[str]:
+	"""Delete the records; one that is still referred to is tried again after the others (T-3103).
+	The failures that remain are put into `errors`, the reset goes on and raises at the end."""
+	pending = list(names)
+	reasons = {}
+	for _pass in range(5):
+		failed = []
+		for i, name in enumerate(pending, start=1):
+			frappe.db.savepoint("beeone_demo_delete")
+			try:
+				frappe.delete_doc(doctype, name, force=1, ignore_permissions=True, delete_permanently=True)
+			except Exception as e:
+				frappe.db.rollback(save_point="beeone_demo_delete")
+				failed.append(name)
+				reasons[name] = f"{type(e).__name__}: {e}"
+			if i % 200 == 0:
+				frappe.db.commit()
+		if not failed or len(failed) == len(pending):
+			pending = failed
+			break
+		pending = failed
+	for name in pending:
+		errors[(doctype, name)] = reasons.get(name)
+	return pending
 
 
 # ------------------------------------------------------------------ run

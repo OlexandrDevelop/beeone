@@ -225,3 +225,72 @@ class TestFopDemo(BeeOneTestCase):
 		for doctype, _tree in first_run.DEMO_CATALOGS:
 			self.assertEqual(demo.tagged(first_run.DEMO_TAG, doctype), [], doctype)
 		self.assertEqual(demo.tagged(first_run.DEMO_TAG, "Currency Rate"), [])
+
+	# ---- T-3103: the reset is not stopped by the records of other owners that refer to the demo data
+
+	def foreign_records(self, result):
+		"""Records without the demo tag (made by Administrator or by a visitor's income) that refer to the demo data:
+		a posted USD invoice with an act, and an extra contract that is the main contract of a non-demo counterparty."""
+		from beeone_app.sales import fop_invoice
+
+		frappe.set_user("Administrator")
+		foreign = frappe.db.get_value("Counterparty", {"_user_tags": ["like", f"%{first_run.DEMO_TAG}%"], "is_nonresident": 1}, "name")
+		invoice = fop_invoice.create_invoice({"counterparty": foreign, "currency": "USD", "no_vat": 1,
+			"rows": [{"service": fop_demo.SERVICES[0], "qty": 1, "price": 2000}], "posting_date": nowdate()})["name"]
+		act = fop_invoice.create_act(invoice)["name"]
+		usd_account = frappe.db.get_value("Sales Invoice for Payment", invoice, "bank_account")
+		contract = frappe.get_doc({"doctype": "Counterparty Contract", "counterparty": foreign, "organization": self.org,
+			"contract_kind": "with_customer", "contract_date": nowdate(), "settlement_currency": "USD"}).insert(ignore_permissions=True).name
+		retail = frappe.get_doc({"doctype": "Counterparty", "counterparty_name": "Роздрібний " + frappe.generate_hash(length=6),
+			"counterparty_kind": "individual", "is_customer": 1, "main_contract": contract}).insert(ignore_permissions=True)
+		return {"invoice": invoice, "act": act, "contract": contract, "retail": retail.name, "usd_account": usd_account}
+
+	def test_reset_passes_with_untagged_records_that_refer_to_the_demo(self):
+		"""T-3103 AC1, AC2: a posted invoice + act of Administrator (USD, 1 × 2000 USD at the rate of the day), an extra
+		contract and a non-demo counterparty whose main_contract is that contract do not stop the reset; nothing is left
+		that refers to the removed catalogs; the next reset passes too."""
+		result = self.generate()
+		self.assertTrue(first_run.demo_check(result)["ok"])
+		made = self.foreign_records(result)
+		self.assertEqual(frappe.db.get_value("Sales Invoice for Payment", made["invoice"], ["docstatus", "currency", "document_amount"]),
+			(1, "USD", 2000))
+		self.assertEqual(frappe.db.count("Ledger Entry", {"document_type": "Service Act", "document": made["act"]}) > 0, True)
+		demo.delete_demo(first_run.demo_provider())
+		for doctype, name in (("Sales Invoice for Payment", made["invoice"]), ("Service Act", made["act"]),
+			("Counterparty Contract", made["contract"]), ("Bank Account", made["usd_account"]), ("Organization", self.org)):
+			self.assertFalse(frappe.db.exists(doctype, name), (doctype, name))
+		# the posted documents were cancelled, not left posted: no ledger entries of the removed documents
+		self.assertEqual(frappe.db.count("Ledger Entry", {"document": ["in", [made["invoice"], made["act"]]]}), 0)
+		# the non-demo counterparty stays and does not refer to the removed contract
+		self.assertTrue(frappe.db.exists("Counterparty", made["retail"]))
+		self.assertIsNone(frappe.db.get_value("Counterparty", made["retail"], "main_contract"))
+		self.assertEqual(frappe.db.count("Counterparty Contract", {"organization": self.org}), 0)
+		# the second reset (nothing to delete) and the third (generate + delete) pass
+		demo.delete_demo(first_run.demo_provider())
+		self.generate()
+		demo.delete_demo(first_run.demo_provider())
+		self.assertFalse(frappe.db.exists("Organization", self.org))
+
+	def test_untagged_records_without_reference_to_the_demo_are_not_touched(self):
+		"""T-3103: the preparation tags only records that refer to the demo data."""
+		self.generate()
+		other = frappe.get_doc({"doctype": "Counterparty", "counterparty_name": "Чужий " + frappe.generate_hash(length=6),
+			"counterparty_kind": "legal_entity", "is_customer": 1}).insert(ignore_permissions=True)
+		first_run.demo_prepare()
+		self.assertNotIn(first_run.DEMO_TAG, frappe.db.get_value("Counterparty", other.name, "_user_tags") or "")
+
+	def test_failed_delete_of_the_demo_raises_with_the_records_and_the_reason(self):
+		"""T-3103 AC3: a record that cannot be deleted does not stop the others, and the reset raises with the reason."""
+		self.generate()
+		real = frappe.delete_doc
+
+		def refuse(doctype, name, *args, **kwargs):
+			if doctype == "Price Type":
+				frappe.throw("blocked by a test")
+			return real(doctype, name, *args, **kwargs)
+
+		with patch.object(frappe, "delete_doc", refuse):
+			with self.assertRaisesRegex(frappe.ValidationError, "Price Type .*blocked by a test"):
+				demo.delete_demo(first_run.demo_provider())
+		# the other catalogs were deleted in this run: the failure of one record did not stop the deletion
+		self.assertEqual(demo.tagged(first_run.DEMO_TAG, "Counterparty"), [])

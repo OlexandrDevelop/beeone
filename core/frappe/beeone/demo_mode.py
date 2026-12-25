@@ -398,33 +398,52 @@ def extend_bootinfo(bootinfo):
 
 
 def delete_created() -> dict:
-	"""Delete the records of the visitors, the newest first; posted documents are cancelled first."""
+	"""Delete the records of the visitors, the newest first; posted documents are cancelled first.
+
+	A record that cannot be deleted yet (another record of a visitor refers to it) is tried again in the next pass,
+	after the others. A record that still fails stays in the journal for the next reset and is written to the Error Log
+	with the name of the site and the reason (T-3103)."""
 	from frappe.beeone.demo import links_now
 
-	counts, failed = {}, 0
+	counts, deleted, reasons = {}, set(), {}
+	pending = [r for r in created_records()]
 	with links_now():
-		for i, (doctype, name) in enumerate(created_records(), start=1):
-			if not frappe.db.exists("DocType", doctype) or not frappe.db.exists(doctype, name):
-				continue
-			frappe.db.savepoint("beeone_demo_row")
-			try:
-				doc = frappe.get_doc(doctype, name)
-				if doc.docstatus == 1:
-					doc.flags.ignore_permissions = True
-					doc.cancel()
-				if frappe.db.exists(doctype, name):
-					frappe.delete_doc(doctype, name, force=1, ignore_permissions=True, delete_permanently=True)
-				counts[doctype] = counts.get(doctype, 0) + 1
-			except Exception:
-				frappe.db.rollback(save_point="beeone_demo_row")
-				failed += 1
-				frappe.log_error(title=f"beeone demo reset: {doctype} {name}")
-			if i % 50 == 0:
-				frappe.db.commit()
+		for _pass in range(5):
+			failed = []
+			for i, (doctype, name) in enumerate(pending, start=1):
+				if not frappe.db.exists("DocType", doctype) or not frappe.db.exists(doctype, name):
+					deleted.add((doctype, name))
+					continue
+				frappe.db.savepoint("beeone_demo_row")
+				try:
+					doc = frappe.get_doc(doctype, name)
+					if doc.docstatus == 1:
+						doc.flags.ignore_permissions = True
+						doc.cancel()
+					if frappe.db.exists(doctype, name):
+						frappe.delete_doc(doctype, name, force=1, ignore_permissions=True, delete_permanently=True)
+					counts[doctype] = counts.get(doctype, 0) + 1
+					deleted.add((doctype, name))
+				except Exception as e:
+					frappe.db.rollback(save_point="beeone_demo_row")
+					failed.append((doctype, name))
+					reasons[(doctype, name)] = f"{type(e).__name__}: {e}"
+				if i % 50 == 0:
+					frappe.db.commit()
+			if not failed or len(failed) == len(pending):
+				pending = failed
+				break
+			pending = failed
 	if _store_exists():
-		frappe.db.sql(f"DELETE FROM {_q(STORE)}")
+		# only the deleted rows leave the journal; the others are deleted by the next reset
+		for doctype, name in deleted:
+			frappe.db.sql(f"DELETE FROM {_q(STORE)} WHERE {_q('ref_doctype')} = %s AND {_q('ref_name')} = %s", (doctype, name))
 	frappe.db.commit()
-	return {"deleted": counts, "failed": failed}
+	if pending:
+		lines = [f"{doctype} {name}: {reasons.get((doctype, name))}" for doctype, name in pending[:50]]
+		frappe.log_error(title=f"beeone demo reset {frappe.local.site}: {len(pending)} visitor records not deleted",
+			message="\n".join(lines))
+	return {"deleted": counts, "failed": len(pending)}
 
 
 def reset(scale: str | None = None, seed: int | None = None) -> dict:
@@ -472,7 +491,7 @@ def run_reset_job():
 		reset()
 	except Exception:
 		frappe.db.rollback()
-		frappe.log_error(title="beeone demo reset")
+		frappe.log_error(title=f"beeone demo reset {frappe.local.site}: failed", message=frappe.get_traceback())
 		raise
 
 

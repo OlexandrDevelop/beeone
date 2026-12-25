@@ -623,6 +623,44 @@ def demo_check(result) -> dict:
 		"posted": len(posted) + volume_posted, "ledger_entries": entries}
 
 
+def demo_prepare():
+    """T-3103: записи будь-якого власника й без тегу (рахунок чи акт Administrator, договір, який автоматично створив
+    дохід відвідувача), що посилаються на демо-організацію, контрагента, договір чи рахунок, ділять долю демо:
+    їм ставиться тег, і скидання скасовує й видаляє їх разом з демо в порядку залежностей. Інакше такий запис
+    блокує видалення довідника (LinkExistsError) і скидання зупиняється. Недемо-записи без посилань на демо не чіпаються."""
+    from frappe.beeone.demo import tag_records, tagged
+
+    like = f"%{DEMO_TAG}%"
+
+    def foreign(doctype, fields):
+        meta = frappe.get_meta(doctype)
+        names = set()
+        for fieldname in fields:
+            field = meta.get_field(fieldname)
+            if not field or field.fieldtype != "Link" or field.options not in _DEMO_REFERENCES:
+                continue
+            targets = tagged(DEMO_TAG, field.options)
+            if not targets:
+                continue
+            names.update(frappe.get_all(doctype, filters={fieldname: ["in", targets],
+                "_user_tags": ["not like", like]}, pluck="name", limit_page_length=0))
+            # _user_tags is NULL for records that were never tagged
+            names.update(frappe.get_all(doctype, filters={fieldname: ["in", targets], "_user_tags": ["is", "not set"]},
+                pluck="name", limit_page_length=0))
+        if names:
+            tag_records(DEMO_TAG, doctype, sorted(names))
+
+    # договори — першими: документи можуть посилатися на договір, який щойно став демо
+    foreign("Counterparty Contract", ("organization", "counterparty"))
+    foreign("Bank Account", ("organization", "counterparty"))
+    for doctype in dict.fromkeys(DEMO_DOCUMENTS):
+        if frappe.db.exists("DocType", doctype) and not frappe.get_meta(doctype).istable:
+            foreign(doctype, ("organization", "counterparty", "contract", "bank_account"))
+
+
+_DEMO_REFERENCES = ("Organization", "Counterparty", "Counterparty Contract", "Bank Account")
+
+
 def demo_before_cancel():
 	"""Стани, які забороняють скасування, у синтетичних записах демо: імітована реєстрація ПН в ЄРПН.
 	Підпису й відправлення в демо немає, тож скидаємо лише позначені записи (інші ПН не чіпаємо)."""
@@ -735,7 +773,7 @@ def demo_provider() -> dict:
 		# the demo of the first-run screen is «small»: a site of a sole proprietor gets the demo of a sole proprietor
 		"scales": {"small": {"fop": 1} if fop_signup() else {}, "medium": {"months": 3}, "fop": {"fop": 1}}, "documents": [d for d in DEMO_DOCUMENTS if d not in ("Bank Statement Line", "Employee Certificate")], "catalogs": DEMO_CATALOGS,
 		"generate": demo_generate, "check": demo_check, "before_cancel": demo_before_cancel,
-		"before_delete": demo_before_delete}
+		"prepare": demo_prepare, "before_delete": demo_before_delete}
 
 def _demo_tax_id(index):
 	prefix = f"90000{index:04}"
