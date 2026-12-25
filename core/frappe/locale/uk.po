@@ -42503,3 +42503,215 @@ msgstr "Нагору"
 
 msgid "Match type"
 msgstr "Тип збігу"
+
+#: frappe/beeone/ai
+msgid "simple commands still work: «open …», «save», «post», «print», «close the window»"
+msgstr "прості команди працюють: «відкрий …», «запиши», «проведи», «надрукуй», «закрий вікно»"
+
+#: frappe/beeone/ai
+msgid "This operation is not available"
+msgstr "Ця операція недоступна"
+
+#: frappe/beeone/ai
+msgid "Filling in the fields"
+msgstr "Заповнюю поля"
+
+#: frappe/beeone/ai
+msgid "Open a document first"
+msgstr "Спершу відкрийте документ"
+
+#: frappe/beeone/ai
+msgid "The open document is not found"
+msgstr "Відкритий документ не знайдено"
+
+#: frappe/beeone/ai
+msgid "Showing the desktop"
+msgstr "Відкриваю робочий стіл"
+
+#: frappe/beeone/ai
+msgid "Closing the window"
+msgstr "Закриваю вікно"
+
+#: frappe/beeone/ai
+msgid "Save the document first"
+msgstr "Спершу запишіть документ"
+
+#: frappe/beeone/ai
+msgid "The command was not understood: say it in other words"
+msgstr "Команду не розпізнано: скажіть іншими словами"
+
+#: frappe/beeone/ai
+msgid "The command points to something that is not available to you"
+msgstr "Команда стосується того, що вам недоступне"
+
+#: frappe/beeone/ai
+msgid "Setting the filters of the report"
+msgstr "Встановлюю відбори звіту"
+
+#: frappe/beeone/ai
+msgid "Open a document to fill it in"
+msgstr "Щоб заповнити поля, відкрийте документ"
+
+#: frappe/beeone/ai
+msgid "The document is posted or cancelled: its fields cannot be changed"
+msgstr "Документ проведено або скасовано: його поля змінити не можна"
+
+#: frappe/beeone/ai
+msgid "You have no right to change this document"
+msgstr "У вас немає права змінювати цей документ"
+
+#: frappe/beeone/ai
+msgid "Write a command"
+msgstr "Напишіть команду"
+
+#: frappe/beeone/ai
+msgid "There is no window to close"
+msgstr "Немає вікна, яке можна закрити"
+
+#: frappe/beeone/ai
+msgid "The document is posted or cancelled: it cannot be saved"
+msgstr "Документ проведено або скасовано: його не можна записати"
+
+#: frappe/beeone/ai
+msgid "You have no right to save this document"
+msgstr "У вас немає права записувати цей документ"
+
+#: frappe/beeone/ai
+msgid "Save the document before printing"
+msgstr "Перед друком запишіть документ"
+
+#: frappe/beeone/ai
+msgid "You have no right to print this document"
+msgstr "У вас немає права друкувати цей документ"
+
+#: frappe/beeone/ai
+msgid "Only a saved, not posted document can be posted"
+msgstr "Провести можна лише записаний, ще не проведений документ"
+
+#: frappe/beeone/ai
+msgid "You have no right to post this document"
+msgstr "У вас немає права проводити цей документ"
+
+#: frappe/beeone/ai
+msgid "Only a posted document can be cancelled"
+msgstr "Скасувати проведення можна лише в проведеного документа"
+
+#: frappe/beeone/ai
+msgid "You have no right to cancel this document"
+msgstr "У вас немає права скасовувати проведення цього документа"
+
+#: frappe/beeone/ai
+msgid "This document cannot be marked for deletion"
+msgstr "Цей документ не можна позначити на видалення"
+
+#: frappe/beeone/ai
+msgid "You have no right to mark this document for deletion"
+msgstr "У вас немає права позначати цей документ на видалення"
+
+#: frappe/beeone/ai
+msgid "Only a posted document has movements"
+msgstr "Рухи є лише в проведеного документа"
+
+#: frappe/beeone/ai
+msgid "You have no right to read this document"
+msgstr "У вас немає права читати цей документ"
+
+#: frappe/beeone/ai
+msgid "Opening «{0}»"
+msgstr "Відкриваю «{0}»"
+
+#: frappe/beeone/ai
+msgid "Please clarify the command"
+msgstr "Уточніть, будь ласка, команду"
+
+#: frappe/beeone/ai
+msgid "This command is not available"
+msgstr "Ця команда недоступна"
+
+#: frappe/beeone/ai
+msgid "There is no open window to do it in"
+msgstr "Немає відкритого вікна, у якому це можна зробити"
+
+#: frappe/beeone/ai
+msgid "Creating «{0}» on the basis of {1}"
+msgstr "Створюю «{0}» на підставі {1}"
+
+#: frappe/beeone/ai
+msgid "Creating «{0}»"
+msgstr "Створюю «{0}»"
+
+#: frappe/beeone/ai
+msgid "The AI service does not answer now; {0}."
+msgstr "Сервіс AI зараз не відповідає; {0}."
+
+#: frappe/beeone/ai
+msgid "Save the document {0}?"
+msgstr "Записати документ {0}?"
+
+#: frappe/beeone/ai
+msgid "Printing {0}"
+msgstr "Друкую {0}"
+
+#: frappe/beeone/ai
+msgid "Post the document {0}?"
+msgstr "Провести документ {0}?"
+
+#: frappe/beeone/ai
+msgid "Cancel the posting of the document {0}?"
+msgstr "Скасувати проведення документа {0}?"
+
+#: frappe/beeone/ai
+msgid "Mark the document {0} for deletion?"
+msgstr "Позначити документ {0} на видалення?"
+
+#: frappe/beeone/ai
+msgid "Showing the movements of {0}"
+msgstr "Показую рухи документа {0}"
+
+#: frappe/beeone/ai
+msgid "Opening the report «{0}»"
+msgstr "Відкриваю звіт «{0}»"
+
+#: frappe/beeone/ai
+msgid "What exactly should be done? Name the document, list or report"
+msgstr "Що саме зробити? Назвіть документ, список або звіт"
+
+#: frappe/beeone/ai
+msgid "Clarify the value: {0}"
+msgstr "Уточніть значення: {0}"
+
+#: frappe/beeone/ai
+msgid "The AI commands of your plan are used up for now; {0}. A larger plan gives more commands."
+msgstr "Ліміт AI-команд вашого тарифу вичерпано; {0}. Більший тариф дає більше команд."
+
+#: frappe/beeone/ai
+msgid "The AI commands are turned off in the settings; {0}."
+msgstr "AI-команди вимкнено в налаштуваннях; {0}."
+
+#: frappe/beeone/ai
+msgid "AI commands are available with a BeeOne subscription; {0}."
+msgstr "AI-команди доступні за підпискою BeeOne; {0}."
+
+#: frappe/beeone/ai
+msgid "The BeeOne server did not accept the installation key; {0}."
+msgstr "Сервер BeeOne не прийняв ключ інсталяції; {0}."
+
+#: frappe/beeone/ai
+msgid "The field «{0}» is not available here"
+msgstr "Поле «{0}» тут недоступне"
+
+#: frappe/beeone/ai
+msgid "You have no right to the field «{0}»"
+msgstr "У вас немає права на поле «{0}»"
+
+#: frappe/beeone/ai
+msgid "You cannot create «{0}» on the basis of this document"
+msgstr "Створити «{0}» на підставі цього документа не можна"
+
+#: frappe/beeone/ai
+msgid "«{0}» is not created by hand"
+msgstr "«{0}» вручну не створюється"
+
+#: frappe/beeone/ai
+msgid "You have no right to create «{0}»"
+msgstr "У вас немає права створювати «{0}»"

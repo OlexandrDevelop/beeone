@@ -695,8 +695,10 @@ def fast_path(phrase, cards, window) -> dict | None:
 	target = m.group(1)
 	if target in DESKTOP:
 		return window_operation("show_desktop", window)
-	target = KIND_WORDS.sub("", target)
-	found = [c for c in cards if norm(c["label"]) == target or target in {norm(s) for s in c.get("synonyms") or []}]
+	for name in dict.fromkeys((target, KIND_WORDS.sub("", target))):
+		found = [c for c in cards if norm(c["label"]) == name or name in {norm(s) for s in c.get("synonyms") or []}]
+		if found:
+			break
 	if len(found) != 1:
 		return None
 	message, actions = open_actions(found[0])
