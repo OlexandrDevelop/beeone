@@ -80,6 +80,17 @@ HEAVY_METHODS = [
 ]
 
 
+# T-3096: the first desk of a visitor — the widgets of the manager (desk_widgets), sales, money, receivables
+DESK_WIDGETS = [
+	{"type": "beeone_app.sales_kpi", "size": "l"},
+	{"type": "beeone_app.gross_margin", "size": "m"},
+	{"type": "beeone_app.overdue_payments", "size": "m"},
+	{"type": "beeone_app.debts", "size": "l"},
+	{"type": "beeone_app.payment_plan", "size": "l"},
+	{"type": "beeone_app.sales_dynamics", "size": "l"},
+]
+
+
 def demo_site() -> dict:
 	return {
 		"user": {"email": "demo@beeone.tech", "first_name": "Демо", "last_name": "BeeOne", "language": "uk"},
@@ -90,6 +101,7 @@ def demo_site() -> dict:
 		"heavy_methods": HEAVY_METHODS,
 		"scale": "medium",
 		"signup_url": SIGNUP_URL,
+		"desk_widgets": DESK_WIDGETS,
 	}
 
 

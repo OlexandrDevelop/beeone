@@ -28,12 +28,34 @@ function state_to_layout() {
 	return { v: 1, ...W.snapshot(), widgets: st.widgets || [], has_widgets: !!st.has_widgets, favorites: st.favorites || [], recent: st.recent || [], accent: st.accent || "cobalt" };
 }
 
+// the shared demo user (T-3096): every visitor works under one user, so the desk is kept in this browser, not on the server
+const LOCAL_KEY = "beeone_shell_layout:demo";
+function local_layout() {
+	return !!(frappe.boot.beeone_demo && frappe.boot.beeone_demo.local_layout);
+}
+function read_local() {
+	try {
+		return JSON.parse(localStorage.getItem(LOCAL_KEY)) || null;
+	} catch (e) {
+		return null;
+	}
+}
+
 function flush(keep) {
 	if (!dirty) return;
 	dirty = false;
 	clearTimeout(save_timer);
 	save_timer = null;
 	const layout = JSON.stringify(state_to_layout());
+	if (local_layout()) {
+		changed.clear();
+		try {
+			localStorage.setItem(LOCAL_KEY, layout);
+		} catch (e) {
+			// the storage is full or off: the desk lives until the page is closed
+		}
+		return;
+	}
 	const sent = [...changed];
 	changed.clear();
 	const parts = JSON.stringify(sent);
@@ -145,6 +167,7 @@ Object.assign(beeone.shell, {
 
 	reset_layout() {
 		frappe.xcall("frappe.beeone.shell.reset_layout").then((layout) => {
+			if (local_layout()) localStorage.removeItem(LOCAL_KEY);
 			const st = beeone.shell.state;
 			st.widgets = layout.widgets;
 			st.has_widgets = true;
@@ -178,7 +201,8 @@ Object.assign(beeone.shell, {
 		sh.sections = boot.sections;
 		sh.catalog = boot.widgets;
 		sh.tiles = boot.tiles || [];
-		const layout = boot.layout || {};
+		// the demo: the desk of this browser, else the start desk the server gave
+		const layout = (local_layout() && read_local()) || boot.layout || {};
 		sh.state = {
 			widgets: layout.widgets || [],
 			has_widgets: !!(layout.has_widgets || (layout.widgets || []).length),
@@ -208,6 +232,7 @@ Object.assign(beeone.shell, {
 		document.addEventListener("visibilitychange", () => {
 			if (document.visibilityState === "hidden") return flush(true);
 			// back in this tab: the widgets and favourites another browser of the user saved meanwhile
+			if (local_layout()) return;
 			frappe.xcall("frappe.beeone.shell.get_saved_layout").then(adopt).catch(() => {});
 		});
 		// a desktop route (no window) clears the active window

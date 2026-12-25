@@ -557,6 +557,11 @@ def _clean_links(items, limit) -> list[dict]:
 
 def get_layout(user: str | None = None) -> dict | None:
 	user = user or frappe.session.user
+	from frappe.beeone import demo_mode
+
+	if demo_mode.enabled() and user == demo_mode.demo_user():
+		# the shared demo user: every visitor starts from the same desk, the stored one is not read (T-3096)
+		return demo_mode.start_layout()
 	table = frappe.qb.Table("__UserSettings")
 	rows = frappe.qb.from_(table).select(table.data).where((table.user == user) & (table.doctype == SETTINGS_KEY)).run()
 	if not rows or not rows[0][0]:
@@ -593,6 +598,11 @@ def save_layout(layout, parts=None) -> dict:
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	clean = clean_layout(layout)
+	from frappe.beeone import demo_mode
+
+	if demo_mode.shared_user():
+		# one user for all visitors: the desk is not written, the browser of the visitor keeps it (T-3096)
+		return clean
 	if isinstance(parts, str):
 		try:
 			parts = json.loads(parts)
@@ -614,6 +624,10 @@ def save_layout(layout, parts=None) -> dict:
 
 @frappe.whitelist()
 def reset_layout() -> dict:
+	from frappe.beeone import demo_mode
+
+	if demo_mode.shared_user():
+		return demo_mode.start_layout()  # nothing is stored for the shared demo user (T-3096)
 	table = frappe.qb.Table("__UserSettings")
 	frappe.qb.from_(table).delete().where((table.user == frappe.session.user) & (table.doctype == SETTINGS_KEY)).run()
 	return default_layout()

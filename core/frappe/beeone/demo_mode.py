@@ -30,6 +30,7 @@ An app plugs in with the hook `beeone_demo_site` (dotted paths to fn() -> dict; 
 		"heavy_methods": [pattern],       # limited per IP address
 		"scale": "medium",                # scale of the demo data of every provider
 		"signup_url": "https://...",      # the button of the banner
+		"desk_widgets": [{"type": ..., "size": "l", "options": {}}],  # the widgets of the first desk of a visitor
 	}
 """
 
@@ -355,14 +356,42 @@ def created_records() -> list[tuple[str, str]]:
 		f"SELECT {_q('ref_doctype')}, {_q('ref_name')} FROM {_q(STORE)} ORDER BY {_q('created')} DESC")]
 
 
+# --------------------------------------------------------------------------- desk layout (T-3096)
+
+
+def shared_user() -> bool:
+	"""The session user is the shared demo user: every visitor works under it, so its desk is not stored on the server."""
+	return enabled() and bool(demo_user()) and frappe.session.user == demo_user()
+
+
+def start_layout() -> dict:
+	"""The first desk of a visitor: no windows, the widgets the app gave in `desk_widgets` of the hook."""
+	from frappe.beeone import shell
+
+	widgets = [{"id": f"w{i + 1}", "size": "s", "title": "", "options": {}, **w}
+		for i, w in enumerate(site_options().get("desk_widgets") or [])]
+	return shell.clean_layout({"widgets": widgets, "has_widgets": True})
+
+
+def reset_layout():
+	"""The saved desk of the demo user is deleted: the visitors start from `start_layout` again."""
+	from frappe.beeone import shell
+
+	user = demo_user()
+	if user:
+		table = frappe.qb.Table("__UserSettings")
+		frappe.qb.from_(table).delete().where((table.user == user) & (table.doctype == shell.SETTINGS_KEY)).run()
+
+
 # --------------------------------------------------------------------------- boot
 
 
 def extend_bootinfo(bootinfo):
-	"""The banner of the demo version in the shell."""
+	"""The banner of the demo version in the shell. `local_layout`: the shell keeps the desk in the browser."""
 	if not enabled() or frappe.session.user == "Guest":
 		return
-	bootinfo.beeone_demo = {"signup_url": _options().get("signup_url") or frappe.conf.get("beeone_demo_signup_url") or ""}
+	bootinfo.beeone_demo = {"signup_url": _options().get("signup_url") or frappe.conf.get("beeone_demo_signup_url") or "",
+		"local_layout": 1 if shared_user() else 0}
 
 
 # --------------------------------------------------------------------------- reset
@@ -418,9 +447,10 @@ def reset(scale: str | None = None, seed: int | None = None) -> dict:
 			generated[app] = {k: v for k, v in result.items() if k in ("check", "organization")}
 		user = demo_user()
 		if user:
-			# the shared desk of the demo user starts from the default layout again
+			# the shared desk of the demo user starts from the start layout again (T-3096)
 			table = frappe.qb.Table("__UserSettings")
 			frappe.qb.from_(table).delete().where(table.user == user).run()
+			reset_layout()
 		frappe.db.commit()
 	finally:
 		frappe.flags.beeone_demo_reset = False
