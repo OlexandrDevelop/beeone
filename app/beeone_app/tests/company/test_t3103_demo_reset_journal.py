@@ -68,3 +68,54 @@ class TestDemoResetJournal(BeeOneTestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, f"Note {stuck}: ValidationError: blocked by a test"):
 				demo.delete_demo(provider)
 		self.assertEqual(demo.tagged(tag, "Note"), [stuck])
+
+
+class TestDemoResetFailureLog(BeeOneTestCase):
+	"""NPS-1: a failed reset (the nightly job and `bench demo-reset`) keeps an Error Log with the site and the reason after
+	the rollback that follows the failure. The commit of the log is real, so the test deletes its record itself."""
+
+	def failing_reset(self):
+		from frappe.beeone import demo
+
+		self.reason = "T3103 catalog is still used " + frappe.generate_hash(length=8)
+		provider = {"app": "t3103", "tag": "t3103-x", "root_doctype": "Note", "scales": {"small": {}}, "documents": [], "catalogs": []}
+
+		def refuse(*args, **kwargs):
+			frappe.throw(self.reason)
+
+		def clean():
+			frappe.db.delete("Error Log", {"error": ["like", f"%{self.reason}%"]})
+			frappe.db.commit()
+
+		self.addCleanup(clean)
+		return (patch.dict(frappe.local.conf, {"beeone_demo_mode": 1}), patch.object(demo, "get_providers", return_value={"t3103": provider}),
+			patch.object(demo, "demo_exists", return_value=True), patch.object(demo, "delete_demo", refuse),
+			patch.object(demo_mode, "delete_created", return_value={"deleted": {}, "failed": 0}))
+
+	def log(self):
+		return frappe.get_all("Error Log", filters={"method": f"beeone demo reset {frappe.local.site}: failed",
+			"error": ["like", f"%{self.reason}%"]}, limit=1)
+
+	def run_with(self, call):
+		patches = self.failing_reset()
+		for p in patches:
+			p.start()
+			self.addCleanup(p.stop)
+		with self.assertRaises(frappe.ValidationError):
+			call()
+		# what the job runner and the end of a command do after the failure
+		frappe.db.rollback()
+		self.assertTrue(self.log())
+
+	def test_nightly_job_keeps_the_error_log_after_the_rollback_of_the_runner(self):
+		self.run_with(demo_mode.run_reset_job)
+
+	def test_cli_path_writes_the_error_log_of_the_site_and_the_reason(self):
+		def cli():
+			try:
+				demo_mode.reset()
+			except frappe.ValidationError:
+				demo_mode.log_reset_failure()  # the branch of `bench beeone demo-reset`
+				raise
+
+		self.run_with(cli)

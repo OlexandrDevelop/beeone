@@ -486,12 +486,19 @@ def nightly_reset():
 		deduplicate=True)
 
 
+def log_reset_failure():
+	"""Error Log of a failed reset with the site and the reason (traceback). It is committed: the caller re-raises, and
+	the job runner (or the end of a command) rolls the transaction back (T-3103)."""
+	frappe.db.rollback()
+	frappe.log_error(title=f"beeone demo reset {frappe.local.site}: failed", message=frappe.get_traceback())
+	frappe.db.commit()
+
+
 def run_reset_job():
 	try:
 		reset()
 	except Exception:
-		frappe.db.rollback()
-		frappe.log_error(title=f"beeone demo reset {frappe.local.site}: failed", message=frappe.get_traceback())
+		log_reset_failure()
 		raise
 
 

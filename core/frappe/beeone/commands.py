@@ -171,7 +171,7 @@ def setup_demo(context, scale, signup_url, email):
 @pass_context
 def demo_reset(context, scale):
 	"""Reset a demo site now: delete what the visitors created, generate the demo data again with today's dates."""
-	from frappe.beeone.demo_mode import reset
+	from frappe.beeone.demo_mode import log_reset_failure, reset
 
 	if not context.sites:
 		raise frappe.SiteNotSpecifiedError
@@ -182,8 +182,12 @@ def demo_reset(context, scale):
 		result = reset(scale=scale)
 		print(f"Demo site reset: visitors {result['visitors']}, demo {result['demo']}")
 	except frappe.ValidationError as e:
+		log_reset_failure()  # T-3103: a failed reset is visible in the Error Log, not only on stderr
 		print(f"Error: {e}", file=sys.stderr)
 		sys.exit(1)
+	except Exception:
+		log_reset_failure()
+		raise
 	finally:
 		frappe.destroy()
 
