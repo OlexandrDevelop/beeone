@@ -59,9 +59,14 @@ body.bo-fop-desk .bo-task-count { display: none; }
 .fop-alert.is-bad { background: var(--fop-bad-soft); color: var(--fop-bad-text); }
 
 .fop-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--fop-gap); }
-.fop-c-income { grid-column: span 8; }
-.fop-c-limit { grid-column: span 4; }
-.fop-c-taxes, .fop-c-report, .fop-c-bank { grid-column: span 4; }
+/* T-3103: «Податки» («до сплати» і строк) — у першому ряду разом із доходом і лімітом, а не у другому, що за двох відкритих
+   кроків лишався нижче першого екрана 1440×900; другий ряд — звітність і банк */
+.fop-c-income { grid-column: span 5; }
+.fop-c-limit { grid-column: span 3; }
+.fop-c-taxes { grid-column: span 4; }
+.fop-c-report, .fop-c-bank { grid-column: span 6; }
+.fop-c-limit .fop-dl { grid-template-columns: 1fr; }
+.fop-c-limit .fop-dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 10px; }
 .fop-c-receipts, .fop-c-invoices { grid-column: span 6; }
 @media (max-width: 1100px) {
 	.fop-c-income, .fop-c-receipts, .fop-c-invoices { grid-column: span 12; }
