@@ -12,7 +12,22 @@ const EASE = "cubic-bezier(.16,1,.3,1)";
 const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const icon = (n, c) => beeone.ui.icon(n, c);
 
+// Minimum default sizes (also the size on a small desk). T-3097: a form, a list and a report open larger on a big desk:
+// SHARE of the desk (width, height) up to CAP px, never below the minimum. 1440x900 (desk ~1230x830): form 1131x764,
+// 1920x1080 (desk ~1710x~1000): 1280x900, not the whole screen. A size saved in the layout (opts.w/h) wins over all of it.
 const SIZES = { Form: [860, 600], List: [900, 560], Tree: [900, 560], "query-report": [980, 600], page: [980, 600] };
+const SHARE = { Form: [0.92, 0.92], List: [0.92, 0.92], "query-report": [0.92, 0.92] };
+const CAP = [1280, 900];
+
+export function default_size(name, dw, dh, is_compact) {
+	const min = SIZES[name];
+	const sh = SHARE[name];
+	if (!sh || is_compact) return [Math.min(min[0], dw), Math.min(min[1], dh)];
+	return [
+		Math.min(dw, Math.max(min[0], Math.min(CAP[0], Math.floor(dw * sh[0])))),
+		Math.min(dh, Math.max(min[1], Math.min(CAP[1], Math.floor(dh * sh[1])))),
+	];
+}
 
 export const wins = {
 	map: new Map(), // key -> window
@@ -283,8 +298,9 @@ function set_title(win, title, sub) {
 export function create(route, opts = {}) {
 	const kind = kind_of(route);
 	const key = opts.key || route_key(route);
-	const size = SIZES[kind === "list" ? route[0] === "Tree" ? "Tree" : "List" : kind === "form" ? "Form" : kind === "report" ? "query-report" : "page"];
+	const size_name = (kind === "list" ? route[0] === "Tree" ? "Tree" : "List" : kind === "form" ? "Form" : kind === "report" ? "query-report" : "page");
 	const { w: dw, h: dh } = desk_size();
+	const size = default_size(size_name, dw, dh, compact());
 	const step = (wins.cascade++ % 6) * 32;
 	const win = {
 		key,
@@ -294,8 +310,8 @@ export function create(route, opts = {}) {
 		prev: opts.state === "minimized" && wins.maximized ? "maximized" : opts.prev || null,
 		x: opts.x != null ? opts.x : 24 + step,
 		y: opts.y != null ? opts.y : 20 + step,
-		w: opts.w || Math.min(size[0], dw),
-		h: opts.h || Math.min(size[1], dh),
+		w: opts.w || size[0],
+		h: opts.h || size[1],
 		page: null,
 		parked: !!opts.parked,
 		dirty: false,

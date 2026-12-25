@@ -420,6 +420,30 @@ class TestBeeoneShell(IntegrationTestCase):
 		self.assertIn("function fit(", js)
 		self.assertRegex(js, r"opts\.x == null && opts\.y == null\) fit\(win\)")
 
+	def test_default_window_size_follows_the_desk(self):
+		"""T-3097: form/list/report open at 92 % of the desk up to 1280x900; tree/page, a phone and a small desk keep the minimum."""
+		import shutil
+		import subprocess
+
+		js = (Path(frappe.get_app_path("frappe")) / "public" / "js" / "beeone" / "shell" / "windows.js").read_text()
+		self.assertIn("opts.w || size[0]", js)  # a size saved in the layout wins over the default
+		self.assertIn("opts.h || size[1]", js)
+		if not shutil.which("node"):
+			self.skipTest("node is not installed")
+		m = re.search(r"const SIZES = .*?\nconst SHARE = .*?\nconst CAP = .*?\n\nexport function default_size.*?\n}\n", js, re.S)
+		self.assertTrue(m)
+		code = m.group(0).replace("export function", "function") + (
+			"const c = (n, w, h, k) => default_size(n, w, h, k).join('x');"
+			"console.log([c('Form',1230,830,false), c('List',1230,830,false), c('query-report',1230,830,false),"
+			"c('Form',1710,1000,false), c('Form',1700,1020,false), c('Tree',1230,830,false), c('page',1230,830,false),"
+			"c('Form',390,700,true), c('Form',700,500,false), c('Form',1000,700,false)].join(' '))"
+		)
+		out = subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout.split()
+		self.assertEqual(
+			out,
+			["1131x763", "1131x763", "1131x763", "1280x900", "1280x900", "900x560", "980x600", "390x600", "700x500", "920x644"],
+		)
+
 	def test_json_roundtrip_of_a_layout_is_stable(self):
 		layout = shell.clean_layout({"windows": [{"key": "k", "route": ["page"]}], "accent": "teal"})
 		self.assertEqual(shell.clean_layout(json.loads(json.dumps(layout))), layout)
