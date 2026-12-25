@@ -78,7 +78,7 @@ class TestDemoResetFailureLog(BeeOneTestCase):
 		from frappe.beeone import demo
 
 		self.reason = "T3103 catalog is still used " + frappe.generate_hash(length=8)
-		provider = {"app": "t3103", "tag": "t3103-x", "root_doctype": "Note", "scales": {"small": {}}, "documents": [], "catalogs": []}
+		provider = {"app": "t3103", "tag": "t3103-x", "root_doctype": "Note", "scales": {"small": {}, "medium": {}}, "documents": [], "catalogs": []}
 
 		def refuse(*args, **kwargs):
 			frappe.throw(self.reason)
