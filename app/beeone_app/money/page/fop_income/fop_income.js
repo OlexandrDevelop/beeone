@@ -17,7 +17,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 	const day = (s) => new Date(String(s).slice(0, 10) + "T00:00:00");
 	const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 	const ini = (name) => String(name || "?").replace(/^(ТОВ|ФОП|ПП|ПрАТ|АТ)\s*/i, "").replace(/[«»"']/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-	const SOURCE = { "Банк": ["landmark", "з банку"], "Вручну": ["wallet", "на рахунок"], "Каса": ["cash", "готівка"] };
+	const SOURCE = { "Банк": ["landmark", "з банку"], "Вручну": ["wallet", "на рахунок"], "Каса": ["cash", "готівкою"] };
 
 	const now = new Date();
 	const q0 = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
@@ -61,6 +61,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 			<div class="fop-inc-top">
 				${views()}
 				<div class="fop-seg fop-periods">${PERIODS.map((p) => `<button type="button" data-p="${p.key}" class="${p === period ? "is-on" : ""}">${esc(p.label)}</button>`).join("")}</div>
+				<button class="fop-btn" data-act="import">${icon("inbox")}<span>Імпорт із таблиці</span></button>
 				<button class="fop-btn fop-btn--primary" data-act="add">${icon("plus")}<span>Додати дохід</span></button>
 			</div>
 			<div class="fop-inc-kpis">
@@ -71,7 +72,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 			${lines.length ? `<section class="fop-inc-ask"><h3>${icon("alert")} Потрібна ваша відповідь <span class="fop-chip is-warn">${lines.length}</span></h3>${lines.map(line_card).join("")}</section>` : ""}
 			${Object.keys(months).length ? Object.keys(months).sort().reverse().map((k) => month_block(k, months[k])).join("")
 				: `<div class="fop-card fop-inc-empty">${icon("inbox")}<b>За цей період надходжень немає</b><span>Додайте дохід вручну або підключіть банк — виписка підтягнеться сама.</span>
-					<div><button class="fop-btn fop-btn--primary" data-act="add">${icon("plus")}<span>Додати дохід</span></button> <button class="fop-btn" data-route="fop-bank">${icon("landmark")}<span>Підключити банк</span></button></div></div>`}`);
+					<div><button class="fop-btn fop-btn--primary" data-act="add">${icon("plus")}<span>Додати дохід</span></button> <button class="fop-btn" data-act="import">${icon("inbox")}<span>Імпорт із таблиці</span></button> <button class="fop-btn" data-route="fop-bank">${icon("landmark")}<span>Підключити банк</span></button></div></div>`}`);
 
 		const all = {};
 		feed.rows.forEach((r) => (all[r.name] = r));
@@ -135,6 +136,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 		root.find("[data-p]").on("click", function () { period = PERIODS.find((p) => p.key === this.dataset.p); load(); });
 		root.find("[data-v]").on("click", function () { view = this.dataset.v; load(); });
 		root.find('[data-act="add"]').off("click").on("click", add_income);
+		root.find('[data-act="import"]').off("click").on("click", import_dialog);
 	}
 
 	// a row of the book: what it is and what can be done, without the accounting form (it opens only on request)
@@ -177,6 +179,7 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 		root.html(`
 			<div class="fop-inc-top">${views()}
 				<div class="fop-seg fop-periods">${PERIODS.map((p) => `<button type="button" data-p="${p.key}" class="${p === period ? "is-on" : ""}">${esc(p.label)}</button>`).join("")}</div>
+				<button class="fop-btn" data-act="import">${icon("inbox")}<span>Імпорт із таблиці</span></button>
 				<button class="fop-btn fop-btn--primary" data-act="add">${icon("plus")}<span>Додати дохід</span></button>
 			</div>
 			<div class="fop-inc-kpis is-ops">${totals.length ? totals.map(([cur, t]) => `
@@ -217,21 +220,111 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 			<span class="fop-li-end"><b class="${r.sign > 0 ? "is-good" : ""}">${r.sign > 0 ? "+" : "−"}${esc(money(r.amount, r.currency))}</b></span></li>`;
 	}
 
+	const CURRENCIES = ["UAH", "USD", "EUR", "PLN", "GBP"];
+
 	function add_income() {
 		const d = new frappe.ui.Dialog({
 			title: "Додати дохід",
 			fields: [
-				{ fieldname: "amount", fieldtype: "Currency", label: "Сума, ₴", reqd: 1 },
+				{ fieldname: "amount", fieldtype: "Currency", label: "Сума", reqd: 1, onchange: explain },
+				{ fieldname: "currency", fieldtype: "Select", label: "Валюта", options: CURRENCIES.join("\n"), default: "UAH", onchange: explain },
 				{ fieldname: "payment", fieldtype: "Select", label: "Як отримано", options: [{ value: "bank", label: "На рахунок" }, { value: "cash", label: "Готівкою" }], default: "bank" },
-				{ fieldname: "date", fieldtype: "Date", label: "Дата", default: frappe.datetime.get_today() },
+				{ fieldname: "date", fieldtype: "Date", label: "Дата", default: frappe.datetime.get_today(), onchange: explain },
 				{ fieldname: "counterparty", fieldtype: "Link", options: "Counterparty", label: "Від кого (необовʼязково)" },
+				{ fieldname: "comment", fieldtype: "Data", label: "Коментар (необовʼязково)" },
+				{ fieldname: "how", fieldtype: "HTML" },
 			],
 			primary_action_label: "Додати",
 			primary_action(values) {
 				d.hide();
-				call("add_income", values, () => { frappe.show_alert({ message: "Дохід додано в книгу", indicator: "green" }); load(); });
+				delete values.how;
+				call("add_income", values, (r) => {
+					const f = r && r.explain && r.explain.currency !== "UAH" ? ` ${r.explain.text}` : "";
+					frappe.show_alert({ message: "Дохід додано в книгу." + f, indicator: "green" }, 10);
+					load();
+				});
 			},
 		});
+		d.$wrapper.addClass("fop-inc-modal");
+		// «як пораховано»: валютна сума в гривні за курсом НБУ на дату надходження (п. 292.15 ПКУ)
+		function explain() {
+			const v = d.get_values(true) || {};
+			const box = d.get_field("how").$wrapper;
+			if (!v.currency || v.currency === "UAH" || !v.amount) return box.html("");
+			frappe.call({
+				method: FOP_INCOME_METHOD + "convert",
+				args: { amount: v.amount, currency: v.currency, date: v.date },
+				callback: (r) => box.html(`<div class="fop-inc-how">${esc(r.message.text)}</div>`),
+			});
+		}
+		d.show();
+	}
+
+	// «Імпорт із таблиці» (перехід з іншого сервісу): файл XLSX/CSV або вставлені рядки → перегляд → запис
+	function import_dialog() {
+		const COLS = {
+			income: "Дата · Сума · Валюта (необовʼязково) · Від кого · Коментар · Спосіб (рахунок/готівка)",
+			clients: "Назва · ЄДРПОУ/РНОКПП · IBAN · Пошта",
+		};
+		const d = new frappe.ui.Dialog({
+			title: "Імпорт із таблиці",
+			size: "large",
+			fields: [
+				{ fieldname: "kind", fieldtype: "Select", label: "Що переносимо", options: [{ value: "income", label: "Доходи" }, { value: "clients", label: "Клієнти" }], default: "income",
+					onchange() { reset(); d.get_field("cols").$wrapper.html(`<div class="fop-muted">Колонки: ${esc(COLS[d.get_value("kind")])}</div>`); } },
+				{ fieldname: "cols", fieldtype: "HTML" },
+				{ fieldname: "file", fieldtype: "Attach", label: "Файл XLSX або CSV", onchange() { reset(); } },
+				{ fieldname: "text", fieldtype: "Small Text", label: "або вставте рядки з таблиці", onchange() { reset(); } },
+				{ fieldname: "result", fieldtype: "HTML" },
+			],
+			primary_action_label: "Переглянути",
+			primary_action() { preview(); },
+			secondary_action_label: "Завантажити шаблон",
+			secondary_action() {
+				frappe.call({ method: FOP_INCOME_METHOD + "import_template", args: { kind: d.get_value("kind") }, callback: (r) => {
+					const a = document.createElement("a");
+					a.href = URL.createObjectURL(new Blob(["\ufeff" + r.message], { type: "text/csv;charset=utf-8" }));
+					a.download = d.get_value("kind") === "clients" ? "klienty.csv" : "dohody.csv";
+					a.click();
+				} });
+			},
+		});
+		d.$wrapper.addClass("fop-inc-modal");
+		d.get_field("cols").$wrapper.html(`<div class="fop-muted">Колонки: ${esc(COLS.income)}</div>`);
+		const args = () => ({ kind: d.get_value("kind"), text: (d.get_field("text").$input.val() || "").trim() || null, file_url: d.get_value("file") || null });
+		const show = (html) => d.get_field("result").$wrapper.html(html);
+		let seen = null;
+		function reset() {
+			if (seen !== null && JSON.stringify(args()) === seen) return; // nothing changed since the preview
+			seen = null;
+			d.set_primary_action("Переглянути", () => preview());
+			show("");
+		}
+		const STATUS = { ok: ["is-good", "додамо"], duplicate: ["is-none", "вже є"], error: ["is-warn", "помилка"] };
+		function table(rows, kind) {
+			const head = kind === "clients" ? ["Назва", "Код", "Пошта"] : ["Дата", "Від кого", "Сума", "У гривні"];
+			const cell = (r) => (kind === "clients" ? [r.name, r.code, r.email] : [r.date, r.party, r.amount == null ? "" : money(r.amount, r.currency), r.amount_uah == null ? "" : money(r.amount_uah)]);
+			return `<div class="fop-imp-wrap"><table class="fop-imp"><thead><tr><th>№</th>${head.map((h) => `<th>${h}</th>`).join("")}<th></th></tr></thead><tbody>${rows.slice(0, 200).map((r) =>
+				`<tr class="is-${r.status}"><td>${r.row}</td>${cell(r).map((c) => `<td>${esc(c)}</td>`).join("")}<td><span class="fop-chip ${STATUS[r.status][0]}">${STATUS[r.status][1]}</span>${r.message ? `<small>${esc(r.message)}</small>` : ""}</td></tr>`).join("")}</tbody></table></div>${rows.length > 200 ? `<div class="fop-muted">Показано перші 200 з ${rows.length} рядків</div>` : ""}`;
+		}
+		function preview() {
+			const a = args();
+			if (!a.text && !a.file_url) return frappe.msgprint("Завантажте файл або вставте рядки");
+			call("import_preview", a, (r) => {
+				seen = JSON.stringify(a);
+				const s = r.summary;
+				show(`<p><b>Буде додано ${s.ok}</b>, пропущено ${s.duplicate} (вже є), з помилками ${s.error}</p>${table(r.rows, a.kind)}`);
+				if (s.ok) d.set_primary_action(`Імпортувати (${s.ok})`, () => run());
+			});
+		}
+		function run() {
+			const a = args();
+			call("import_run", a, (r) => {
+				show(`<p class="fop-imp-done"><b>Додано ${r.added}, пропущено ${r.skipped}</b>${r.failed ? `, з помилками ${r.failed}` : ""}</p>${table(r.rows, a.kind)}`);
+				d.set_primary_action("Готово", () => d.hide());
+				load();
+			});
+		}
 		d.show();
 	}
 

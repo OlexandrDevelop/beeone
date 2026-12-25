@@ -309,8 +309,67 @@ def _apply(doc, values):
 # --- manual income ---------------------------------------------------------------------------------------------------
 
 
-def add_income(amount, organization=None, payment="cash", date=None, counterparty=None, cash_box=None, bank_account=None, comment=None) -> dict:
-    """«Додати дохід»: Cash Receipt (`payment` = "cash") або Bank Receipt `customer_payment`; без клієнта — роздрібний покупець."""
+def _num(value, digits=2) -> str:
+    """12 000,00 — as the screen shows the sums."""
+    return f"{value:,.{digits}f}".replace(",", "\u00a0").replace(".", ",")
+
+
+def conversion(amount, currency, date) -> dict:
+    """«Як пораховано» for a manual income in a foreign currency: the amount in hryvnia at the NBU rate of the date of
+    receipt (ПКУ п. 292.15) — the very formula of the receipt (`round(sum × rate / multiplicity, 2)`) and of the statement
+    line (`_line_rows`). `amount_uah` is None when there is no rate of the currency."""
+    from beeone_app.company.settings import get_setting
+    from beeone_app.money.doctype.cash_payment.cash_payment_form import get_rate
+
+    accounting = get_setting("accounting_currency")
+    currency = currency or accounting
+    date = str(getdate(date or today()))
+    amount = flt(amount, 2)
+    found = get_rate(currency, date)
+    if not found:
+        return {"currency": currency, "date": date, "amount": amount, "rate": None, "amount_uah": None,
+                "text": _("Не встановлено курс НБУ валюти {0} на {1}").format(currency, date)}
+    rate, multiplicity = found
+    uah = round(amount * rate / multiplicity, 2)
+    if currency == accounting:
+        text = _("{0} ₴ — гривня, перерахунок не потрібен").format(_num(amount))
+    else:
+        unit = f"{multiplicity} {currency}" if multiplicity != 1 else f"1 {currency}"
+        text = _("{0} {1} × курс НБУ {2} ₴ за {3} на {4} = {5} ₴ (п. 292.15 ПКУ: курс на дату отримання доходу)").format(
+            _num(amount), currency, _num(rate, 4), unit, date, _num(uah))
+    return {"currency": currency, "date": date, "amount": amount, "rate": rate, "multiplicity": multiplicity, "amount_uah": uah, "text": text}
+
+
+def _target(org, payment, currency, cash_box=None, bank_account=None):
+    """The cash box / the bank account of the receipt. Without `currency` — the main one as before; with a foreign currency —
+    an account (box) of the organization in that currency: the receipt is in the currency of its account."""
+    if payment == "cash":
+        box = cash_box or frappe.db.get_value("Organization", org, "main_cash_box") or frappe.db.get_value("Cash Box", {"owner": org}, "name") or frappe.db.get_value("Cash Box", {"organization": org}, "name")
+        if currency and not cash_box and (not box or frappe.db.get_value("Cash Box", box, "currency") != currency):
+            box = frappe.db.get_value("Cash Box", {"organization": org, "currency": currency}, "name")
+            if not box:
+                frappe.throw(_("Немає каси у валюті {0}. Додайте її або оберіть інший спосіб").format(currency))
+        if not box:
+            frappe.throw(_("Вкажіть касу"))
+        return box, frappe.db.get_value("Cash Box", box, "currency")
+    account = bank_account
+    if not account and currency:
+        main = frappe.db.get_value("Organization", org, "main_bank_account")
+        if main and frappe.db.get_value("Bank Account", main, "currency") == currency:
+            account = main
+        else:
+            account = frappe.db.get_value("Bank Account", {"owner_type": "organization", "owner": org, "currency": currency, "is_closed": 0}, "name")
+        if not account:
+            frappe.throw(_("Немає рахунку у валюті {0}. Додайте валютний рахунок або оберіть «Готівкою»").format(currency))
+    account = account or fop_bank.main_account(org)
+    return account, frappe.db.get_value("Bank Account", account, "currency")
+
+
+def add_income(amount, organization=None, payment="cash", date=None, counterparty=None, cash_box=None, bank_account=None, comment=None, currency=None) -> dict:
+    """«Додати дохід»: Cash Receipt (`payment` = "cash") або Bank Receipt `customer_payment`; без клієнта — роздрібний покупець.
+
+    `currency` — валюта надходження (UAH, USD, EUR…); сума `amount` — у цій валюті, гривневий дохід книги — за курсом НБУ на
+    `date` (ПКУ п. 292.15). Повертає `explain` — «як пораховано»."""
     fop_bank.check_access()
     org = fop_bank.organization_of(organization)
     amount = flt(amount, 2)
@@ -323,22 +382,16 @@ def add_income(amount, organization=None, payment="cash", date=None, counterpart
         counterparty = retail_customer()
     name = frappe.db.get_value("Counterparty", counterparty, "counterparty_name")
     values = _choice_values(CUSTOMER, org, None, date, party=lambda role: {"counterparty": counterparty, "contract": _contract(counterparty, org, "with_customer", date)})
-    party = values["party"]
+    place, currency = _target(org, payment, currency, cash_box, bank_account)
     if payment == "cash":
         from beeone_app.money.doctype.cash_receipt import cash_receipt_form
 
-        box = cash_box or frappe.db.get_value("Organization", org, "main_cash_box") or frappe.db.get_value("Cash Box", {"owner": org}, "name") or frappe.db.get_value("Cash Box", {"organization": org}, "name")
-        if not box:
-            frappe.throw(_("Вкажіть касу"))
-        currency = frappe.db.get_value("Cash Box", box, "currency")
         doc = frappe.new_doc("Cash Receipt")
-        doc.update({"cash_box": box, "accepted_from": name or counterparty, "basis": comment})
+        doc.update({"cash_box": place, "accepted_from": name or counterparty, "basis": comment})
         found = cash_receipt_form.get_rate(currency, date)
     else:
-        account = bank_account or fop_bank.main_account(org)
-        currency = frappe.db.get_value("Bank Account", account, "currency")
         doc = frappe.new_doc("Bank Receipt")
-        doc.update({"bank_account": account, "payment_purpose": comment})
+        doc.update({"bank_account": place, "payment_purpose": comment})
         from beeone_app.money.doctype.bank_receipt import bank_receipt_form
 
         found = bank_receipt_form.get_rate(currency, date)
@@ -358,7 +411,7 @@ def add_income(amount, organization=None, payment="cash", date=None, counterpart
     _apply(doc, values)
     doc.insert()
     doc.submit()
-    return {"document_type": doc.doctype, "document": doc.name, "income": True}
+    return {"document_type": doc.doctype, "document": doc.name, "income": True, "explain": conversion(amount, currency, date)}
 
 
 # --- values of the kinds ---------------------------------------------------------------------------------------------

@@ -80,3 +80,27 @@
 .fop-ops-kpi > div small { font-size: 12px; color: var(--fop-ink-3); }
 .fop-inc-kpi.fop-ops-kpi b { font-size: 20px; }
 .fop-link.fop-danger { color: var(--fop-bad-text); }
+
+/* T-3102: the button of the empty screen is readable (the text of the span took the grey of the hint) */
+.fop-inc-empty .fop-btn span { color: inherit; max-width: none; }
+.fop-inc-empty .fop-btn--primary { color: #fff; }
+.fop-inc-empty > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.fop-inc-top > .fop-btn + .fop-btn { margin-left: 0; }
+.fop-inc-top .fop-btn[data-act="import"] { margin-left: auto; }
+.fop-inc-top .fop-btn[data-act="import"] + .fop-btn { margin-left: 0; }
+.fop-inc-how { padding: 8px 10px; border-radius: 8px; background: var(--fop-accent-soft); color: var(--fop-ink-2); font-size: 13px; }
+.fop-imp-wrap { max-height: 320px; overflow: auto; }
+.fop-imp { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fop-imp th, .fop-imp td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--fop-line, #e5e7eb); vertical-align: top; }
+.fop-imp td small { display: block; color: var(--fop-ink-3); }
+.fop-imp tr.is-duplicate td, .fop-imp tr.is-error td { color: var(--fop-ink-3); }
+/* the dialogs of the screen are centred in the window */
+.fop-inc-modal.modal.show { display: flex !important; align-items: center; justify-content: center; }
+.fop-inc-modal .modal-dialog { margin: 0 auto; width: 100%; }
+@media (max-width: 720px) {
+	/* the tabs of the periods wrap instead of leaving «2025 рік» behind the edge */
+	.fop-inc .fop-seg.fop-periods { display: flex; flex-wrap: wrap; overflow: visible; }
+	.fop-inc .fop-seg.fop-periods button { flex: 1 1 calc(50% - 4px); padding: 0 8px; }
+	.fop-inc-top .fop-btn[data-act="import"] { margin-left: 0; }
+}
+@media (max-width: 720px) { .fop-inc-top > .fop-btn--primary { order: -2; } }
