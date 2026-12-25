@@ -9,6 +9,7 @@ import frappe
 from frappe import _
 from frappe.beeone.ai import agent
 from frappe.beeone.ai import help as ai_help
+from frappe.beeone.ai import parser as ai_parser
 from frappe.beeone.ai import tools as ai_tools
 from frappe.beeone.ai.providers import ProviderError, get_provider
 from frappe.utils import markdown
@@ -38,6 +39,12 @@ def bootstrap():
 @frappe.whitelist(methods=["POST"])
 def ask(question, history=None, context=None):
 	return agent.ask(question, history, context)
+
+
+@frappe.whitelist(methods=["POST"])
+def command(phrase, context=None):
+	"""The phrase of the user and the description of the open window → the actions the client performs."""
+	return ai_parser.command(phrase, context)
 
 
 @frappe.whitelist(methods=["POST"])

@@ -11,12 +11,14 @@ The conversation goes in the neutral wire format:
 The raw turn of the model is kept and sent back as it came.
 """
 
+import json
 from dataclasses import asdict, dataclass, field
 
 import frappe
 import requests
 
 COMPLETE_PATH = "/api/method/beeone_admin.api.ai.complete"
+PARSE_PATH = "/api/method/beeone_admin.api.ai.parse"
 TIMEOUT = 90
 
 
@@ -33,6 +35,15 @@ class Call:
 	name: str
 	args: dict
 	id: str = ""
+
+
+@dataclass
+class JsonReply:
+	"""The answer of a structured call: `json` is the object that follows the given schema."""
+
+	json: dict = field(default_factory=dict)
+	tokens_in: int = 0
+	tokens_out: int = 0
 
 
 @dataclass
@@ -68,17 +79,19 @@ class BeeOneCloud:
 		from frappe.beeone import subscription
 
 		account = frappe.get_cached_doc(subscription.DOCTYPE)
-		self.url = (account.server_url or subscription.DEFAULT_SERVER).rstrip("/") + COMPLETE_PATH
+		self.base = (account.server_url or subscription.DEFAULT_SERVER).rstrip("/")
+		self.url = self.base + COMPLETE_PATH
 		self.key = account.get_password("installation_key", raise_exception=False) if account.installation_key else ""
 		self.header = subscription.KEY_HEADER
 
-	def complete(self, system, messages, tools):
+	def _post(self, path, payload):
+		"""The `message` of the answer of the server; its refusals become ProviderError."""
 		if not self.key:
 			raise ProviderError("subscription", "No installation key")
 		try:
 			response = requests.post(
-				self.url,
-				json={"system": system, "messages": to_wire(messages), "tools": tools},
+				self.base + path,
+				json=payload,
 				headers={self.header: self.key},
 				timeout=TIMEOUT,
 			)
@@ -93,10 +106,29 @@ class BeeOneCloud:
 			if response.status_code == 429 and kind not in ("limit", "quota"):
 				kind = "quota"
 			raise ProviderError(kind or "unavailable", body.get("message") or f"HTTP {response.status_code}")
+		return body
+
+	def complete(self, system, messages, tools):
+		body = self._post(COMPLETE_PATH, {"system": system, "messages": to_wire(messages), "tools": tools})
 		return Reply(
 			text=(body.get("text") or "").strip(),
 			calls=[Call(c.get("name") or "", c.get("args") or {}, c.get("id") or "") for c in body.get("calls") or []],
 			raw=body.get("raw"),
+			tokens_in=body.get("tokens_in") or 0,
+			tokens_out=body.get("tokens_out") or 0,
+		)
+
+	def complete_json(self, system, user, schema):
+		"""One structured answer: the model fills the flat JSON Schema `schema` (beeone_admin.api.ai.parse)."""
+		body = self._post(PARSE_PATH, {"system": system, "user": user, "schema": schema})
+		data = body.get("json")
+		if isinstance(data, str):
+			try:
+				data = json.loads(data)
+			except ValueError:
+				data = None
+		return JsonReply(
+			json=data if isinstance(data, dict) else {},
 			tokens_in=body.get("tokens_in") or 0,
 			tokens_out=body.get("tokens_out") or 0,
 		)
