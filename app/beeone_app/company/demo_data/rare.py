@@ -23,7 +23,9 @@ def generate(g):
             'depreciation_method':'none', 'income_expense_item':expense, 'business_line':d.business_line}])
     g.insert('Asset Revaluation', **g.header(), asset=land.name, fair_value=180000,
         reflect_in_ledger=1, reflect_in_management=1, comment='Проєкт оцінки земельної ділянки')
-    for i, asset in enumerate(frappe.get_all('Fixed Asset', pluck='name', limit_page_length=5)):
+    # Навмисні чернетки вітрини (T-3122): одне списання майна («Проєкт»), одна переоцінка землі (вище), інвентаризація резерву
+    # відпусток на кінець року; проведення списання вивело б майно з експлуатації й амортизації демо
+    for i, asset in enumerate(frappe.get_all('Fixed Asset', pluck='name', limit_page_length=1)):
         g.insert('Asset Disposal', **g.header(), operation_kind='write_off', reason='Проєкт списання зношеного майна',
             income_expense_item=expense, business_line=d.business_line,
             assets=[{'asset':asset, 'department':d.c.department}])
@@ -45,7 +47,7 @@ def generate(g):
             works=[{'employee':employee.name, 'item':service, 'qty':10, 'uom':uom,
                 'conversion_factor':1, 'rate':25}])
         party = d.suppliers[i % 2]
-        g.insert('Other Expenses', **g.header(), counterparty=party.name, contract=party.contract,
+        g.post('Other Expenses', **g.header(), counterparty=party.name, contract=party.contract,
             supplier_doc_number=f'ДЕМО-ПОСЛУГИ-{i+1}', supplier_doc_date=d.start, currency=d.currency,
             exchange_rate=1, exchange_multiplicity=1, department=d.c.department,
             expenses=[{'income_expense_item':expense, 'description':'Обслуговування фасувального обладнання',
@@ -60,12 +62,15 @@ def generate(g):
         employees=[{'employee':e.name, 'salary':e.salary, 'worked_hours':80, 'norm_hours':160,
             'accrued':e.salary/2, 'pit':e.salary*0.09, 'military_levy':e.salary*0.025,
             'net_pay':e.salary*0.385} for e in d.staff])
-    for name in frappe.get_all('Lease Agreement', filters={'organization':d.org}, pluck='name', limit_page_length=5):
+    leases = frappe.get_all('Lease Agreement', filters={'organization':d.org}, pluck='name', limit_page_length=5)
+    for name in leases:
         lease = frappe.get_doc('Lease Agreement', name)
         g.post('Leased Asset Receipt', **g.header(), lease=name, operation_kind='operating',
             amount=lease.off_balance_value, reflect_in_ledger=1, reflect_in_management=1)
-        g.insert('Leased Asset Return', **g.header(), lease=name, amount=lease.off_balance_value, reflect_in_ledger=1)
-        g.insert('Rent Accrual', **{**g.header(), 'posting_date':get_last_day(nowdate())}, reflect_in_ledger=1, reflect_in_management=1,
+        if name == leases[0]:
+            # навмисна чернетка вітрини: повернення першого орендованого активу ще не оформлено
+            g.insert('Leased Asset Return', **g.header(), lease=name, amount=lease.off_balance_value, reflect_in_ledger=1)
+        g.post('Rent Accrual', **{**g.header(), 'posting_date':get_last_day(nowdate())}, reflect_in_ledger=1, reflect_in_management=1,
             business_line=d.business_line, leases=[{'lease':name, 'counterparty':lease.counterparty,
                 'days':30, 'amount':lease.monthly_rent, 'amount_net':lease.monthly_rent,
                 'vat_amount':lease.monthly_rent*0.2}])

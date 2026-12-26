@@ -29,6 +29,8 @@ def ensure_register():
     values = {
         "register_kind": "Information: Periodic",
         "date_field": "period",
+        # the period is the date of the hire / transfer of the row, not the date of the document (T-3122)
+        "own_date": 1,
         "registrar_field": "registrar",
         "totals": "None",
     }

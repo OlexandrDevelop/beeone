@@ -20,7 +20,7 @@ CATALOGS = []
 
 
 def generate(g):
-    for step in (stock_documents, commission_and_processing, consignment_and_processing, tolling, settlements, finance_documents, loans_and_leases, purchase_extras, vat_documents, workwear, payroll_misc, other_documents, material_allocation, management_and_opening, reporting, retail_documents, register_demonstrations, people_and_states):
+    for step in (stock_documents, commission_and_processing, consignment_and_processing, tolling, settlements, finance_documents, loans_and_leases, purchase_extras, vat_documents, workwear, payroll_misc, other_documents, material_allocation, management_and_opening, reporting, retail_documents, register_demonstrations, people_and_states, production_payroll):
         print(f"Демо (документи): {step.__name__}", flush=True)
         step(g)
 
@@ -282,15 +282,33 @@ def finance_documents(g):
             contract_name=f"Договір про участь у товаристві {i + 1}")
         g.post("Dividend Accrual", **at(g, "10:00:00", i + 1), decision=f"Протокол загальних зборів № {i + 1}",
             founders=[{"founder": founder.name, "amount": 10000 + i * 2500, "pit_rate": 9, "military_levy_rate": 5}])
-    # Резерв відпусток — щомісяця від початку демоперіоду, у т. ч. за поточний місяць (інакше К0 його закриття: «Не нараховано»);
-    # резерв нараховується лише на останній день місяця, тож нарахування поточного місяця датоване його останнім днем
-    for i, back in enumerate((3, 2, 1, 0)):
+    # Резерви — щомісяця від початку обліку до поточного місяця включно (інакше експрес-перевірка: «Не нараховано»; К0
+    # закриття місяця теж). Резерв нараховується лише на останній день місяця, тож нарахування поточного місяця датоване
+    # його останнім днем. Місяці до початку обліку не нараховуються: бухоблік у них не ведеться.
+    from beeone_app.company import policy
+    from beeone_app.ledger import provisions
+
+    # «Резерв сумнівних боргів не ведеться» без ознаки політики: налаштування резервів уже є, тож політика демо теж створює
+    # резерв (НП(С)БО 10 п. 8). Запис змінює лише ознаку: документи зміни облікової політики демо не потребує, а `save`
+    # заборонений, коли від останнього запису залежать проведені документи.
+    frappe.db.set_value("Accounting Policy", {"organization": d.org}, "create_bad_debt_reserve", 1, update_modified=False)
+    policy.clear_cache()
+    month, current = get_first_day(g.begin), get_first_day(d.today)
+    for i in range(24):
+        if month > current:
+            break
+        last_day = get_last_day(month)
         customer = d.customers[i % 2]
-        header = {**at(g, "23:00:00"), "posting_date": str(get_last_day(add_months(d.today, -back)))}
+        header = {**at(g, "23:00:00"), "posting_date": str(last_day)}
         g.post("Provision Accrual", **header, operation_kind="vacation",
             rows=[{"counterparty": customer.name, "contract": customer.contract, "income_expense_item": expense,
                 "expense_account": frappe.db.get_value("Ledger Account", {"code": "92"}, "name"),
                 "department": d.c.department, "base_amount": 10000 + i * 1000, "percent": 10, "amount": 1000 + i * 100}])
+        # Резерв сумнівних боргів — за класифікацією простроченої дебіторки на кінець місяця (налаштування в `rare.py`)
+        debts = provisions.doubtful_rows(d.org, last_day)
+        if debts:
+            g.post("Provision Accrual", **header, operation_kind="doubtful_debts", rows=debts)
+        month = add_months(month, 1)
     # Інвентаризація резерву відпусток — станом на 31 грудня: проєкт до кінця року
     g.insert("Vacation Reserve Inventory", organization=d.org, posting_date=f"{d.today.year}-12-31",
         posting_time="23:00:00", reflect_in_ledger=1, ssc_rate=22,
@@ -654,6 +672,43 @@ def register_demonstrations(g):
                 "content": "Фасування меду у подарункове пакування"}],
             performers=[{"employee": d.staff[i % 6].name, "enterprise_resource": resources[i % len(resources)] if resources else None,
                 "line_start": start, "line_end": end, "hours": 3}])
+
+
+def production_payroll(g):
+    """Оплата праці виробничого персоналу: Дт 23 Кт 661 (Інструкція № 291), ЄСВ — Дт 23 Кт 651.
+
+    Виробництво оцінює випуск (ВР-2, Кт 23) за собівартістю з оплатою праці за нормативом операцій, а Дт 23 цієї суми дає
+    лише нарахування зарплати (docs/бухоблік/проводки-документів.md, ВР-2, рішення T-2846). Без нього 23 мав би кредитове
+    сальдо в незакритому місяці (T-3122). Двоє виробничих працівників приймаються з початку місяця; їхня зарплата за місяць
+    нараховується окремим документом з рахунком витрат 23 у рядках, а не «залатується» сумою норм (мінімальна зарплата,
+    ст. 3-1 Закону про оплату праці, не дозволяє нарахувати менше). ПДФО, військовий збір, ЄСВ документ рахує сам."""
+    from beeone_app.company.first_run import _demo_tax_id
+    from beeone_app.payroll.accrual_calc import recalc_deductions
+    from beeone_app.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal import SALARY_KIND
+
+    d = g.demo
+    schedule = frappe.db.get_value("Work Schedule", {}, "name", order_by="name")
+    expense = frappe.db.get_value("Income Expense Item", {"predefined_id": "payroll"})
+    account = frappe.db.get_value("Ledger Account", {"code": "23"}, "name")
+    workers = []
+    for i, (last_name, salary) in enumerate((("Складальник", 14000), ("Пакувальник", 11000))):
+        person = g.insert("Individual", last_name=last_name, first_name="Іван", middle_name="Петрович", gender="male",
+            birth_date="1990-05-10", tax_id=_demo_tax_id(210 + i))
+        employee = g.insert("Employee", employee_number=f"{310 + i:04}", individual=person.name, organization=d.org,
+            employment_type="main", payout_method="cash")
+        g.post("Hire Transfer Dismissal", organization=d.org, posting_date=str(d.start), posting_time="08:30:00",
+            operation_kind="hire", employees=[{"employee": employee.name, "effective_date": str(d.start),
+                "department": d.c.department, "position": d.staff[0].position, "work_schedule": schedule,
+                "employment_type": "main", "salary_amount": salary}])
+        workers.append((employee, salary))
+    accrual = frappe.get_doc({"doctype": "Payroll Accrual", **at(g, "19:00:00", 0), "pay_period": str(d.start),
+        "accruals": [{"employee": employee.name, "earning_kind": SALARY_KIND, "amount": salary,
+            "department": d.c.department, "business_line": d.business_line, "income_expense_item": expense,
+            "expense_account": account} for employee, salary in workers]})
+    recalc_deductions(accrual)
+    accrual.insert(ignore_permissions=True)
+    accrual.submit()
+    g.posted.append({"doctype": "Payroll Accrual", "name": accrual.name})
 
 
 def people_and_states(g):

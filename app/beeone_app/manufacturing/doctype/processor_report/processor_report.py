@@ -6,7 +6,8 @@
 Field behaviour is in processor_report_form.py. The balance of the raw material is controlled by the register
 «Запаси» at posting. Posting (VYR-015): the cost of the products (A1), the movements of «Запаси», «Розрахунки з
 постачальниками» and the management entries УП-ЗП-1…3; the accounting entries ПЕР-1…ПЕР-4 are BUH-262. The register
-«Запаси на складах» is bin-based and the document has no bins, so it gets no rows. Cancelling is the standard one.
+«Запаси на складах» gets the receipt of the products on `warehouse` (empty bin, not an order warehouse; T-3122); the raw material of the
+processor warehouse is not in it: the transfer to the processor writes no receipt there. Cancelling is the standard one.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -24,7 +25,8 @@ FUNCTIONAL_OPTIONS = ("use_multiple_organizations",)
 STOCK = "Stock"
 SUPPLIER_SETTLEMENTS = "Supplier Settlements"
 MANAGEMENT_ENTRY = "Management Entry"
-REGISTERS = [STOCK, SUPPLIER_SETTLEMENTS, MANAGEMENT_ENTRY]
+IN_WAREHOUSES = "Stock In Warehouses"
+REGISTERS = [STOCK, IN_WAREHOUSES, SUPPLIER_SETTLEMENTS, MANAGEMENT_ENTRY]
 INVENTORY_ACCOUNT, VAT_ACCOUNT, SUPPLIER_ACCOUNT = "20.1", "34", "31.1"
 MONEY = Decimal("0.01")
 
@@ -105,6 +107,7 @@ class ProcessorReport(BeeOneDocument):
         raw = self.calculate_costs()
         return {
             STOCK: self.stock_rows(),
+            IN_WAREHOUSES: self.in_warehouses_rows(),
             SUPPLIER_SETTLEMENTS: self.settlement_rows(),
             MANAGEMENT_ENTRY: self.management_rows(raw),
         }
@@ -123,6 +126,14 @@ class ProcessorReport(BeeOneDocument):
                     "qty": float(sign * _dec(row.quantity)), "amount": float(sign * _dec(row.cost)),
                     "direction": direction, "line_no": no})
         return rows
+
+    def in_warehouses_rows(self):
+        """Receipt of the products on the physical stock of `warehouse`, as «Запаси» (no bins in the document)."""
+        if not self.warehouse or frappe.db.get_value("Business Unit", self.warehouse, "use_order_scheme"):
+            return []
+        return [{"organization": self.organization, "warehouse": self.warehouse, "bin": None, "item": row.item,
+            "item_variant": None, "batch": None, "qty": float(_dec(row.quantity)), "direction": "receipt", "line_no": no}
+            for no, row in enumerate(self.get("products") or [], start=1) if row.get("item") and _dec(row.quantity)]
 
     def settlement_rows(self):
         """The debt to the processor: processing_fee + vat_amount, the settlement document is this document."""

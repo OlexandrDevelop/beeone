@@ -10,7 +10,7 @@ the checks never write to the database. The groups «Документи» and «
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate
+from frappe.utils import flt, getdate, today
 
 SEVERITY_ERROR = "Помилка"
 SEVERITY_WARNING = "Попередження"
@@ -105,6 +105,28 @@ def unposted_document(organization, date_from, date_to):
     return problems
 
 
+SPECIAL_WEAR_WRITEOFF = "Special Wear Writeoff"
+SPECIAL_WEAR_IN_USE = "029"
+
+
+def _writeoffs_without_expense(names) -> set:
+    """Write-offs of special wear whose lots are fully expensed (СО-6, `unexpensed` = 0 in every row).
+
+    The cost went to the expenses when the wear was handed out (П(С)БО 9 п. 25), so the write-off from use has no entry
+    on the balance; the only one is the off-balance Кт 029, and only when the chart has that account (T-3122).
+    """
+    if frappe.db.exists("Ledger Account", SPECIAL_WEAR_IN_USE):
+        return set()
+    rows = frappe.get_all(
+        "Special Wear Allocation",
+        filters={"parent": ["in", list(names)], "parenttype": SPECIAL_WEAR_WRITEOFF},
+        fields=["parent", "unexpensed"],
+        order_by=None,
+        ignore_permissions=True,
+    )
+    return set(names) - {row.parent for row in rows if flt(row.unexpensed) > 0}
+
+
 def _empty_documents(doctype, names) -> set:
     """Of the documents, those that cannot give entries by the rules: no row in any table, or a zero total_amount (T-2847)."""
     if not names:
@@ -118,6 +140,8 @@ def _empty_documents(doctype, names) -> set:
                 doctype, filters={"name": ["in", names], "total_amount": 0}, pluck="name", order_by=None, ignore_permissions=True
             )
         )
+    if doctype == SPECIAL_WEAR_WRITEOFF:
+        empty |= _writeoffs_without_expense(names)
     tables = [field.options for field in meta.get_table_fields()]
     if tables:
         filled = set()
@@ -219,15 +243,27 @@ CLASSES_TO_CLOSE = ("7", "9")
 CASH_PREFIXES = ("30", "31")
 
 
-def _month_starts(date_from, date_to):
-    """First days of the months of the period whose last day is inside it: a month that has not ended is not checked."""
-    from frappe.utils import add_months, get_first_day, get_last_day
+def _month_starts(date_from, date_to, organization=None, ended=False):
+    """First days of the months of the period whose last day is inside it: a month that has not ended is not checked.
+
+    With `organization` a month is left out when the organization keeps no ledger on its last day (the ledger policy
+    starts later): nothing can be posted, accrued or closed in it, the opening balances stand at its end (T-3122;
+    docs/бухоблік/звіт-експрес-перевірка.md).
+    With `ended` the months that have not ended by today are left out too: the current month is open, it is not closed,
+    its depreciation and provisions are accrued at its end (the default period of the report is the current month).
+    """
+    from frappe.utils import add_days, add_months, get_first_day, get_last_day
+
+    from beeone_app.ledger.policy import ledger_enabled_on
 
     month = getdate(get_first_day(getdate(date_from)))
     end = getdate(date_to)
+    if ended:
+        end = min(end, getdate(add_days(today(), -1)))
     months = []
     while getdate(get_last_day(month)) <= end:
-        months.append(month)
+        if not organization or ledger_enabled_on(organization, getdate(get_last_day(month))):
+            months.append(month)
         month = getdate(add_months(month, 1))
     return months
 
@@ -352,7 +388,7 @@ def closing_not_done(organization, date_from, date_to):
     """The month of the period has no posted closing, or the closing is outdated (a step is not done)."""
     from frappe.utils import get_last_day
 
-    months = _month_starts(date_from, date_to)
+    months = _month_starts(date_from, date_to, organization, ended=True)
     closings = _closings(organization, months)
     problems = []
     for month in months:
@@ -393,7 +429,7 @@ def classes_not_closed(organization, date_from, date_to):
     accounts = _leaf_accounts(lambda code: code.startswith(CLASSES_TO_CLOSE))
     if not accounts:
         return []
-    months = _month_starts(date_from, date_to)
+    months = _month_starts(date_from, date_to, organization)
     closed = _closings(organization, months)
     months = [m for m in months if m in closed]
     problems = []
@@ -422,7 +458,7 @@ def retained_earnings_not_netted(organization, date_from, date_to):
 
     from beeone_app.ledger.queries import balance
 
-    months = [month for month in _month_starts(date_from, date_to) if month.month == 12]
+    months = [month for month in _month_starts(date_from, date_to, organization) if month.month == 12]
     closed = _closings(organization, months)
     problems = []
     for month in months:
@@ -462,7 +498,7 @@ def depreciation_missing(organization, date_from, date_to):
     from frappe.utils import get_last_day
 
     problems = []
-    for month in _month_starts(date_from, date_to):
+    for month in _month_starts(date_from, date_to, organization, ended=True):
         last_day = getdate(get_last_day(month))
         if frappe.db.exists(
             "Depreciation",
@@ -497,7 +533,7 @@ def provisions_missing(organization, date_from, date_to):
         ("warranty", bool(settings.warranty_provision), _("гарантії")),
     )
     problems = []
-    for month in _month_starts(date_from, date_to):
+    for month in _month_starts(date_from, date_to, organization, ended=True):
         last_day = getdate(get_last_day(month))
         for kind, on, label in enabled:
             if not on or frappe.db.exists(

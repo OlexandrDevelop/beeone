@@ -29,6 +29,8 @@ def ensure_register():
         "registrar_field": "registrar",
         "line_no_field": "line_no",
         "date_field": "posting_date",
+        # the day of the time sheet / piecework row, not the date of the document (T-3122: check-registers skips the date)
+        "own_date": 1,
         "time_field": "posting_time",
         "direction_field": "direction",
         "totals": "Monthly turnovers",

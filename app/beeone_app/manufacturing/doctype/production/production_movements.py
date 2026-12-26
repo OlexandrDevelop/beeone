@@ -210,7 +210,12 @@ def _stock_row(doc, warehouse, row, no, qty, amount, order, direction) -> dict:
 
 
 def in_warehouses_rows(doc) -> list[dict]:
-    """Physical stock in the bins: expense of the materials, receipt of the products (not an order warehouse)."""
+    """Physical stock: expense of the materials, receipt of the products (not an order warehouse).
+
+    A row without a bin is written with an empty bin, as the receipt, the shipment and the retail documents do for a
+    warehouse without addressable storage (docs/склад/регістр-запаси-на-складах.md): otherwise «Запаси» and «Запаси на
+    складах» drift apart on every production in such a warehouse (T-3122).
+    """
     rows = []
     for (table, warehouse), sign, direction in (
         (_expense_rows(doc), -1, "expense"),
@@ -219,13 +224,11 @@ def in_warehouses_rows(doc) -> list[dict]:
         if _order_warehouse(warehouse):
             continue
         for no, row in _rows(doc, table):
-            if not row.get("bin"):
-                continue
             rows.append(
                 {
                     "organization": doc.get("organization"),
                     "warehouse": warehouse,
-                    "bin": row.bin,
+                    "bin": row.get("bin") or None,
                     "item": row.item,
                     "item_variant": _variant(row),
                     "batch": row.get("batch") or None,

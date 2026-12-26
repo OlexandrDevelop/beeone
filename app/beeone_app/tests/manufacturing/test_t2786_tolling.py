@@ -163,6 +163,32 @@ class TestTollingThroughDocuments(PostingCase):
         self.assertEqual(result["ПЕР-3"].amount, 20)
         self.assertEqual((result["ПЕР-4"].account_dr, result["ПЕР-4"].account_cr, result["ПЕР-4"].amount), ("281", "23", 300))
 
+    def test_the_processor_report_writes_the_physical_stock_of_the_products(self):
+        """T-3122: «Запаси на складах» gets the receipt of 2 products on `warehouse` as «Запаси» does; the raw material of
+        the processor warehouse is not in it (the shipment to the processor wrote no receipt there); unposting removes it."""
+        shipment = self._shipment()
+        shipment.submit()
+        report = frappe.get_doc({
+            "doctype": "Processor Report", "posting_date": "2026-11-12", "posting_time": "10:00:00",
+            "organization": self.org, "reflect_in_ledger": 1, "reflect_in_management": 1, "counterparty": self.partner,
+            "contract": self.contract_other, "processor_warehouse": self.processor_warehouse,
+            "warehouse": self.warehouse, "processing_fee": 100, "vat_rate": self.vat20, "vat_amount": 20,
+            "materials_used": [self._row(self.raw, 4)],
+            "products": [self._row(self.product, 2, distribution_base=1)],
+        })
+        report.insert(ignore_permissions=True)
+        report.submit()
+        physical = frappe.get_all("Stock In Warehouses", {"registrar_type": "Processor Report", "registrar": report.name},
+            ["warehouse", "bin", "item", "qty", "direction"])
+        self.assertEqual([(r.warehouse, r.bin or None, r.item, r.qty, r.direction) for r in physical],
+            [(self.warehouse, None, self.product.name, 2, "receipt")])
+        accounting = frappe.get_all("Stock", {"registrar_type": "Processor Report", "registrar": report.name},
+            ["warehouse", "item", "qty"], order_by="qty")
+        self.assertEqual([(r.warehouse, r.item, r.qty) for r in accounting],
+            [(self.processor_warehouse, self.raw.name, -4), (self.warehouse, self.product.name, 2)])
+        report.cancel()
+        self.assertFalse(frappe.db.exists("Stock In Warehouses", {"registrar": report.name}))
+
     def test_the_toller_report_is_made_of_the_data_of_the_receipt(self):
         self._receipt().submit()
         report = frappe.get_doc({

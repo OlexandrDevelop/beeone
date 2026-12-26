@@ -85,6 +85,9 @@ def generate(demo, seed):
     # T-2848: ПН і закриття — після всіх документів демо: ПН охоплюють усі відвантаження й надходження, закритий місяць не змінюється
     from .vat_bulk import generate as vat_bulk
     vat_bulk(generator)
+    # T-3122: повернення — після ПН, за документами без ПН (інакше ПП-3 / ПвП-3 дають протилежне сальдо 6432 / 6442)
+    from .more import returns
+    returns(generator)
     from .closing import generate as closing
     closing(generator)
     return {"documents": generator.posted}

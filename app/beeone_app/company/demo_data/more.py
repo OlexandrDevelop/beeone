@@ -24,31 +24,15 @@ def generate(g):
         g.post('Stock Write-off', **common, operation_kind='spoilage', expense_item=expense,
             inventory=[{**row, 'reason': 'Пошкодження пакування при транспортуванні'}])
     writedown(g)
-    for dt, source, op, basis in [('Customer Return', 'Sales Shipment', 'from_customer', 'base_shipment'),
-            ('Supplier Return', 'Purchase Receipt', 'to_supplier', 'base_receipt')]:
-        for name in frappe.get_all(source, filters={'organization': d.org, 'docstatus': 1}, pluck='name',
-                order_by='posting_date asc, posting_time asc', limit_page_length=10):
-            doc = frappe.get_doc(source, name)
-            row = doc.inventory[0].as_dict()
-            for field in ('name', 'parent', 'parenttype', 'parentfield', 'doctype', 'idx'):
-                row.pop(field, None)
-            row['qty'] = 1
-            row['amount'] = row['price']
-            row['vat_amount'] = round(row['price'] * 0.2, 2)
-            row['total'] = row['amount'] + row['vat_amount']
-            g.insert(dt, **g.header(), operation_kind=op, counterparty=doc.counterparty, contract=doc.contract,
-                currency=d.currency, exchange_rate=1, exchange_multiplicity=1, vat_taxation='taxable',
-                warehouse=d.c.warehouse, department=d.c.department, business_line=d.business_line,
-                inventory=[row], return_reason='Пошкоджена етикетка', **{basis: name})
     for i, asset in enumerate(frappe.get_all('Fixed Asset', pluck='name', limit_page_length=5)):
         g.insert('Asset Transfer', **g.header(), department_to=d.sales_department,
             responsible_to=d.staff[i].name, reason='Передача матеріально відповідальній особі',
             assets=[{'asset': asset, 'department_from': d.c.department, 'department_to': d.sales_department,
                 'responsible_to': d.staff[i].name}])
         investment(g, asset, 3000+i*500)
-        g.insert('Asset Modernization', **g.header(), asset=asset, amount=3000+i*500,
+        g.post('Asset Modernization', **g.header(), asset=asset, amount=3000+i*500,
             new_useful_life_months=72, reflect_in_ledger=1, reflect_in_management=1,
-            comment='Оновлення обладнання, проєкт документа')
+            comment='Оновлення обладнання')
         g.insert('Asset Count', **g.header(), department=d.c.department, responsible=d.staff[i].name,
             basis='Планова річна інвентаризація', assets=[{'asset':asset, 'department':d.c.department,
                 'accounting_qty':1, 'actual_qty':1, 'residual_value':frappe.db.get_value(
@@ -57,10 +41,10 @@ def generate(g):
         g.insert('Employee Certificate', certificate_date=nowdate(), employee=employee.name,
             organization=d.org, certificate_kind='employment', purpose='За місцем вимоги', show_salary=1)
     for i in range(10):
-        g.insert('Ledger Operation', **g.header(), operation_content='Проєкт коригування забезпечення витрат',
+        g.post('Ledger Operation', **g.header(), operation_content='Коригування забезпечення витрат',
             entries=[{'account_dr': frappe.db.get_value('Ledger Account', {'code': '92'}),
                 'account_cr': frappe.db.get_value('Ledger Account', {'code': '471'}), 'amount': 1000+i*100,
-                'content': 'Резерв майбутніх витрат, документ для ознайомлення'}])
+                'content': 'Резерв майбутніх витрат'}])
     party = d.suppliers[0]
     for i in range(5):
         contract = g.insert('Counterparty Contract', counterparty=party.name, organization=d.org,
@@ -73,14 +57,60 @@ def generate(g):
             monthly_rent=5000+i*1000, vat_rate=d.vat, income_expense_item=expense, department=d.c.department)
 
 
+def returns(g):
+    """Повернення покупців і постачальникам — останнім кроком перед закриттям, за документами БЕЗ податкової накладної.
+
+    Повернення після ПН потребує розрахунку коригування (ПКУ ст. 192.1): ПП-3 / ПвП-3 сторнують 643 / 644, а ПН вже перенесла
+    ПДВ на 6412 / 6442, тож сальдо 6432 / 6442 стало б протилежним виду рахунку (T-3122). Тому основою беруться відвантаження без
+    виданої ПН і надходження без отриманої; ПДВ рядка — частка ПДВ документа-основи (у неплатника нуль)."""
+    d = g.demo
+    invoiced = {
+        'Customer Return': set(frappe.get_all('Tax Invoice', filters={'organization': d.org, 'docstatus': 1,
+            'base_document_type': 'Sales Shipment'}, pluck='base_document', limit_page_length=0)),
+        'Supplier Return': set(frappe.get_all('Incoming Tax Invoice', filters={'organization': d.org, 'docstatus': 1,
+            'purchase_document_type': 'Purchase Receipt'}, pluck='purchase_document', limit_page_length=0)),
+    }
+    for dt, source, op, basis, kind in [('Customer Return', 'Sales Shipment', 'from_customer', 'base_shipment', 'sale'),
+            ('Supplier Return', 'Purchase Receipt', 'to_supplier', 'base_receipt', 'from_supplier')]:
+        names = [name for name in frappe.get_all(source, filters={'organization': d.org, 'docstatus': 1,
+            'operation_kind': kind}, pluck='name', order_by='posting_date asc, posting_time asc, name asc',
+            limit_page_length=0) if name not in invoiced[dt]]
+        made = 0
+        for name in names:
+            if made == 10:
+                break
+            doc = frappe.get_doc(source, name)
+            row = doc.inventory[0].as_dict()
+            for field in ('name', 'parent', 'parenttype', 'parentfield', 'doctype', 'idx'):
+                row.pop(field, None)
+            # повернення одиниці товару: ПДВ — частка ПДВ рядка документа-основи
+            unit_vat = round(float(row.get('vat_amount') or 0) / float(row.get('qty') or 1), 2)
+            row['qty'] = 1
+            row['amount'] = row['price']
+            row['vat_amount'] = unit_vat
+            row['total'] = row['amount'] + row['vat_amount']
+            # товар основи міг бути проданий після надходження (серійний, одиничний): береться наступний документ
+            frappe.db.savepoint('demo_return')
+            try:
+                g.post(dt, **g.header(), operation_kind=op, counterparty=doc.counterparty, contract=doc.contract,
+                    currency=d.currency, exchange_rate=1, exchange_multiplicity=1, vat_taxation=doc.vat_taxation,
+                    warehouse=d.c.warehouse, department=d.c.department, business_line=d.business_line,
+                    inventory=[row], return_reason='Пошкоджена етикетка', **{basis: name})
+                made += 1
+            except frappe.ValidationError as error:
+                frappe.db.rollback(save_point='demo_return')
+                print(f'Демо: {dt} за {name} пропущено: {error}', flush=True)
+
+
 def investment(g, asset, amount):
-    """Капітальні витрати на модернізацію: звичайна проведена бухгалтерська операція."""
+    """Капітальні витрати на модернізацію: звичайна проведена бухгалтерська операція Дт 1521 Кт 631 (капітальні інвестиції;
+    модернізацію МД-1 списує з 1521 — Інструкція № 291, рахунок 15, інакше 1521 має кредитове сальдо)."""
     d = g.demo
     values = {'Fixed Asset':asset, 'Counterparty':d.suppliers[0].name,
         'Counterparty Contract':d.suppliers[0].contract, 'Organization':d.org,
         'Item':d.items[0].name, 'Business Unit':d.c.warehouse}
     entry = {'amount':amount, 'content':'Роботи підрядника з модернізації обладнання'}
-    for side, code in [('dr','1522'), ('cr','631')]:
+    for side, code in [('dr','1521'), ('cr','631')]:
         account = frappe.get_doc('Ledger Account', frappe.db.get_value('Ledger Account', {'code':code}, 'name'))
         entry[f'account_{side}'] = account.name
         if account.quantity_accounting:

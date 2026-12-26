@@ -18,7 +18,7 @@ MINIMUMS = {
     "Cash Payment": 10, "Bank Receipt": 10, "Bank Payment": 10, "Employee": 12, "Vacation": 10,
     "Sick Leave": 10, "Business Trip": 10, "Payroll Statement": 10, "Payroll Accrual": 1, "Payroll Deposit": 3,
     "Hire Transfer Dismissal": 10, "Lead": 10, "CRM Event": 10, "Task Entry": 10, "Contact Person": 5,
-    "Fixed Asset": 5, "Loan": 5, "Loan Interest Accrual": 5, "Asset Revaluation": 1, "Asset Disposal": 5,
+    "Fixed Asset": 5, "Loan": 5, "Loan Interest Accrual": 5, "Asset Revaluation": 1, "Asset Disposal": 1,
     "Leased Asset Receipt": 5, "Rent Accrual": 5, "Lease Interest Accrual": 10, "Depreciation": 1,
     "Special Wear Issue": 5, "Special Wear Return": 5, "Special Wear Writeoff": 5,
     "Time Sheet Entry": 10, "Piecework Order": 10, "Other Expenses": 10, "Payment Order": 10, "Card Payment": 10,
