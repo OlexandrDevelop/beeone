@@ -39,6 +39,7 @@ CANDIDATES = 8
 MAX_FIELDS = 40
 MAX_VARIANTS = 5
 MIN_DICE = 0.5
+SUPERSEDE_RATIO = 0.5
 CLEAR_LEAD = 1.25
 MODEL_LABEL = "BeeOne Cloud"
 FAST_LABEL = "Fast path"
@@ -406,7 +407,15 @@ def scored_cards(phrase, cards) -> list[tuple[float, bool, dict]]:
 		if best:
 			scored.append((best, whole, len(card["label"]), card["id"], card))
 	scored.sort(key=lambda row: (-row[0], row[2], row[3]))
-	return [(row[0], row[1], row[4]) for row in scored]
+	# a card that supersedes others (the app's page of its simplified mode) takes their place when it fits the phrase about as well
+	best = {row[3]: row[0] for row in scored}
+	taken = {
+		other
+		for row in scored
+		for other in row[4].get("supersedes") or []
+		if other in best and row[0] >= best[other] * SUPERSEDE_RATIO
+	}
+	return [(row[0], row[1], row[4]) for row in scored if row[3] not in taken]
 
 
 def candidate_cards(phrase, cards, limit=CANDIDATES) -> list[dict]:
@@ -673,12 +682,12 @@ def open_actions(card, filters=None) -> tuple[str, list[dict]]:
 	kind, name = card_ref(card)
 	filters = filters or {}
 	if kind == "report":
-		return _("Opening the report «{0}»").format(card["label"]), [{"op": "open_report", "report": name, "filters": filters}]
+		return _("Opening the report «{0}»").format(card["label"]), [{"op": "open_report", "report": name, "filters": filters, "title": card["label"]}]
 	if kind == "page":
-		return _("Opening «{0}»").format(card["label"]), [{"op": "open_page", "page": name}]
+		return _("Opening «{0}»").format(card["label"]), [{"op": "open_page", "page": name, "title": card["label"]}]
 	if card["kind"] == "settings":
-		return _("Opening «{0}»").format(card["label"]), [{"op": "open_doc", "doctype": name, "name": name}]
-	return _("Opening «{0}»").format(card["label"]), [{"op": "open_list", "doctype": name, "filters": filters}]
+		return _("Opening «{0}»").format(card["label"]), [{"op": "open_doc", "doctype": name, "name": name, "title": card["label"]}]
+	return _("Opening «{0}»").format(card["label"]), [{"op": "open_list", "doctype": name, "filters": filters, "title": card["label"]}]
 
 
 # ---------------------------------------------------------------- the fast path (no model)
@@ -712,7 +721,7 @@ def fast_path(phrase, cards, window) -> dict | None:
 			break
 	if not found:
 		found = close_cards(KIND_WORDS.sub("", target), cards)
-	found = drop_covered(found)
+	found = drop_superseded(drop_covered(found))
 	if len(found) == 1:
 		message, actions = open_actions(found[0])
 		return ok(message, actions)
@@ -740,6 +749,14 @@ def drop_covered(found) -> list[dict]:
 	if not covered:
 		return found
 	return [c for c in found if not (c["id"].startswith("doc:") and c.get("name") in covered)]
+
+
+def drop_superseded(found) -> list[dict]:
+	"""A card that declares `supersedes` (hook `beeone_ai_cards`) is the way to the topic: the cards it supersedes are
+	not a second variant of the same name."""
+	ids = {c["id"] for c in found}
+	taken = {other for c in found for other in c.get("supersedes") or [] if other in ids}
+	return [c for c in found if c["id"] not in taken] if taken else found
 
 
 def kind_label(kind) -> str:

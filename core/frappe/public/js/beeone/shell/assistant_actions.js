@@ -15,6 +15,8 @@ const WAIT_MS = 8000;
 const STEP_MS = 60;
 const MAX_TEXT = 200;
 const POSTING = "frappe.beeone.registers.posting.";
+// the actions that put a window of the desk in front of the user (the chat may then step aside on a phone)
+const OPENING = new Set(["open_list", "open_doc", "open_page", "open_report", "new_doc", "basis"]);
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const norm = (s) => String(s == null ? "" : s).toLowerCase().replace(/[\s_-]+/g, "-");
@@ -161,7 +163,7 @@ const OPS = {
 			const w = active_win();
 			return w && w.kind === "list" && norm(w.route[1]) === norm(a.doctype) && w.page;
 		});
-		return __("Opened the list {0}", [__(a.doctype)]);
+		return __("Opened the list {0}", [a.title || __(a.doctype)]);
 	},
 
 	async open_doc(a) {
@@ -177,7 +179,9 @@ const OPS = {
 		if (!a.page || !/^[A-Za-z0-9_\-/]+$/.test(a.page)) throw new Error(__("The page is not named"));
 		await frappe.set_route(...a.page.split("/").filter(Boolean));
 		await idle();
-		return __("Opened the page {0}", [a.page]);
+		// the title of the page as the user sees it, never its identifier
+		const win = active_win();
+		return __("Opened the page {0}", [a.title || (win && win.title) || __(a.page)]);
 	},
 
 	async open_report(a) {
@@ -187,7 +191,7 @@ const OPS = {
 			const w = active_win();
 			return w && (w.kind === "report" || w.kind === "list") && norm(w.route[1]) === norm(a.report) && w.page;
 		});
-		return __("Opened the report {0}", [__(a.report)]);
+		return __("Opened the report {0}", [a.title || __(a.report)]);
 	},
 
 	async new_doc(a) {
@@ -316,11 +320,12 @@ function error_text(e, said) {
 
 // Runs the actions one after another. Stops at the first action that needs the confirmation (when not `confirmed`),
 // at the first error, and when the form itself asks the user a question (its own dialog: the action goes on there).
-// Returns {done: [text], error: text|null, rest: [actions not run]}.
+// Returns {done: [text], error: text|null, rest: [actions not run], opened: a window was opened by the actions}.
 export async function run(actions, { confirmed = false } = {}) {
 	const done = [];
 	const said = [];
 	let signal = null;
+	let opened = false;
 	const original = { msgprint: frappe.msgprint, confirm: frappe.confirm };
 	// The core's own messages and questions are only listened to: they still show as always.
 	// A red message means the core refused the action (a form save then neither resolves nor rejects); a question
@@ -338,26 +343,27 @@ export async function run(actions, { confirmed = false } = {}) {
 	try {
 		for (let i = 0; i < actions.length; i++) {
 			const a = actions[i] || {};
-			if (is_gated(a) && !confirmed) return { done, error: null, rest: actions.slice(i) };
+			if (is_gated(a) && !confirmed) return { done, error: null, rest: actions.slice(i), opened };
 			const fn = OPS[a.op];
-			if (!fn) return { done, error: __("The assistant asked for an action that is not known: {0}", [String(a.op)]), rest: [] };
+			if (!fn) return { done, error: __("The assistant asked for an action that is not known: {0}", [String(a.op)]), rest: [], opened };
 			said.length = 0;
 			const stop = new Promise((resolve) => (signal = resolve));
 			try {
 				const r = await Promise.race([fn(a).then((label) => ({ label })), stop]);
-				if (r.refused) return { done, error: error_text(null, said), rest: [] };
+				if (r.refused) return { done, error: error_text(null, said), rest: [], opened };
 				if (r.asked) {
 					done.push(__("The form asks for your confirmation: answer it there"));
-					return { done, error: null, rest: [] };
+					return { done, error: null, rest: [], opened: false };
 				}
 				done.push(r.label);
+				if (OPENING.has(a.op)) opened = true;
 			} catch (e) {
-				return { done, error: error_text(e, said), rest: [] };
+				return { done, error: error_text(e, said), rest: [], opened };
 			} finally {
 				signal = null;
 			}
 		}
-		return { done, error: null, rest: [] };
+		return { done, error: null, rest: [], opened };
 	} finally {
 		frappe.msgprint = original.msgprint;
 		frappe.confirm = original.confirm;

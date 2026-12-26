@@ -42892,3 +42892,11 @@ msgstr "Довідник"
 #: frappe/beeone/ai
 msgid "Register"
 msgstr "Журнал"
+
+#: frappe/beeone/ai
+msgid "{0} questions left"
+msgstr "Лишилось: {0}"
+
+#: frappe/beeone/ai
+msgid "Questions left today"
+msgstr "Питань на сьогодні лишилось"

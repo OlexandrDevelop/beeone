@@ -78,7 +78,7 @@ function build() {
 	aside.hidden = true;
 	aside.innerHTML =
 		`<header class="bo-ai-head"><span class="bo-ai-mark">${icon("sparkle")}</span><h2>${esc(__("AI assistant"))}</h2>` +
-		`<span class="bo-ai-left" data-left></span>` +
+		`<span class="bo-ai-left" data-left title="${esc(__("Questions left today"))}"></span>` +
 		`<button type="button" class="bo-ai-btn" data-ai="new" title="${esc(__("New chat"))}" aria-label="${esc(__("New chat"))}">${icon("plus")}</button>` +
 		`<button type="button" class="bo-ai-btn" data-ai="close" title="${esc(__("Close"))} (Alt A)" aria-label="${esc(__("Close"))}">${icon("x")}</button></header>` +
 		`<div class="bo-ai-log" data-log role="log" aria-live="polite"></div>` +
@@ -129,8 +129,13 @@ function on_click(e) {
 	else if (what === "subscription") frappe.set_route("Form", "BeeOne Account");
 }
 
+// a phone: the chat covers the screen, so after an action that opened a window it steps aside (the button and the history stay)
+function step_aside(res) {
+	if (res && res.opened && !res.error && !(res.rest || []).length && document.body.classList.contains("bo-compact")) close();
+}
+
 function focus_input() {
-	const q = el() && el().querySelector("[data-q]");
+	const q = el() && !el().hidden && el().querySelector("[data-q]");
 	if (q) q.focus();
 }
 
@@ -174,7 +179,7 @@ function left_text() {
 	if (!boot) return "";
 	if (!boot.ready) return __("Without AI");
 	if (boot.remaining == null || boot.remaining < 0) return "";
-	return __("{0} questions left today", [boot.remaining]);
+	return __("{0} questions left", [boot.remaining]);
 }
 
 function welcome() {
@@ -326,6 +331,7 @@ async function respond(r, phrase) {
 			m.ran = true;
 			if (res.error) m.error = res.error;
 			else if (res.rest.length) hold(m, res.rest, r.confirm && r.confirm.text);
+			else if (!m.unresolved.length) step_aside(res);
 		}
 	} else if (r.status === "confirm" && r.confirm && r.confirm.text) {
 		m.text = m.text || r.confirm.text;
@@ -389,6 +395,7 @@ async function open_choice(c) {
 	if (!actions.length) throw new Error(__("The action was not done"));
 	const res = await A.run(actions, { confirmed: false });
 	if (res.error) throw new Error(res.error);
+	step_aside(res);
 	return res.done[0] || c.message || c.title;
 }
 

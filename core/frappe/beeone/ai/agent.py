@@ -204,7 +204,7 @@ def suggest_checks(question, tools):
 	out = []
 	for t in tools.values():
 		check = t.get("check")
-		if not check:
+		if not check or not check.get("listed", True):
 			continue
 		hay = set(ai_help.words(check.get("label", "") + " " + check.get("words", "") + " " + t["description"]))
 		if terms & hay:

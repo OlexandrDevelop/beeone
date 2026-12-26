@@ -30,7 +30,7 @@ def bootstrap():
 		"ready": s.ready,
 		"subscribed": s.subscribed,
 		"remaining": agent.remaining(s),
-		"checks": [{"tool": t["name"], "label": t["check"]["label"], "description": t["check"].get("hint") or ""} for t in tools.values() if t.get("check")],
+		"checks": [{"tool": t["name"], "label": t["check"]["label"], "description": t["check"].get("hint") or ""} for t in tools.values() if t.get("check") and t["check"].get("listed", True)],
 		"examples": [_(e) for e in EXAMPLES],
 		"is_manager": "System Manager" in frappe.get_roles(),
 	}

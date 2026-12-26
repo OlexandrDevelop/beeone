@@ -42,8 +42,12 @@
 
 .bo-ai-head h2 {
 	margin: 0;
+	min-width: 0;
 	font-size: 15px;
 	font-weight: 600;
+	white-space: nowrap; /* one line on a phone (390 px): «AI assistant» is not wrapped */
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .bo-ai-mark {
@@ -53,6 +57,7 @@
 
 .bo-ai-left {
 	margin-left: auto;
+	flex-shrink: 0;
 	color: var(--bo-text-3);
 	font-size: 12px;
 	white-space: nowrap;

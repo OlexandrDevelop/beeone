@@ -626,6 +626,20 @@ DATE = {"type": "string", "description": "YYYY-MM-DD; empty = today"}
 
 
 def tools():
+    """The tools of the accounting; in the simple mode «ФОП» its checks are not offered as buttons of the assistant (T-3117):
+    a sole proprietor on the single tax keeps no stock accounting and no ledger of the extended mode (docs/фоп/режим-фоп.md §4).
+    The model may still call them by name."""
+    from beeone_app.company.fop_mode import is_fop_mode
+
+    out = _tools()
+    if is_fop_mode():
+        for tool in out:
+            if tool.get("check"):
+                tool["check"] = {**tool["check"], "listed": False}
+    return out
+
+
+def _tools():
     return [
         {
             "name": "check_stock",

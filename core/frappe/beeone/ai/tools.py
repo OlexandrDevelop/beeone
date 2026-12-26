@@ -8,7 +8,7 @@ A tool is a dict:
 	label: what the user sees in «What I did» (optional),
 	data: True when it reads the data of the accounting (off with the setting «The assistant may read the data»),
 	check: {"label": ..., "words": "..."} when the tool is a check the user may also run with a button, without
-	       the model. A check returns {"summary": str, "checked": [str], "problems": [problem]}, where a problem is
+	       the model; `"listed": False` in it keeps the check out of the buttons (the app decides by its mode). A check returns {"summary": str, "checked": [str], "problems": [problem]}, where a problem is
 	       {"severity": "error"|"warning"|"info", "message": str, "doctype": str, "name": str}.
 Apps add tools with the hook `beeone_ai_tools` = ["app.module.tools"] (a function returning a list of tools).
 """

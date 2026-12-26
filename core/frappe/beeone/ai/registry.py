@@ -14,7 +14,9 @@ A card is a dict:
 Child DocTypes have no card of their own: they are the `tables` of their parent.
 
 Apps refine the cards with the hook `beeone_ai_cards` = ["app.module.cards"]: a function returning
-{card_id: {"synonyms": [...], "kind": "...", "hidden": True, "opens": "<DocType of a page>", "examples": [...]}}. `hidden` removes the card.
+{card_id: {"synonyms": [...], "kind": "...", "hidden": True, "opens": "<DocType of a page>", "supersedes": [card ids], "examples": [...]}}. `hidden` removes the card.
+`supersedes`: the card is the way the app wants the user to take for the same topic (a page of a simplified mode of the app): when
+the phrase finds it, the cards it supersedes are not offered next to it (the app decides by its mode which cards it declares).
 
 The cards are cached in the site cache per language: `frappe.clear_cache()` (it runs at `migrate` too) drops them.
 """
