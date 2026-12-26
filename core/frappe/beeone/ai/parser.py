@@ -712,6 +712,7 @@ def fast_path(phrase, cards, window) -> dict | None:
 			break
 	if not found:
 		found = close_cards(KIND_WORDS.sub("", target), cards)
+	found = drop_covered(found)
 	if len(found) == 1:
 		message, actions = open_actions(found[0])
 		return ok(message, actions)
@@ -732,14 +733,60 @@ def close_cards(target, cards) -> list[dict]:
 	return [c for score, whole, c in scored if whole and score * CLEAR_LEAD > top][:MAX_VARIANTS]
 
 
+def drop_covered(found) -> list[dict]:
+	"""A page that declares what it opens (`opens` = a DocType, from the cards of the app) is the way to open that
+	catalog in the shell: the list card of the same DocType is not a second variant of the same name."""
+	covered = {c["opens"] for c in found if c.get("opens") and c["id"].startswith("page:")}
+	if not covered:
+		return found
+	return [c for c in found if not (c["id"].startswith("doc:") and c.get("name") in covered)]
+
+
+def kind_label(kind) -> str:
+	"""The kind of the object for a button of a choice (the name in the list/shell: report, catalog, journal)."""
+	return {
+		"document": _("Document"),
+		"catalog": _("Catalog"),
+		"register": _("Register"),
+		"report": _("Report"),
+		"page": _("Page"),
+		"settings": _("Settings"),
+	}.get(kind, "")
+
+
+def candidate_titles(found) -> list[str]:
+	"""The buttons of a choice differ from each other: the name, then the module, the kind of the object (report,
+	catalog, register ...), both, and at last the id of the card."""
+	labels = [c["label"] for c in found]
+
+	def kind(c):
+		return kind_label(c.get("kind"))
+
+	def module(c):
+		return _(c["module"]) if c.get("module") else ""
+
+	def join(c, *parts):
+		parts = [p for p in parts if p]
+		return f"{c['label']} ({', '.join(parts)})" if parts else c["label"]
+
+	levels = (
+		lambda c: join(c, module(c)),
+		lambda c: join(c, kind(c)),
+		lambda c: join(c, kind(c), module(c)),
+		lambda c: join(c, kind(c), module(c), c["id"]),
+	)
+	for level in levels:
+		titles = [c["label"] if labels.count(c["label"]) == 1 else level(c) for c in found]
+		if len(set(titles)) == len(titles):
+			return titles
+	return [f"{c['label']} ({c['id']})" for c in found]
+
+
 def choose_card(found) -> dict:
 	"""«Open X» where several cards are called X: the buttons, one per card; a button opens its card (no model)."""
 	found = sorted(found, key=lambda c: (c["label"], c["id"]))[:MAX_VARIANTS]
-	labels = [c["label"] for c in found]
 	candidates = []
-	for c in found:
-		hint = _(c["module"]) if c.get("module") else ""
-		title = c["label"] if labels.count(c["label"]) == 1 or not hint else f"{c['label']} ({hint})"
+	for c, title in zip(found, candidate_titles(found)):
 		message, actions = open_actions(c)
 		candidates.append({"name": c["id"], "title": title, "actions": actions, "message": message})
 	return result("ask", _("Which one to open?"), unresolved=[{"text": _("Several cards have this name"), "candidates": candidates}])

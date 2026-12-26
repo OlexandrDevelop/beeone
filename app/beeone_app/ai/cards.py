@@ -1,7 +1,7 @@
 """Registry-card hints of the AI commands: synonyms, examples and hidden flags (T-3106).
 
 Data only; the core (hook ``beeone_ai_cards``) merges it into the capability registry.
-Format of ``cards.json``: ``{card_id: {"synonyms": [...], "kind": "...", "hidden": true, "examples": [...]}}``
+Format of ``cards.json``: ``{card_id: {"synonyms": [...], "kind": "...", "hidden": true, "opens": "<DocType>", "examples": [...]}}``
 where ``card_id`` is ``doc:<DocType>`` | ``report:<Report>`` | ``page:<page name>``.
 """
 

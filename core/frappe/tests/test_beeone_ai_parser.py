@@ -270,8 +270,44 @@ class TestAICommand(IntegrationTestCase):
 				f"report:{REPORT}": [{"op": "open_report", "report": REPORT, "filters": {}}],
 			},
 		)
-		self.assertTrue(all(c["title"] for c in group["candidates"]))
+		titles = [c["title"] for c in group["candidates"]]
+		self.assertEqual(len(set(titles)), len(titles))
+		self.assertTrue(all(titles))
 		self.assertEqual(model.sent, [])
+
+	def test_page_that_opens_a_catalog_wins_over_the_list_of_the_same_doctype(self):
+		def card(card_id, kind, name, **kw):
+			return {"id": card_id, "kind": kind, "name": name, "label": "Довідник Х", "synonyms": [], "module": "M", **kw}
+
+		page = card("page:x-catalog", "page", "x-catalog", opens="Doc X")
+		lst = card("doc:Doc X", "catalog", "Doc X")
+		other = card("doc:Doc Y", "catalog", "Doc Y")
+		for phrase in ("покажи довідник х", "відкрий довідник х"):
+			answer = parser.fast_path(phrase, [lst, page], {"type": "none"})
+			self.assertEqual((answer["status"], answer["actions"]), ("ok", [{"op": "open_page", "page": "x-catalog"}]), phrase)
+		# a page that does not declare what it opens does not hide the list: the user is asked, buttons differ
+		plain = card("page:x-catalog", "page", "x-catalog")
+		answer = parser.fast_path("покажи довідник х", [lst, plain], {"type": "none"})
+		self.assertEqual(answer["status"], "ask")
+		titles = [c["title"] for c in answer["unresolved"][0]["candidates"]]
+		self.assertEqual(len(set(titles)), 2)
+		# the page hides only the list of its own DocType
+		answer = parser.fast_path("покажи довідник х", [other, page], {"type": "none"})
+		self.assertEqual(answer["status"], "ask")
+
+	def test_choose_titles_are_pairwise_different(self):
+		def card(card_id, kind, module="M"):
+			return {"id": card_id, "kind": kind, "name": card_id, "label": "Назва", "synonyms": [], "module": module}
+
+		for cards in (
+			[card("doc:A", "catalog"), card("report:A", "report")],
+			[card("doc:A", "catalog"), card("page:A", "page"), card("report:A", "report")],
+			[card("doc:A", "document"), card("doc:B", "document")],
+			[card("doc:A", "document", "M1"), card("doc:B", "document", "M2")],
+		):
+			titles = parser.candidate_titles(cards)
+			self.assertEqual(len(set(titles)), len(cards), titles)
+		self.assertEqual(parser.candidate_titles([card("doc:A", "catalog"), card("report:A", "report")]), ["Назва (Довідник)", "Назва (Звіт)"])
 
 	def test_choose_card_gives_at_most_five_buttons_and_tells_equal_labels_apart(self):
 		cards = [{"id": f"doc:T{i}", "kind": "document", "name": f"T{i}", "label": "Номенклатура", "synonyms": [], "module": f"Модуль {i}"} for i in range(7)]

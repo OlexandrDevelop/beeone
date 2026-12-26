@@ -86,7 +86,7 @@ class TestAICards(unittest.TestCase):
         self.assertIn("beeone_app.ai.cards.cards", frappe.get_hooks("beeone_ai_cards"))
 
     def test_format(self):
-        allowed = {"synonyms", "kind", "hidden", "examples"}
+        allowed = {"synonyms", "kind", "hidden", "examples", "opens"}
         for key, card in self.cards.items():
             kind, _, name = key.partition(":")
             self.assertIn(kind, ("doc", "report", "page"), key)
@@ -143,3 +143,57 @@ class TestAICards(unittest.TestCase):
         text = json.dumps(self.cards, ensure_ascii=False).lower()
         for word in ("gemini", "openai", "gpt", "anthropic", "claude", "google"):
             self.assertNotIn(word, text)
+
+    def test_page_of_a_catalog_declares_what_it_opens(self):
+        # T-3114: a page and a list card that share an exact name must not give a choice «which one?»:
+        # the page declares the DocType it opens, then the core opens the page at once
+        for key in ("page:item-catalog", "page:counterparty-catalog"):
+            opens = self.cards[key].get("opens")
+            self.assertIn(opens, DOCTYPES, key)
+        self.assertEqual(self.cards["page:item-catalog"]["opens"], "Item")
+        for key, card in self.cards.items():
+            if "opens" in card:
+                self.assertTrue(key.startswith("page:"), key)
+
+    def test_no_list_and_page_share_a_name_without_opens(self):
+        for pkey, page in self.cards.items():
+            if not pkey.startswith("page:"):
+                continue
+            names = {_norm(s) for s in page.get("synonyms", [])}
+            for dkey, doc in self.cards.items():
+                if not dkey.startswith("doc:"):
+                    continue
+                shared = names & {_norm(s) for s in doc.get("synonyms", [])}
+                if shared:
+                    self.assertEqual(page.get("opens"), dkey[4:], f"{pkey} and {dkey} share {sorted(shared)}")
+
+    def test_catalog_phrases_open_the_catalog_page_without_the_model(self):
+        from frappe.beeone.ai import parser, registry
+
+        frappe.set_user("Administrator")
+        frappe.clear_cache()
+        cards = registry.cards_for_user("Administrator")
+        for phrase, page in (
+            ("покажи номенклатуру", "item-catalog"),
+            ("відкрий номенклатуру", "item-catalog"),
+            ("відкрий контрагенти", "counterparty-catalog"),
+        ):
+            answer = parser.fast_path(phrase, cards, {"type": "none"})
+            self.assertEqual(answer["status"], "ok", phrase)
+            self.assertEqual(answer["actions"], [{"op": "open_page", "page": page}], phrase)
+
+    def test_exact_names_give_distinct_buttons(self):
+        from frappe.beeone.ai import parser, registry
+
+        cards = registry.cards_for_user("Administrator")
+        groups = {}
+        for c in cards:
+            groups.setdefault(_norm(c["label"]), []).append(c)
+        for c in cards:
+            for s in c.get("synonyms", []):
+                groups.setdefault(_norm(s), []).append(c)
+        for name, found in groups.items():
+            found = list({c["id"]: c for c in found}.values())
+            if len(parser.drop_covered(found)) > 1:
+                titles = parser.candidate_titles(sorted(found, key=lambda c: (c["label"], c["id"]))[: parser.MAX_VARIANTS])
+                self.assertEqual(len(set(titles)), len(titles), name)

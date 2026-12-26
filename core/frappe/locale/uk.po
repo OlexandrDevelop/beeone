@@ -42884,3 +42884,11 @@ msgstr "Що саме відкрити?"
 #: frappe/beeone/ai
 msgid "Several cards have this name"
 msgstr "Кілька карток мають таку назву"
+
+#: frappe/beeone/ai
+msgid "Catalog"
+msgstr "Довідник"
+
+#: frappe/beeone/ai
+msgid "Register"
+msgstr "Журнал"

@@ -14,7 +14,7 @@ A card is a dict:
 Child DocTypes have no card of their own: they are the `tables` of their parent.
 
 Apps refine the cards with the hook `beeone_ai_cards` = ["app.module.cards"]: a function returning
-{card_id: {"synonyms": [...], "kind": "...", "hidden": True, "examples": [...]}}. `hidden` removes the card.
+{card_id: {"synonyms": [...], "kind": "...", "hidden": True, "opens": "<DocType of a page>", "examples": [...]}}. `hidden` removes the card.
 
 The cards are cached in the site cache per language: `frappe.clear_cache()` (it runs at `migrate` too) drops them.
 """
@@ -383,6 +383,8 @@ def _overlay(cards: list[dict]) -> list[dict]:
 				hidden = True
 			if data.get("kind") in KINDS:
 				card["kind"] = data["kind"]
+			if data.get("opens"):
+				card["opens"] = data["opens"]
 			for word in data.get("synonyms") or []:
 				if word not in card["synonyms"]:
 					card["synonyms"].append(word)
