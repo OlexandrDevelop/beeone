@@ -39,6 +39,7 @@ CANDIDATES = 8
 MAX_FIELDS = 40
 MAX_VARIANTS = 5
 MIN_DICE = 0.5
+CLEAR_LEAD = 1.25
 MODEL_LABEL = "BeeOne Cloud"
 FAST_LABEL = "Fast path"
 VERBS = ("open", "find", "report", "new", "basis", "set", "save", "act", "ui", "help", "ask", "deny")
@@ -373,19 +374,20 @@ def card_ref(card) -> tuple[str, str]:
 
 
 
-def candidate_cards(phrase, cards, limit=CANDIDATES) -> list[dict]:
-	"""The cards whose label or synonym shares the most word trigrams with the phrase (no model)."""
+def scored_cards(phrase, cards) -> list[tuple[float, bool, dict]]:
+	"""[(score, whole, card)] best first: the score is the trigram match of the words of the phrase with the label or a
+	synonym of the card; `whole` — every word of the phrase found a word of that label or synonym (language-neutral)."""
 	phrase_words = [w for w in words(phrase) if len(w) >= 3 and w not in COMMAND_WORDS]
 	if not phrase_words:
 		return []
 	scored = []
 	for card in cards:
-		best = 0.0
+		best, whole = 0.0, False
 		for variant in [card["label"], *(card.get("synonyms") or [])]:
 			card_words = [w for w in words(variant) if len(w) >= 3]
 			if not card_words:
 				continue
-			matched, covered = 0.0, set()
+			matched, covered, hits = 0.0, set(), 0
 			for pw in phrase_words:
 				top, at = 0.0, None
 				for i, cw in enumerate(card_words):
@@ -395,12 +397,20 @@ def candidate_cards(phrase, cards, limit=CANDIDATES) -> list[dict]:
 				if top >= MIN_DICE:
 					matched += top
 					covered.add(at)
+					hits += 1
 			if matched:
-				best = max(best, matched * (0.5 + 0.5 * len(covered) / len(card_words)))
+				value = matched * (0.5 + 0.5 * len(covered) / len(card_words))
+				if value > best:
+					best, whole = value, hits == len(phrase_words)
 		if best:
-			scored.append((best, len(card["label"]), card["id"], card))
-	scored.sort(key=lambda row: (-row[0], row[1], row[2]))
-	return [row[3] for row in scored[:limit]]
+			scored.append((best, whole, len(card["label"]), card["id"], card))
+	scored.sort(key=lambda row: (-row[0], row[2], row[3]))
+	return [(row[0], row[1], row[4]) for row in scored]
+
+
+def candidate_cards(phrase, cards, limit=CANDIDATES) -> list[dict]:
+	"""The cards whose label or synonym shares the most word trigrams with the phrase (no model)."""
+	return [row[2] for row in scored_cards(phrase, cards)[:limit]]
 
 
 def has_payload(phrase, card) -> bool:
@@ -699,10 +709,39 @@ def fast_path(phrase, cards, window) -> dict | None:
 		found = [c for c in cards if norm(c["label"]) == name or name in {norm(s) for s in c.get("synonyms") or []}]
 		if found:
 			break
-	if len(found) != 1:
-		return None
-	message, actions = open_actions(found[0])
-	return ok(message, actions)
+	if not found:
+		found = close_cards(KIND_WORDS.sub("", target), cards)
+	if len(found) == 1:
+		message, actions = open_actions(found[0])
+		return ok(message, actions)
+	if len(found) > 1:
+		return choose_card(found)
+	return None
+
+
+def close_cards(target, cards) -> list[dict]:
+	"""The cards for a name that is not exact (another case, a plural): the best one when it is clearly ahead of the
+	next, several when they are close, none when the phrase has words that no card name has (the model decides then)."""
+	scored = scored_cards(target, cards)
+	if not scored or not scored[0][1]:
+		return []
+	top = scored[0][0]
+	if len(scored) == 1 or top >= scored[1][0] * CLEAR_LEAD:
+		return [scored[0][2]]
+	return [c for score, whole, c in scored if whole and score * CLEAR_LEAD > top][:MAX_VARIANTS]
+
+
+def choose_card(found) -> dict:
+	"""«Open X» where several cards are called X: the buttons, one per card; a button opens its card (no model)."""
+	found = sorted(found, key=lambda c: (c["label"], c["id"]))[:MAX_VARIANTS]
+	labels = [c["label"] for c in found]
+	candidates = []
+	for c in found:
+		hint = _(c["module"]) if c.get("module") else ""
+		title = c["label"] if labels.count(c["label"]) == 1 or not hint else f"{c['label']} ({hint})"
+		message, actions = open_actions(c)
+		candidates.append({"name": c["id"], "title": title, "actions": actions, "message": message})
+	return result("ask", _("Which one to open?"), unresolved=[{"text": _("Several cards have this name"), "candidates": candidates}])
 
 
 # ---------------------------------------------------------------- the model
@@ -934,6 +973,8 @@ def refusal_text(kind) -> tuple[str, str]:
 		return "limit", _("The AI commands of your plan are used up for now; {0}. A larger plan gives more commands.").format(simple)
 	if kind == "off":
 		return "unavailable", _("The AI commands are turned off in the settings; {0}.").format(simple)
+	if kind == "free_used":
+		return "limit", _("The free AI requests of this month are used up; {0}. Subscribe to continue.").format(simple)
 	if kind == "subscription":
 		return "unavailable", _("AI commands are available with a BeeOne subscription; {0}.").format(simple)
 	if kind == "key":

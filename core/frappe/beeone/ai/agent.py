@@ -90,6 +90,7 @@ How to answer:
 OFFLINE_NOTE = {
 	"off": "The AI assistant is turned off in its settings, so here is what the help and the checks give.",
 	"subscription": "The AI assistant is available with a BeeOne subscription, so here is what the help and the checks give.",
+	"free_used": "The free AI requests of this month are used up; a BeeOne subscription gives more. Here is what the help and the checks give.",
 	"limit": "The AI questions of today are used up, so here is what the help and the checks give.",
 	"quota": "The AI service is busy now, so here is what the help and the checks give. Try again in a minute.",
 	"unavailable": "The AI service does not answer now, so here is what the help and the checks give.",
@@ -105,11 +106,14 @@ class Settings(frappe._dict):
 
 def settings():
 	doc = frappe.get_cached_doc(SETTINGS)
-	from frappe.beeone.subscription import has_feature
+	from frappe.beeone import subscription
 
 	s = Settings(doc.as_dict())
-	s.subscribed = has_feature("ai")
-	s.ready = bool(s.enabled and s.subscribed)
+	s.subscribed = subscription.has_feature("ai")
+	# a site without the right «ai» but with an installation key still sends its requests: the BeeOne server decides
+	# about the free requests of the month and answers 402 «subscription» when they are used up
+	s.has_key = bool(frappe.db.get_single_value(subscription.DOCTYPE, "installation_key"))
+	s.ready = bool(s.enabled and (s.subscribed or s.has_key))
 	return s
 
 
@@ -351,10 +355,11 @@ def _ask(question, history=None, context=None):
 		if not answer:
 			answer = _("I could not finish the answer within the limit of steps. Ask a narrower question.")
 	except ProviderError as e:
-		reason = e.kind if e.kind in OFFLINE_NOTE else "unavailable"
+		kind = "free_used" if e.kind == "subscription" and s.has_key and not s.subscribed else e.kind
+		reason = kind if kind in OFFLINE_NOTE else "unavailable"
 		log["error"] = cstr(e)[:500]
 		log.update(used)
-		status = "Limit" if e.kind in ("quota", "limit") else "Without Model" if e.kind == "subscription" else "Error"
+		status = "Limit" if kind in ("quota", "limit", "free_used") else "Without Model" if e.kind == "subscription" else "Error"
 		return finish(result, log, started, status, offline_answer(question, reason, found, tools))
 
 	answer = masker.unmask(answer)

@@ -408,13 +408,32 @@ class TestBeeoneAI(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			api.rate(r["log"], "Not Helpful")
 
+	def installation_key(self, key):
+		"""The site has (or has not) the installation key; the right «ai» is patched separately."""
+		real = frappe.db.get_single_value
+		return patch.object(
+			frappe.db, "get_single_value", side_effect=lambda dt, f=None, *a, **k: key if (dt, f) == ("BeeOne Account", "installation_key") else real(dt, f, *a, **k)
+		)
+
 	def test_without_a_subscription_the_help_answers_and_says_why(self):
-		with patch("frappe.beeone.subscription.has_feature", return_value=False):
+		with patch("frappe.beeone.subscription.has_feature", return_value=False), self.installation_key(""):
 			r = self.ask(FakeModel([]))
 		self.assertEqual(r["status"], "Without Model")
 		# the texts of the assistant are Ukrainian whatever the language of the user
 		self.assertIn("за підпискою BeeOne", r["answer"])
 		self.assertIn("Press «Fill»", r["answer"])
+
+	def test_chat_without_the_right_ai_but_with_a_key_goes_to_the_server(self):
+		# T-3112: the free requests of the month are decided by the server, not by the client
+		with patch("frappe.beeone.subscription.has_feature", return_value=False), self.installation_key("bo_key"):
+			model = FakeModel([Reply(text="Press «Fill»")])
+			r = self.ask(model)
+			self.assertEqual(r["status"], "Answered")
+			self.assertEqual(len(model.sent), 1)
+			# the server refuses with 402 «subscription»: the free requests are used up
+			r = self.ask(FakeModel([ProviderError("subscription", "x")]), question="Which customers owe us the most?")
+		self.assertEqual(r["status"], "Limit")
+		self.assertIn("безкоштовні", r["answer"].lower())
 
 	def test_cloud_sends_the_conversation_to_the_server_with_the_key(self):
 		frappe.db.set_single_value("BeeOne Account", {"server_url": "https://admin.example"})

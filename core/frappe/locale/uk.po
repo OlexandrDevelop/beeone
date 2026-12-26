@@ -42868,3 +42868,19 @@ msgstr "{0} позначено на видалення"
 
 msgid "The form asks for your confirmation: answer it there"
 msgstr "Форма просить підтвердження: дайте відповідь там"
+
+#: frappe/beeone/ai
+msgid "The free AI requests of this month are used up; a BeeOne subscription gives more. Here is what the help and the checks give."
+msgstr "Безкоштовні запити до AI цього місяця вичерпано; більше дає підписка BeeOne. Ось що дають довідка та перевірки."
+
+#: frappe/beeone/ai
+msgid "The free AI requests of this month are used up; {0}. Subscribe to continue."
+msgstr "Безкоштовні запити до AI цього місяця вичерпано; {0}. Оформіть підписку, щоб продовжити."
+
+#: frappe/beeone/ai
+msgid "Which one to open?"
+msgstr "Що саме відкрити?"
+
+#: frappe/beeone/ai
+msgid "Several cards have this name"
+msgstr "Кілька карток мають таку назву"

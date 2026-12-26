@@ -78,7 +78,7 @@ def test_connection():
 	"""«Перевірити підключення»: one short question through the BeeOne server."""
 	frappe.only_for("System Manager")
 	s = agent.settings()
-	if not s.subscribed:
+	if not (s.subscribed or s.has_key):
 		return {"ok": False, "message": _("The AI assistant is available with a BeeOne subscription: connect it in «Підписка BeeOne»")}
 	try:
 		reply = get_provider().complete("Answer with one word.", [{"role": "user", "text": "ping"}], [])

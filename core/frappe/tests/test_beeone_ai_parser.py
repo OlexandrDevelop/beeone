@@ -50,8 +50,8 @@ def cards_hook():
 		f"doc:{PARTNER}": {"synonyms": ["контрагенти", "покупці", "клієнти"]},
 		f"doc:{INVOICE}": {"synonyms": ["рахунок", "накладна"]},
 		f"doc:{PAYMENT}": {"synonyms": ["оплата", "платіж"]},
-		f"doc:{LEDGER}": {"kind": "register", "synonyms": ["журнал рухів"]},
-		f"report:{REPORT}": {"synonyms": ["оборотка", "обороти"]},
+		f"doc:{LEDGER}": {"kind": "register", "synonyms": ["журнал рухів", "осв"]},
+		f"report:{REPORT}": {"synonyms": ["оборотка", "обороти", "осв"]},
 	}
 
 
@@ -250,10 +250,56 @@ class TestAICommand(IntegrationTestCase):
 			self.assertEqual(self.run_command("відкрий контрагенти", FakeModel())["status"], "ok")
 
 	def test_fast_path_without_an_exact_card_goes_to_the_model(self):
-		model = FakeModel(pick("open", f"doc:{PARTNER}"))
-		answer = self.run_command("покажи мені покупців", model)
-		self.assertEqual(len(model.sent), 1)
+		# a word that no card has (a period): the fields are for the model
+		model = FakeModel(pick("open", f"doc:{PARTNER}"), values())
+		answer = self.run_command("покажи мені покупців за грудень", model)
+		self.assertEqual(len(model.sent), 2)
 		self.assertEqual(answer["actions"][0]["op"], "open_list")
+
+	def test_fast_path_same_name_of_several_cards_asks_with_buttons(self):
+		model = FakeModel()
+		answer = self.run_command("відкрий осв", model)
+		self.assertEqual((answer["status"], answer["actions"]), ("ask", []))
+		(group,) = answer["unresolved"]
+		self.assertNotIn("field", group)
+		got = {c["name"]: c["actions"] for c in group["candidates"]}
+		self.assertEqual(
+			got,
+			{
+				f"doc:{LEDGER}": [{"op": "open_list", "doctype": LEDGER, "filters": {}}],
+				f"report:{REPORT}": [{"op": "open_report", "report": REPORT, "filters": {}}],
+			},
+		)
+		self.assertTrue(all(c["title"] for c in group["candidates"]))
+		self.assertEqual(model.sent, [])
+
+	def test_choose_card_gives_at_most_five_buttons_and_tells_equal_labels_apart(self):
+		cards = [{"id": f"doc:T{i}", "kind": "document", "name": f"T{i}", "label": "Номенклатура", "synonyms": [], "module": f"Модуль {i}"} for i in range(7)]
+		group = parser.choose_card(cards)["unresolved"][0]
+		self.assertEqual(len(group["candidates"]), 5)
+		self.assertEqual([c["title"] for c in group["candidates"]][:2], ["Номенклатура (Модуль 0)", "Номенклатура (Модуль 1)"])
+
+	def test_fast_path_name_in_another_case_opens_the_best_card_without_the_model(self):
+		model = FakeModel()
+		for phrase, doctype in (("покажи покупців", PARTNER), ("відкрий контрагентів", PARTNER), ("відкрий платежі", PAYMENT), ("покажи рахунки", INVOICE)):
+			answer = self.run_command(phrase, model)
+			self.assertEqual(answer["status"], "ok", phrase)
+			self.assertEqual(answer["actions"], [{"op": "open_list", "doctype": doctype, "filters": {}}], phrase)
+		self.assertEqual(self.run_command("відкрий оборотки", model)["actions"], [{"op": "open_report", "report": REPORT, "filters": {}}])
+		self.assertEqual(model.sent, [])
+
+	def test_fast_path_close_cards_ask_and_unknown_words_go_to_the_model(self):
+		cards = [
+			{"id": "doc:A", "kind": "document", "name": "A", "label": "Номенклатура товарів", "synonyms": [], "module": "M"},
+			{"id": "doc:B", "kind": "document", "name": "B", "label": "Номенклатура послуг", "synonyms": [], "module": "M"},
+			{"id": "doc:C", "kind": "document", "name": "C", "label": "Контрагенти", "synonyms": [], "module": "M"},
+		]
+		answer = parser.fast_path("покажи номенклатуру", cards, {"type": "none"})
+		self.assertEqual(answer["status"], "ask")
+		self.assertEqual({c["name"] for c in answer["unresolved"][0]["candidates"]}, {"doc:A", "doc:B"})
+		self.assertEqual(parser.fast_path("покажи номенклатуру товарів", cards, {"type": "none"})["actions"][0]["doctype"], "A")
+		self.assertIsNone(parser.fast_path("покажи номенклатуру за березень", cards, {"type": "none"}))
+		self.assertIsNone(parser.fast_path("відкрий щось невідоме", cards, {"type": "none"}))
 
 	# AC5: confirmations, nothing is written ---------------------------------------------------------
 
@@ -455,6 +501,30 @@ class TestAICommand(IntegrationTestCase):
 			self.assertEqual(model.sent, [])
 		with patch("frappe.beeone.subscription.has_feature", return_value=False):
 			self.assertEqual(self.run_command("покажи мені щось незрозуміле", FakeModel())["status"], "unavailable")
+
+	def test_free_requests_used_up_on_a_site_without_the_right_ai(self):
+		"""T-3112: no right «ai» but a key → the request goes to the server; its 402 «subscription» = the free ones are used."""
+		real = frappe.db.get_single_value
+
+		def key(dt, f=None, *a, **k):
+			return "bo_key" if (dt, f) == ("BeeOne Account", "installation_key") else real(dt, f, *a, **k)
+
+		with patch("frappe.beeone.subscription.has_feature", return_value=False), patch.object(frappe.db, "get_single_value", side_effect=key):
+			ok_model = FakeModel(pick("open", f"doc:{PARTNER}"), values())
+			self.assertEqual(self.run_command("покажи мені покупців за грудень", ok_model)["status"], "ok")
+			self.assertEqual(len(ok_model.sent), 2)
+			model = FakeModel(ProviderError("subscription", "x"))
+			answer = self.run_command("покажи мені щось незрозуміле", model)
+			self.assertEqual(len(model.sent), 1)
+			self.assertEqual(answer["status"], "limit")
+			self.assertIn("Безкоштовні запити", answer["message"])
+			self.assertNotIn("50", answer["message"])
+			self.assertEqual(frappe.get_all("AI Assistant Log", filters={"question": "покажи мені щось незрозуміле"}, fields=["status"])[0].status, "Limit")
+		# no key: as before, the model is not called
+		with patch("frappe.beeone.subscription.has_feature", return_value=False), patch.object(frappe.db, "get_single_value", side_effect=lambda dt, f=None, *a, **k: "" if f == "installation_key" else real(dt, f, *a, **k)):
+			model = FakeModel()
+			answer = self.run_command("покажи мені щось незрозуміле", model)
+			self.assertEqual((answer["status"], model.sent), ("unavailable", []))
 
 	def test_second_call_failure_is_reported_too(self):
 		model = FakeModel(pick("new", f"doc:{PAYMENT}"), ProviderError("limit", "x"))

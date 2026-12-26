@@ -383,17 +383,27 @@ function drop_pending(i) {
 	paint();
 }
 
+// the button of a card to open: only the opening actions run, whatever the server sent
+async function open_choice(c) {
+	const actions = (c.actions || []).filter((a) => ["open_page", "open_report", "open_list", "open_doc"].includes(a.op));
+	if (!actions.length) throw new Error(__("The action was not done"));
+	const res = await A.run(actions, { confirmed: false });
+	if (res.error) throw new Error(res.error);
+	return res.done[0] || c.message || c.title;
+}
+
 // a choice of one of the buttons of an unresolved value: it goes to the field of the open form
 async function pick(i, k, j) {
 	const m = chat[i];
 	const u = m && (m.unresolved || [])[k];
 	const c = u && (u.candidates || [])[j];
 	if (!c || busy) return;
-	if (!u.field) return ask(c.title || c.name);
+	if (!u.field && !(c.actions || []).length) return ask(c.title || c.name);
 	busy = true;
 	paint();
 	try {
-		const label = await A.pick(u.field, c.name);
+		// a choice of a card to open (the server gives the actions of every button): nothing but opening runs here
+		const label = u.field ? await A.pick(u.field, c.name) : await open_choice(c);
 		m.unresolved.splice(k, 1);
 		m.steps = (m.steps || []).concat([{ label }]);
 		m.ran = true;
