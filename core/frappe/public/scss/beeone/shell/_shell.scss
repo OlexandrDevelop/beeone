@@ -2155,6 +2155,19 @@ body.bo-compact .bo-search kbd {
 	display: none;
 }
 
+// T-3116: a touch screen has no keyboard: no key hints anywhere in the shell
+body.bo-compact kbd,
+body.bo-compact .awesomebar-modal-footer {
+	display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+	body.bo-shell kbd,
+	body.bo-shell .awesomebar-modal-footer {
+		display: none;
+	}
+}
+
 /* ---------- reduced motion: nothing moves ---------- */
 @media (prefers-reduced-motion: reduce) {
 	body.bo-shell *,

@@ -402,7 +402,7 @@ def extend_bootinfo(bootinfo):
 	"""The banner of the demo version in the shell. `local_layout`: the shell keeps the desk in the browser."""
 	if not enabled() or frappe.session.user == "Guest":
 		return
-	bootinfo.beeone_demo = {"signup_url": _options().get("signup_url") or frappe.conf.get("beeone_demo_signup_url") or "",
+	bootinfo.beeone_demo = {"signup_url": frappe.conf.get("beeone_demo_signup_url") or _options().get("signup_url") or "",
 		"local_layout": 1 if shared_user() else 0}
 
 

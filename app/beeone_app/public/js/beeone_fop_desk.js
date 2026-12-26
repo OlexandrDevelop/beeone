@@ -197,7 +197,7 @@
 				</div>
 				${document.querySelector("#bo-demo .bo-demo-cta") ? `<button class="fop-demo-cta" data-fop-demo="1">${icon("sparkle")}<span>Це демо · Спробувати у своїй хмарі</span></button>` : ""}
 				<div class="fop-hero-actions">
-					<button class="fop-btn fop-btn--lg" ${go(["fop-income"])}>${icon("plus")}<span>Додати дохід</span></button>
+					<button class="fop-btn fop-btn--lg" ${go(["fop-income"], { add: 1 })}>${icon("plus")}<span>Додати дохід</span></button>
 					<button class="fop-btn fop-btn--lg fop-btn--primary" ${go(["fop-invoice"])}>${icon("receipt")}<span>Виставити рахунок</span></button>
 				</div>
 			</header>
@@ -284,11 +284,61 @@
 		mark_tab();
 	}
 
+	// T-3116 D1: the tab shows what is on the screen: the shell's active window, the home screen when there is none
 	function mark_tab() {
-		const route = frappe.get_route ? frappe.get_route() : [];
-		const host = document.getElementById("bo-desk-bg");
-		const key = host && !host.hidden && !(beeone.shell.windows.wins || {}).active ? "home" : route[0];
+		const open = (beeone.shell.windows.wins || {}).active;
+		const key = open ? String(open).split("/")[0] : "home";
 		document.querySelectorAll(".fop-tabs [data-tab]").forEach((b) => b.classList.toggle("is-on", b.dataset.tab === (TABS.some((t) => t[0] === key) ? key : "")));
+	}
+
+	// T-3116 D1: a tap on a tab (or a button of the home screen) always shows the page: a minimized window is restored by the
+	// shell (focus), a window under others comes up; set_route alone does nothing when the route is the same as the current
+	function show_route(route, options) {
+		const W = beeone.shell.windows;
+		const key = route.join("/");
+		const win = W.wins && W.wins.map && W.wins.map.get(key);
+		const wrap = frappe.pages && frappe.pages[key];
+		if (options) frappe.route_options = options;
+		if (win && (win.state === "minimized" || W.wins.active !== key)) {
+			W.focus(key);
+			// the page is already built: a route option (the dialog «Додати дохід») is taken by the page itself
+			if (options && wrap && wrap.fop_apply) setTimeout(() => wrap.fop_apply(), 50);
+		} else if (win && options && wrap && wrap.fop_apply) wrap.fop_apply();
+		else if (!win) frappe.set_route(...route);
+		setTimeout(mark_tab, 0);
+	}
+
+	// T-3116 D2: on a phone the menu «Ще» is the list of the sections; in the simple mode an item opens its page at once
+	// (no second level with the search and the key hints) and the menu closes
+	const SECTION_ROUTE = { "fop-income": ["fop-income"], "fop-invoices": ["fop-invoice"], "fop-taxes": ["fop-taxes"], "fop-reports": ["fop-reports"], settings: ["fop-settings"] };
+	function on_section(e) {
+		if (!document.body.classList.contains("bo-compact")) return;
+		const b = e.target.closest && e.target.closest("#bo-panel .bo-fp-sec");
+		if (!b) return;
+		const id = b.dataset.section;
+		const route = SECTION_ROUTE[id];
+		if (!route && id !== "dashboard") return;
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		if (beeone.shell.close_panel) beeone.shell.close_panel();
+		if (route) show_route(route);
+		else beeone.shell.windows.show_desktop({ only: true });
+	}
+
+	// T-3116 D3: the search button of the page head (the general search of the whole system) is hidden in the simple mode by
+	// the css; the row of the head of a window, where nothing else is left, does not take the place on a phone
+	let heads_queued = false;
+	function tidy_heads() {
+		if (heads_queued) return;
+		heads_queued = true;
+		requestAnimationFrame(() => {
+			heads_queued = false;
+			document.querySelectorAll(".bo-win .page-head").forEach((head) => {
+				const live = [...head.querySelectorAll(".page-actions button, .page-actions .btn, .page-actions select, .page-actions input, .page-actions a")]
+					.some((el) => el.id !== "small-search-button" && el.getClientRects().length);
+				head.classList.toggle("fop-head-empty", !live);
+			});
+		});
 	}
 
 	// the mode keeps an invoice and an act on the simple page: their accounting form and list (from the menu, a link, «+»)
@@ -323,9 +373,8 @@
 		e.preventDefault();
 		e.stopPropagation();
 		const target = JSON.parse(t.dataset.fopGo);
-		if (Array.isArray(target)) return frappe.set_route(...target);
-		frappe.route_options = target.options;
-		frappe.set_route(...target.route);
+		if (Array.isArray(target)) return show_route(target);
+		show_route(target.route, target.options);
 	}
 
 	// a site of a sole proprietor before the first setup: a welcome instead of the empty desktop of the big accounting,
@@ -388,6 +437,18 @@
 		if (!active()) return;
 		document.body.classList.add("bo-fop-desk");
 		document.addEventListener("click", on_click, true);
+		document.addEventListener("click", on_section, true);
+		// the shell paints its task bar on every change of the windows (minimize, restore, open): the tab follows
+		const bar = beeone.shell.taskbar;
+		if (bar && bar.render && !bar.fop_wrapped) {
+			const render = bar.render;
+			bar.fop_wrapped = true;
+			bar.render = function () {
+				const out = render.apply(this, arguments);
+				mark_tab();
+				return out;
+			};
+		}
 		let was_hidden = true;
 		new MutationObserver((records) => {
 			records.forEach((r) =>
@@ -399,6 +460,7 @@
 			if (!host) return;
 			mount();
 			tabs();
+			tidy_heads();
 			// back on the desktop: fresh figures (an invoice or a payment may have been made meanwhile)
 			if (was_hidden && !host.hidden) {
 				const el = host.querySelector("#fop-home");

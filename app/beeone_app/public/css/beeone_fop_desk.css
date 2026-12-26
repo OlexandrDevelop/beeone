@@ -266,3 +266,10 @@ body.bo-fop-setup .bo-rail-list { visibility: hidden; }
 	background: linear-gradient(135deg, var(--fop-accent), #7c3aed); box-shadow: 0 10px 24px -10px var(--fop-accent); }
 .fop-welcome-mark svg { width: 26px; height: 26px; }
 body.bo-fop-desk .bo-rail-btn[data-section="registers"] { display: none; }
+
+/* T-3116 D1/D3: a phone has «Головна» in the tab bar, a window is not minimized (the button would hide it with no way back);
+   the general search of the page head leads to the objects of the extended mode: not in the simple mode;
+   the row of the head with nothing left in it takes no place */
+body.bo-fop-desk.bo-compact .bo-win [data-act="min"] { display: none; }
+body.bo-fop-desk #small-search-button { display: none !important; }
+body.bo-fop-desk.bo-compact .bo-win .page-head.fop-head-empty { display: none; }

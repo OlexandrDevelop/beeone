@@ -50,7 +50,10 @@ class TelegramError(Exception):
 
 
 def _cloud() -> bool:
-    return bool(frappe.conf.get("beeone_cloud"))
+    # T-3116 D7: a demo site is a site of BeeOne's own cloud: its visitor has no server of their own, no own bot
+    from frappe.beeone import demo_mode
+
+    return bool(frappe.conf.get("beeone_cloud")) or demo_mode.enabled()
 
 
 def _own_token() -> str:

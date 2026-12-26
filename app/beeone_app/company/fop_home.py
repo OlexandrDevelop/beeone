@@ -125,7 +125,7 @@ def tasks(org, data) -> list[dict]:
                     "route": ["fop-taxes"], "cta": "Сплатити", "deadline": overdue[0]["deadline"]})
     missing = _safe(lambda: {"items": _profile_missing(org)})
     out.append({"key": "profile", "state": "todo" if missing and missing["items"] else "done", "title": "Заповнити дані ФОП",
-                "text": ("Не вистачає: " + ", ".join(missing["items"]) + " — без них декларацію не підписати") if missing and missing["items"]
+                "text": ("Не вистачає: " + ", ".join(missing["items"]) + f" — без {'нього' if len(missing['items']) == 1 else 'них'} декларацію не підписати") if missing and missing["items"]
                 else "РНОКПП і податкова вказані",
                 "route": ["fop-settings"], "cta": "Заповнити"})
     connected = (data.get("bank") or {}).get("connected")

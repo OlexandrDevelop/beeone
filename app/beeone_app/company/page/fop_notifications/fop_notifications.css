@@ -1,31 +1,14 @@
-/* «Сповіщення»: кольори з теми оболонки (--bo-*), запасні значення — змінні Frappe. */
-.fop-notifications {
-	padding: var(--bo-s-3, 12px) 0 var(--bo-s-4, 24px);
-	color: var(--bo-text, var(--text-color));
-}
-
-.fop-notifications-card {
-	border: 1px solid var(--bo-border, var(--border-color));
-	border-radius: var(--bo-radius, 8px);
-	padding: 16px;
-	margin-bottom: 16px;
-	max-width: 640px;
-}
-
-.fop-notifications-buttons {
-	display: flex;
-	gap: 8px;
-	margin-top: 8px;
-}
-
-.fop-notifications-link {
-	margin-top: 12px;
-}
-
-.fop-notifications-qr {
-	display: block;
-	width: 200px;
-	height: 200px;
-	image-rendering: pixelated;
-	margin-bottom: 8px;
-}
+/* «Сповіщення»: картки режиму ФОП, ті самі, що в «Налаштуваннях» (tokens, .fop-card, .fop-btn — beeone_fop_desk.css). */
+.fop-notifications { max-width: 720px; margin: 0 auto; padding: 24px 8px 48px; display: grid; gap: 16px; align-items: start; }
+.fop-notifications .fop-set-card { gap: 12px; }
+.fop-notifications .fop-set-h { display: flex; align-items: center; gap: 12px; }
+.fop-notifications .fop-set-h > div { flex: 1; min-width: 0; }
+.fop-notifications .fop-set-h h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.fop-notifications .fop-set-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--fop-accent-soft); color: var(--bo-accent-text, var(--fop-accent)); }
+.fop-notifications .fop-set-ic svg { width: 20px; height: 20px; }
+.fop-notifications .fop-set-card p { margin: 0; font-size: 13px; line-height: 1.5; }
+.fop-notifications-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.fop-notifications-link { margin-top: 4px; }
+.fop-notifications-link a { overflow-wrap: anywhere; }
+.fop-notifications-qr { display: block; width: 200px; height: 200px; max-width: 100%; image-rendering: pixelated; margin-bottom: 8px; }
+@media (max-width: 560px) { .fop-notifications { padding: 12px 0 96px; } }

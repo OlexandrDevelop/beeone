@@ -415,3 +415,19 @@ frappe.ui.hide_open_dialog = () => {
 		}
 	}
 };
+
+// T-3116: Escape closes the topmost dialog. Bootstrap hands the key to the modal that holds the focus, and the focus stays
+// in the lower form when a message opens over it; so the key is taken here (capture) and given to the top dialog.
+if (!frappe.ui.escape_top_dialog) {
+	frappe.ui.escape_top_dialog = (e) => {
+		if (e.key !== "Escape" && e.keyCode !== 27) return;
+		const dialogs = (frappe.ui.open_dialogs || []).filter((d) => d.display && d.$wrapper && d.$wrapper[0]);
+		if (dialogs.length < 2) return;
+		const top = dialogs[dialogs.length - 1];
+		if (top.$wrapper[0].contains(e.target)) return;
+		e.stopImmediatePropagation();
+		e.preventDefault();
+		top.hide();
+	};
+	document.addEventListener("keydown", frappe.ui.escape_top_dialog, true);
+}

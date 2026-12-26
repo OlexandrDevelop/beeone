@@ -123,6 +123,20 @@ def income_total(organization, date_from, date_to) -> float:
     )
 
 
+NO_CLIENT = "Без назви клієнта"
+
+
+def _client_label(counterparty) -> str | None:
+    """Підпис контрагента в списку ФОП. Дохід без платника записується на предвизначеного «Роздрібного покупця»
+    (T-3116 Д8; облік не змінюється): ФОПу в простому режимі показується нейтральне «Без назви клієнта»."""
+    if not counterparty:
+        return None
+    from beeone_app.counterparties.data import RETAIL_CUSTOMER_ID
+
+    values = frappe.db.get_value("Counterparty", counterparty, ["counterparty_name", "predefined_id"], as_dict=True) or {}
+    return _(NO_CLIENT) if values.get("predefined_id") == RETAIL_CUSTOMER_ID else values.get("counterparty_name")
+
+
 def _book_rows(org, date_from, date_to) -> list[dict]:
     entries = frappe.get_all(
         BOOK,
@@ -138,7 +152,7 @@ def _book_rows(org, date_from, date_to) -> list[dict]:
                 "name": entry.name,
                 "date": entry.entry_date,
                 "counterparty": entry.counterparty,
-                "counterparty_name": frappe.db.get_value("Counterparty", entry.counterparty, "counterparty_name") if entry.counterparty else None,
+                "counterparty_name": _client_label(entry.counterparty),
                 "income": entry.entry_kind == "income",
                 "amount": flt(entry.amount),  # гривні, як у книзі
                 "currency": source["currency"],
@@ -197,7 +211,7 @@ def _line_rows(org, date_from, date_to) -> list[dict]:
                 "name": line.name,
                 "date": line.operation_date,
                 "counterparty": line.counterparty,
-                "counterparty_name": line.counterparty_name,
+                "counterparty_name": _client_label(line.counterparty) if line.counterparty else line.counterparty_name,
                 "income": None,
                 "amount": base,
                 "currency": line.currency,
@@ -615,8 +629,11 @@ def operations(organization=None, date_from=None, date_to=None) -> dict:
                          "amount": flt(d.document_amount, 2), "currency": d.currency, "counterparty": d.counterparty,
                          "purpose": d.get("payment_purpose") or d.comment or "",
                          "account": d.get("bank_account") or d.get("cash_box") or "", "bank": int(bank)})
-    names = dict(frappe.get_all("Counterparty", filters={"name": ["in", [r["counterparty"] for r in rows if r["counterparty"]] or [""]]},
-                                fields=["name", "counterparty_name"], as_list=True))
+    from beeone_app.counterparties.data import RETAIL_CUSTOMER_ID
+
+    names = {c.name: _(NO_CLIENT) if c.predefined_id == RETAIL_CUSTOMER_ID else c.counterparty_name
+             for c in frappe.get_all("Counterparty", filters={"name": ["in", [r["counterparty"] for r in rows if r["counterparty"]] or [""]]},
+                                     fields=["name", "counterparty_name", "predefined_id"])}
     accounts = dict(frappe.get_all("Bank Account", filters={"name": ["in", [r["account"] for r in rows if r["bank"]] or [""]]},
                                    fields=["name", "title"], as_list=True)) if rows else {}
     for r in rows:

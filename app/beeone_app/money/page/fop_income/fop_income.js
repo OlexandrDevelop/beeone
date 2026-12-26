@@ -329,4 +329,17 @@ frappe.pages["fop-income"].on_page_load = function (wrapper) {
 	}
 
 	load();
+
+	// T-3116 D4: «Додати дохід» of the home screen opens this page with the route option `add`: the dialog comes at once
+	wrapper.fop_apply = () => {
+		const opts = frappe.route_options || {};
+		if (!opts.add) return;
+		frappe.route_options = null;
+		setTimeout(add_income, 0);
+	};
+	wrapper.fop_apply();
+};
+
+frappe.pages["fop-income"].on_page_show = function (wrapper) {
+	if (wrapper.fop_apply) wrapper.fop_apply();
 };

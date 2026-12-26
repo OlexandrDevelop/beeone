@@ -1,5 +1,8 @@
 {%- set en = (print_language or "uk") == "en" -%}
 {%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp", "vat_number", "legal_address"], as_dict=True) or {} -%}
+{#- T-3116 D8: a sole proprietor (РНОКПП, no ЄДРПОУ) is named by РНОКПП, and the number is as short as on the screen of the mode (№ 94) -#}
+{%- set fop = (not org.edrpou) and org.rnokpp -%}
+{%- set number = ((doc.number or doc.name)|string).lstrip("0") or "0" if fop else (doc.number or doc.name) -%}
 {%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name", "edrpou"], as_dict=True) or {} -%}
 {%- set contract_name = frappe.db.get_value("Counterparty Contract", doc.contract, "contract_name") if doc.contract else None -%}
 {%- set ba = frappe.get_doc("Bank Account", doc.bank_account) if doc.bank_account else None -%}
@@ -35,14 +38,25 @@
 {%- set discount = doc.discount_amount or 0 -%}
 {%- set cols = 8 if taxable else 7 -%}
 {%- set qr_text = invoice_payment_qr(doc) -%}
+<style>
+/* T-3116 D9: the public link on a phone fits the width of the screen (no horizontal scroll); the paper and the PDF are not touched */
+@media screen and (max-width: 600px) {
+  .print-format { max-width: 100%; margin: 0 !important; padding: 8px !important; box-sizing: border-box; }
+  .sales-invoice-for-payment { max-width: 100%; }
+  .sales-invoice-for-payment table { width: 100% !important; table-layout: auto; }
+  .sales-invoice-for-payment th, .sales-invoice-for-payment td { padding: 2px 3px !important; font-size: 11px; overflow-wrap: anywhere; word-break: break-word; }
+  .sales-invoice-for-payment h2 { font-size: 16px; }
+  .sales-invoice-for-payment img { max-width: 100%; height: auto; }
+}
+</style>
 <div class="sales-invoice-for-payment">
-  <h2 style="text-align:center">{{ "Invoice for payment" if en else "Рахунок на оплату" }} № {{ doc.number or doc.name }} {{ "dated" if en else "від" }} {{ dt }}{% if draft %} {{ "DRAFT" if en else "ПРОЕКТ" }}{% endif %}</h2>
+  <h2 style="text-align:center">{{ "Invoice for payment" if en else "Рахунок на оплату" }} № {{ number }} {{ "dated" if en else "від" }} {{ dt }}{% if draft %} {{ "DRAFT" if en else "ПРОЕКТ" }}{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
     <tr>
       <td style="width:50%;vertical-align:top">
         <b>{{ "Beneficiary" if en else "Одержувач" }}</b><br>
         {{ org.full_name or org.title or doc.organization }}<br>
-        {%- if org.edrpou or org.rnokpp %}{{ "EDRPOU" if en else "Код ЄДРПОУ" }}: {{ org.edrpou or org.rnokpp }}<br>{% endif %}
+        {%- if org.edrpou %}{{ "EDRPOU" if en else "Код ЄДРПОУ" }}: {{ org.edrpou }}<br>{% elif org.rnokpp %}{{ "Taxpayer ID (RNOKPP)" if en else "РНОКПП" }}: {{ org.rnokpp }}<br>{% endif %}
         {%- if org.vat_number %}{{ "Tax ID" if en else "ІПН" }}: {{ org.vat_number }}<br>{% endif %}
         {%- if org.legal_address %}{{ "Address" if en else "Адреса" }}: {{ org.legal_address }}<br>{% endif %}
         {%- if ba %}

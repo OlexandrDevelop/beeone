@@ -233,6 +233,16 @@ class TestCloudSite(TelegramCase):
         self.webhook("/start abc")
         self.assertEqual(frappe.local.response["http_status_code"], 403)
 
+    def test_demo_site_hides_own_bot_block(self):
+        # T-3116 D7: the demo site is a hosted one: «сайт на вашому сервері» and @BotFather are not for its visitor
+        self.assertTrue(self.state_of()["can_manage_bot"])
+        with patch.dict(frappe.conf, {"beeone_demo_mode": 1}):
+            state = self.state_of()
+            self.assertFalse(state["can_manage_bot"])
+            self.assertTrue(state["cloud"])
+            with self.assertRaises(frappe.PermissionError):
+                fop_telegram.set_own_bot(TOKEN)
+
     def state_of(self):
         with patch.object(fop_telegram, "_beeone", return_value={"linked": False}):
             return fop_telegram.state()

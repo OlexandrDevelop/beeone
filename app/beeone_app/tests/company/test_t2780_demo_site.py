@@ -203,6 +203,14 @@ class TestDemoSite(BeeOneTestCase):
 		demo_mode.extend_bootinfo(boot)
 		self.assertEqual(boot.beeone_demo["signup_url"], "https://beeone.tech/")
 
+	def test_site_config_signup_url_wins_over_the_app(self):
+		# T-3116 D5: the site config (fop.beeone.tech: https://beeone.tech/fop/) beats the SIGNUP_URL of the app
+		self.demo()
+		with patch.dict(frappe.conf, {"beeone_demo_signup_url": "https://beeone.tech/fop/"}):
+			boot = frappe._dict()
+			demo_mode.extend_bootinfo(boot)
+		self.assertEqual(boot.beeone_demo["signup_url"], "https://beeone.tech/fop/")
+
 	# ------------------------------------------------------------------ AC3: the reset
 
 	def _unique_demo(self):
