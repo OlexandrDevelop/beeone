@@ -18,11 +18,12 @@ FOP_PAGES = {
         "report:Income Book", "report:Income Expense Book", "report:Income Expense Cash Report",
         "doc:Tax Book Entry", "doc:Bank Receipt", "doc:Cash Receipt",
     ],
-    "page:fop-taxes": ["report:Budget Settlements Report", "doc:Budget Settlement"],
+    "page:fop-taxes": ["report:Budget Settlements Report", "doc:Budget Settlement", "report:Unified Tax Calculation", "doc:SSC Self Calculation",
+                       "page:tax-system-change"],
     "page:fop-reports": ["page:regulated-reporting", "page:reporting-submission", "doc:Regulated Report", "report:Profit Tax Return",
-                        "report:EP FOP Return", "report:VAT Return"],
-    "page:fop-invoice": ["doc:Sales Invoice for Payment", "doc:Service Act"],
-    "page:fop-bank": ["page:bank_exchange", "page:bank_statement", "doc:Bank Account", "doc:Bank Statement Line"],
+                        "report:EP FOP Return", "report:VAT Return", "report:EP LLC Return", "report:Property Income Return"],
+    "page:fop-invoice": ["doc:Sales Invoice for Payment", "doc:Service Act", "doc:Supplier Invoice for Payment"],
+    "page:fop-bank": ["page:bank_exchange", "page:bank_statement", "doc:Bank Account", "doc:Bank Statement Line", "doc:Bank", "report:Bank Journal"],
     "page:fop-settings": ["page:accounting-settings"],
 }
 
@@ -36,3 +37,20 @@ def cards():
         for page, others in FOP_PAGES.items():
             data.setdefault(page, {})["supersedes"] = list(others)
     return data
+
+
+# T-3118: the examples of the empty chat in the simple mode «ФОП» are about the ФОП (hook beeone_ai_examples)
+FOP_EXAMPLES = (
+    "Скільки я заробив цього року?",
+    "Виставити рахунок клієнту",
+    "Які податки мені платити?",
+    "Відкрий декларацію",
+)
+
+
+def examples():
+    from frappe import _
+
+    from beeone_app.company.fop_mode import is_fop_mode
+
+    return [_(e) for e in FOP_EXAMPLES] if is_fop_mode() else None
