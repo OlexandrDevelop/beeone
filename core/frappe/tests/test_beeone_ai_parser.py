@@ -36,6 +36,11 @@ frappe.query_reports["Beeone Cmd Report"] = {
 """
 
 
+def bare(actions):
+	"""The actions without the display `title` (T-3117): what the client does, not how it names it."""
+	return [{k: v for k, v in a.items() if k != "title"} for a in actions]
+
+
 def _perm(**kw):
 	return {"role": MANAGER, "read": 1, "write": 1, "create": 1, "report": 1, "print": 1, **kw}
 
@@ -223,9 +228,9 @@ class TestAICommand(IntegrationTestCase):
 		for phrase in (f"Відкрий {PARTNER}", "покажи контрагенти", "Перейди до покупці, будь ласка", "відкрий список клієнти"):
 			answer = self.run_command(phrase, model)
 			self.assertEqual(answer["status"], "ok", phrase)
-			self.assertEqual(answer["actions"], [{"op": "open_list", "doctype": PARTNER, "filters": {}}], phrase)
+			self.assertEqual(bare(answer["actions"]), [{"op": "open_list", "doctype": PARTNER, "filters": {}}], phrase)
 		answer = self.run_command("відкрий оборотка", model)
-		self.assertEqual(answer["actions"], [{"op": "open_report", "report": REPORT, "filters": {}}])
+		self.assertEqual(bare(answer["actions"]), [{"op": "open_report", "report": REPORT, "filters": {}}])
 		self.assertEqual(model.sent, [])
 
 	def test_fast_path_window_commands(self):
@@ -262,7 +267,7 @@ class TestAICommand(IntegrationTestCase):
 		self.assertEqual((answer["status"], answer["actions"]), ("ask", []))
 		(group,) = answer["unresolved"]
 		self.assertNotIn("field", group)
-		got = {c["name"]: c["actions"] for c in group["candidates"]}
+		got = {c["name"]: bare(c["actions"]) for c in group["candidates"]}
 		self.assertEqual(
 			got,
 			{
@@ -275,6 +280,21 @@ class TestAICommand(IntegrationTestCase):
 		self.assertTrue(all(titles))
 		self.assertEqual(model.sent, [])
 
+	def test_card_that_supersedes_others_takes_their_place_unless_the_phrase_is_their_own_label(self):
+		def card(card_id, kind, name, label, **kw):
+			return {"id": card_id, "kind": kind, "name": name, "label": label, "synonyms": kw.pop("synonyms", []), "module": "M", **kw}
+
+		page = card("page:taxes", "page", "taxes", "Податки", synonyms=["сплачені податки"], supersedes=["report:Settlements"])
+		report = card("report:Settlements", "report", "Settlements", "Розрахунки з бюджетом", synonyms=["сплачені податки"])
+		cards = [report, page]
+		self.assertEqual([c["id"] for c in parser.candidate_cards("скільки сплачених податків", cards)], ["page:taxes"])
+		self.assertEqual([c["id"] for c in parser.candidate_cards("розрахунки з бюджетом", cards)][:1], ["report:Settlements"])
+		answer = parser.fast_path("відкрий сплачені податки", cards, {"type": "none"})
+		self.assertEqual(bare(answer["actions"]), [{"op": "open_page", "page": "taxes"}])
+		self.assertEqual(answer["actions"][0]["title"], "Податки")
+		# without the superseding card nothing changes
+		self.assertEqual([c["id"] for c in parser.candidate_cards("скільки сплачених податків", [report])], ["report:Settlements"])
+
 	def test_page_that_opens_a_catalog_wins_over_the_list_of_the_same_doctype(self):
 		def card(card_id, kind, name, **kw):
 			return {"id": card_id, "kind": kind, "name": name, "label": "Довідник Х", "synonyms": [], "module": "M", **kw}
@@ -284,7 +304,7 @@ class TestAICommand(IntegrationTestCase):
 		other = card("doc:Doc Y", "catalog", "Doc Y")
 		for phrase in ("покажи довідник х", "відкрий довідник х"):
 			answer = parser.fast_path(phrase, [lst, page], {"type": "none"})
-			self.assertEqual((answer["status"], answer["actions"]), ("ok", [{"op": "open_page", "page": "x-catalog"}]), phrase)
+			self.assertEqual((answer["status"], answer["actions"]), ("ok", [{"op": "open_page", "page": "x-catalog", "title": "Довідник Х"}]), phrase)
 		# a page that does not declare what it opens does not hide the list: the user is asked, buttons differ
 		plain = card("page:x-catalog", "page", "x-catalog")
 		answer = parser.fast_path("покажи довідник х", [lst, plain], {"type": "none"})
@@ -320,8 +340,8 @@ class TestAICommand(IntegrationTestCase):
 		for phrase, doctype in (("покажи покупців", PARTNER), ("відкрий контрагентів", PARTNER), ("відкрий платежі", PAYMENT), ("покажи рахунки", INVOICE)):
 			answer = self.run_command(phrase, model)
 			self.assertEqual(answer["status"], "ok", phrase)
-			self.assertEqual(answer["actions"], [{"op": "open_list", "doctype": doctype, "filters": {}}], phrase)
-		self.assertEqual(self.run_command("відкрий оборотки", model)["actions"], [{"op": "open_report", "report": REPORT, "filters": {}}])
+			self.assertEqual(bare(answer["actions"]), [{"op": "open_list", "doctype": doctype, "filters": {}}], phrase)
+		self.assertEqual(bare(self.run_command("відкрий оборотки", model)["actions"]), [{"op": "open_report", "report": REPORT, "filters": {}}])
 		self.assertEqual(model.sent, [])
 
 	def test_fast_path_close_cards_ask_and_unknown_words_go_to_the_model(self):
@@ -737,7 +757,7 @@ class TestAICommand(IntegrationTestCase):
 		)
 		answer = self.run_command("оборотка по контрагенту Епіцентр за листопад", model)
 		self.assertEqual(
-			answer["actions"],
+			bare(answer["actions"]),
 			[{"op": "open_report", "report": REPORT, "filters": {"from_date": "2026-11-01", "to_date": "2026-11-30", "partner": "Епіцентр"}}],
 		)
 		# the period named by the user in the "to" field fills the same pair
@@ -756,7 +776,7 @@ class TestAICommand(IntegrationTestCase):
 		model = FakeModel(pick("report", f"report:{REPORT}"))
 		answer = self.run_command("хочу оборотки", model)
 		self.assertEqual(len(model.sent), 1)
-		self.assertEqual(answer["actions"], [{"op": "open_report", "report": REPORT, "filters": {}}])
+		self.assertEqual(bare(answer["actions"]), [{"op": "open_report", "report": REPORT, "filters": {}}])
 
 	def test_date_pairs(self):
 		fields = [{"name": n, "type": "Date"} for n in ("from_date", "to_date", "date_from", "date_to", "start_date", "end_date", "single")]
