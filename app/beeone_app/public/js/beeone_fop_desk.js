@@ -256,12 +256,30 @@
 		nav.className = "fop-tabs";
 		nav.innerHTML = TABS.map(([key, label, ic, route]) =>
 			`<button type="button" data-tab="${key}" ${route ? go(route) : ""}>${icon(ic)}<span>${esc(label)}</span></button>`).join("");
+		// a tap = mousedown, then click. The shell closes the open menu on the mousedown outside of it, so the state is
+		// read before that (capture on the bar); otherwise the click of «Ще» would open the menu again at once
+		const menu_open = () => { const m = bar.querySelector(".bo-task-menu"); return !!m && m.getAttribute("aria-expanded") === "true"; };
+		let was_open = null;
+		nav.addEventListener("mousedown", () => { was_open = menu_open(); }, true);
 		nav.addEventListener("click", (e) => {
 			const b = e.target.closest("[data-tab]");
 			if (!b) return;
+			const open = was_open === null ? menu_open() : was_open;
+			was_open = null;
+			const m = bar.querySelector(".bo-task-menu");
+			if (b.dataset.tab === "more") {
+				// the second tap closes; the shell has already closed it on the mousedown, a keyboard click closes here
+				if (open) { if (menu_open() && beeone.shell.close_panel) beeone.shell.close_panel(); }
+				else if (m) m.click();
+				return;
+			}
+			if (open && beeone.shell.close_panel) beeone.shell.close_panel(); // another tab: close the menu and go
 			if (b.dataset.tab === "home") beeone.shell.windows.show_desktop({ only: true });
-			if (b.dataset.tab === "more") { const m = bar.querySelector(".bo-task-menu"); if (m) m.click(); }
 		});
+		// the menu lies over the desk down to the tab bar, not over the tabs (the bar is higher than the usual task bar)
+		const sync_h = () => document.documentElement.style.setProperty("--bo-tabs-h", bar.offsetHeight + "px");
+		if (window.ResizeObserver) new ResizeObserver(sync_h).observe(bar);
+		sync_h();
 		bar.appendChild(nav);
 		mark_tab();
 	}

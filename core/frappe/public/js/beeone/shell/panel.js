@@ -89,6 +89,8 @@ export function build() {
 		`<span class="bo-avatar">${esc(initials(user))}</span></button></div></nav>` +
 		// no top bar: search is Ctrl K, the theme and notifications are in the user menu
 		`<main id="bo-desk"><div id="bo-desk-bg"></div><div id="bo-wins"></div></main>` +
+		// a phone (compact): the rail is hidden, the assistant opens from this button
+		`<button type="button" class="bo-ai-fab" data-act="assistant" title="${esc(__("AI assistant"))}" aria-label="${esc(__("AI assistant"))}">${icon("sparkle")}</button>` +
 		`<footer id="bo-task" role="toolbar" aria-label="${esc(__("Open windows"))}">` +
 		`<button type="button" class="bo-task-menu" data-act="sections" aria-label="${esc(__("Sections"))}" aria-expanded="false" aria-controls="bo-panel">${icon("menu")}</button>` +
 		`<button type="button" class="bo-task-desk" data-act="desktop" title="${esc(__("Show desktop"))} (Alt D)" aria-label="${esc(__("Show desktop"))}">${icon("layout")}</button>` +
@@ -890,8 +892,6 @@ export function demo_banner() {
 	const demo = frappe.boot.beeone_demo;
 	const task = document.getElementById("bo-task");
 	if (!demo || !task || document.getElementById("bo-demo")) return;
-	// the AI assistant is off on a demo site (the server refuses its calls too)
-	document.body.classList.add("bo-demo-site");
 	const el = document.createElement("div");
 	el.id = "bo-demo";
 	el.className = "bo-demo";

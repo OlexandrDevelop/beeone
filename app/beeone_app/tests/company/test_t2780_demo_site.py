@@ -119,7 +119,6 @@ class TestDemoSite(BeeOneTestCase):
 			"frappe.desk.page.backups.backups.schedule_files_backup",  # backups
 			"frappe.core.doctype.communication.email.make",  # email
 			"frappe.core.doctype.sms_settings.sms_settings.send_sms",  # SMS
-			"frappe.beeone.ai.api.ask",  # the AI assistant
 			"beeone_app.tax_reporting.e_filing.sign_and_send",  # e-reporting and the signature
 			"beeone_app.tax_reporting.page.regulated_reporting.regulated_reporting.send_to_dps",
 			"beeone_app.money.bank_statement.fetch_from_bank",  # the bank
@@ -182,7 +181,7 @@ class TestDemoSite(BeeOneTestCase):
 		demo_mode.before_job()
 		self.assertTrue(frappe.are_emails_muted())
 		with patch("requests.adapters.HTTPAdapter.send") as send, self.assertRaises(demo_mode.DemoRestrictedError):
-			requests.get("https://admin.beeone.tech/api/method/ping", timeout=1)
+			requests.get("https://example.org/api/method/ping", timeout=1)
 		send.assert_not_called()
 		frappe.set_user(self.user)
 		big = frappe.get_doc({"doctype": "File", "file_name": "big.csv", "content": b"0" * (3 * 1024 * 1024),

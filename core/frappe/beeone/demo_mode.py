@@ -10,7 +10,7 @@ that is reset every night. Without the flag nothing here acts (every entry point
   (`beeone_demo_user` of the site_config) and sent to the desk. `/login?demo=0` keeps the login form for the
   administrator. Logins are limited per IP address.
 - Restrictions (checked on the server, for every user except Administrator): the doctypes of users, roles, system
-  settings, keys and integrations are not written; the whitelisted methods of passwords, backups, mail, AI and the
+  settings, keys and integrations are not written; the whitelisted methods of passwords, backups and mail (not AI: T-3115) and the
   integrations are refused (`frappe.is_whitelisted` calls `check_method`); mail is muted; outgoing HTTP is refused;
   uploaded files are limited by size and type; heavy calls and the API are limited per IP address.
 - Reset: the records the visitors created are logged (`__beeone_demo_created`); the nightly job (03:00 of the site
@@ -97,7 +97,6 @@ BLOCKED_METHODS = (
 	"frappe.email.doctype.*",
 	"frappe.email.queue.*",
 	"frappe.email.inbox.*",
-	"frappe.beeone.ai.*",
 	"frappe.beeone_core.doctype.ai_*",
 	"frappe.beeone.setup.*",
 	"frappe.beeone.subscription.*",
@@ -248,11 +247,24 @@ def _local_host(url: str) -> bool:
 
 	host = (urlparse(str(url)).hostname or "").lower()
 	allowed = {"localhost", "127.0.0.1", "::1", *(frappe.conf.get("beeone_demo_allowed_hosts") or [])}
-	return host in allowed
+	return host in allowed or (bool(host) and host == _beeone_server_host())
+
+
+def _beeone_server_host() -> str:
+	"""Host of the BeeOne server of the account (AI commands and the subscription are served there)."""
+	from urllib.parse import urlparse
+
+	from frappe.beeone import subscription
+
+	try:
+		url = frappe.db.get_single_value(subscription.DOCTYPE, "server_url") or subscription.DEFAULT_SERVER
+	except Exception:
+		url = subscription.DEFAULT_SERVER
+	return (urlparse(str(url)).hostname or "").lower()
 
 
 def guard_http():
-	"""Outgoing HTTP (requests) of a demo site is refused: AI, tax service, bank, M.E.Doc, PRRO, messengers."""
+	"""Outgoing HTTP (requests) of a demo site is refused (tax service, bank, M.E.Doc, PRRO, messengers), except the BeeOne server (AI)."""
 	global _http_guarded
 	frappe.flags.beeone_demo_offline = True
 	if _http_guarded:

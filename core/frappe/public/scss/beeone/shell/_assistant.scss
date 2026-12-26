@@ -443,3 +443,47 @@
 body.bo-compact .bo-ai {
 	width: 100%;
 }
+
+/* ---------- a phone (compact): the button over the desk, the chat on the whole screen ---------- */
+.bo-ai-fab {
+	display: none;
+}
+
+body.bo-compact .bo-ai-fab {
+	position: fixed;
+	right: 14px;
+	bottom: calc(var(--bo-tabs-h, 44px) + 14px);
+	z-index: 40;
+	width: 48px;
+	height: 48px;
+	border: 0;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	background: var(--bo-violet);
+	color: #fff;
+	box-shadow: var(--bo-shadow-lg);
+	cursor: pointer;
+}
+
+body.bo-compact #bo-app.bo-ai-on .bo-ai-fab {
+	display: none;
+}
+
+body.bo-compact .bo-ai {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	z-index: 70;
+	border-left: 0;
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+body.bo-compact .bo-ai .bo-ai-btn {
+	width: 44px;
+	height: 44px;
+}
+
+body.bo-compact .bo-ai-form textarea {
+	font-size: 16px; /* iOS does not zoom the page on focus */
+}

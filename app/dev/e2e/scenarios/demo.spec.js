@@ -29,7 +29,7 @@ test("DEMO-01 демо-сайт: вхід без логіну, банер, до�
 		const cta = banner.locator("a.bo-demo-cta");
 		await expect(cta).toHaveText("Спробувати у своїй хмарі");
 		await expect(cta).toHaveAttribute("href", "https://beeone.tech/");
-		await expect(page.locator("#bo-rail .bo-rail-ai")).toBeHidden();
+		await expect(page.locator("#bo-rail .bo-rail-ai")).toBeVisible();
 	});
 
 	const today = await page.evaluate(() => frappe.datetime.get_today());
