@@ -42865,3 +42865,6 @@ msgstr "У вас немає права проводити цей докумен
 
 msgid "{0} is marked for deletion"
 msgstr "{0} позначено на видалення"
+
+msgid "The form asks for your confirmation: answer it there"
+msgstr "Форма просить підтвердження: дайте відповідь там"

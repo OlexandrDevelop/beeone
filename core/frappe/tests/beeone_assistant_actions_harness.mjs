@@ -43,6 +43,12 @@ function make_form(opts = {}) {
 		},
 		async save(action) {
 			log.push(`save:${action}`);
+			if (opts.never_settles) {
+				// the form refuses (a mandatory field) with a red message and settles nothing, as the core does
+				if (opts.never_settles === "mandatory") frappe.msgprint({ message: "<b>Name</b> is required", indicator: "red", title: "Missing Fields" });
+				else frappe.confirm("Permanently Submit?", () => {});
+				return new Promise(() => {});
+			}
 			if (opts.save_error) {
 				frappe.msgprint({ message: "<b>Period is closed</b>: 2026-12" });
 				throw new Error("");
@@ -78,6 +84,7 @@ globalThis.frappe = {
 		next_form = make_form();
 		open_win("form", ["Form", "Sales Invoice", next_form.doc.name], { frm: next_form });
 	},
+	confirm: (m) => log.push("confirm:" + m),
 	msgprint: (m) => shown.push(typeof m === "string" ? m : m.message),
 	xcall: async (method, args) => {
 		log.push("xcall:" + method + ":" + JSON.stringify(args));
@@ -145,6 +152,15 @@ log.length = 0;
 set_form(make_form({ name: "SI-0004", save_error: true }));
 r = await A.run([{ op: "save" }, { op: "save" }], { confirmed: true });
 out.error = { r, log: log.slice(), shown };
+
+// 6b. the form refuses with a red message and never settles; the form asks its own question
+log.length = 0;
+set_form(make_form({ name: "SI-0008", never_settles: "mandatory" }));
+out.mandatory = { r: await A.run([{ op: "save" }], { confirmed: true }), log: log.slice() };
+log.length = 0;
+set_form(make_form({ name: "SI-0009", never_settles: "dialog" }));
+out.dialog = { r: await A.run([{ op: "submit" }, { op: "show_desktop" }], { confirmed: true }), log: log.slice() };
+out.msgprint_restored = frappe.msgprint.toString().includes("shown.push");
 
 // 7. nothing is bypassed: a read only field, an unknown field, a table, a posted document
 log.length = 0;

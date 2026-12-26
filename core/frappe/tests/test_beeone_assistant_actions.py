@@ -107,7 +107,19 @@ class TestAssistantActions(unittest.TestCase):
 		# one attempt: the second save of the list was not run
 		self.assertEqual(o["log"], ["save:Save"])
 		# the message of the core still went to its own dialog
-		self.assertEqual(o["shown"], ["<b>Period is closed</b>: 2026-12"])
+		self.assertEqual(o["shown"][0], "<b>Period is closed</b>: 2026-12")
+
+	def test_refusal_of_the_form_does_not_hang_the_chat(self):
+		o = self.out
+		# a red message of the core (mandatory field): shown in the chat, the form save is not repeated
+		self.assertEqual(o["mandatory"]["r"]["error"], "Name is required")
+		self.assertEqual(o["mandatory"]["log"], ["save:Save"])
+		# the form asks its own question: the action goes on there, the rest of the list is not run
+		self.assertEqual(o["dialog"]["log"], ["save:Submit", "confirm:Permanently Submit?"])
+		self.assertEqual(o["dialog"]["r"]["done"], ["The form asks for your confirmation: answer it there"])
+		self.assertIsNone(o["dialog"]["r"]["error"])
+		# the listeners of the core messages are removed after the run
+		self.assertTrue(o["msgprint_restored"])
 
 	def test_nothing_is_bypassed(self):
 		o = self.out

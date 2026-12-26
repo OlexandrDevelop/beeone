@@ -314,17 +314,26 @@ function error_text(e, said) {
 	return __("The action was not done");
 }
 
-// Runs the actions one after another. Stops at the first action that needs the confirmation (when not `confirmed`)
-// and at the first error. Returns {done: [text], error: text|null, rest: [actions not run]}.
+// Runs the actions one after another. Stops at the first action that needs the confirmation (when not `confirmed`),
+// at the first error, and when the form itself asks the user a question (its own dialog: the action goes on there).
+// Returns {done: [text], error: text|null, rest: [actions not run]}.
 export async function run(actions, { confirmed = false } = {}) {
 	const done = [];
 	const said = [];
-	const original = frappe.msgprint;
-	// the messages of the core are only listened to: they still show as always
+	let signal = null;
+	const original = { msgprint: frappe.msgprint, confirm: frappe.confirm };
+	// The core's own messages and questions are only listened to: they still show as always.
+	// A red message means the core refused the action (a form save then neither resolves nor rejects); a question
+	// of the form means the action waits for the user there.
 	frappe.msgprint = function (m) {
 		const text = plain(m && typeof m === "object" ? m.message : m);
 		if (text) said.push(text);
-		return original.apply(this, arguments);
+		if (signal && m && typeof m === "object" && m.indicator === "red") signal({ refused: true });
+		return original.msgprint.apply(this, arguments);
+	};
+	frappe.confirm = function () {
+		if (signal) signal({ asked: true });
+		return original.confirm.apply(this, arguments);
 	};
 	try {
 		for (let i = 0; i < actions.length; i++) {
@@ -333,15 +342,25 @@ export async function run(actions, { confirmed = false } = {}) {
 			const fn = OPS[a.op];
 			if (!fn) return { done, error: __("The assistant asked for an action that is not known: {0}", [String(a.op)]), rest: [] };
 			said.length = 0;
+			const stop = new Promise((resolve) => (signal = resolve));
 			try {
-				done.push(await fn(a));
+				const r = await Promise.race([fn(a).then((label) => ({ label })), stop]);
+				if (r.refused) return { done, error: error_text(null, said), rest: [] };
+				if (r.asked) {
+					done.push(__("The form asks for your confirmation: answer it there"));
+					return { done, error: null, rest: [] };
+				}
+				done.push(r.label);
 			} catch (e) {
 				return { done, error: error_text(e, said), rest: [] };
+			} finally {
+				signal = null;
 			}
 		}
 		return { done, error: null, rest: [] };
 	} finally {
-		frappe.msgprint = original;
+		frappe.msgprint = original.msgprint;
+		frappe.confirm = original.confirm;
 	}
 }
 
