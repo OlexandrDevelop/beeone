@@ -94,7 +94,9 @@ class TestT3117ClientSources(BeeOneTestCase):
     def test_chat_steps_aside_on_a_phone_only_after_an_opening_action_that_needs_nothing(self):
         js = self.read("js/beeone/shell/assistant.js")
         self.assertIn('res.opened && !res.error && !(res.rest || []).length && document.body.classList.contains("bo-compact")) close()', js)
-        self.assertIn("else step_aside(res)", js)
+        # the answer to a phrase, the button «Do it» and the choice of a card each step aside; a held or unresolved answer does not
+        self.assertEqual(js.count("step_aside(res)"), 4)
+        self.assertIn("else if (!m.unresolved.length) step_aside(res)", js)
         actions = self.read("js/beeone/shell/assistant_actions.js")
         self.assertIn('const OPENING = new Set(["open_list", "open_doc", "open_page", "open_report", "new_doc", "basis"])', actions)
         # the history stays: close() does not touch `chat`

@@ -369,6 +369,7 @@ async function run_pending(i) {
 			m.steps = (m.steps || []).concat(res.done.map((label) => ({ label })));
 			m.ran = true;
 			if (res.error) m.error = res.error;
+			else step_aside(res);
 		}
 	} catch (e) {
 		if (chat[chat.length - 1] && chat[chat.length - 1].role === "wait") chat.pop();
