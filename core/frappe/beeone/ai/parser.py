@@ -1043,7 +1043,9 @@ def run(phrase, context=None) -> dict:
 		try:
 			answer = ask_model(phrase, window, cards, cards_by_id, spent, today)
 		except ProviderError as e:
-			status, text = refusal_text(e.kind)
+			# 402 for a site with a key but without the right «ai»: the free requests of the month are used up
+			kind = "free_used" if e.kind == "subscription" and settings.has_key and not settings.subscribed else e.kind
+			status, text = refusal_text(kind)
 			answer, error = result(status, text), f"{e.kind}: {e}"
 	log_turn(phrase, window, answer, spent, started, MODEL_LABEL if spent.model_used else FAST_LABEL, error)
 	return answer
