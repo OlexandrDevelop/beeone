@@ -407,9 +407,10 @@ def scored_cards(phrase, cards) -> list[tuple[float, bool, dict]]:
 			scored.append((best, whole, len(card["label"]), card["id"], card))
 	scored.sort(key=lambda row: (-row[0], row[2], row[3]))
 	# a card that supersedes others (the app's page of its simplified mode) takes their place when the phrase finds it, unless
-	# the phrase is the very name of the superseded card
-	whole = {row[3]: row[1] for row in scored}
-	taken = {other for row in scored for other in row[4].get("supersedes") or [] if other in whole and not whole[other]}
+	# the phrase is the very label of the superseded card
+	named = " ".join(w for w in words(phrase) if w not in COMMAND_WORDS)
+	label = {row[3]: " ".join(words(row[4]["label"])) for row in scored}
+	taken = {other for row in scored for other in row[4].get("supersedes") or [] if other in label and label[other] != named}
 	return [(row[0], row[1], row[4]) for row in scored if row[3] not in taken]
 
 
