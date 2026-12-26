@@ -39,7 +39,6 @@ CANDIDATES = 8
 MAX_FIELDS = 40
 MAX_VARIANTS = 5
 MIN_DICE = 0.5
-SUPERSEDE_RATIO = 0.5
 CLEAR_LEAD = 1.25
 MODEL_LABEL = "BeeOne Cloud"
 FAST_LABEL = "Fast path"
@@ -407,14 +406,10 @@ def scored_cards(phrase, cards) -> list[tuple[float, bool, dict]]:
 		if best:
 			scored.append((best, whole, len(card["label"]), card["id"], card))
 	scored.sort(key=lambda row: (-row[0], row[2], row[3]))
-	# a card that supersedes others (the app's page of its simplified mode) takes their place when it fits the phrase about as well
-	best = {row[3]: row[0] for row in scored}
-	taken = {
-		other
-		for row in scored
-		for other in row[4].get("supersedes") or []
-		if other in best and row[0] >= best[other] * SUPERSEDE_RATIO
-	}
+	# a card that supersedes others (the app's page of its simplified mode) takes their place when the phrase finds it, unless
+	# the phrase is the very name of the superseded card
+	whole = {row[3]: row[1] for row in scored}
+	taken = {other for row in scored for other in row[4].get("supersedes") or [] if other in whole and not whole[other]}
 	return [(row[0], row[1], row[4]) for row in scored if row[3] not in taken]
 
 
