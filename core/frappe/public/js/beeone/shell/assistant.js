@@ -19,7 +19,9 @@ function el() {
 
 function save() {
 	try {
-		sessionStorage.setItem(STORE, JSON.stringify(chat.slice(-MAX_KEPT)));
+		// a confirmation waits for the button of this page only: after a reload it is not offered again
+		const kept = chat.slice(-MAX_KEPT).map((m) => (m.pending ? Object.assign({}, m, { pending: null, expired: true }) : m));
+		sessionStorage.setItem(STORE, JSON.stringify(kept));
 	} catch (e) {
 		// storage is off: the chat lasts until the reload
 	}
@@ -119,6 +121,9 @@ function on_click(e) {
 	else if (what === "check") run_check(btn.dataset.tool, btn.dataset.label);
 	else if (what === "page") show_page(btn.dataset.page);
 	else if (what === "action") run_action(chat[+btn.dataset.m].actions[+btn.dataset.i]);
+	else if (what === "run") run_pending(+btn.dataset.m);
+	else if (what === "drop") drop_pending(+btn.dataset.m);
+	else if (what === "pick") pick(+btn.dataset.m, +btn.dataset.u, +btn.dataset.c);
 	else if (what === "rate") rate(+btn.dataset.m, btn.dataset.rating);
 	else if (what === "settings") frappe.set_route("Form", "AI Assistant Settings");
 	else if (what === "subscription") frappe.set_route("Form", "BeeOne Account");
@@ -209,6 +214,17 @@ function message_html(m, i) {
 	(m.actions || []).forEach((a, k) => {
 		html += `<button type="button" class="bo-btn bo-btn--sm bo-btn--primary bo-ai-action" data-ai="action" data-m="${i}" data-i="${k}">${icon("file-plus", "bo-i-sm")}${esc(__("Open new {0}", [a.label]))}</button>` + (a.note ? `<p class="bo-ai-hint">${esc(a.note)}</p>` : "");
 	});
+	(m.unresolved || []).forEach((u, k) => {
+		html += `<div class="bo-ai-sub">${esc(u.text || "")}</div><div class="bo-ai-chips">` + (u.candidates || []).slice(0, MAX_CHOICES).map((c, j) => `<button type="button" class="bo-ai-chip" data-ai="pick" data-m="${i}" data-u="${k}" data-c="${j}" title="${esc(c.name)}">${esc(c.title && c.title !== c.name ? c.title + " — " + c.name : c.name)}</button>`).join("") + `</div>`;
+	});
+	if (m.pending) {
+		html +=
+			`<div class="bo-ai-confirm"><p>${esc(m.pending.text)}</p>` +
+			`<button type="button" class="bo-btn bo-btn--sm bo-btn--primary" data-ai="run" data-m="${i}">${icon("check", "bo-i-sm")}${esc(__("Do it"))}</button> ` +
+			`<button type="button" class="bo-btn bo-btn--sm" data-ai="drop" data-m="${i}">${esc(__("Cancel"))}</button></div>`;
+	}
+	if (m.cancelled) html += `<p class="bo-ai-hint">${esc(__("Cancelled"))}</p>`;
+	if (m.limit && (!boot || boot.is_manager)) html += `<button type="button" class="bo-link" data-ai="subscription">${esc(__("Subscription"))}</button>`;
 	if ((m.checks || []).length) {
 		html += `<div class="bo-ai-chips">` + m.checks.map((c) => `<button type="button" class="bo-ai-chip" data-ai="check" data-tool="${esc(c.tool)}" data-label="${esc(c.label)}">${icon("checks", "bo-i-sm")}${esc(c.label)}</button>`).join("") + `</div>`;
 	}
