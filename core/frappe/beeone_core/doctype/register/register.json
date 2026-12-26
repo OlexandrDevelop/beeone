@@ -15,6 +15,7 @@
   "part_field",
   "column_system",
   "date_field",
+  "own_date",
   "time_field",
   "direction_field",
   "section_totals",
@@ -88,6 +89,13 @@
    "fieldname": "date_field",
    "fieldtype": "Data",
    "label": "Date Field"
+  },
+  {
+   "default": "0",
+   "description": "The date of a movement is the date of the event of the row (hire date, day of a time sheet), not the date of the document. The check of the moment skips the date.",
+   "fieldname": "own_date",
+   "fieldtype": "Check",
+   "label": "Movement Date Is Own"
   },
   {
    "fieldname": "time_field",

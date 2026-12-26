@@ -127,6 +127,52 @@ class TestBeeoneRegisterCheck(IntegrationTestCase):
 		self.assertEqual(len(issues), 1)
 		self.assertIn("time", issues[0].detail)
 
+	def test_date_that_differs_from_the_document_is_found(self):
+		frappe.db.sql(f"update `tab{LEDGER}` set posting_date = '2026-03-20'")
+		issues = [i for i in self._issues() if i.check == CHECK_MOMENT]
+		self.assertEqual(len(issues), 1)
+		self.assertIn("date of movements 2026-03-20, of document 2026-03-15", issues[0].detail)
+
+	def test_own_date_register_is_not_checked_for_the_date_of_the_document(self):
+		from frappe.beeone.registers.meta import clear_cache
+
+		frappe.db.sql(f"update `tab{LEDGER}` set posting_date = '2026-03-20'")
+		frappe.db.set_value("Register", LEDGER, "own_date", 1)
+		clear_cache()
+		self.assertEqual([i for i in self._issues() if i.check == CHECK_MOMENT], [])
+		# the time of the document is still compared
+		frappe.db.sql(f"update `tab{LEDGER}` set posting_time = '11:00:00'")
+		issues = [i for i in self._issues() if i.check == CHECK_MOMENT]
+		self.assertEqual(len(issues), 1)
+		self.assertIn("time", issues[0].detail)
+		# one register with an own date does not switch the check off for the other one
+		frappe.db.set_value("Register", LEDGER, "own_date", 0)
+		clear_cache()
+		self.assertEqual(len([i for i in self._issues() if i.check == CHECK_MOMENT]), 1)
+
+	def test_own_date_register_allows_several_dates_in_one_document(self):
+		from frappe.beeone.registers.meta import clear_cache
+
+		name = frappe.get_all(LEDGER, pluck="name", limit=1, order_by="name")[0]
+		frappe.db.set_value(LEDGER, name, "posting_date", "2026-03-01")
+		self.assertIn(CHECK_MOMENT, self._checks())
+		frappe.db.set_value("Register", LEDGER, "own_date", 1)
+		clear_cache()
+		self.assertEqual([i for i in self._issues() if i.check == CHECK_MOMENT], [])
+
+	def test_unknown_recorder_type_is_a_note_not_a_discrepancy(self):
+		from frappe.beeone.registers.meta import clear_cache
+
+		frappe.db.set_value("Register", LEDGER, "registrar_type_field", "")
+		frappe.db.delete("Document Movements Register", {"register": LEDGER})
+		clear_cache()
+		result = check_registers(LEDGER)
+		self.assertEqual(result["issues"], [])
+		self.assertEqual(len(result["notes"]), 1)
+		report = format_report(result)
+		self.assertIn("type of the recorder is unknown", report)
+		self.assertIn("discrepancies: 0", report)
+
 	def test_movement_without_time_among_timed_ones_is_found(self):
 		name = frappe.get_all(LEDGER, pluck="name", limit=1, order_by="name")[0]
 		frappe.db.set_value(LEDGER, name, "posting_time", None)

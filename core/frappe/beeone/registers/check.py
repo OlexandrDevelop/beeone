@@ -8,7 +8,8 @@ Checks of every register:
 1. `__beeone_tot_*` equals the sum of the movements by month and dimensions.
 2. `__beeone_cur_*` equals the sum of all movements by dimensions.
 3. No movements of a cancelled or deleted document.
-4. The movements of a document have one moment, the moment of the document.
+4. The movements of a document have one moment, the moment of the document. A register
+   with `own_date` has the date of the event in its rows: only the time is compared.
 
 Registers with their own totals DocType (`totals_doctype`) are kept by the application:
 their totals are skipped. Big registers are read in batches. `fix_totals` rebuilds the
@@ -354,14 +355,16 @@ def _recorders(reg, from_month, batch: int):
 		last = tuple(rows[-1][: len(keys)])
 
 
-def check_recorders(reg, from_month=None, batch: int = BATCH) -> list[Issue]:
-	"""Checks 3 and 4."""
+def check_recorders(reg, from_month=None, batch: int = BATCH, notes: list | None = None) -> list[Issue]:
+	"""Checks 3 and 4. `notes` gets the registers that cannot be checked."""
 	issues = []
 	if not reg.registrar_field:
 		return issues
 	only_type = None if reg.registrar_type_field else _recorder_types(reg)
 	if not reg.registrar_type_field and not only_type:
-		issues.append(Issue(reg.name, CHECK_CANCELLED, "-", "type of the recorder is unknown, not checked"))
+		# not a discrepancy: the register is only not checked (see `format_report`)
+		if notes is not None:
+			notes.append(f"Register {reg.name}: type of the recorder is unknown, recorders not checked")
 		return issues
 
 	for rows in _recorders(reg, from_month, batch):
@@ -398,11 +401,13 @@ def _check_documents(reg, doctype: str, items: list) -> list[Issue]:
 		if states[name] == 2:
 			issues.append(Issue(reg.name, CHECK_CANCELLED, subject, f"document is cancelled, {count} movements"))
 			continue
-		# MIN and MAX skip NULL, so a row without date or time is counted apart
+		# MIN and MAX skip NULL, so a row without date or time is counted apart; a register with its own date has the
+		# date of the event in every row, so the dates of one document may differ
+		own = bool(reg.get("own_date"))
 		if (
-			min_date != max_date
+			(min_date != max_date and not own)
 			or min_time != max_time
-			or (reg.date_field and 0 < dates < count)
+			or (reg.date_field and not own and 0 < dates < count)
 			or (reg.time_field and 0 < times < count)
 		):
 			issues.append(Issue(reg.name, CHECK_MOMENT, subject, "movements have more than one moment"))
@@ -412,6 +417,8 @@ def _check_documents(reg, doctype: str, items: list) -> list[Issue]:
 		if not dates:
 			if reg.register_kind != "Information: Plain":
 				issues.append(Issue(reg.name, CHECK_MOMENT, subject, f"movements have no date, {count} movements"))
+			continue
+		if own and not reg.time_field:
 			continue
 		issues += _check_moment(reg, doctype, name, min_date, min_time)
 	return issues
@@ -423,7 +430,7 @@ def _check_moment(reg, doctype: str, name: str, date, time) -> list[Issue]:
 		moment = document_moment(frappe.get_doc(doctype, name))
 	except Exception as error:
 		return [Issue(reg.name, CHECK_MOMENT, subject, f"moment of the document is not known: {error}")]
-	if getdate(date) != moment.date:
+	if not reg.get("own_date") and getdate(date) != moment.date:
 		return [Issue(reg.name, CHECK_MOMENT, subject, f"date of movements {date}, of document {moment.date}")]
 	if reg.time_field and _timedelta(time) != moment.time:
 		return [Issue(reg.name, CHECK_MOMENT, subject, f"time of movements {time}, of document {moment.time}")]
@@ -444,7 +451,7 @@ def check_registers(register: str | None = None, from_month=None, fix: bool = Fa
 	With `fix` the totals are rebuilt first, so the issues left are the ones that need
 	a person: movements of cancelled documents and wrong moments.
 	"""
-	result = {"issues": [], "skipped": [], "fixed": 0, "checked": []}
+	result = {"issues": [], "skipped": [], "fixed": 0, "checked": [], "notes": []}
 	for reg in selected_registers(register):
 		result["checked"].append(reg.name)
 		if reg.totals_doctype:
@@ -452,7 +459,7 @@ def check_registers(register: str | None = None, from_month=None, fix: bool = Fa
 		elif fix:
 			result["fixed"] += fix_totals(reg, from_month)
 		result["issues"] += check_totals(reg, from_month)
-		result["issues"] += check_recorders(reg, from_month)
+		result["issues"] += check_recorders(reg, from_month, notes=result["notes"])
 	return result
 
 
@@ -469,6 +476,7 @@ def format_report(result: dict, limit: int = 200) -> str:
 			lines.append(f"... and {len(issues) - limit} more")
 	for name in result["skipped"]:
 		lines.append(f"Register {name} keeps its own totals: totals not checked")
+	lines += result.get("notes", [])
 	if result["fixed"]:
 		lines.append(f"Totals fixed: {result['fixed']} rows")
 	lines.append(f"Registers checked: {len(result['checked'])}, discrepancies: {len(issues)}")
