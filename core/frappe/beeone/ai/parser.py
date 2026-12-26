@@ -376,7 +376,8 @@ def card_ref(card) -> tuple[str, str]:
 
 def scored_cards(phrase, cards) -> list[tuple[float, bool, dict]]:
 	"""[(score, whole, card)] best first: the score is the trigram match of the words of the phrase with the label or a
-	synonym of the card; `whole` — every word of the phrase found a word of that label or synonym (language-neutral)."""
+	synonym of the card; `whole` — the phrase and that label or synonym are made of the same words (every word of one found a word of the
+	other), so «show the movements» does not take the card «Journal of movements» (language-neutral)."""
 	phrase_words = [w for w in words(phrase) if len(w) >= 3 and w not in COMMAND_WORDS]
 	if not phrase_words:
 		return []
@@ -401,7 +402,7 @@ def scored_cards(phrase, cards) -> list[tuple[float, bool, dict]]:
 			if matched:
 				value = matched * (0.5 + 0.5 * len(covered) / len(card_words))
 				if value > best:
-					best, whole = value, hits == len(phrase_words)
+					best, whole = value, hits == len(phrase_words) and len(covered) == len(card_words)
 		if best:
 			scored.append((best, whole, len(card["label"]), card["id"], card))
 	scored.sort(key=lambda row: (-row[0], row[2], row[3]))

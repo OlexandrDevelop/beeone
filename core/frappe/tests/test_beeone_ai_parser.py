@@ -289,17 +289,21 @@ class TestAICommand(IntegrationTestCase):
 		self.assertEqual(model.sent, [])
 
 	def test_fast_path_close_cards_ask_and_unknown_words_go_to_the_model(self):
-		cards = [
-			{"id": "doc:A", "kind": "document", "name": "A", "label": "Номенклатура товарів", "synonyms": [], "module": "M"},
-			{"id": "doc:B", "kind": "document", "name": "B", "label": "Номенклатура послуг", "synonyms": [], "module": "M"},
-			{"id": "doc:C", "kind": "document", "name": "C", "label": "Контрагенти", "synonyms": [], "module": "M"},
-		]
-		answer = parser.fast_path("покажи номенклатуру", cards, {"type": "none"})
+		def card(i, label, module="M"):
+			return {"id": f"doc:{i}", "kind": "document", "name": i, "label": label, "synonyms": [], "module": module}
+
+		cards = [card("A", "Оборотно-сальдова відомість", "Бухгалтерія"), card("B", "Оборотно-сальдова відомість", "Управління"), card("C", "Контрагенти"), card("D", "Групи контрагентів")]
+		window = {"type": "none"}
+		answer = parser.fast_path("покажи оборотно-сальдові відомості", cards, window)
 		self.assertEqual(answer["status"], "ask")
-		self.assertEqual({c["name"] for c in answer["unresolved"][0]["candidates"]}, {"doc:A", "doc:B"})
-		self.assertEqual(parser.fast_path("покажи номенклатуру товарів", cards, {"type": "none"})["actions"][0]["doctype"], "A")
-		self.assertIsNone(parser.fast_path("покажи номенклатуру за березень", cards, {"type": "none"}))
-		self.assertIsNone(parser.fast_path("відкрий щось невідоме", cards, {"type": "none"}))
+		self.assertEqual([c["title"] for c in answer["unresolved"][0]["candidates"]], ["Оборотно-сальдова відомість (Бухгалтерія)", "Оборотно-сальдова відомість (Управління)"])
+		# C is clearly ahead of D (which has one more word)
+		self.assertEqual(parser.fast_path("відкрий контрагентів", cards, window)["actions"][0]["doctype"], "C")
+		self.assertEqual(parser.fast_path("відкрий групи контрагентів", cards, window)["actions"][0]["doctype"], "D")
+		# a word that no card has (a period, a value), or a part of a name: the model decides
+		self.assertIsNone(parser.fast_path("покажи контрагентів за березень", cards, window))
+		self.assertIsNone(parser.fast_path("відкрий щось невідоме", cards, window))
+		self.assertIsNone(parser.fast_path("покажи відомості", cards, window))
 
 	# AC5: confirmations, nothing is written ---------------------------------------------------------
 
@@ -714,7 +718,7 @@ class TestAICommand(IntegrationTestCase):
 
 	def test_second_call_is_skipped_when_there_is_nothing_to_put(self):
 		model = FakeModel(pick("report", f"report:{REPORT}"))
-		answer = self.run_command("покажи оборотки", model)
+		answer = self.run_command("хочу оборотки", model)
 		self.assertEqual(len(model.sent), 1)
 		self.assertEqual(answer["actions"], [{"op": "open_report", "report": REPORT, "filters": {}}])
 
