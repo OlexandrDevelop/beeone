@@ -141,8 +141,11 @@ import "./tip_filter.js";
 			if (current && (!e.relatedTarget || !current.contains(e.relatedTarget))) hide();
 		});
 		document.addEventListener("focusin", (e) => {
+			// T-3119: a touch screen has no tips, and a window or dialog that takes the focus when it opens is not a button
+			// (its tip repeated the title under the first-run dialog)
+			if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return;
 			const el = target_of(e.target);
-			if (el && el.matches(":focus-visible")) arm(el);
+			if (el && el.matches(":focus-visible") && !el.matches(".bo-win, [role=dialog], [role=alertdialog], .modal")) arm(el);
 		});
 		["pointerdown", "keydown", "scroll", "wheel", "focusout"].forEach((k) => document.addEventListener(k, hide, true));
 		window.addEventListener("blur", hide);

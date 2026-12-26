@@ -449,6 +449,12 @@ body.bo-compact .bo-ai {
 	width: 100%;
 }
 
+/* a wide screen (T-3119): the open chat takes its own strip, so the desk and the windows end at the panel and nothing stays under it
+   (the observer of the desk in windows.js lays the windows out again) */
+body:not(.bo-compact) #bo-app.bo-ai-on #bo-desk {
+	margin-right: min(440px, 100vw);
+}
+
 /* ---------- a phone (compact): the button over the desk, the chat on the whole screen ---------- */
 .bo-ai-fab {
 	display: none;
@@ -472,6 +478,11 @@ body.bo-compact .bo-ai-fab {
 }
 
 body.bo-compact #bo-app.bo-ai-on .bo-ai-fab {
+	display: none;
+}
+
+/* T-3119: the button must not cover the buttons of a step of the setup wizard (the chat stays in the menu) */
+body.bo-compact:has(.bo-setup-wizard) .bo-ai-fab {
 	display: none;
 }
 

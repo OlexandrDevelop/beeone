@@ -128,6 +128,7 @@ beeone.setup.Page = class {
 	}
 
 	show_errors(errors) {
+		this.$body.find(".bo-setup-form").addClass("is-tried");
 		this.$body.find(".bo-setup-form .bo-field-error").remove();
 		const banner = this.$body.find(".bo-setup-error")[0];
 		banner.hidden = true;
@@ -148,6 +149,7 @@ beeone.setup.Page = class {
 		const done = (r) => this.after_save(r, i);
 		const fail = () => buttons.prop("disabled", false);
 		if (act === "skip") return call("skip_step", { step_id: this.step.id }).then(done, fail);
+		this.$body.find(".bo-setup-form").addClass("is-tried");
 		call("save_step", { step_id: this.step.id, values: this.fg.get_values(true) || {} }).then((r) => {
 			if (r.errors) {
 				buttons.prop("disabled", false);

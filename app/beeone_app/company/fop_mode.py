@@ -93,6 +93,9 @@ def set_mode(simple=1) -> dict:
     if frappe.utils.cint(simple):
         enable()
     else:
+        if demo_showcase():
+            # the mode is a setting of the whole site: one visitor would switch it for all the others (T-3119)
+            frappe.throw(frappe._(DEMO_LOCKED), frappe.PermissionError)
         disable()
     return {"fop_mode": is_fop_mode()}
 
@@ -105,6 +108,20 @@ def fop_premium() -> bool:
 
 FREE_PLAN = "ФОП"
 SIMPLE_ONLY = "Розширений режим — у тарифах «Бізнес» і «Підприємство». У тарифі «ФОП» — простий режим ФОП."
+
+
+DEMO_LOCKED = "У демо простий режим ФОП змінити не можна: його бачать усі відвідувачі"
+
+
+def demo_showcase() -> bool:
+    """A demo site that shows the mode of the FOP (a showcase, `beeone_demo_mode` and the mode on) for a visitor.
+
+    The mode is the setting of the whole site, so the visitor of the demo (any user but Administrator) cannot turn it off.
+    An ordinary demo (the extended mode) is not a showcase: there the mode is not on.
+    """
+    from frappe.beeone import demo_mode
+
+    return bool(demo_mode.restricted() and is_fop_mode())
 
 
 def simple_only() -> bool:

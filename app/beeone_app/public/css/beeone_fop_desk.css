@@ -246,6 +246,10 @@ body.bo-compact .fop-demo-cta { display: inline-flex; align-items: center; gap: 
 body.bo-fop-desk.bo-compact #bo-task { padding: 0; height: auto; padding-bottom: env(safe-area-inset-bottom); }
 body.bo-fop-desk.bo-compact #bo-task > :not(.fop-tabs) { display: none !important; }
 body.bo-fop-desk.bo-compact #bo-panel { bottom: var(--bo-tabs-h, 44px); }
+/* T-3119: the buttons of the actions (Підключити, Заповнити, Записати й завершити) are on the right: the button of the assistant goes to the left edge,
+   over the bar of the tabs, and is not shown in the first-run setup */
+body.bo-fop-desk.bo-compact .bo-ai-fab { right: auto; left: 12px; width: 44px; height: 44px; }
+body.bo-fop-setup.bo-compact .bo-ai-fab { display: none; }
 body.bo-fop-desk.bo-compact .fop-tabs { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); }
 .fop-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; border: 0; background: none;
 	font: inherit; font-size: 11px; font-weight: 600; color: var(--bo-text-3, #8a94a6); cursor: pointer; }

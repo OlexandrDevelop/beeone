@@ -51,6 +51,7 @@ def get_settings() -> dict:
         "key": fop_declaration.key_status(org),
         "accounts": _accounts(org),
         "simple_only": int(fop_mode.simple_only()),
+        "demo_locked": int(fop_mode.demo_showcase()),
     }
 
 

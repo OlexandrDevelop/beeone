@@ -148,3 +148,26 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+/* T-3119: the mandatory fields of a step are marked as wrong only after the first try to save (Frappe marks the empty ones at once) */
+.bo-setup-form:not(.is-tried) .has-error .form-control {
+	border: 1px solid var(--bo-border);
+}
+.bo-setup-form:not(.is-tried) .has-error .control-label::before {
+	content: none;
+}
+/* the columns of the form layout keep their side padding of the desk form: in the wizard they only make the fields narrow */
+.bo-setup-form .form-column {
+	padding-left: 0;
+	padding-right: 0;
+}
+.bo-setup-form .form-section .section-body {
+	margin-left: 0;
+	margin-right: 0;
+}
+body.bo-compact .bo-setup {
+	padding: 8px;
+}
+body.bo-compact .bo-setup-wizard .bo-card-body {
+	padding: 12px;
+}
