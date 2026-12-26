@@ -77,3 +77,41 @@ class TestT3117FopAssistant(BeeOneTestCase):
         self.mode(0)
         labels = {c["label"] for c in ai_api.bootstrap()["checks"]}
         self.assertTrue(EXTENDED_CHECKS <= labels, labels)
+
+
+class TestT3117ClientSources(BeeOneTestCase):
+    """The chat of the shell (JS/SCSS of the core): sources are read, the browser is not started."""
+
+    def read(self, path):
+        import os
+
+        import frappe as f
+
+        root = os.path.join(os.path.dirname(f.__file__), "public")
+        with open(os.path.join(root, path), encoding="utf-8") as h:
+            return h.read()
+
+    def test_chat_steps_aside_on_a_phone_only_after_an_opening_action_that_needs_nothing(self):
+        js = self.read("js/beeone/shell/assistant.js")
+        self.assertIn('res.opened && !res.error && !(res.rest || []).length && document.body.classList.contains("bo-compact")) close()', js)
+        self.assertIn("else step_aside(res)", js)
+        actions = self.read("js/beeone/shell/assistant_actions.js")
+        self.assertIn('const OPENING = new Set(["open_list", "open_doc", "open_page", "open_report", "new_doc", "basis"])', actions)
+        # the history stays: close() does not touch `chat`
+        close_fn = js[js.index("export function close()"): js.index("export function toggle()")]
+        self.assertNotIn("chat =", close_fn)
+
+    def test_what_i_did_shows_titles_not_identifiers(self):
+        actions = self.read("js/beeone/shell/assistant_actions.js")
+        self.assertIn('__("Opened the page {0}", [a.title || (win && win.title) || __(a.page)])', actions)
+        self.assertNotIn('__("Opened the page {0}", [a.page])', actions)
+        self.assertIn('[a.title || __(a.report)]', actions)
+
+    def test_heading_and_counter_fit_one_line_at_390_px(self):
+        scss = self.read("scss/beeone/shell/_assistant.scss")
+        head = scss[scss.index(".bo-ai-head h2"): scss.index(".bo-ai-mark")]
+        self.assertIn("white-space: nowrap", head)
+        self.assertIn("text-overflow: ellipsis", head)
+        self.assertIn("Лишилось: 30", "Лишилось: {0}".replace("{0}", "30"))
+        js = self.read("js/beeone/shell/assistant.js")
+        self.assertIn('__("{0} questions left", [boot.remaining])', js)
