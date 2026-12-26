@@ -42715,3 +42715,153 @@ msgstr "«{0}» вручну не створюється"
 #: frappe/beeone/ai
 msgid "You have no right to create «{0}»"
 msgstr "У вас немає права створювати «{0}»"
+
+msgid "Do it"
+msgstr "Виконати"
+
+msgid "A cancelled document cannot be saved"
+msgstr "Скасований документ не можна записати"
+
+msgid "A posted document cannot be saved: cancel the posting first"
+msgstr "Проведений документ не можна записати: спершу скасуйте проведення"
+
+msgid "Closed the window {0}"
+msgstr "Закрито вікно {0}"
+
+msgid "Confirm the action"
+msgstr "Підтвердьте дію"
+
+msgid "Created on the basis: {0}"
+msgstr "Створено на підставі: {0}"
+
+msgid "Filled in {0}"
+msgstr "Заповнено полів: {0}"
+
+msgid "Movements are not available"
+msgstr "Рухи документа недоступні"
+
+msgid "Movements of {0}"
+msgstr "Рухи документа {0}"
+
+msgid "No window is open"
+msgstr "Немає відкритого вікна"
+
+msgid "Only a document that is not posted can be posted"
+msgstr "Провести можна лише непроведений документ"
+
+msgid "Only a posted document can be unposted"
+msgstr "Скасувати проведення можна лише проведеного документа"
+
+msgid "Open the document first"
+msgstr "Спершу відкрийте документ"
+
+msgid "Opened the list {0}"
+msgstr "Відкрито список {0}"
+
+msgid "Opened the page {0}"
+msgstr "Відкрито сторінку {0}"
+
+msgid "Opened the report {0}"
+msgstr "Відкрито звіт {0}"
+
+msgid "Opened {0} {1}"
+msgstr "Відкрито {0} {1}"
+
+msgid "Post the document first"
+msgstr "Спершу проведіть документ"
+
+msgid "Posted {0}"
+msgstr "Проведено {0}"
+
+msgid "Posting of {0} is cancelled"
+msgstr "Проведення {0} скасовано"
+
+msgid "Print form {0}"
+msgstr "Друкована форма {0}"
+
+msgid "Save the document first, then create on the basis"
+msgstr "Спершу запишіть документ, потім створіть на підставі"
+
+msgid "Saved {0}"
+msgstr "Записано {0}"
+
+msgid "Showed the desktop"
+msgstr "Показано робочий стіл"
+
+msgid "The action was not done"
+msgstr "Дію не виконано"
+
+msgid "The assistant asked for an action that is not known: {0}"
+msgstr "Помічник запросив невідому дію: {0}"
+
+msgid "The assistant does not fill the table {0}"
+msgstr "Помічник не заповнює таблицю {0}"
+
+msgid "The deletion mark of {0} is removed"
+msgstr "Позначку на видалення з {0} знято"
+
+msgid "The document has changed: ask again."
+msgstr "Документ змінився: повторіть запит."
+
+msgid "The document is not named"
+msgstr "Не названо документ"
+
+msgid "The document is not posted: it has no movements"
+msgstr "Документ не проведений: рухів немає"
+
+msgid "The document is posted: its fields cannot be changed"
+msgstr "Документ проведено: його поля не можна змінювати"
+
+msgid "The document type is not named"
+msgstr "Не названо вид документа"
+
+msgid "The field {0} cannot be changed"
+msgstr "Поле {0} не можна змінювати"
+
+msgid "The form did not open"
+msgstr "Форма не відкрилась"
+
+msgid "The form has no field {0}"
+msgstr "У формі немає поля {0}"
+
+msgid "The list is not named"
+msgstr "Не названо список"
+
+msgid "The open document is {0}, not {1}"
+msgstr "Відкрито документ {0}, а не {1}"
+
+msgid "The page is not named"
+msgstr "Не названо сторінку"
+
+msgid "The print form {0} was not found"
+msgstr "Друковану форму {0} не знайдено"
+
+msgid "The report is not named"
+msgstr "Не названо звіт"
+
+msgid "The value {0} was not accepted by the field {1}"
+msgstr "Значення {0} не прийняте полем {1}"
+
+msgid "The window did not open"
+msgstr "Вікно не відкрилось"
+
+msgid "This document cannot be printed"
+msgstr "Цей документ не можна друкувати"
+
+msgid "This document cannot create {0} on the basis"
+msgstr "Цей документ не може створити {0} на підставі"
+
+msgid "This document has no deletion mark"
+msgstr "У цього документа немає позначки на видалення"
+
+msgid "You may not cancel the posting of this document"
+msgstr "У вас немає права скасовувати проведення цього документа"
+
+msgid "You may not change this document"
+msgstr "У вас немає права змінювати цей документ"
+
+msgid "You may not post this document"
+msgstr "У вас немає права проводити цей документ"
+
+msgid "{0} is marked for deletion"
+msgstr "{0} позначено на видалення"

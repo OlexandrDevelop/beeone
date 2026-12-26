@@ -1,10 +1,13 @@
 // The AI assistant panel (frappe.beeone.ai): a side panel that answers questions about using the program and
 // about the data, runs the checks of the apps with a button, opens the documents it links and the ones it proposes.
 // Without a model it still shows the help pages that fit the question and the checks.
+import * as A from "./assistant_actions.js";
+
 const { icon, esc } = beeone.ui;
 const API = "frappe.beeone.ai.api.";
 const STORE = "beeone_ai_chat";
 const MAX_KEPT = 30;
+const MAX_CHOICES = 5;
 
 let boot = null;
 let chat = [];
@@ -213,7 +216,7 @@ function message_html(m, i) {
 		html += `<div class="bo-ai-sources"><span>${esc(__("Help"))}:</span>` + m.sources.map((s) => `<button type="button" class="bo-link" data-ai="page" data-page="${esc(s.page)}">${esc(s.title)}</button>`).join("") + `</div>`;
 	}
 	if ((m.steps || []).length) {
-		html += `<details class="bo-ai-steps"><summary>${esc(__("What I did"))}</summary><ul>${m.steps.map((s) => `<li class="${s.error ? "is-err" : ""}">${esc(s.label)}${s.error ? " — " + esc(s.error) : ""}</li>`).join("")}</ul></details>`;
+		html += `<details class="bo-ai-steps"${m.ran ? " open" : ""}><summary>${esc(__("What I did"))}</summary><ul>${m.steps.map((s) => `<li class="${s.error ? "is-err" : ""}">${esc(s.label)}${s.error ? " — " + esc(s.error) : ""}</li>`).join("")}</ul></details>`;
 	}
 	if (m.log) {
 		html += `<div class="bo-ai-rate">` + ["Helpful", "Not Helpful"].map((r) => `<button type="button" class="bo-ai-btn${m.rating === r ? " is-on" : ""}" data-ai="rate" data-m="${i}" data-rating="${r}" title="${esc(__(r))}" aria-label="${esc(__(r))}" aria-pressed="${m.rating === r}">${icon(r === "Helpful" ? "check" : "x", "bo-i-sm")}</button>`).join("") + `</div>`;
@@ -253,13 +256,7 @@ function ask(text) {
 	chat.push({ role: "user", text });
 	chat.push({ role: "wait" });
 	paint();
-	frappe
-		.xcall(API + "ask", { question: text, history: JSON.stringify(past), context: JSON.stringify({ route: current_route() }) })
-		.then((r) => {
-			chat.pop();
-			chat.push({ role: "bot", text: r.answer, sources: r.sources, checks: r.status === "Answered" || r.status === "From Cache" ? [] : r.checks, actions: r.actions, steps: r.steps, log: r.log });
-			if (boot) boot.remaining = r.remaining;
-		})
+	command(text, past)
 		.catch((e) => {
 			chat.pop();
 			chat.push({ role: "bot", error: (e && e.message) || __("Could not get an answer") });
@@ -270,6 +267,128 @@ function ask(text) {
 			paint();
 			focus_input();
 		});
+}
+
+// the phrase with the description of the active window goes to api.command; the answer is shown and its actions run.
+// The wait bubble is the last message of the chat while this works.
+async function command(text, past) {
+	let r;
+	try {
+		r = await frappe.xcall(API + "command", { phrase: text, context: JSON.stringify(A.window_context()) });
+	} catch (e) {
+		// the commands are not available: the phrase is a question as before
+		return legacy_ask(text, past);
+	}
+	if (!r || r.status === "help") return legacy_ask(text, past);
+	await respond(r, text);
+}
+
+function legacy_ask(text, past) {
+	return frappe
+		.xcall(API + "ask", { question: text, history: JSON.stringify(past), context: JSON.stringify({ route: current_route() }) })
+		.then((r) => {
+			chat.pop();
+			chat.push({ role: "bot", text: r.answer, sources: r.sources, checks: r.status === "Answered" || r.status === "From Cache" ? [] : r.checks, actions: r.actions, steps: r.steps, log: r.log });
+			if (boot) boot.remaining = r.remaining;
+		});
+}
+
+// an answer of api.command: the message, the unresolved choices, the actions (those that change the document wait for the button)
+async function respond(r, phrase) {
+	const m = { role: "bot", text: r.message || "", phrase, status: r.status };
+	if (r.status === "limit") m.limit = true;
+	m.unresolved = (r.unresolved || []).filter((u) => (u.candidates || []).length);
+	const actions = r.actions || [];
+	if (actions.length && ["ok", "ask", "confirm"].includes(r.status)) {
+		if (r.status === "confirm") {
+			// nothing runs before the button of the confirmation
+			hold(m, actions, r.confirm && r.confirm.text);
+		} else {
+			paint();
+			const res = await A.run(actions, { confirmed: false });
+			m.steps = res.done.map((label) => ({ label }));
+			m.ran = true;
+			if (res.error) m.error = res.error;
+			else if (res.rest.length) hold(m, res.rest, r.confirm && r.confirm.text);
+		}
+	} else if (r.status === "confirm" && r.confirm && r.confirm.text) {
+		m.text = m.text || r.confirm.text;
+	}
+	if (chat.length && chat[chat.length - 1].role === "wait") chat.pop();
+	chat.push(m);
+}
+
+function hold(m, actions, text) {
+	m.pending = { actions, text: text || m.text || __("Confirm the action"), fp: A.fingerprint() };
+}
+
+// the button "Do it": runs what was held, unless the document changed since the confirmation was shown
+async function run_pending(i) {
+	const m = chat[i];
+	if (!m || !m.pending || busy) return;
+	busy = true;
+	paint();
+	try {
+		if (A.fingerprint() !== m.pending.fp) {
+			// the document is not the one that was confirmed: the text is renewed for the present state, nothing runs
+			m.pending = null;
+			m.expired = true;
+			chat.push({ role: "wait" });
+			paint();
+			const r = await frappe.xcall(API + "command", { phrase: m.phrase, context: JSON.stringify(A.window_context()) });
+			if (!r || r.status === "help") {
+				chat.pop();
+				chat.push({ role: "bot", text: __("The document has changed: ask again.") });
+			} else await respond(r, m.phrase);
+		} else {
+			const { actions } = m.pending;
+			m.pending = null;
+			const res = await A.run(actions, { confirmed: true });
+			m.steps = (m.steps || []).concat(res.done.map((label) => ({ label })));
+			m.ran = true;
+			if (res.error) m.error = res.error;
+		}
+	} catch (e) {
+		if (chat[chat.length - 1] && chat[chat.length - 1].role === "wait") chat.pop();
+		chat.push({ role: "bot", error: (e && e.message) || __("Could not get an answer") });
+	} finally {
+		busy = false;
+		save();
+		paint();
+	}
+}
+
+function drop_pending(i) {
+	const m = chat[i];
+	if (!m || !m.pending) return;
+	m.pending = null;
+	m.cancelled = true;
+	save();
+	paint();
+}
+
+// a choice of one of the buttons of an unresolved value: it goes to the field of the open form
+async function pick(i, k, j) {
+	const m = chat[i];
+	const u = m && (m.unresolved || [])[k];
+	const c = u && (u.candidates || [])[j];
+	if (!c || busy) return;
+	if (!u.field) return ask(c.title || c.name);
+	busy = true;
+	paint();
+	try {
+		const label = await A.pick(u.field, c.name);
+		m.unresolved.splice(k, 1);
+		m.steps = (m.steps || []).concat([{ label }]);
+		m.ran = true;
+		m.error = null;
+	} catch (e) {
+		m.error = (e && e.message) || __("The action was not done");
+	} finally {
+		busy = false;
+		save();
+		paint();
+	}
 }
 
 function run_check(tool, label) {
