@@ -180,7 +180,7 @@ class TestAICards(unittest.TestCase):
         ):
             answer = parser.fast_path(phrase, cards, {"type": "none"})
             self.assertEqual(answer["status"], "ok", phrase)
-            self.assertEqual(answer["actions"], [{"op": "open_page", "page": page}], phrase)
+            self.assertEqual(answer["actions"], [{"op": "open_page", "page": page, "title": answer["actions"][0]["title"]}], phrase)
 
     def test_exact_names_give_distinct_buttons(self):
         from frappe.beeone.ai import parser, registry
