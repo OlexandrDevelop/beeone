@@ -249,17 +249,17 @@ def _month_starts(date_from, date_to, organization=None, ended=False):
     With `organization` a month is left out when the organization keeps no ledger on its last day (the ledger policy
     starts later): nothing can be posted, accrued or closed in it, the opening balances stand at its end (T-3122;
     docs/бухоблік/звіт-експрес-перевірка.md).
-    With `ended` the months that have not ended by today are left out too: the current month is open, it is not closed,
+    With `ended` the months whose last day is after today are left out too: the current month is open, it is not closed,
     its depreciation and provisions are accrued at its end (the default period of the report is the current month).
     """
-    from frappe.utils import add_days, add_months, get_first_day, get_last_day
+    from frappe.utils import add_months, get_first_day, get_last_day
 
     from beeone_app.ledger.policy import ledger_enabled_on
 
     month = getdate(get_first_day(getdate(date_from)))
     end = getdate(date_to)
     if ended:
-        end = min(end, getdate(add_days(today(), -1)))
+        end = min(end, getdate(today()))
     months = []
     while getdate(get_last_day(month)) <= end:
         if not organization or ledger_enabled_on(organization, getdate(get_last_day(month))):

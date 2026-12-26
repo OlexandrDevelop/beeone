@@ -187,7 +187,7 @@ class TestTollingThroughDocuments(PostingCase):
         self.assertEqual([(r.warehouse, r.item, r.qty) for r in accounting],
             [(self.processor_warehouse, self.raw.name, -4), (self.warehouse, self.product.name, 2)])
         report.cancel()
-        self.assertFalse(frappe.db.exists("Stock In Warehouses", {"registrar": report.name}))
+        self.assertEqual(frappe.get_all("Stock In Warehouses", {"registrar_type": "Processor Report", "registrar": report.name}, ["qty", "direction"]), [])
 
     def test_the_toller_report_is_made_of_the_data_of_the_receipt(self):
         self._receipt().submit()
