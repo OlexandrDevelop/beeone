@@ -491,6 +491,23 @@ def search_records(doctype, text, limit=MAX_VARIANTS):
 	return exact if len(exact) == 1 else out
 
 
+YEAR_WORDS = (
+	(re.compile(r"\b(?:цього|поточного|цей|поточний)\s+(?:року|рік)\b|\bцьогоріч\b"), 0),
+	(re.compile(r"\b(?:минулого|минулий|попереднього|попередній)\s+(?:року|рік)\b|\bторік\b"), -1),
+)
+
+
+def parse_year(text, today=None):
+	"""цього року → this year; минулого року, торік → the previous one; 2025 → 2025. None when it is not a year."""
+	text = cstr(text).lower()
+	today = today or getdate(nowdate())
+	for pattern, shift in YEAR_WORDS:
+		if pattern.search(text):
+			return today.year + shift
+	m = re.search(r"\b(20\d\d)\b", text)
+	return int(m.group(1)) if m else None
+
+
 def normalise_value(field, text, today=None):
 	"""(value, unresolved) for the field of a card: dates and numbers by the code, records by a search with the rights
 	of the user. `unresolved` is None or {"text", "candidates"}."""
@@ -501,6 +518,10 @@ def normalise_value(field, text, today=None):
 		if not day:
 			return None, {"text": text, "candidates": []}
 		return (day.isoformat() if kind == "Date" else f"{day.isoformat()} 00:00:00"), None
+	if kind == "Int" and "year" in cstr(field.get("name")):
+		year = parse_year(text, today)
+		if year:
+			return year, None
 	if kind in ("Currency", "Float", "Int", "Percent"):
 		number = parse_number(text)
 		if number is None:
@@ -707,7 +728,7 @@ def fast_path(phrase, cards, window) -> dict | None:
 		return window_operation(FAST[t], window)
 	m = OPEN_RE.match(t)
 	if not m:
-		return None
+		return bare_page(t, cards)
 	target = m.group(1)
 	if target in DESKTOP:
 		return window_operation("show_desktop", window)
@@ -724,6 +745,16 @@ def fast_path(phrase, cards, window) -> dict | None:
 	if len(found) > 1:
 		return choose_card(found)
 	return None
+
+
+def bare_page(t, cards) -> dict | None:
+	"""A bare name («банк», «декларація») that is the name or a synonym of one card that declares `supersedes` (the page the
+	app wants the user to take instead of its other objects): it opens without a verb. Other bare names go on to the model."""
+	found = [c for c in cards if c.get("supersedes") and (norm(c["label"]) == t or t in {norm(s) for s in c.get("synonyms") or []})]
+	if len(found) != 1:
+		return None
+	message, actions = open_actions(found[0])
+	return ok(message, actions)
 
 
 def close_cards(target, cards) -> list[dict]:

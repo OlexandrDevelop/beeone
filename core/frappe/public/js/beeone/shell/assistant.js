@@ -331,7 +331,7 @@ async function respond(r, phrase) {
 			m.ran = true;
 			if (res.error) m.error = res.error;
 			else if (res.rest.length) hold(m, res.rest, r.confirm && r.confirm.text);
-			else if (!m.unresolved.length) step_aside(res);
+			else if (r.status === "ok" && !(r.unresolved || []).length) step_aside(res);
 		}
 	} else if (r.status === "confirm" && r.confirm && r.confirm.text) {
 		m.text = m.text || r.confirm.text;

@@ -29,6 +29,7 @@ beeone_setup_steps = ["frappe.beeone.setup.core_steps"]  # beeone: the regional 
 #   beeone_ai_help = ["app.module.pages"]            # help pages: [{"id", "title", "text", "kind", "doctypes"}]
 #   beeone_ai_tools = ["app.module.tools"]           # tools and checks the model may call (frappe.beeone.ai.tools)
 #   beeone_ai_cards = ["app.module.cards"]          # fn() -> {card_id: {"synonyms", "kind", "hidden", "examples"}} (frappe.beeone.ai.registry)
+#   beeone_ai_examples = ["app.module.examples"]    # fn() -> [texts] of the empty chat of the assistant for a mode of the app, or nothing (frappe.beeone.ai.api)
 #   beeone_ai_context = ["app.module.context"]      # fn(context) -> a line about the user's situation, or None
 #   beeone_ai_personal_fields = {"Doctype": ["fieldname", ...]}  # hidden from the model
 #   beeone_ai_views = ["app.module.views"]          # read-only SQL views: [{"name", "doctypes"}]

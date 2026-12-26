@@ -22,6 +22,16 @@ EXAMPLES = (
 )
 
 
+def examples():
+	"""The examples of the empty chat: those an app gives for its mode (hook `beeone_ai_examples` = ["app.module.fn"]; the function
+	returns a list of texts or nothing), else the general ones."""
+	for path in frappe.get_hooks("beeone_ai_examples") or []:
+		found = frappe.get_attr(path)()
+		if found:
+			return list(found)
+	return [_(e) for e in EXAMPLES]
+
+
 @frappe.whitelist()
 def bootstrap():
 	s = agent.settings()
@@ -31,7 +41,7 @@ def bootstrap():
 		"subscribed": s.subscribed,
 		"remaining": agent.remaining(s),
 		"checks": [{"tool": t["name"], "label": t["check"]["label"], "description": t["check"].get("hint") or ""} for t in tools.values() if t.get("check") and t["check"].get("listed", True)],
-		"examples": [_(e) for e in EXAMPLES],
+		"examples": examples(),
 		"is_manager": "System Manager" in frappe.get_roles(),
 	}
 
