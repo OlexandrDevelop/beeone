@@ -387,6 +387,10 @@ def _overlay(cards: list[dict]) -> list[dict]:
 				card["kind"] = data["kind"]
 			if data.get("opens"):
 				card["opens"] = data["opens"]
+			for other in data.get("supersedes") or []:
+				card.setdefault("supersedes", [])
+				if other not in card["supersedes"]:
+					card["supersedes"].append(other)
 			for word in data.get("synonyms") or []:
 				if word not in card["synonyms"]:
 					card["synonyms"].append(word)
