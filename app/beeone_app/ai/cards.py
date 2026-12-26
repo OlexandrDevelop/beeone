@@ -25,6 +25,7 @@ FOP_PAGES = {
     "page:fop-invoice": ["doc:Sales Invoice for Payment", "doc:Service Act", "doc:Supplier Invoice for Payment"],
     "page:fop-bank": ["page:bank_exchange", "page:bank_statement", "doc:Bank Account", "doc:Bank Statement Line", "doc:Bank", "report:Bank Journal"],
     "page:fop-settings": ["page:accounting-settings"],
+    "page:fop-notifications": ["doc:Notification Log", "doc:Notification Settings"],
 }
 
 
