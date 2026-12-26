@@ -20,6 +20,15 @@ AI = ("frappe.beeone.ai.api.ask", "frappe.beeone.ai.api.command", "frappe.beeone
 	"frappe.beeone.ai.api.run_check")
 
 
+def answer(*args, **kwargs):
+	"""A canned answer of the server instead of the network (no model is called)."""
+	r = requests.Response()
+	r.status_code = 200
+	r._content = b"{}"
+	r.url = "https://stub.invalid/"
+	return r
+
+
 class TestDemoAi(BeeOneTestCase):
 	def setUp(self):
 		super().setUp()
@@ -50,7 +59,7 @@ class TestDemoAi(BeeOneTestCase):
 
 	def test_http_only_to_beeone_server(self):
 		demo_mode.before_job()
-		with patch("requests.adapters.HTTPAdapter.send") as send:
+		with patch("requests.adapters.HTTPAdapter.send", side_effect=answer) as send:
 			requests.post("https://admin.beeone.tech/api/method/ai", json={}, timeout=1)
 			self.assertEqual(send.call_count, 1)
 			for url in ("https://example.org/", "https://admin.beeone.tech.evil.example/", "https://api.monobank.ua/x"):
@@ -60,7 +69,7 @@ class TestDemoAi(BeeOneTestCase):
 
 	def test_http_follows_server_url_of_the_account(self):
 		demo_mode.before_job()
-		with patch("requests.adapters.HTTPAdapter.send") as send, \
+		with patch("requests.adapters.HTTPAdapter.send", side_effect=answer) as send, \
 				patch.object(frappe.db, "get_single_value", return_value="https://cloud.example.net/"):
 			requests.get("https://cloud.example.net/api/x", timeout=1)
 			self.assertEqual(send.call_count, 1)
