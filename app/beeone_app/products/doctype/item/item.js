@@ -161,7 +161,6 @@ class ItemView {
 		const show = !!c;
 		this.$side.toggle(show).html(show ? this.side(c) : "");
 		this.$charts.toggle(show).html(show ? this.history(c) : "");
-		this.$cols.css("grid-template-columns", show ? "" : "minmax(0, 1fr)");
 		$(this.frm.layout.wrapper).find('.bf-main > .bf-tabs .bf-tab[data-grp="stock"]').toggle(!doc.is_group);
 		if (show) this.wire_chart();
 	}

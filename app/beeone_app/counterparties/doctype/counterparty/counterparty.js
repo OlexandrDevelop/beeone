@@ -4,7 +4,7 @@
 // Форма елемента контрагента (KNT-050): шапка — найменування, вид, ознаки.
 // Вкладки (Основне, Договори, Контактні особи, Банківські рахунки, Додатково) — розмітка доктайпу.
 // Кнопки: «Записати і закрити», «Досьє», «Створити на підставі», «Створити договір».
-// Lists of the tabs «Договори», «Контактні особи», «Банківські рахунки»: records of the counterparty with links.
+// Lists of the tabs «Контактні особи», «Банківські рахунки»: records of the counterparty with links.
 function render_related(frm, fieldname, doctype, fields, title_field, filters) {
 	const wrapper = frm.fields_dict[fieldname] && frm.fields_dict[fieldname].$wrapper;
 	if (!wrapper) return;
@@ -12,8 +12,7 @@ function render_related(frm, fieldname, doctype, fields, title_field, filters) {
 	frappe.db.get_list(doctype, { filters, fields, order_by: "creation asc", limit: 100 }).then((rows) => {
 		const items = rows.map((r) => {
 			const title = frappe.utils.escape_html(r[title_field] || r.name);
-			const main = frm.doc.main_contract === r.name && doctype === "Counterparty Contract" ? ` <b>(${__("Main")})</b>` : "";
-			return `<li><a href="${frappe.utils.get_form_link(doctype, r.name)}">${title}</a>${main}</li>`;
+			return `<li><a href="${frappe.utils.get_form_link(doctype, r.name)}">${title}</a></li>`;
 		});
 		wrapper.html(`<ul class="list-unstyled">${items.join("")}</ul>`);
 	});
@@ -42,7 +41,7 @@ beeone.form.COMMANDS.Counterparty = [
 		label: __("Create Contract"),
 		icon: "file-plus",
 		show: (frm) => !frm.is_new() && !frm.doc.is_group,
-		run: (frm) => frappe.new_doc("Counterparty Contract", { counterparty: frm.doc.name }),
+		run: (frm) => new_contract(frm),
 	},
 ];
 
@@ -70,7 +69,7 @@ frappe.ui.form.on("Counterparty", {
 		// the code is always shown, read-only (docs/контрагенти/контрагенти.md); the platform form hides the catalog code
 		frm.toggle_display("code", true);
 		const own = { counterparty: frm.doc.name, deletion_mark: 0 };
-		render_related(frm, "contracts_html", "Counterparty Contract", ["name", "contract_name"], "contract_name", own);
+		contracts_tab(frm);
 		render_related(frm, "contacts_html", "Contact Person", ["name", "contact_name"], "contact_name", own);
 		render_related(frm, "accounts_html", "Bank Account", ["name"], "name", { owner_type: "counterparty", owner: frm.doc.name, deletion_mark: 0 });
 		if (frm.is_new() || frm.doc.is_group) {
@@ -79,9 +78,7 @@ frappe.ui.form.on("Counterparty", {
 		frm.add_custom_button(__("Dossier"), () =>
 			frappe.set_route("query-report", "Counterparty Dossier", { counterparty: frm.doc.name })
 		);
-		frm.add_custom_button(__("Create Contract"), () =>
-			frappe.new_doc("Counterparty Contract", { counterparty: frm.doc.name })
-		);
+		frm.add_custom_button(__("Create Contract"), () => new_contract(frm));
 		[
 			["Customer Order", "Customer Order"],
 			["Sales Invoice for Payment", "Invoice for Payment"],
@@ -97,6 +94,179 @@ frappe.ui.form.on("Counterparty", {
 		});
 	},
 });
+
+// ---------------------------------------------------------------- вкладка «Договори»
+// Список договорів контрагента: створити, відкрити, зробити основним, видалити — не виходячи з картки
+// (docs/контрагенти/контрагенти.md, «Вкладка «Договори»»). Дані й правила — beeone_app.counterparties.contract_card.
+const CC_API = "beeone_app.counterparties.contract_card.";
+const CC_KINDS = {
+	with_customer: "З покупцем",
+	with_supplier: "З постачальником",
+	with_commission_agent: "З комісіонером",
+	with_consignor: "З комітентом",
+	other: "Інше",
+};
+
+function contracts_tab(frm) {
+	const field = frm.fields_dict.contracts_html;
+	if (!field || frm.doc.is_group) return;
+	let $box = field.$wrapper.children(".cp-contracts");
+	if (!$box.length) {
+		field.$wrapper.html(`<div class="cp-contracts it"></div>`);
+		$box = field.$wrapper.children(".cp-contracts");
+		$box.on("click", "[data-cc]", (e) => {
+			e.preventDefault();
+			contract_action(frm, $box, e.currentTarget.dataset);
+		});
+	}
+	// the form of a contract, open in another window, asks the lists of its counterparty to reload (counterparty_contract.js)
+	if ($box.attr("data-counterparty") !== frm.doc.name) $box.removeData(["list", "main", "marked"]);
+	$box.attr("data-counterparty", frm.doc.name).off("contracts-changed").on("contracts-changed", () => contracts_changed(frm));
+	load_contracts(frm, $box);
+}
+
+function load_contracts(frm, $box) {
+	const name = frm.doc.name;
+	if (frm.is_new()) {
+		$box.removeData("list");
+		return draw_contracts(frm, $box);
+	}
+	return frappe.xcall(CC_API + "get_list", { counterparty: name }).then((list) => {
+		if (frm.doc.name !== name) return;
+		$box.data("list", list);
+		// the server chose another main contract (the first one created, the main one removed): not a change of the user,
+		// but his own unsaved choice in the field stays
+		const was = $box.data("main");
+		const now = list.main_contract || null;
+		if (was === undefined || was === (frm.doc.main_contract || null)) {
+			frm.doc.main_contract = now;
+			frm.refresh_field("main_contract");
+		}
+		$box.data("main", now);
+		draw_contracts(frm, $box);
+	});
+}
+
+// After a change made from the card: the list of the tab, the main contract and the panel at the right.
+function contracts_changed(frm) {
+	const $box = frm.fields_dict.contracts_html.$wrapper.children(".cp-contracts");
+	return load_contracts(frm, $box).then(() => {
+		if (frm.cp_view) {
+			frm.cp_view.key = null;
+			frm.cp_view.load();
+		}
+	});
+}
+
+function draw_contracts(frm, $box) {
+	const esc = frappe.utils.escape_html;
+	const list = $box.data("list") || { rows: [], can_create: true };
+	const show_marked = !!$box.data("marked");
+	const marked = list.rows.filter((r) => r.deletion_mark).length;
+	const rows = list.rows.filter((r) => show_marked || !r.deletion_mark);
+	const btn = (cc, r, icon, label) =>
+		`<button type="button" class="cp-ic" data-cc="${cc}" data-name="${esc(r.name)}" title="${label}" aria-label="${label}">${icon}</button>`;
+	const line = (r) => {
+		const about = [
+			__(CC_KINDS[r.contract_kind] || ""),
+			list.several_organizations ? r.organization_title : "",
+			r.settlement_currency,
+			r.valid_until ? `${__("до")} ${frappe.datetime.str_to_user(r.valid_until)}` : "",
+			r.payment_term_days ? `${__("відстрочка")} ${r.payment_term_days} ${__("дн.")}` : "",
+		].filter(Boolean);
+		const tags = [
+			r.is_main ? `<span class="it-chip cp-c">${__("Основний")}</span>` : "",
+			r.expired ? `<span class="it-chip off">${__("Закінчився")}</span>` : "",
+			r.deletion_mark ? `<span class="it-chip off">${__("Позначено на видалення")}</span>` : "",
+		].join("");
+		const actions = r.deletion_mark
+			? list.can_write ? btn("restore", r, "↺", __("Зняти позначку на видалення")) : ""
+			: (list.can_set_main && !r.is_main ? btn("main", r, "☆", __("Зробити основним")) : "") +
+			  (list.can_write ? btn("remove", r, "✕", __("Видалити договір")) : "");
+		return `<div class="cp-row${r.deletion_mark ? " off" : ""}">
+			<div class="cp-row-t"><a href="#" data-cc="open" data-name="${esc(r.name)}">${esc(r.contract_name || r.name)}</a>${tags}
+				<div class="cp-row-s">${about.map((x) => esc(x)).join(" · ")}</div></div>
+			<div class="cp-row-b" title="${__("Сальдо")}">${Math.abs(r.balance || 0) < 0.005 ? "" : beeone_app.overview.m(r.balance)}</div>
+			<div class="cp-row-a">${actions}</div></div>`;
+	};
+	$box.html(`<div class="cp-bar">
+			${list.can_create ? `<button type="button" class="it-btn" data-cc="new">＋ ${__("Договір")}</button>` : ""}
+			${marked ? `<a href="#" data-cc="marked">${show_marked ? __("Сховати позначені на видалення") : `${__("Позначені на видалення")}: ${marked}`}</a>` : ""}
+		</div>
+		${rows.length ? rows.map(line).join("") : `<div class="it-empty">${__("Договорів немає")}</div>`}`);
+}
+
+function contract_action(frm, $box, d) {
+	const row = (($box.data("list") || {}).rows || []).find((r) => r.name === d.name) || {};
+	const call = (method, args) => frappe.xcall(CC_API + method, { contract: d.name, ...args }).then(() => contracts_changed(frm));
+	if (d.cc === "new") return new_contract(frm);
+	if (d.cc === "open") return frappe.set_route("Form", "Counterparty Contract", d.name);
+	if (d.cc === "main") return call("set_main");
+	if (d.cc === "restore") return call("restore");
+	if (d.cc === "marked") {
+		$box.data("marked", !$box.data("marked"));
+		return draw_contracts(frm, $box);
+	}
+	if (d.cc !== "remove") return;
+	const title = frappe.utils.escape_html(row.contract_name || d.name);
+	frappe.xcall(CC_API + "removal", { contract: d.name }).then((plan) => {
+		let text = __("Видалити договір „{0}“? Повернути його буде неможливо.", [title]);
+		if (plan.action === "mark") {
+			text = plan.used_in
+				? __("Договір „{0}“ використовується ({1}), тому видалити його зовсім не можна. Позначити на видалення? У нових документах він не пропонуватиметься, старі не зміняться.", [title, frappe.utils.escape_html(plan.used_in.join(" "))])
+				: __("Позначити договір „{0}“ на видалення? У нових документах він не пропонуватиметься.", [title]);
+		}
+		frappe.confirm(text, () => call("remove", { action: plan.action }));
+	});
+}
+
+// The dialog over the card; a card that is not saved yet is saved first: the contract needs its owner.
+async function new_contract(frm) {
+	if (frm.is_new()) {
+		await frm.save();
+		if (frm.is_new()) return;
+	}
+	const cp = frm.doc.name;
+	const info = await frappe.xcall(CC_API + "new_values", { counterparty: cp });
+	const v = info.values;
+	const dialog = new frappe.ui.Dialog({
+		title: `${__("Новий договір")}: ${frm.doc.counterparty_name}`,
+		fields: [
+			{ fieldname: "contract_kind", fieldtype: "Select", label: __("Вид договору"), reqd: 1, default: v.contract_kind,
+				options: info.kinds.map((k) => ({ value: k, label: __(CC_KINDS[k]) })) },
+			{ fieldname: "contract_number", fieldtype: "Data", label: __("Номер договору") },
+			{ fieldtype: "Column Break" },
+			{ fieldname: "contract_date", fieldtype: "Date", label: __("Дата договору"), reqd: 1, default: v.contract_date },
+			{ fieldname: "valid_until", fieldtype: "Date", label: __("Дійсний до") },
+			{ fieldtype: "Section Break" },
+			{ fieldname: "organization", fieldtype: "Link", options: "Organization", label: __("Організація"), reqd: 1, default: v.organization,
+				hidden: info.show_organization ? 0 : 1, get_query: () => ({ filters: { deletion_mark: 0 } }) },
+			{ fieldname: "settlement_currency", fieldtype: "Link", options: "Currency", label: __("Валюта розрахунків"), reqd: 1,
+				default: v.settlement_currency, hidden: info.show_currency ? 0 : 1 },
+			{ fieldname: "payment_terms", fieldtype: "Link", options: "Payment Terms", label: __("Умови оплати") },
+			{ fieldname: "contract_name", fieldtype: "Data", label: __("Найменування"),
+				description: __("Якщо не заповнити, буде «Договір № … від …»") },
+		],
+		primary_action_label: __("Створити"),
+		primary_action(values) {
+			dialog.disable_primary_action();
+			frappe.xcall(CC_API + "create", { counterparty: cp, values })
+				.then(() => {
+					dialog.hide();
+					frappe.show_alert({ message: __("Договір створено"), indicator: "green" });
+					return contracts_changed(frm);
+				})
+				.finally(() => dialog.enable_primary_action());
+		},
+		secondary_action_label: __("Повна форма"),
+		secondary_action() {
+			const values = dialog.get_values(true) || {};
+			dialog.hide();
+			frappe.new_doc("Counterparty Contract", { ...values, counterparty: cp });
+		},
+	});
+	dialog.show();
+}
 
 // ---------------------------------------------------------------- огляд над полями
 // Аватар, шлях групи, вид і ролі, коди (копіюються), телефон / email / адреса, команди; показники: винні нам, ми винні,
@@ -154,7 +324,6 @@ class CounterpartyView {
 		this.$hero.html(this.hero(this.frm.doc, c));
 		this.$side.toggle(!!c).html(c ? this.side(c) : "");
 		this.$hist.toggle(!!c).html(c ? this.history(c) : "");
-		this.$cols.css("grid-template-columns", c ? "" : "minmax(0, 1fr)");
 		if (c) this.charts(c);
 	}
 
@@ -341,7 +510,7 @@ class CounterpartyView {
 			if (d.v) frappe.utils.copy_to_clipboard(d.v);
 		} else if (d.act === "doc") frappe.set_route("Form", d.dt, d.dn);
 		else if (d.act === "new") frappe.new_doc(d.dt, { counterparty: frm.doc.name });
-		else if (d.act === "new_contract") frappe.new_doc("Counterparty Contract", { counterparty: frm.doc.name });
+		else if (d.act === "new_contract") new_contract(frm);
 		else if (d.act === "new_contact") frappe.new_doc("Contact Person", { counterparty: frm.doc.name });
 		else if (d.act === "new_cp") frappe.new_doc("Counterparty", { parent_counterparty: frm.doc.name });
 		else if (d.act === "dossier") frappe.set_route("query-report", "Counterparty Dossier", { counterparty: frm.doc.name });

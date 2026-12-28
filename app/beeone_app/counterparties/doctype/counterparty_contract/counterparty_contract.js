@@ -22,6 +22,13 @@ frappe.ui.form.on("Counterparty Contract", {
 		}));
 	},
 
+	after_save(frm) {
+		// the open card of the counterparty shows the list of its contracts (counterparty.js)
+		$(".cp-contracts")
+			.filter((i, el) => el.dataset.counterparty === frm.doc.counterparty)
+			.trigger("contracts-changed");
+	},
+
 	refresh(frm) {
 		frm.trigger("apply_form_state");
 		if (frm.is_new()) {

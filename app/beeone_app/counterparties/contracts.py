@@ -93,7 +93,8 @@ def set_main_if_empty(contract):
     """The first contract of a counterparty becomes its main contract while the field is empty."""
     if frappe.db.get_value("Counterparty", contract.counterparty, "main_contract"):
         return
-    frappe.db.set_value("Counterparty", contract.counterparty, "main_contract", contract.name)
+    # `modified` stays: the card may be open with unsaved changes while the contract is created from it
+    frappe.db.set_value("Counterparty", contract.counterparty, "main_contract", contract.name, update_modified=False)
 
 
 @frappe.whitelist()

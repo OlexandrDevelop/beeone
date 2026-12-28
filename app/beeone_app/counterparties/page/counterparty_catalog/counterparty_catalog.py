@@ -411,11 +411,12 @@ def _by_contract(register, cp, date):
     return out
 
 
-def _contracts(cp, date, r):
+def contracts_of(cp, date, r, marked=False):
+    """The contracts with their balance, the newest first; `marked` adds the ones marked for deletion."""
     contracts = frappe.get_all(
         "Counterparty Contract",
-        filters={"counterparty": cp, "deletion_mark": 0},
-        fields=["name", "contract_name", "contract_kind", "contract_number", "contract_date", "valid_until", "payment_term_days", "credit_limit", "settlement_currency"],
+        filters={"counterparty": cp} if marked else {"counterparty": cp, "deletion_mark": 0},
+        fields=["name", "organization", "deletion_mark", "contract_name", "contract_kind", "contract_number", "contract_date", "valid_until", "payment_term_days", "credit_limit", "settlement_currency"],
         order_by="contract_date desc, creation desc",
     )
     cust = _by_contract(CUSTOMER_REGISTER, cp, date) if r["customers"] else {}
@@ -521,7 +522,7 @@ def get_card(counterparty, full=0):
     if r["ledger"]:
         by_acc = ledger([doc.name], date, by_account=True)
         accounting = [{"account": acc, "balance": v} for (_c, acc), v in sorted(by_acc.items(), key=lambda kv: kv[0][1]) if abs(v) > EPS]
-    contracts = _contracts(doc.name, date, r)
+    contracts = contracts_of(doc.name, date, r)
     limit = sum(flt(c["credit_limit"]) for c in contracts if c["contract_kind"] in ("with_customer", "with_commission_agent"))
     contacts = frappe.get_all(
         "Contact Person",

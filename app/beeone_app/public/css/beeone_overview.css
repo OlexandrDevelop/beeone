@@ -2,7 +2,11 @@
    License: MIT. See LICENSE */
 
 /* Огляд над полями форм «Номенклатура» і «Контрагенти» (.it-*): фото / аватар, показники, бокові картки, графік. */
-.it-hero { display: grid; grid-template-columns: 168px minmax(0, 1fr) minmax(0, 640px); gap: 18px; padding: 14px; align-items: start; }
+/* the blocks wrap by the width of the window of the form, not of the screen: a form is often a narrow window on a wide desk */
+.it-hero { display: flex; flex-wrap: wrap; gap: 18px; padding: 14px; align-items: flex-start; }
+.it-hero > .it-photo { flex: none; }
+.it-hero > .it-id { flex: 1 1 260px; }
+.it-hero > .it-kpis { flex: 2 1 480px; max-width: 100%; }
 .it-photo { width: 168px; }
 .it-ph { width: 168px; height: 168px; border-radius: 10px; background: var(--bf-surface-2, #f1f4f8); display: flex; align-items: center;
 	justify-content: center; overflow: hidden; position: relative; }
@@ -40,7 +44,9 @@
 .it-kpi.bad .v { color: var(--bf-err, #b42318); }
 .it-kpi.acc .v { color: var(--bf-accent, #2563eb); }
 .it-kpi .z { color: var(--bf-line-hover, #94a3b8); }
-.it-cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 10px; align-items: start; }
+.it-cols { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.it-cols > .it-left { flex: 999 1 520px; }
+.it-cols > .it-side { flex: 1 1 380px; }
 .it-left, .it-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .it-sec { padding: 11px 14px; }
 .it-sec + .it-sec { border-top: 1px solid var(--bf-line, #e4e7ec); }
@@ -81,10 +87,7 @@
 .bf-form--catalog [data-fieldname="full_name"] textarea { height: 58px !important; min-height: 58px; }
 .bf-form--catalog [data-fieldname="description"] textarea, .bf-form--catalog [data-fieldname="comment"] textarea { height: 110px !important; }
 @media (max-width: 1280px) {
-	.it-hero { grid-template-columns: 140px minmax(0, 1fr); }
 	.it-photo, .it-ph { width: 140px; } .it-ph { height: 140px; }
-	.it-kpis { grid-column: 1 / -1; }
-	.it-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* «Контрагенти»: круглий аватар за видом, ролі, контакти */
@@ -96,3 +99,19 @@
 .it-chip.cp-s { background: #f3e8fd; color: #7c3aed; }
 .cp-contact { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12.5px; color: var(--bf-label, #64748b); }
 .cp-contact a { color: var(--bf-accent, #2563eb); }
+
+/* картка контрагента, вкладка «Договори» */
+.cp-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 12.5px; }
+.cp-bar a { margin-left: auto; color: var(--bf-accent, #2563eb); }
+.cp-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--bf-row-line, #f1f5f9); }
+.cp-row-t { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.cp-row-t a { font-weight: 550; margin-right: 6px; color: var(--bf-text, #0f172a); }
+.cp-row-t a:hover { color: var(--bf-accent, #2563eb); }
+.cp-row-t .it-chip { margin-right: 4px; }
+.cp-row-s { font-size: 11.5px; color: var(--bf-label, #64748b); margin-top: 2px; }
+.cp-row-b { font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cp-row-a { display: flex; gap: 2px; }
+.cp-row.off .cp-row-t a { text-decoration: line-through; color: var(--bf-label, #64748b); }
+.cp-ic { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--bf-label, #64748b); font-size: 14px; line-height: 1; cursor: pointer; }
+.cp-ic:hover, .cp-ic:focus-visible { background: var(--bf-surface-2, #f1f4f8); color: var(--bf-accent, #2563eb); }
+.cp-ic[data-cc="remove"]:hover { color: var(--bf-err, #b42318); }
