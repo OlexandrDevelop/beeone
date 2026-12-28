@@ -638,7 +638,7 @@ beeone_ai_personal_fields = {
 
 # каталоги «Номенклатура» / «Контрагенти» і огляд у їхніх формах
 app_include_css = [*app_include_css, "/assets/beeone_app/css/beeone_catalog.css", "/assets/beeone_app/css/beeone_overview.css"]
-app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_overview.js"]
+app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_overview.js", "/assets/beeone_app/js/beeone_both_books.js"]
 
 # the numbers of the tax invoices and their adjustments have no gaps: their counter stays in the transaction of the
 # document (beeone numbering); every other document type takes its number in a short transaction of its own
