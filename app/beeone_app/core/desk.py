@@ -232,6 +232,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
         ]),
         ("Звіти", [
             ("Залишки запасів", "Stock Balance Report"),
+            ("Залишки товарів: упр. і бух.", "Stock Both Books"),
             ("Аналіз закупівель", "Purchases Report"),
         ]),
     ]),
@@ -273,6 +274,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Рух коштів", "Cash Flow Report"),
             ("Дебіторська заборгованість", "Customer Settlements Report"),
             ("Кредиторська заборгованість", "Supplier Settlements Report"),
+            ("Взаєморозрахунки: упр. і бух.", "Settlements Both Books"),
         ]),
     ]),
     ("hr_payroll", "Персонал і Зарплата", "hr_payroll", [

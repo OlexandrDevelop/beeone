@@ -1,0 +1,64 @@
+{
+  "doctype": "Report",
+  "name": "Settlements Both Books",
+  "report_name": "Settlements Both Books",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Бухгалтер"
+    },
+    {
+      "role": "Головний бухгалтер"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "date",
+      "label": "Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "only_diff",
+      "label": "Лише з різницею",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
+      "fieldname": "by_contract",
+      "label": "За договорами",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
+      "fieldname": "by_account",
+      "label": "За рахунками",
+      "fieldtype": "Check",
+      "default": "0"
+    }
+  ],
+  "columns": []
+}
