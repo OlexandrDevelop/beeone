@@ -208,6 +208,12 @@ def field_changed(doc, fieldname: str, row_name=None, confirmed=None):
                     if h not in handlers:
                         handlers.append(h)
 
+        # «Одиниця виміру» рядка: вибрана одиниця стає одиницею номенклатури (базова або упаковка)
+        if fieldname.rsplit(".", 1)[-1] == "uom" and target_row is not None:
+            from beeone_app.products.units import before_change
+
+            before_change(target_row)
+
         # Викликаємо обробники
         for fn in handlers:
             fn(doc, row=target_row)

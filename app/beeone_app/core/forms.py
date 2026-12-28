@@ -200,6 +200,11 @@ class FormHandlerRegistry:
             importlib.import_module("beeone_app.core.head_defaults")
         except Exception:
             pass
+        # the unit of a row in the documents without own rules: after the forms, which go first
+        try:
+            importlib.import_module("beeone_app.products.units_form")
+        except Exception:
+            frappe.log_error(title="beeone_app.products.units_form")
 
 
 # hook of hooks.py: modules of other apps with @on_change / @totals … handlers, run after those of BeeOne

@@ -241,7 +241,7 @@ def on_change_work_uom(doc, row=None):
     if pricing._get(row, "uom_doctype") == "Item UOM" and pricing._get(row, "uom"):
         factor = pricing._dec(frappe.db.get_value("Item UOM", pricing._get(row, "uom"), "conversion_factor")) or factor
     pricing._set(row, "conversion_factor", float(factor))
-    if pricing._get(doc, "price_type"):
+    if not pricing._dec(pricing._get(row, "price")) and pricing._get(doc, "price_type"):
         _refill_price(doc, row)
     else:
         pricing._set(row, "price", float(pricing._round2(pricing._dec(pricing._get(row, "price")) * factor / old_factor)))
@@ -309,8 +309,7 @@ def work_item_variant_choice(doc, row=None):
 
 @choice(DOCTYPE, "works.uom")
 def work_uom_choice(doc, row=None):
-    item = pricing._get(row, "item") if row is not None else None
-    return {"item": item} if item else {}
+    return pricing.uom_filters(row)
 
 
 @choice(DOCTYPE, "works.vat_rate", message="Для документа без ПДВ доступна лише ставка „Без ПДВ“")

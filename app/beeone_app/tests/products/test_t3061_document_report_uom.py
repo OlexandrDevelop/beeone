@@ -44,19 +44,19 @@ class TestItemUomTab(BeeOneTestCase):
         self.assertEqual(by_uom[pallet.name].conversion_factor, 480)
         # the rows are a view, not a store; after the save they point to the records
         self.assertEqual(frappe.db.count("Item UOM Row", {"parent": item.name}), 0)
-        self.assertTrue(all(r.item_uom for r in item.uom_rows))
+        self.assertTrue(all(r.item_uom or r.is_base for r in item.uom_rows))
 
     def test_row_edit_updates_the_record_and_disabled_is_the_removal_mark(self):
         item, box = _item_with_box(12)
         item = frappe.get_doc("Item", item.name)
         item.set_uom_rows()
-        row = item.uom_rows[0]
+        row = item.uom_rows[1]  # the first row is the base unit
         self.assertEqual((row.item_uom, row.conversion_factor), (box.name, 12))
         row.conversion_factor = 10
         row.weight = 2
         item.save(ignore_permissions=True)
         self.assertEqual(frappe.db.get_value("Item UOM", box.name, ["conversion_factor", "weight"]), (10, 2))
-        item.uom_rows[0].disabled = 1
+        item.uom_rows[1].disabled = 1
         item.save(ignore_permissions=True)
         self.assertEqual(frappe.db.get_value("Item UOM", box.name, "disabled"), 1)
 
@@ -78,7 +78,7 @@ class TestItemUomTab(BeeOneTestCase):
         item, box = _item_with_box(12)
         item = frappe.get_doc("Item", item.name)
         item.set_uom_rows()
-        item.uom_rows[0].conversion_factor = 6
+        item.uom_rows[1].conversion_factor = 6
         with patch("beeone_app.products.doctype.item_uom.item_uom.ItemUOM.count_documents", return_value=1):
             with self.assertRaises(frappe.ValidationError):
                 item.save(ignore_permissions=True)
@@ -93,7 +93,7 @@ class TestItemUomTab(BeeOneTestCase):
         item, box = _item_with_box(12)
         item = frappe.get_doc("Item", item.name)
         item.onload()
-        self.assertEqual([(r.item_uom, r.conversion_factor) for r in item.uom_rows], [(box.name, 12)])
+        self.assertEqual([(r.item_uom, r.conversion_factor) for r in item.uom_rows], [(None, 1), (box.name, 12)])
 
 
 class TestDocumentAndReportUom(BeeOneTestCase):

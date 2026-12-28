@@ -48,6 +48,43 @@ def on_create_item(doc):
         rate = get_setting("default_vat_rate")
         if rate:
             _set(doc, "vat_rate", rate)
+    _set_default_uom(doc)
+    _show_base_unit(doc)
+
+
+# docs/номенклатура/номенклатура.md, `stock_uom`: a card always has a unit, the user changes it when the goods are counted otherwise
+DEFAULT_UOM = "штука"
+TIME_UOM = "година"
+TIME_TYPES = ("work", "operation")
+
+
+def _set_default_uom(doc):
+    """The usual unit of the item type, while the unit is empty or is the usual one of another type (a new card only)."""
+    unit = TIME_UOM if _get(doc, "item_type") in TIME_TYPES else DEFAULT_UOM
+    if _get(doc, "stock_uom") in (None, "", DEFAULT_UOM, TIME_UOM) and frappe.db.exists("UOM", unit):
+        _set(doc, "stock_uom", unit)
+
+
+def _show_base_unit(doc):
+    """The first row of «Одиниці виміру» is the base unit with the factor 1."""
+    if not hasattr(doc, "append") or _get(doc, "is_group"):
+        return
+    rows = _get(doc, "uom_rows", []) or []
+    base = next((row for row in rows if _get(row, "is_base")), None)
+    unit = _get(doc, "stock_uom")
+    if base:
+        _set(base, "uom", unit)
+    elif unit:
+        row = doc.append("uom_rows", {"is_base": 1, "uom": unit, "conversion_factor": 1})
+        rows = [row, *[r for r in doc.get("uom_rows") if r is not row]]
+        doc.set("uom_rows", rows)
+        for idx, line in enumerate(rows, start=1):
+            line.idx = idx
+
+
+@on_change(DOCTYPE, "stock_uom")
+def on_change_stock_uom(doc, row=None):
+    _show_base_unit(doc)
 
 
 @on_change(DOCTYPE, "item_name")
@@ -72,6 +109,9 @@ def on_change_item_type(doc, row=None):
         _set(doc, "replenishment_method", "purchase")
     if _get(doc, "item_type") == "bundle":
         _set(doc, "use_variants", 0)
+    if not _get(doc, "name") or not frappe.db.exists(DOCTYPE, doc.get("name")):
+        _set_default_uom(doc)
+        _show_base_unit(doc)
 
 
 @on_change(DOCTYPE, "is_returnable_packaging")

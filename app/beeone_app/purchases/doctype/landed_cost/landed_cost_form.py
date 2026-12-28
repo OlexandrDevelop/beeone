@@ -130,6 +130,13 @@ def on_change_cost_item(doc, row=None):
     _recalc(doc)
 
 
+@on_change(DOCTYPE, "costs.uom")
+def on_change_cost_uom(doc, row=None):
+    if row is not None:
+        common.uom_changed(doc, row)
+    _recalc(doc)
+
+
 @on_change(DOCTYPE, "costs.qty")
 def on_change_cost_qty(doc, row=None):
     if row is not None:

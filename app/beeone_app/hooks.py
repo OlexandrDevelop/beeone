@@ -187,7 +187,7 @@ after_migrate = "beeone_app.hooks.run_after_migrate"
 
 boot_session = "beeone_app.core.platform.boot_session"
 
-app_include_js = ["/assets/beeone_app/js/beeone_forms.js", "/assets/beeone_app/js/beeone_form_layout.js", "/assets/beeone_app/js/beeone_settings_client.js", "/assets/beeone_app/js/beeone_print.js", "/assets/beeone_app/js/beeone_attributes.js", "/assets/beeone_app/js/beeone_options.js"]
+app_include_js = ["/assets/beeone_app/js/beeone_forms.js", "/assets/beeone_app/js/beeone_units.js", "/assets/beeone_app/js/beeone_form_layout.js", "/assets/beeone_app/js/beeone_settings_client.js", "/assets/beeone_app/js/beeone_print.js", "/assets/beeone_app/js/beeone_attributes.js", "/assets/beeone_app/js/beeone_options.js"]
 
 # BeeOne hooks mapped through beeone_app.core.platform
 beeone_posted_editable = _hf_platform.get_posted_editable()
@@ -219,6 +219,8 @@ for _event, _handler in (
     ("on_repost", "beeone_app.core.posting_control.check_in_time"),
     # T-2739: номер документа унікальний у межах виду й року, як у 1С
     ("validate", "beeone_app.core.numbering.check_number"),
+    # одиниця рядка — базова або упаковка номенклатури рядка, хоч хто заповнив рядок (форма, API, введення на підставі)
+    ("before_validate", "beeone_app.products.units.validate_units"),
 ):
     _handlers = doc_events.setdefault("*", {}).setdefault(_event, [])
     if isinstance(_handlers, str):

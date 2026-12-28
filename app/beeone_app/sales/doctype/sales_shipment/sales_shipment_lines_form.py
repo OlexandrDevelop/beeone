@@ -59,12 +59,10 @@ def on_change_uom(doc, row=None):
     if pricing._get(row, "uom_doctype") == "Item UOM" and pricing._get(row, "uom"):
         factor = pricing._dec(frappe.db.get_value("Item UOM", pricing._get(row, "uom"), "conversion_factor")) or factor
     pricing._set(row, "conversion_factor", float(factor))
-    if pricing._get(doc, "price_type") and not pricing._get(row, "row_order"):
-        price, warning = pricing.price_for_row(doc, row)
-        if warning:
-            frappe.msgprint(warning, indicator="orange")
-    else:  # a price of the order (or without a price type) follows the factor proportionally
-        price = float(pricing._round2(pricing._dec(pricing._get(row, "price")) * factor / old_factor))
+    # the price of the row follows the factor: a typed price is not lost; the register is read only for an empty price
+    price = float(pricing._round2(pricing._dec(pricing._get(row, "price")) * factor / old_factor))
+    if not price and pricing._get(doc, "price_type") and not pricing._get(row, "row_order"):
+        price, _warning = pricing.price_for_row(doc, row)
     pricing._set(row, "price", price)
     pricing.recalc_row(doc, row)
     fill_places(row)

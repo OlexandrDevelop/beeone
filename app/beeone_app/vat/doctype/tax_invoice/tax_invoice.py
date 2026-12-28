@@ -15,6 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, get_first_day, get_last_day, getdate, today
 
+from beeone_app.products.units import classifier_unit
 from beeone_app.core.document import BeeOneDocument
 from beeone_app.core.numbering import name_for
 
@@ -921,7 +922,7 @@ def _shipment_rows(organization, doc, counterparty, contract):
                 "item_description": filled.get("item_description"),
                 "uktzed_code": filled.get("uktzed_code"),
                 "exemption_code": filled.get("exemption_code"),
-                "uom": row.get("uom") if row.get("uom_doctype") in (None, "UOM") else None,
+                "uom": classifier_unit(row),
                 "qty": round(flt(row.qty) * ratio, 4),
                 # the price of the invoice is without VAT: a document with the prices with VAT gives base / qty (T-2564)
                 "price": round(full / flt(row.qty), 4) if flt(row.qty) else flt(row.price),

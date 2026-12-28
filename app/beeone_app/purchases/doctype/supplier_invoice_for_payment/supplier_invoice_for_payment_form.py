@@ -75,6 +75,13 @@ def on_change_qty(doc, row=None):
     _totals(doc)
 
 
+@on_change(DOCTYPE, "inventory.uom")
+def on_change_uom(doc, row=None):
+    if row is not None:
+        common.uom_changed(doc, row)
+    _totals(doc)
+
+
 @on_change(DOCTYPE, "inventory.price")
 def on_change_price(doc, row=None):
     if row is not None:

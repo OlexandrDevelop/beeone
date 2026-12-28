@@ -105,6 +105,7 @@ class Item(BeeOneCatalog):
                 frappe.throw(_("Код послуги має формат NN.NN.NN"))
         self.validate_type_option()
         self.validate_document_and_report_uom()
+        self.validate_base_uom()
         if self.item_type != "stock":
             # docs/номенклатура/номенклатура.md: for the types other than «Запас» the replenishment and write-off methods are empty
             self.replenishment_method = None
@@ -128,6 +129,21 @@ class Item(BeeOneCatalog):
         if not is_enabled("use_bundles"):
             frappe.throw(_("Тип „{0}“ недоступний: вимкнено відповідну опцію").format(_("Набір")))
 
+    def validate_base_uom(self):
+        """The registers keep the quantity in the base unit: it is fixed once the item is in a posted document."""
+        previous = self.get_doc_before_save()
+        if not previous or not previous.stock_uom or previous.stock_uom == self.stock_uom or frappe.flags.get("in_migration_utp"):
+            return
+        if frappe.db.exists("Item UOM", {"item": self.name, "uom": self.stock_uom}):
+            frappe.throw(_("Одиниця „{0}“ уже є упаковкою цієї номенклатури, вона не може стати базовою").format(self.stock_uom))
+        from beeone_app.products.units import posted_document_of
+
+        used = posted_document_of(self.name)
+        if used:
+            frappe.throw(
+                _("Базову одиницю не можна змінити: номенклатура використовується ({0}). Додайте іншу одиницю в розділі „Одиниці виміру“ з коефіцієнтом").format(used)
+            )
+
     def validate_document_and_report_uom(self):
         """«Одиниця для документів» / «Одиниця для звітів»: empty (the base unit) or an enabled packing of this item."""
         for field, label in (("document_uom", "Одиниця для документів"), ("report_uom", "Одиниця для звітів"), ("places_uom", "Одиниця місць")):
@@ -147,6 +163,8 @@ class Item(BeeOneCatalog):
 
     def set_uom_rows(self):
         self.set("uom_rows", [])
+        if self.stock_uom:  # the base unit is not an Item UOM: it is always shown as the first row, factor 1
+            self.append("uom_rows", {"is_base": 1, "uom": self.stock_uom, "conversion_factor": 1, "weight": self.weight})
         for packing in frappe.get_all(
             "Item UOM",
             filters={"item": self.name},
@@ -175,8 +193,9 @@ class Item(BeeOneCatalog):
         A row is never deleted: «Позначка на видалення» (`disabled`) of the Item UOM is the removal mark, so the references of
         documents, prices and barcodes stay valid.
         """
-        rows = list(self.get("uom_rows") or [])
-        for row in rows:
+        for row in list(self.get("uom_rows") or []):
+            if self.is_base_row(row):
+                continue
             if row.item_uom:
                 packing = frappe.get_doc("Item UOM", row.item_uom)
                 if packing.item != self.name:
@@ -195,9 +214,14 @@ class Item(BeeOneCatalog):
             if changed:
                 packing.flags.ignore_permissions = True
                 packing.save()
-        if rows:
-            frappe.db.delete("Item UOM Row", {"parent": self.name, "parenttype": "Item"})
-            self.set_uom_rows()
+        frappe.db.delete("Item UOM Row", {"parent": self.name, "parenttype": "Item"})
+        self.set_uom_rows()
+
+    def is_base_row(self, row):
+        """The shown base unit (also the one of a copied card, without the flag): it follows the field «Одиниця виміру»."""
+        return bool(row.is_base) or (
+            not row.item_uom and row.uom == self.stock_uom and abs(float(row.conversion_factor or 1) - 1) < 0.0005
+        )
 
     def on_trash(self):
         if frappe.db.exists("Item", {"parent_item": self.name}):

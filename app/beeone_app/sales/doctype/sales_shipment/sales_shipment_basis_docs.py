@@ -15,6 +15,7 @@ from decimal import Decimal
 
 import frappe
 
+from beeone_app.products.units import classifier_unit
 from beeone_app.sales.doctype.customer_order import pricing
 
 SHIPMENT = "Sales Shipment"
@@ -102,7 +103,7 @@ def tax_invoice_rows(shipment) -> list[dict]:
     return [
         {
             "item": row.get("item"),
-            "uom": row.get("uom") if row.get("uom_doctype") == "UOM" else None,
+            "uom": classifier_unit(row),
             "qty": row.get("qty"),
             "price": row.get("price"),
             "amount": row.get("amount"),

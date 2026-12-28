@@ -50,12 +50,10 @@ def on_change_uom(doc, row=None):
     if pricing._get(row, "uom_doctype") == "Item UOM" and pricing._get(row, "uom"):
         factor = pricing._dec(frappe.db.get_value("Item UOM", pricing._get(row, "uom"), "conversion_factor")) or factor
     pricing._set(row, "conversion_factor", float(factor))
-    if pricing._get(doc, "price_type"):
-        price, warning = pricing.price_for_row(doc, row)
-        if warning:
-            frappe.msgprint(warning, indicator="orange")
-    else:
-        price = float(pricing._round2(pricing._dec(pricing._get(row, "price")) * factor / old_factor))
+    # the price of the row follows the factor: a typed price is not lost; the register is read only for an empty price
+    price = float(pricing._round2(pricing._dec(pricing._get(row, "price")) * factor / old_factor))
+    if not price and pricing._get(doc, "price_type"):
+        price, _warning = pricing.price_for_row(doc, row)
     pricing._set(row, "price", price)
     pricing._set(row, "reserve", float(pricing._dec(pricing._get(row, "reserve")) * old_factor / factor))
     pricing.recalc_row(doc, row)
@@ -227,6 +225,12 @@ def table_for_item(item) -> str:
 @choice(DOCTYPE, "inventory.item", message="Номенклатура „{значення}“ не є товаром: послуги вносяться на вкладці „Послуги“")
 def goods_item_choice(doc, row=None):
     return {"item_type": ["in", list(GOODS_ITEM_TYPES)]}
+
+
+@choice(DOCTYPE, "inventory.uom")
+@choice(DOCTYPE, "services.uom")
+def uom_choice(doc, row=None):
+    return pricing.uom_filters(row)
 
 
 @choice(DOCTYPE, "services.item", message="Номенклатура „{значення}“ не є послугою: товари вносяться на вкладці „Товари“")

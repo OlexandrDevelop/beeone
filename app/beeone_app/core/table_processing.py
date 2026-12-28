@@ -262,15 +262,17 @@ def _fill_places_uom(doc, table, rows, params, child_meta):
         filters = {"item": row.item, "disabled": 0}
         if params.get("uom"):
             filters["uom"] = params["uom"]
-        packaging = frappe.db.get_value("Item UOM", filters, ["name", "conversion_factor"], as_dict=True, order_by="creation")
+        packaging = frappe.db.get_value("Item UOM", filters, ["name", "uom", "conversion_factor"], as_dict=True, order_by="creation")
         if not packaging:
             skipped.append(row.item)
             continue
         if child_meta.has_field("uom_doctype"):
             row.uom_doctype = "Item UOM"
-        row.uom = packaging.name
+            row.uom = packaging.name
+        else:
+            row.uom = packaging.uom
+        _recalc_row(doc, table, row, "uom")  # the handler scales the price by the old factor of the row
         row.conversion_factor = packaging.conversion_factor or 1
-        _recalc_row(doc, table, row, "uom")
     return [_("Немає упаковки для: {0}").format(", ".join(skipped))] if skipped else []
 
 

@@ -13,6 +13,7 @@ from decimal import Decimal
 import frappe
 from frappe.utils import flt
 
+from beeone_app.products.units import classifier_unit
 from beeone_app.sales.doctype.customer_order import customer_order_list as order_list
 from beeone_app.sales.doctype.customer_order import customer_order_orders_movements as movements
 from beeone_app.sales.doctype.customer_order import pricing
@@ -263,7 +264,7 @@ def make_piecework_order(source_name):
         for employee in employees:
             doc.append(
                 "works",
-                {"employee": employee, "item": work.item, "qty": qty, "uom": work.get("uom") if work.get("uom_doctype") == "UOM" else None, "conversion_factor": work.get("conversion_factor")},
+                {"employee": employee, "item": work.item, "qty": qty, "uom": classifier_unit(work), "conversion_factor": work.get("conversion_factor")},
             )
     if not doc.get("works"):
         frappe.throw(f"У замовленні „{order.name}“ немає робіт")

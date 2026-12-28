@@ -14,6 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from beeone_app.products.units import resolve, resolve_row
 from beeone_app.inventory.platform import PICKER_DOCTYPES, PURCHASE_PICKER_DOCTYPES
 
 LAST_GROUP_KEY = "picker_last_group"
@@ -687,6 +688,9 @@ def validate_selected(params, selected):
 
 def _same_row(meta, line, row):
     bin_name = bin_field(meta)
+    if meta.has_field("uom_doctype"):
+        unit = resolve(row.get("item"), row.get("uom"))
+        row = {**row, "uom": unit["uom"] if unit else row.get("uom")}
     return all(
         (line.get(f) or "") == (row.get(src) or "")
         for f, src in (("item", "item"), ("item_variant", "item_variant"), ("batch", "batch"), ("uom", "uom"))
@@ -730,9 +734,11 @@ def _fill_line(doc, line, row, meta, table=TABLE):
     has_price = meta.has_field(PRICE_COLUMN) and row.get(PRICE_COLUMN) is not None
     if meta.has_field("uom"):
         line.set("uom", row["uom"])
-        line.set("conversion_factor", row["conversion_factor"])
+        if meta.has_field("uom_doctype"):
+            resolve_row(line)  # the unit of the dialog is a classifier unit: the row holds the packing of the item
         if not has_price:
-            _run(caller, "uom", doc, line, table)
+            _run(caller, "uom", doc, line, table)  # reads the old factor from the row
+        line.set("conversion_factor", row["conversion_factor"])
     line.set(qty_field(meta), row["qty"])
     _run(caller, "qty", doc, line, table)
     if has_price:
