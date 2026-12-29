@@ -126,12 +126,10 @@ Item Variant,Характеристика номенклатури,Item Barcode
 Item Variant,Характеристика номенклатури,Item Bundle Item
 Item Variant,Характеристика номенклатури,Item Variant
 Item Variant,Характеристика номенклатури,Serial Number
-Item Variant Attribute,Значення властивості характеристики
 Variant Code,Код характеристики
 Variant Name,Найменування характеристики
 variant_code,Код характеристики
 variant_name,Найменування характеристики
-Attribute,Властивість
 Item Batch,Партія номенклатури
 Serial Number,Серійний номер,Serial Number
 Warranty Until,Гарантія до

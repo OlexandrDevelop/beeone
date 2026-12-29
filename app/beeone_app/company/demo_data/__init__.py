@@ -12,14 +12,14 @@ from frappe.utils import add_days, getdate, now_datetime, nowdate
 # T-2848: операція раніше за специфікацію, що її використовує (видалення — у зворотному порядку)
 # T-2796: видалення йде у зворотному порядку: журнал прийому → ліди → форми й підключення Meta → джерела
 CATALOGS = ["Contact Person", "Fixed Asset", "Lead Source", "Lead Stage", "Meta Lead Ads Settings", "Lead Capture Form", "Lead", "Lead Capture Log", "Resource Kind",
-    "Work Kind", "Enterprise Resource", "Operation", "Bill of Materials", "Planning Scenario", "Driver", "Vehicle", "Discount Type", "Discount Card Type", "Discount Card", "Item Barcode", "Fiscal Device Setting", "POS Register", "Item Category", "Counterparty Segment", "Additional Attribute Kind", "Item UOM", "Responsible Person", "Item Variant", "Item Batch", "Item Bundle", "Serial Number", "Storage Bin"]
+    "Work Kind", "Enterprise Resource", "Operation", "Bill of Materials", "Planning Scenario", "Driver", "Vehicle", "Discount Type", "Discount Card Type", "Discount Card", "Item Barcode", "Fiscal Device Setting", "POS Register", "Item Category", "Counterparty Segment", "Item UOM", "Responsible Person", "Item Variant", "Item Batch", "Item Bundle", "Serial Number", "Storage Bin"]
 DOCUMENTS = ["Task Entry", "CRM Event", "Budget", "Production Order", "Vacation", "Sick Leave", "Business Trip", "Payroll Statement", "Customer Order", "Supplier Order", "Stock Transfer", "Price Setting", "Asset Acquisition", "Staffing Table", "Vacation Schedule", "Payment Request", "Service Act"]
 
 
 # Можливості, які демонстрація вмикає: вся логіка розділів доступна без ручного налаштування.
 # Розсилки й банківський обмін лишаються вимкненими: вони потребують зовнішніх сервісів.
 OPTIONS_ON = ("use_budgeting", "use_payment_requests", "use_time_tracking", "use_piecework", "use_discounts",
-    "use_discount_cards", "use_segments", "use_additional_attributes", "use_acquiring", "use_multiple_uom", "use_bundles",
+    "use_discount_cards", "use_segments", "use_acquiring", "use_multiple_uom", "use_bundles",
     "use_item_variants", "use_batches", "use_serial_numbers", "use_storage_bins", "use_contracts", "use_order_scheme",
     "use_reservation", "use_commission_out", "use_commission_in", "use_automatic_discounts", "use_work_orders",
     "use_advance_holders", "use_cash_basis_reporting", "use_production", "use_delivery")
@@ -497,7 +497,6 @@ class Scenarios:
             self.insert("Item Category", category_name=title)
             self.insert("Counterparty Segment", segment_name=f"Покупці: {title}", segment_kind="static",
                 members=[{"counterparty": p.name} for p in d.customers])
-            self.insert("Additional Attribute Kind", title=f"Характеристики: {title}", scope="item", value_types=[{"value_type": "Data"}])
         pack = frappe.db.get_value("UOM", {"uom_name": "Пакування 6 шт."}, "name") or self.insert(
             "UOM", uom_name="Пакування 6 шт.", symbol="уп6", is_integer=1).name
         for i, item in enumerate(d.items):

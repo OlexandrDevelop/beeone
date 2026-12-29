@@ -61,11 +61,6 @@ class TestTaxesWithBudgetSettlement(CashForecastCase):
 class TestAggregatesWithoutStringFunctions(CashForecastCase):
     """The other calls with string aggregates in the fields fail the same way; they use the dict syntax now."""
 
-    def test_attribute_counts(self):
-        from beeone_app.company.doctype.additional_attribute.additional_attribute import get_attributes_counts
-
-        self.assertEqual(get_attributes_counts(["T2811-none"]), {"T2811-none": 0})
-
     def test_cash_book_last_sheet(self):
         from beeone_app.money.report.cash_book.cash_book import last_printed_sheet
 

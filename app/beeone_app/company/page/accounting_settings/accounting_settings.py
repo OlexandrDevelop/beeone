@@ -20,7 +20,6 @@ PAGE_LAYOUT = [
             {"fieldname": 'use_multiple_organizations', "label": 'Облік за кількома організаціями', "kind": 'check'},
             {"fieldname": 'use_multi_currency', "label": 'Облік у валютах', "kind": 'check'},
             {"fieldname": 'use_contracts', "label": 'Облік за договорами', "kind": 'check'},
-            {"fieldname": 'use_additional_attributes', "label": 'Додаткові реквізити і відомості', "kind": 'check'},
             {"fieldname": 'restrict_counterparty_access', "label": 'Обмежувати доступ до контрагентів', "kind": 'check'},
             {"fieldname": 'allow_posted_edit', "label": 'Дозволити редагування проведених документів', "kind": 'check'},
             {"fieldname": 'accounting_currency', "label": 'Валюта обліку', "kind": 'link'},

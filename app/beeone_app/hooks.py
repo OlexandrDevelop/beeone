@@ -20,7 +20,6 @@ before_tests = "beeone_app.tests.bootstrap.before_tests"
 after_install = [
     "beeone_app.core.install.after_install",
     "beeone_app.company.data.ensure_predefined_business_units",
-    "beeone_app.company.setup.attribute_sets.ensure_common_sets",
 ]
 
 
@@ -187,7 +186,7 @@ after_migrate = "beeone_app.hooks.run_after_migrate"
 
 boot_session = "beeone_app.core.platform.boot_session"
 
-app_include_js = ["/assets/beeone_app/js/beeone_forms.js", "/assets/beeone_app/js/beeone_units.js", "/assets/beeone_app/js/beeone_form_layout.js", "/assets/beeone_app/js/beeone_settings_client.js", "/assets/beeone_app/js/beeone_print.js", "/assets/beeone_app/js/beeone_attributes.js", "/assets/beeone_app/js/beeone_options.js"]
+app_include_js = ["/assets/beeone_app/js/beeone_forms.js", "/assets/beeone_app/js/beeone_units.js", "/assets/beeone_app/js/beeone_form_layout.js", "/assets/beeone_app/js/beeone_settings_client.js", "/assets/beeone_app/js/beeone_print.js", "/assets/beeone_app/js/beeone_options.js"]
 
 # BeeOne hooks mapped through beeone_app.core.platform
 beeone_posted_editable = _hf_platform.get_posted_editable()
@@ -511,9 +510,6 @@ jinja = {
     ],
 }
 
-# KOM-144: Additional Attribute Kind picker («title (scope)», scope of the opener, no disabled)
-standard_queries = {**globals().get("standard_queries", {}), "Additional Attribute Kind": "beeone_app.company.doctype.additional_attribute_kind.additional_attribute_kind.search_link"}
-
 # GRO-116: context of the print form «Прибутковий касовий ордер (КО-1)»
 jinja = {
     **globals().get("jinja", {}),
@@ -701,9 +697,6 @@ jinja = {
         "beeone_app.payroll.print_format.personnel_forms.employee_personal_card_context",
     ],
 }
-
-# the service value type «Значення зі списку» of additional attribute kinds (beeone_app.company.attributes.LIST_TYPE, KOM-142/143)
-characteristic_service_value_types = {"Additional Attribute Kind": ["List"]}
 
 # the states of «Медове стикування» (MEDoc Document State) link the documents: deleting a document (an imported draft
 # from M.E.Doc too) is not blocked by them (docs/звітність/медове-стикування.md)

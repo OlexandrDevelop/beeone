@@ -129,6 +129,9 @@ def on_copy_counterparty(doc, source):
     _set(doc, "lead_source", None)
     _set(doc, "main_bank_account", None)
     _set(doc, "main_contract", None)
+    # the contact persons and the bank accounts belong to the source: they are not copied
+    _set(doc, "contact_rows", [])
+    _set(doc, "account_rows", [])
     # KNT-038: all rows of the source are copied; the main values are recomputed on save
     if not int(_get(source, "is_group", 0) or 0):
         rows = _copy_rows(_get(source, "name"))

@@ -520,7 +520,11 @@ frappe.provide("beeone.form");
 		const visible = [];
 		spec.groups.forEach((g) => {
 			const fs = g.fields.map((n) => frm.fields_dict[n]).filter(Boolean);
-			const shown = (g.tables && g.tables.length) || fs.some((f) => !f.$wrapper.hasClass("hide-control") && f.$wrapper.css("display") !== "none");
+			// a field or a table hidden by its depends_on does not keep the tab (the condition itself: the class comes later)
+			const on = (f) => f && !f.df.hidden && !(f.df.depends_on && !frm.layout.evaluate_depends_on_value(f.df.depends_on));
+			const shown =
+				(g.tables || []).some((n) => on(frm.fields_dict[n])) ||
+				fs.some((f) => on(f) && !f.$wrapper.hasClass("hide-control") && f.$wrapper.css("display") !== "none");
 			const bad = tried && fs.some((f) => f.df.reqd && !f.$wrapper.hasClass("hide-control") && (frm.doc[f.df.fieldname] == null || frm.doc[f.df.fieldname] === ""));
 			const $t = $w.find(`.bf-main > .bf-tabs .bf-tab[data-grp="${g.key}"]`);
 			$t.prop("hidden", !shown).toggleClass("has-error", !!bad);

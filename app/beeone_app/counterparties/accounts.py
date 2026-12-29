@@ -15,4 +15,4 @@ def on_account_added(account, method=None):
         return
     if frappe.db.get_value("Counterparty", account.owner, "main_bank_account"):
         return
-    frappe.db.set_value("Counterparty", account.owner, "main_bank_account", account.name)
+    frappe.db.set_value("Counterparty", account.owner, "main_bank_account", account.name, update_modified=False)  # an open card stays savable

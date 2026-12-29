@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 
 from beeone_app.core.catalog import BeeOneCatalog
-from beeone_app.counterparties import roles, usage
+from beeone_app.counterparties import card_rows, roles, usage
 from beeone_app.counterparties.access import allowed_access_groups, can_change_access_group
 from beeone_app.counterparties.codes import check_codes, code_warnings, own_organization_of
 from beeone_app.counterparties.contact_info import delete_contact_info, save_owner_contact_info
@@ -24,6 +24,27 @@ class Counterparty(BeeOneCatalog):
     @own_organization.setter
     def own_organization(self, value):
         """Virtual field: a written value is ignored, it is always calculated."""
+
+    # The table parts «Контактні особи» and «Банківські рахунки»: records of their own catalogs shown as rows (card_rows.py)
+    @property
+    def contact_rows(self):
+        return card_rows.rows(self, card_rows.CONTACTS)
+
+    @property
+    def account_rows(self):
+        return card_rows.rows(self, card_rows.ACCOUNTS)
+
+    @property
+    def card_rows_state(self):
+        return card_rows.state(self)
+
+    @card_rows_state.setter
+    def card_rows_state(self, value):
+        """Virtual field: what the form brings back is read from the values of the document by card_rows.collect."""
+
+    def onload(self):
+        if not self.is_group:
+            self.set_onload("card_rows", card_rows.rights())
 
     def autoname(self):
         # A code typed by a user without the right is ignored on the first write
@@ -47,6 +68,7 @@ class Counterparty(BeeOneCatalog):
         self._check_responsible()
         self._check_codes()
         self._check_commission_flags()
+        card_rows.collect(self)
         super().validate()
 
     def _check_commission_flags(self):
@@ -181,6 +203,7 @@ class Counterparty(BeeOneCatalog):
     def on_update(self):
         # `contact_info` is a transient set of rows (None keeps the stored rows)
         save_owner_contact_info(self, "counterparty")
+        card_rows.write(self)
 
     def _stored_predefined_id(self):
         if self.is_new():

@@ -216,7 +216,7 @@ class TestKom014ResponsiblePerson(BeeOneTestCase):
 
         self.assertIn(DOCTYPE, [name(i) for i in DESK["company"]])
         self.assertNotIn(DOCTYPE, CHANGE_LOG)
-        for existing in ("Additional Attribute Kind", "Numbering Setting", "User Default"):
+        for existing in ("Numbering Setting", "User Default"):
             self.assertIn(existing, [name(i) for i in DESK["company"]])
 
         from beeone_app.core.desk import get_desk_sections

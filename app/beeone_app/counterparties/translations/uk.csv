@@ -186,7 +186,6 @@ Export to PDF,Вивантажити в PDF
 all,І,Counterparty Segment
 Contracts,Договори
 Contact Persons,Контактні особи
-Object Attribute Value,Значення додаткового реквізиту
 counterparty_dossier,Досьє контрагента
 contract,Валюта договору,counterparties
 Payment Terms,Умови оплати
@@ -220,3 +219,6 @@ The first VAT event is counted per order of the contract,"Перша подія 
 Deletion Mark,Позначка на видалення,Counterparty
 Is Group,Це група,Counterparty
 Parent Counterparty,Батьківська група,Counterparty
+Counterparty Contact Row,Контактна особа контрагента (рядок)
+Counterparty Account Row,Банківський рахунок контрагента (рядок)
+Card Rows State,Стан рядків картки

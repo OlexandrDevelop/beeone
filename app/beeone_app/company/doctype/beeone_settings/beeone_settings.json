@@ -10,7 +10,6 @@
   "use_multiple_organizations",
   "use_multi_currency",
   "use_contracts",
-  "use_additional_attributes",
   "restrict_counterparty_access",
   "allow_posted_edit",
   "accounting_currency",
@@ -108,12 +107,6 @@
    "fieldname": "use_contracts",
    "fieldtype": "Check",
    "label": "Облік за договорами",
-   "default": "0"
-  },
-  {
-   "fieldname": "use_additional_attributes",
-   "fieldtype": "Check",
-   "label": "Додаткові реквізити і відомості",
    "default": "0"
   },
   {

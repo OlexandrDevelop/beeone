@@ -324,7 +324,7 @@ class TestKom016UserDefault(BeeOneTestCase):
 
         entries = [(i if isinstance(i, str) else (i.get("doctype") or i.get("target"))) for i in DESK["company"]]
         self.assertIn(DOCTYPE, entries)
-        for existing in ("Additional Attribute Kind", "Additional Attribute", "Numbering Setting"):
+        for existing in ("Responsible Person", "Numbering Setting"):
             self.assertIn(existing, entries)
 
         from beeone_app.core.desk import get_desk_sections

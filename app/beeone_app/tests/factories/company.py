@@ -217,60 +217,6 @@ def _kved_section():
     return frappe.get_doc({"doctype": "Economic Activity", "code": letter, "title": f"Секція {letter}", "is_group": 1}).insert(ignore_permissions=True).name
 
 
-def make_additional_attribute_kind(code: Optional[str] = None, **values):
-    """Створює вид додаткового реквізиту (Additional Attribute Kind) і повертає збережений документ."""
-    if not frappe.has_permission("Additional Attribute Kind", "create"):
-        raise builtins.PermissionError("Not permitted to create Additional Attribute Kind")
-
-    try:
-        from beeone_app.company.doctype.additional_attribute_kind.additional_attribute_kind import (
-            ensure_characteristic_chart,
-        )
-
-        ensure_characteristic_chart()
-    except Exception:
-        pass
-
-    defaults = {
-        "doctype": "Additional Attribute Kind",
-        "scope": "item",
-        "title": values.get("title") or f"Attribute {make_tag(6)}",
-        "value_types": [{"value_type": "Data"}],
-    }
-    if code:
-        defaults["code"] = code
-    defaults.update(values)
-    from beeone_app.company.attributes import SCOPE_OPTIONS
-
-    # a scope tied to a functional option is chosen only with the option on (KOM-011)
-    if defaults["scope"] in SCOPE_OPTIONS:
-        enable_options(SCOPE_OPTIONS[defaults["scope"]])
-    doc = frappe.get_doc(defaults)
-    doc.insert(ignore_permissions=True)
-    return doc
-
-
-def make_additional_attribute(kinds=None, **values):
-    """Створює набір додаткових реквізитів (Additional Attribute); kinds — види (документи або імена)."""
-    if not frappe.has_permission("Additional Attribute", "create"):
-        raise builtins.PermissionError("Not permitted to create Additional Attribute")
-
-    defaults = {
-        "doctype": "Additional Attribute",
-        "scope": "item",
-        "title": f"Набір {make_tag(6)}",
-    }
-    defaults.update(values)
-    if "attributes" not in defaults:
-        defaults["attributes"] = [
-            {"attribute_kind": getattr(k, "name", k)} for k in (kinds or [])
-        ]
-    doc = frappe.get_doc(defaults)
-    doc.insert(ignore_permissions=True)
-    return doc
-
-
-
 def make_numbering_setting(**values):
     """Створює правило нумерації для тестового DocType 'HF Test Numbered Doc' (унікальна область)."""
     if not frappe.has_permission("Numbering Setting", "create"):

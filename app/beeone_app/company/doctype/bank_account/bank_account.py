@@ -26,6 +26,8 @@ REQUIRED = (
 )
 ACCOUNTING_ROLES = {"Бухгалтер-обліковець", "Керівник", "Адміністратор"}
 COUNTERPARTY_CREATE_ROLES = ACCOUNTING_ROLES | {"Менеджер з продажу", "Закупівельник"}
+# the owner naming the account its main one is not a use in documents: the details of a new main account can be corrected
+OWNERS = tuple(OWNER_DOCTYPES.values())
 SPACES = re.compile(r"[\s\u00a0\u202f]+")
 IBAN_FORMAT = re.compile(r"^[A-Z]{2}\d{2}[A-Z0-9]+$")
 
@@ -45,7 +47,7 @@ class BankAccount(BeeOneCatalog):
 
     def onload(self):
         from beeone_app.company.settings import is_enabled
-        self.set_onload("is_used", bool(self.name) and is_used(self.doctype, self.name))
+        self.set_onload("is_used", bool(self.name) and is_used(self.doctype, self.name, ignore=OWNERS))
         self.set_onload("is_main", self._is_main())
         self.set_onload("use_multiple_organizations", 1 if is_enabled("use_multiple_organizations") else 0)
         self.set_onload("use_multi_currency", 1 if is_enabled("use_multi_currency") else 0)
@@ -130,7 +132,7 @@ class BankAccount(BeeOneCatalog):
     def _check_locks(self):
         """Owner type, owner, currency, IBAN and bank of a used account (documents or register movements) are fixed (KOM-093)."""
         stored = self._stored("owner_type", "owner", "currency", "iban", "bank")
-        if not stored or not (is_used(self.doctype, self.name) or has_cash_movements("bank", self.name)):
+        if not stored or not (is_used(self.doctype, self.name, ignore=OWNERS) or has_cash_movements("bank", self.name)):
             return
         if stored.owner_type != self.owner_type or stored.owner != self.owner:
             frappe.throw(_("Власника рахунку не можна змінити: рахунок використано в документах"))
@@ -207,7 +209,7 @@ class BankAccount(BeeOneCatalog):
 
         found = main_owner_doctypes(self)
         if found:
-            frappe.db.set_value(found[0], found[1], "main_bank_account", None)
+            frappe.db.set_value(found[0], found[1], "main_bank_account", None, update_modified=False)
 
     def _normalize_iban(self):
         if self.iban:

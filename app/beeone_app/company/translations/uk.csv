@@ -47,8 +47,6 @@ quarter,Квартал,Accounting Policy
 year,Рік,company
 item,Номенклатура
 item_variant,Характеристика
-contract,Договір контрагента,Additional Attribute
-contract,Договір контрагента,Additional Attribute Kind
 document,Документ
 Legal Entity,Юридична особа
 Individual Entrepreneur,ФОП
@@ -86,8 +84,6 @@ Main Unit Gender,Рід основної одиниці
 Fraction Forms,Форми дробової частини
 Fraction Gender,Рід дробової частини
 Comment,Коментар
-Deletion Mark,Позначка на видалення,Additional Attribute
-Deletion Mark,Позначка на видалення,Additional Attribute Kind
 Deletion Mark,Позначка на видалення,Bank
 Deletion Mark,Позначка на видалення,Bank Account
 Deletion Mark,Позначка на видалення,Business Unit
@@ -132,8 +128,6 @@ Company,Компанія
 Left,Лівий
 Right,Правий
 Old Parent,Попередній батьківський елемент
-Additional Attribute Kind,Види додаткових реквізитів
-Additional Attribute Kind List Value,Значення додаткового реквізиту зі списку
 Code,Код
 Scope,Область застосування
 Hint,Підказка
@@ -164,10 +158,6 @@ Signature Image,Факсиміле підпису керівника
 Activity Start Date,Дата початку діяльності
 Registration Date,Дата державної реєстрації
 Main KVED,Основний КВЕД
-Additional Attribute,Додаткові реквізити і відомості
-Additional Attribute Item,Реквізити набору
-Attributes,Реквізити
-Attribute Kind,Вид реквізиту
 Required in Set,Обов'язковий у наборі
 Read Only,Тільки перегляд
 Section,Розділ
@@ -194,7 +184,6 @@ BeeOne Settings,Налаштування BeeOne
 Облік за кількома організаціями,Облік за кількома організаціями
 Облік у валютах,Облік у валютах
 Облік за договорами,Облік за договорами
-Додаткові реквізити і відомості,Додаткові реквізити і відомості
 Обмежувати доступ до контрагентів,Обмежувати доступ до контрагентів
 Дозволити редагування проведених документів,Дозволити редагування проведених документів
 Валюта обліку,Валюта обліку
@@ -569,7 +558,6 @@ Open,Відкрити,company
 Responsible Persons,Відповідальні особи
 Responsible Persons List,Відповідальні особи
 Accounting Policy Records,Записи облікової політики
-Additional Attributes,Додаткові реквізити
 Bank Accounts,Банківські рахунки
 Cash Boxes,Каси
 Current Tax System,Поточна система оподаткування
@@ -708,9 +696,7 @@ Document type is not set,Вид документа не вказано
 Вид „{0}“ уже є в наборі,Вид „{0}“ уже є в наборі
 Не заповнено поле „Вид реквізиту“,Не заповнено поле „Вид реквізиту“
 Вид „{значення}“ недоступний для вибору,Вид „{значення}“ недоступний для вибору
-Додаткові реквізити,Додаткові реквізити
 Додатково,Додатково
-Attributes Count,Кількість реквізитів
 Pick Kinds,Підбір видів
 Added: {0},Додано: {0}
 Не заповнено додатковий реквізит „{0}“,Не заповнено додатковий реквізит „{0}“

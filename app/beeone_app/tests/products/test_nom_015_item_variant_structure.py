@@ -9,7 +9,6 @@ Sections:
 - «Структура»: без ієрархії; власник — рівно одне з item / item_category; код Рядок(11) автоматичний унікальний;
   найменування Рядок(150) унікальне в межах власника; подання в посиланнях — variant_name.
 - «Поля» і «Табличні частини»: variant_code, item, item_category, variant_name, description, disabled;
-  ТЧ «Значення властивостей» (attributes): attribute, value.
 - «Поведінка полів» і «Перевірки при записі»: повідомлення про помилки.
 - «Права»: Керівник, Менеджер з продажу, Закупівельник, Комірник — читання, створення, зміна;
   Касир, Бухгалтер — читання; інші — немає.
@@ -17,15 +16,13 @@ Sections:
 Defect notice:
 Task spec tasks/номенклатура/NOM-015-характеристики-структура.md («Що зробити», пп. 2–3) contradicts the docs:
 1. Spec fields item/title/article/comment/deletion_mark; docs «Поля»: variant_code, item, item_category,
-   variant_name, description, disabled (+ ТЧ attributes). Docs «Відкриті питання»: власного артикулу немає.
+   variant_name, description, disabled. Docs «Відкриті питання»: власного артикулу немає.
 2. Spec title_field = title; docs «Структура»: подання в посиланнях — variant_name.
 3. Spec makes item mandatory; docs: item або item_category — рівно одне.
 4. Spec has no rights section details; docs «Права» list the exact roles above.
 Team Lead decision: tests follow the docs. Deferred (no tests or stubs, dependencies do not exist yet):
-- «після першого використання» owner/attribute lock (documents, registers, barcodes);
-- ТЧ «Властивості характеристик» категорії: auto-filled rows, «не передбачена категорією», обов'язковість значення;
-- type check of value against the attribute kind («не відповідає типу властивості»);
-- warning «Характеристика з такими значеннями вже існує»; deletion of a used variant (адміністрування).
+- «після першого використання» owner lock (documents, registers, barcodes);
+- deletion of a used variant (адміністрування).
 """
 
 import csv
@@ -82,11 +79,6 @@ class TestNom015ItemVariantStructure(BeeOneTestCase):
                     translations[row[0].strip()] = row[1].strip()
         return translations
 
-    def _kind(self):
-        from beeone_app.tests.factories.company import make_additional_attribute_kind
-
-        return make_additional_attribute_kind(scope="item_variant")
-
     def _item(self):
         from beeone_app.tests.factories.products import make_item
 
@@ -120,7 +112,7 @@ class TestNom015ItemVariantStructure(BeeOneTestCase):
         fields = self._fields()
         for bad in DEFECTIVE_FIELDS:
             self.assertNotIn(bad, fields, f"Field '{bad}' is not in docs «Поля»")
-        for name in ("variant_code", "item", "item_category", "variant_name", "description", "disabled", "attributes"):
+        for name in ("variant_code", "item", "item_category", "variant_name", "description", "disabled"):
             self.assertIn(name, fields, f"Field '{name}' must exist per docs «Поля»")
 
     def test_field_types_and_properties(self):
@@ -147,22 +139,7 @@ class TestNom015ItemVariantStructure(BeeOneTestCase):
         self.assertIn(f["description"]["fieldtype"], ("Text", "Small Text", "Long Text"))
         self.assertFalse(bool(f["description"].get("reqd")))
         self.assertEqual(f["disabled"]["fieldtype"], "Check")
-
-        self.assertEqual(f["attributes"]["fieldtype"], "Table")
-
-    def test_attributes_child_table(self):
-        """ТЧ «Значення властивостей»: рядок із властивістю (вид додаткового реквізиту) і значенням."""
-        child_name = self._fields()["attributes"]["options"]
-        self.assertTrue(child_name)
-        child = self._doctype_json(frappe.scrub(child_name))
-        self.assertTrue(bool(child.get("istable")))
-        rows = {f["fieldname"]: f for f in child.get("fields", []) if f.get("fieldname")}
-        self.assertIn("attribute", rows)
-        self.assertEqual(rows["attribute"]["fieldtype"], "Link")
-        self.assertEqual(rows["attribute"]["options"], "Additional Attribute Kind")
-        self.assertTrue(bool(rows["attribute"].get("reqd")))
-        self.assertIn("value", rows)
-        self.assertFalse(bool(rows["value"].get("reqd")), "обов'язковість значення залежить від категорії")
+        self.assertFalse([n for n, x in f.items() if x["fieldtype"] == "Table"], "table parts were removed with the additional attributes")
 
     def test_title_and_search_settings(self):
         """title_field = variant_name; пошук за найменуванням."""
@@ -286,11 +263,10 @@ class TestNom015ItemVariantStructure(BeeOneTestCase):
         self.assertEqual(int(copy.disabled or 0), 0)
 
     def test_defaults(self):
-        """Позначка вимкнена, ТЧ порожня."""
+        """Позначка вимкнена."""
         self._require_doctype()
         doc = frappe.new_doc("Item Variant")
         self.assertEqual(int(doc.disabled or 0), 0)
-        self.assertEqual(len(doc.get("attributes") or []), 0)
 
     def test_exactly_one_owner(self):
         """Власник рівно один: ні item, ні item_category — помилка; обидва — теж."""
@@ -341,7 +317,7 @@ class TestNom015ItemVariantStructure(BeeOneTestCase):
                 frappe.get_doc(self._values(**{field: bad})).insert(ignore_permissions=True)
 
     def test_name_required(self):
-        """Порожнє найменування без значень властивостей не зберігається."""
+        """Порожнє найменування не зберігається."""
         self._require_doctype()
         values = self._values()
         values.pop("variant_name")
@@ -374,43 +350,6 @@ class TestNom015ItemVariantStructure(BeeOneTestCase):
         first.save(ignore_permissions=True)
         second = self._insert(item=item.name, variant_name=name)
         self.assertEqual(second.variant_name, name)
-
-    def test_attribute_rows_and_auto_name(self):
-        """Порожнє найменування формується зі значень властивостей через «, » у порядку рядків."""
-        color, size = self._kind(), self._kind()
-        doc = self._insert(
-            variant_name=None,
-            attributes=[
-                {"attribute": color.name, "value": "Червоний"},
-                {"attribute": size.name, "value": "XL"},
-            ],
-        )
-        self.assertEqual(doc.variant_name, "Червоний, XL")
-        saved = frappe.get_doc("Item Variant", doc.name)
-        self.assertEqual([r.attribute for r in saved.attributes], [color.name, size.name])
-        self.assertEqual([r.idx for r in saved.attributes], [1, 2])
-
-    def test_explicit_name_is_kept(self):
-        """Задане вручну найменування не перезаписується значеннями властивостей."""
-        kind = self._kind()
-        name = f"Власна {make_tag()}"
-        doc = self._insert(variant_name=name, attributes=[{"attribute": kind.name, "value": "Зелений"}])
-        self.assertEqual(frappe.db.get_value("Item Variant", doc.name, "variant_name"), name)
-
-    def test_duplicate_attribute_rejected(self):
-        """Властивість у ТЧ не повторюється."""
-        kind = self._kind()
-        self._assert_invalid(
-            "повторюється",
-            self._insert,
-            attributes=[{"attribute": kind.name, "value": "S"}, {"attribute": kind.name, "value": "M"}],
-        )
-
-    def test_attribute_required_in_row(self):
-        """Рядок ТЧ без властивості не зберігається."""
-        self._require_doctype()
-        with self.assertRaises((frappe.ValidationError, frappe.MandatoryError)):
-            frappe.get_doc(self._values(attributes=[{"value": "S"}])).insert(ignore_permissions=True)
 
     # ---------- cascade ----------
 

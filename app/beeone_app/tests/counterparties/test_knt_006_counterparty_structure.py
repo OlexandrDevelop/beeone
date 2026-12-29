@@ -94,9 +94,10 @@ class TestKnt006CounterpartyStructure(BeeOneTestCase):
         self.assertIn("is_group", fields)
         self.assertIn("parent_counterparty", fields)
         self.assertTrue(meta.get("has_groups") or meta.get("is_tree"))
-        # the only table part: «Додаткові реквізити» (docs/компанія/додаткові-реквізити.md)
+        # «Контактні особи» and «Банківські рахунки» are views of their catalogs (counterparties/card_rows.py)
         tables = {n: f.get("options") for n, f in fields.items() if f.get("fieldtype") == "Table"}
-        self.assertEqual(tables, {"attribute_values": "Object Attribute Value"})
+        self.assertEqual(tables, {"contact_rows": "Counterparty Contact Row", "account_rows": "Counterparty Account Row"})
+        self.assertTrue(all(fields[n].get("is_virtual") for n in tables))
         self.assertNotIn("owner_field", meta)
 
     def test_kind_options(self):

@@ -2,22 +2,8 @@
 // License: MIT. See LICENSE
 
 // Форма елемента контрагента (KNT-050): шапка — найменування, вид, ознаки.
-// Вкладки (Основне, Договори, Контактні особи, Банківські рахунки, Додатково) — розмітка доктайпу.
+// Вкладки (Основне, Договори, Контактні особи, Банківські рахунки, Додатково) — розмітка доктайпу й `CARD_TABS`.
 // Кнопки: «Записати і закрити», «Досьє», «Створити на підставі», «Створити договір».
-// Lists of the tabs «Контактні особи», «Банківські рахунки»: records of the counterparty with links.
-function render_related(frm, fieldname, doctype, fields, title_field, filters) {
-	const wrapper = frm.fields_dict[fieldname] && frm.fields_dict[fieldname].$wrapper;
-	if (!wrapper) return;
-	if (frm.is_new()) return wrapper.html("");
-	frappe.db.get_list(doctype, { filters, fields, order_by: "creation asc", limit: 100 }).then((rows) => {
-		const items = rows.map((r) => {
-			const title = frappe.utils.escape_html(r[title_field] || r.name);
-			return `<li><a href="${frappe.utils.get_form_link(doctype, r.name)}">${title}</a></li>`;
-		});
-		wrapper.html(`<ul class="list-unstyled">${items.join("")}</ul>`);
-	});
-}
-
 // The label of `edrpou` follows the kind (docs/контрагенти/контрагенти.md): «Код ЄДРПОУ» for a legal entity, «РНОКПП» for the rest.
 function set_code_label(frm) {
 	const label = frm.doc.counterparty_kind === "legal_entity" ? __("Код ЄДРПОУ") : __("РНОКПП");
@@ -45,7 +31,111 @@ beeone.form.COMMANDS.Counterparty = [
 	},
 ];
 
+// ---------------------------------------------------------------- таблиці «Контактні особи» і «Банківські рахунки»
+// Звичайні табличні частини картки (docs/контрагенти/контрагенти.md, «Таблиці «Контактні особи» і «Банківські рахунки»»): записуються
+// разом з карткою. Дані лишаються в довідниках «Контактні особи» і «Банківські рахунки» (beeone_app.counterparties.card_rows), тому
+// для платформи поля розрахункові; тут вони позначаються звичайними, щоб таблиці можна було редагувати.
+const CARD_TABS = [
+	{ key: "contacts", label: "Contact Persons", fields: [], tables: ["contact_rows"] },
+	{ key: "accounts", label: "Bank Accounts", fields: [], tables: ["account_rows"] },
+];
+const CARD_ROWS = ["contact_rows", "account_rows"];
+CARD_ROWS.forEach((field) => {
+	const df = frappe.meta.docfield_map.Counterparty[field];
+	if (df) df.is_virtual = 0;
+});
+
+function card_rows_refresh(frm) {
+	if (frm.doc.is_group) return;
+	const rights = (frm.doc.__onload || {}).card_rows || {};
+	CARD_ROWS.forEach((field) => {
+		const control = frm.fields_dict[field];
+		if (!control || !control.grid) return;
+		const r = rights[field] || { create: 1, write: 1, remove: 1 };
+		const df = control.df;
+		df.is_virtual = 0;
+		df.read_only = r.write || r.create ? 0 : 1;
+		df.cannot_add_rows = r.create ? 0 : 1;
+		df.cannot_delete_rows = r.remove ? 0 : 1;
+		control.grid.display_status = ""; // the first drawing, still as a computed field, left "Read" here and the control keeps to it
+		control.refresh();
+	});
+}
+
+const other_rows = (frm, row) => (frm.doc[row.parentfield] || []).filter((r) => r.name !== row.name);
+
+// one row of the table is the main one
+function single_main(frm, row) {
+	if (!row.is_main) return;
+	other_rows(frm, row).forEach((r) => r.is_main && frappe.model.set_value(r.doctype, r.name, "is_main", 0));
+}
+
+function open_record(row, doctype) {
+	if (row.__islocal) return frappe.show_alert({ message: __("Спершу запишіть картку контрагента"), indicator: "orange" });
+	return frappe.set_route("Form", doctype, row.name);
+}
+
+// «＋ особа», «＋ рахунок» of the panel at the right: a new row of the table
+function add_card_row(frm, key) {
+	const tab = CARD_TABS.find((t) => t.key === key);
+	const grid = frm.fields_dict[tab.tables[0]].grid;
+	beeone.form.show_group(frm, key);
+	beeone.form.add_row(frm, grid);
+	grid.wrapper[0].scrollIntoView({ block: "center" });
+}
+
+frappe.ui.form.on("Counterparty Contact Row", {
+	contact_rows_add(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!other_rows(frm, row).length) frappe.model.set_value(cdt, cdn, "is_main", 1);
+	},
+	is_main: (frm, cdt, cdn) => single_main(frm, locals[cdt][cdn]),
+	open_card: (frm, cdt, cdn) => open_record(locals[cdt][cdn], "Contact Person"),
+});
+
+frappe.ui.form.on("Counterparty Account Row", {
+	account_rows_add(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!other_rows(frm, row).length) frappe.model.set_value(cdt, cdn, "is_main", 1);
+	},
+	account_rows_remove(frm) {
+		const main = frm.doc.main_bank_account;
+		if (main && !(frm.doc.account_rows || []).some((r) => r.name === main)) frm.set_value("main_bank_account", null);
+	},
+	iban(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		const iban = (row.iban || "").replace(/\s+/g, "").toUpperCase();
+		if (iban !== (row.iban || "")) return frappe.model.set_value(cdt, cdn, "iban", iban);
+		if (!/^UA\d{2}[A-Z0-9]{25}$/.test(iban)) return;
+		return frappe.xcall("beeone_app.counterparties.card_rows.bank_of", { iban }).then((bank) => {
+			if (bank && locals[cdt][cdn] && row.iban === iban && row.bank !== bank) frappe.model.set_value(cdt, cdn, "bank", bank);
+		});
+	},
+	is_closed(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		frappe.model.set_value(cdt, cdn, "closing_date", row.is_closed ? row.closing_date || frappe.datetime.get_today() : null);
+	},
+	is_main(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		single_main(frm, row);
+		// the field «Основний банківський рахунок» follows the table; a row not saved yet becomes main on the server
+		const main = (frm.doc.account_rows || []).find((r) => r.is_main);
+		const name = main && !main.__islocal ? main.name : null;
+		if ((frm.doc.main_bank_account || null) !== name) frm.set_value("main_bank_account", name);
+	},
+	open_card: (frm, cdt, cdn) => open_record(locals[cdt][cdn], "Bank Account"),
+});
+
 frappe.ui.form.on("Counterparty", {
+	main_bank_account(frm) {
+		const main = frm.doc.main_bank_account;
+		if (!main) return;
+		(frm.doc.account_rows || []).forEach((r) => {
+			const on = r.name === main ? 1 : 0;
+			if (cint(r.is_main) !== on) frappe.model.set_value(r.doctype, r.name, "is_main", on);
+		});
+	},
+
 	counterparty_kind(frm) {
 		set_code_label(frm);
 	},
@@ -54,6 +144,11 @@ frappe.ui.form.on("Counterparty", {
 		// docs/контрагенти/контрагенти.md, «Форми»: these fields stay above the five tabs.
 		const spec = beeone.form.auto_spec(frm.doctype);
 		spec.header_fields = ["counterparty_name", "counterparty_kind", "is_customer", "is_supplier", "is_other_party"];
+		// the table parts «Контактні особи» and «Банківські рахунки» stand in their own tabs, after «Договори»
+		if (!spec.groups.some((g) => g.key === "contacts")) {
+			const more = spec.groups.findIndex((g) => g.key === "more");
+			spec.groups.splice(more < 0 ? spec.groups.length : more, 0, ...CARD_TABS);
+		}
 		beeone.form.LAYOUTS[frm.doctype] = spec;
 		// Для групи — не вона сама; лише групи без позначки на видалення.
 		frm.set_query("parent_counterparty", () => ({
@@ -68,10 +163,8 @@ frappe.ui.form.on("Counterparty", {
 		set_code_label(frm);
 		// the code is always shown, read-only (docs/контрагенти/контрагенти.md); the platform form hides the catalog code
 		frm.toggle_display("code", true);
-		const own = { counterparty: frm.doc.name, deletion_mark: 0 };
 		contracts_tab(frm);
-		render_related(frm, "contacts_html", "Contact Person", ["name", "contact_name"], "contact_name", own);
-		render_related(frm, "accounts_html", "Bank Account", ["name"], "name", { owner_type: "counterparty", owner: frm.doc.name, deletion_mark: 0 });
+		card_rows_refresh(frm);
 		if (frm.is_new() || frm.doc.is_group) {
 			return;
 		}
@@ -446,10 +539,13 @@ class CounterpartyView {
 					)
 					.join("")}</table>`
 			: `<div class="it-empty">${__("Рахунків немає")}</div>`;
+		const rights = (this.frm.doc.__onload || {}).card_rows || {};
+		const writable = (this.frm.perm[0] || {}).write;
+		const add = (key, field, label) => (writable && (rights[field] || {}).create ? `<a data-act="new_row" data-key="${key}">＋ ${label}</a>` : "");
 		return `<section class="bf-card"><div class="it-sec"><h4>${__("Договори")}<a data-act="new_contract">＋ ${__("договір")}</a></h4>${contracts}</div></section>
 			${ledger}
-			<section class="bf-card"><div class="it-sec"><h4>${__("Контактні особи")}<a data-act="new_contact">＋ ${__("особа")}</a></h4>${contacts}</div>
-			<div class="it-sec"><h4>${__("Банківські рахунки")}</h4>${banks}</div></section>`;
+			<section class="bf-card"><div class="it-sec"><h4>${__("Контактні особи")}${add("contacts", "contact_rows", __("особа"))}</h4>${contacts}</div>
+			<div class="it-sec"><h4>${__("Банківські рахунки")}${add("accounts", "account_rows", __("рахунок"))}</h4>${banks}</div></section>`;
 	}
 
 	history(c) {
@@ -511,7 +607,7 @@ class CounterpartyView {
 		} else if (d.act === "doc") frappe.set_route("Form", d.dt, d.dn);
 		else if (d.act === "new") frappe.new_doc(d.dt, { counterparty: frm.doc.name });
 		else if (d.act === "new_contract") new_contract(frm);
-		else if (d.act === "new_contact") frappe.new_doc("Contact Person", { counterparty: frm.doc.name });
+		else if (d.act === "new_row") add_card_row(frm, d.key);
 		else if (d.act === "new_cp") frappe.new_doc("Counterparty", { parent_counterparty: frm.doc.name });
 		else if (d.act === "dossier") frappe.set_route("query-report", "Counterparty Dossier", { counterparty: frm.doc.name });
 		else if (d.act === "statement") frappe.set_route("query-report", "Settlements By Documents", { counterparty: frm.doc.name });

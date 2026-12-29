@@ -23,7 +23,6 @@ beeone_app.money.patches.seed_bank_exchange_formats
 beeone_app.company.patches.create_uah
 
 beeone_app.company.patches.add_user_fields
-beeone_app.company.patches.create_common_attribute_sets
 execute:from beeone_app.company.data import ensure_predefined_business_units; ensure_predefined_business_units()
 beeone_app.money.patches.seed_cash_limits
 beeone_app.money.patches.register_archive_job
@@ -99,3 +98,4 @@ beeone_app.patches.t2906_date_format_default
 beeone_app.patches.t3037_cash_flow_item_form3_lines
 beeone_app.patches.t3039_fop_parameters_2025
 beeone_app.patches.t3041_holiday_bonus_average
+beeone_app.patches.drop_additional_attributes

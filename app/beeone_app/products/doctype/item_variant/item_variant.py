@@ -10,7 +10,7 @@ from beeone_app.core.catalog import BeeOneCatalog
 
 
 class ItemVariant(BeeOneCatalog):
-    """Variant of an item (or of all items of a category) distinguished by attribute values."""
+    """Variant of an item (or of all items of a category)."""
 
     def get_title(self):
         return self.variant_name or self.name or ""
@@ -24,7 +24,6 @@ class ItemVariant(BeeOneCatalog):
     def validate(self):
         super().validate()
         self.validate_owner()
-        self.validate_attributes()
         self.fill_name()
         self.validate_unique()
 
@@ -42,18 +41,8 @@ class ItemVariant(BeeOneCatalog):
             if not use_variants:
                 frappe.throw(_("Для категорії „{0}“ облік за характеристиками не ведеться").format(self.item_category))
 
-    def validate_attributes(self):
-        seen = set()
-        for row in self.get("attributes") or []:
-            if row.attribute in seen:
-                frappe.throw(_("Властивість „{0}“ повторюється (рядок {1})").format(row.attribute, row.idx))
-            seen.add(row.attribute)
-
     def fill_name(self):
         self.variant_name = (self.variant_name or "").strip()
-        if not self.variant_name:
-            values = [str(r.value).strip() for r in self.get("attributes") or [] if (r.value or "").strip()]
-            self.variant_name = ", ".join(values)[:150]
         if not self.variant_name:
             frappe.throw(_("Не заповнено поле „Найменування“"), frappe.MandatoryError)
 

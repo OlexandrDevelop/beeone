@@ -49,8 +49,6 @@
   "tab_extra",
   "comment",
   "document_prefix",
-  "additional_attributes_section",
-  "additional_attributes_html",
   "deletion_mark"
  ],
  "fields": [
@@ -298,16 +296,6 @@
    "fieldtype": "Data",
    "label": "Document Prefix",
    "length": 5
-  },
-  {
-   "fieldname": "additional_attributes_section",
-   "fieldtype": "Section Break",
-   "label": "Additional Attributes"
-  },
-  {
-   "fieldname": "additional_attributes_html",
-   "fieldtype": "HTML",
-   "label": "Additional Attributes"
   },
   {
    "fieldname": "deletion_mark",

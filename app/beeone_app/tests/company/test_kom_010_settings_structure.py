@@ -22,7 +22,7 @@ TABS = [
 # tab -> [(fieldname, fieldtype, default)] in the order of the spec
 GENERAL = [
     ("use_multiple_organizations", 0), ("use_multi_currency", 0), ("use_contracts", 0),
-    ("use_additional_attributes", 0), ("restrict_counterparty_access", 0), ("allow_posted_edit", 1),
+    ("restrict_counterparty_access", 0), ("allow_posted_edit", 1),
 ]
 INVENTORY = [
     ("use_item_variants", 0), ("use_batches", 0), ("use_multiple_uom", 1), ("use_bundles", 0),
@@ -107,7 +107,7 @@ class TestKom010SettingsStructure(BeeOneTestCase):
     def test_fields_order_within_tabs(self):
         """Порядок полів у вкладці — як у таблиці «Перелік»."""
         expected = {
-            "general": [n for n, _ in GENERAL[:5]] + ["allow_posted_edit"],
+            "general": [n for n, _ in GENERAL],
             "inventory": [n for n, _ in INVENTORY],
             "pricing": [n for n, _ in PRICING],
             "sales": [n for n, _ in SALES],
@@ -124,7 +124,7 @@ class TestKom010SettingsStructure(BeeOneTestCase):
         for tab, names in expected.items():
             with self.subTest(tab=tab):
                 if tab == "general":
-                    self.assertEqual(actual[tab][:6], names)
+                    self.assertEqual(actual[tab][:len(names)], names)
                 else:
                     # the options keep the order of the spec; the constants of the later tasks stand among them
                     self.assertEqual([n for n in actual[tab] if n in names], names)
@@ -148,7 +148,7 @@ class TestKom010SettingsStructure(BeeOneTestCase):
             self.assertFalse(self._field(fieldname).reqd)
 
     def test_option_fields_are_checks(self):
-        self.assertEqual(len(ALL_OPTIONS), 40)
+        self.assertEqual(len(ALL_OPTIONS), 39)
         for fieldname, _ in ALL_OPTIONS:
             with self.subTest(fieldname=fieldname):
                 self.assertEqual(self._field(fieldname).fieldtype, "Check")
@@ -219,7 +219,7 @@ class TestKom010SettingsStructure(BeeOneTestCase):
         self.assertEqual(list(sections), [name for name, _ in TABS])
         self.assertEqual(sections["general"][0], "use_multiple_organizations")
         self.assertEqual(sections["general"][-1], "default_warehouse")
-        self.assertEqual(sections["general"][:6], [n for n, _ in GENERAL])
+        self.assertEqual(sections["general"][:5], [n for n, _ in GENERAL])
         options = [n for n, _ in INVENTORY]
         self.assertEqual([n for n in sections["inventory"] if n in options], options)
         self.assertEqual(sections["limits"][-1], "production_default_days")

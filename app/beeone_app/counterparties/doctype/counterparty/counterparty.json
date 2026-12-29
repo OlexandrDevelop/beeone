@@ -30,9 +30,9 @@
   "main_contract",
   "contracts_html",
   "contacts_tab",
-  "contacts_html",
+  "contact_rows",
   "accounts_tab",
-  "accounts_html",
+  "account_rows",
   "extra_tab",
   "transfer_pricing_section",
   "is_nonresident",
@@ -46,8 +46,7 @@
   "comment",
   "deletion_mark",
   "predefined_id",
-  "attribute_block",
-  "attribute_values"
+  "card_rows_state"
  ],
  "fields": [
   {
@@ -200,7 +199,8 @@
   {
    "fieldname": "contracts_html",
    "fieldtype": "HTML",
-   "label": "Contracts"
+   "label": "Contracts",
+   "depends_on": "eval:!doc.is_group"
   },
   {
    "fieldname": "contacts_tab",
@@ -209,9 +209,13 @@
    "depends_on": "eval:!doc.is_group"
   },
   {
-   "fieldname": "contacts_html",
-   "fieldtype": "HTML",
-   "label": "Contact Persons"
+   "fieldname": "contact_rows",
+   "fieldtype": "Table",
+   "label": "Contact Persons",
+   "options": "Counterparty Contact Row",
+   "depends_on": "eval:!doc.is_group",
+   "is_virtual": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "accounts_tab",
@@ -220,9 +224,13 @@
    "depends_on": "eval:!doc.is_group"
   },
   {
-   "fieldname": "accounts_html",
-   "fieldtype": "HTML",
-   "label": "Bank Accounts"
+   "fieldname": "account_rows",
+   "fieldtype": "Table",
+   "label": "Bank Accounts",
+   "options": "Counterparty Account Row",
+   "depends_on": "eval:!doc.is_group",
+   "is_virtual": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "extra_tab",
@@ -308,15 +316,14 @@
    "no_copy": 1
   },
   {
-   "fieldname": "attribute_block",
-   "fieldtype": "HTML",
-   "label": "Additional Attributes"
-  },
-  {
-   "fieldname": "attribute_values",
-   "fieldtype": "Table",
-   "label": "Additional Attributes",
-   "options": "Object Attribute Value"
+   "fieldname": "card_rows_state",
+   "fieldtype": "Small Text",
+   "label": "Card Rows State",
+   "is_virtual": 1,
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
   }
  ],
  "is_submittable": 0,

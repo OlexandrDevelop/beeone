@@ -13,7 +13,6 @@ SECTIONS = {
         "use_multiple_organizations",
         "use_multi_currency",
         "use_contracts",
-        "use_additional_attributes",
         "restrict_counterparty_access",
         "allow_posted_edit",
         "accounting_currency",

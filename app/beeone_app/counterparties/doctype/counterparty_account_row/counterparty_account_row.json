@@ -1,0 +1,22 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["iban", "bank", "currency", "is_main", "is_closed", "closing_date", "title", "comment", "open_card"],
+ "fields": [
+  {"fieldname": "iban", "fieldtype": "Data", "label": "IBAN", "reqd": 1, "in_list_view": 1, "columns": 5},
+  {"fieldname": "bank", "fieldtype": "Link", "label": "Bank", "options": "Bank", "in_list_view": 1, "columns": 2},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "in_list_view": 1, "columns": 1},
+  {"fieldname": "is_main", "fieldtype": "Check", "label": "Основний", "default": "0", "in_list_view": 1, "columns": 1},
+  {"fieldname": "is_closed", "fieldtype": "Check", "label": "Закрито", "default": "0", "in_list_view": 1, "columns": 1},
+  {"fieldname": "closing_date", "fieldtype": "Date", "label": "Closing Date", "depends_on": "is_closed"},
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title"},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "open_card", "fieldtype": "Button", "label": "Картка", "in_list_view": 1, "columns": 1}
+ ],
+ "istable": 1,
+ "module": "Counterparties",
+ "name": "Counterparty Account Row",
+ "permissions": []
+}

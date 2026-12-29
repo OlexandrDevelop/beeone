@@ -653,43 +653,6 @@ test.describe("KOM-06", () => {
 	});
 });
 
-test("KOM-10 Додаткові реквізити: новий реквізит з'являється у формі й фільтрі списку", async ({ page, desk, api, admin, tag }) => {
-	const multi = (await admin.get_doc("BeeOne Settings", "BeeOne Settings")).use_additional_attributes;
-	await admin.update("BeeOne Settings", "BeeOne Settings", { use_additional_attributes: 1 });
-	let kind, set, counterparty;
-	try {
-		await test.step("вид реквізиту «Рядок» для контрагентів у наборі «Загальні»: запис, перевірки", async () => {
-			expect(await admin.insert({ doctype: "Additional Attribute Kind", title: `Без типу ${tag}`, scope: "counterparty" }).catch((e) => e.message), "вид без типу значення").toContain("Вкажіть тип значення");
-			kind = await admin.insert({ doctype: "Additional Attribute Kind", title: `Реквізит ${tag}`, scope: "counterparty", value_types: [{ value_type: "Data" }] });
-			expect(await admin.insert({ doctype: "Additional Attribute Kind", title: `Реквізит ${tag}`, scope: "counterparty", value_types: [{ value_type: "Data" }] }).catch((e) => e.message)).toContain(`Додатковий реквізит „Реквізит ${tag}“ уже існує`);
-			set = (await admin.list("Additional Attribute", { filters: { scope: "counterparty", predefined: 1 }, fields: ["name"] }))[0];
-			const doc = await admin.get_doc("Additional Attribute", set.name);
-			await admin.update("Additional Attribute", set.name, { attributes: [...(doc.attributes || []), { attribute_kind: kind.name }] });
-		});
-		counterparty = await make_cp(api, tag);
-		await test.step("сервер включає вид у картку контрагента (набір «Загальні»)", async () => {
-			const kinds = await admin.call("beeone_app.company.api.get_object_attributes", { doctype: "Counterparty", name: counterparty.name });
-			expect(kinds.map((x) => x.title)).toContain(`Реквізит ${tag}`);
-		});
-		await desk.open();
-		await test.step("форма контрагента показує блок «Додаткові реквізити» з новим реквізитом", async () => {
-			await desk.open_form("Counterparty", counterparty.name);
-			expect.soft(await page.evaluate(() => (frappe.get_meta("Counterparty").fields || []).some((f) => f.fieldname === "attribute_values")), "у картці контрагента є таблиця значень реквізитів").toBe(true);
-			await expect(desk.active(), "реквізит у формі").toContainText(`Реквізит ${tag}`, { timeout: 5000 });
-		});
-		await test.step("у списку контрагентів можна відібрати за новим реквізитом", async () => {
-			await desk.open_list("Counterparty");
-			const fields = await page.evaluate(() => (frappe.get_meta("Counterparty").fields || []).map((f) => f.fieldname));
-			expect(fields.some((f) => /attribute/.test(f)), "відбір за реквізитом").toBe(true);
-		});
-	} finally {
-		if (set && kind) await admin.update("Additional Attribute", set.name, { attributes: ((await admin.get_doc("Additional Attribute", set.name)).attributes || []).filter((x) => x.attribute_kind !== kind.name) }).catch(() => {});
-		if (kind) await admin.delete("Additional Attribute Kind", kind.name).catch(() => {});
-		if (counterparty) await admin.delete("Counterparty", counterparty.name).catch(() => {});
-		await admin.update("BeeOne Settings", "BeeOne Settings", { use_additional_attributes: multi });
-	}
-});
-
 test("KOM-11 Монітор керівника: показники грошей, боргів, продажів відповідають звітам", async ({ page, desk, api, admin, tag }) => {
 	// BUG KOM-11-1: сторінка «Монітор керівника» показує суми у форматі «20,300.00», кількість замовлень як суму («₴ 8.00») і малює блоки віджетів кілька разів —
 	// docs/тестування/дефекти/KOM-11-1.md

@@ -17,8 +17,6 @@ DESK = {
         {"doctype": "User Default", "subsection": "Користувачі"},
         {"doctype": "Accounting Policy", "subsection": "Налаштування обліку"},
         {"doctype": "Numbering Setting", "subsection": "Налаштування обліку"},
-        {"doctype": "Additional Attribute Kind", "subsection": "Налаштування обліку"},
-        {"doctype": "Additional Attribute", "subsection": "Налаштування обліку"},
         {"doctype": "Opening Balance Entry", "subsection": "Введення початкових залишків"},
         {"doctype": "accounting-settings", "subsection": "Налаштування обліку", "label": "Налаштування обліку"},
         {"doctype": "opening-balance-wizard", "subsection": "Введення початкових залишків", "label": "Помічник введення початкових залишків"},
@@ -33,14 +31,7 @@ EXTEND_CLASSES = {
     "Currency": "beeone_app.company.doctype.currency.Currency",
 }
 
-VALIDATORS = {
-    "attribute_values": "beeone_app.company.attribute_validation.validate_attribute_values",
-}
-
 DOC_EVENTS = {
-    "*": {
-        "validate": "beeone_app.company.attribute_validation.validate_doc",
-    },
     "Currency": {
         "validate": "beeone_app.company.doctype.currency.currency_checks.validate",
         "on_trash": "beeone_app.company.doctype.currency.currency_checks.on_trash",
@@ -50,18 +41,6 @@ DOC_EVENTS = {
 POSTED_EDITABLE = ["Opening Balance Entry"]
 
 CHANGE_LOG = ["Organization", "BeeOne Settings", "Bank Account", "Cash Box"]
-
-
-def ensure_characteristic_chart():
-    """Ensure Characteristic Chart record exists for Additional Attribute Kind."""
-    try:
-        from beeone_app.company.doctype.additional_attribute_kind.additional_attribute_kind import (
-            ensure_characteristic_chart as _ensure,
-        )
-
-        _ensure()
-    except Exception:
-        pass
 
 
 def ensure_numbering_setting():
@@ -145,14 +124,6 @@ def ensure_business_unit_catalog():
     frappe.get_doc(
         {"doctype": "Catalog", "catalog_doctype": "Business Unit", "has_groups": 1, "has_owner_hierarchy": 0}
     ).insert(ignore_permissions=True)
-
-
-after_migrate = ensure_characteristic_chart
-
-try:
-    ensure_characteristic_chart()
-except Exception:
-    pass
 
 
 EXTEND_CLASSES["User"] = "beeone_app.company.user_ext.User"

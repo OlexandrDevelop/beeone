@@ -27,7 +27,7 @@ except (ImportError, ModuleNotFoundError):
     enums = None
 
 
-# Очікувані 15 переліків підсистеми «компанія» згідно з docs/компанія/перерахування.md
+# Очікувані 14 переліків підсистеми «компанія» згідно з docs/компанія/перерахування.md
 EXPECTED_ENUMS: dict[str, list[tuple[str, str]]] = {
     # 1. Вид особи організації
     "legal_entity_kind": [
@@ -114,16 +114,7 @@ EXPECTED_ENUMS: dict[str, list[tuple[str, str]]] = {
         ("quarter", "Квартал"),
         ("year", "Рік"),
     ],
-    # 14. Область застосування додаткового реквізиту
-    "attribute_scope": [
-        ("item", "Номенклатура"),
-        ("item_variant", "Характеристика"),
-        ("counterparty", "Контрагент"),
-        ("contract", "Договір контрагента"),
-        ("organization", "Організація"),
-        ("document", "Документ"),
-    ],
-    # 15. Періодичність декларації з ПДВ
+    # 14. Періодичність декларації з ПДВ
     "vat_return_periodicity": [
         ("month", "Місяць"),
         ("quarter", "Квартал"),
@@ -146,12 +137,11 @@ EXPECTED_DEFAULTS: dict[str, str] = {
     "gender": "masculine",
     "responsible_kind": "head",
     "opening_balance_kind": "inventory",
-    "attribute_scope": "item",
 }
 
 
 class TestKom001Enums(BeeOneTestCase):
-    """Червоні тести для KOM-001: Перерахування підсистеми «компанія»: 15 перерахувань (Select) з українськими мітками."""
+    """Червоні тести для KOM-001: Перерахування підсистеми «компанія»: 14 перерахувань (Select) з українськими мітками."""
 
     def _require_enums(self):
         if enums is None:
@@ -319,14 +309,7 @@ class TestKom001Enums(BeeOneTestCase):
         self._check_enum_definition("periodicity")
 
     # -------------------------------------------------------------------------
-    # 14. test_enum_attribute_scope
-    # -------------------------------------------------------------------------
-    def test_enum_attribute_scope(self):
-        """test_enum_attribute_scope — ENUMS["attribute_scope"] — значення у порядку item, item_variant, counterparty, contract, organization, document; українські мітки «Номенклатура», «Характеристика», «Контрагент», «Договір контрагента», «Організація», «Документ»."""
-        self._check_enum_definition("attribute_scope")
-
-    # -------------------------------------------------------------------------
-    # 15. test_enum_vat_return_periodicity
+    # 14. test_enum_vat_return_periodicity
     # -------------------------------------------------------------------------
     def test_enum_vat_return_periodicity(self):
         """test_enum_vat_return_periodicity — ENUMS["vat_return_periodicity"] — значення у порядку month, quarter; українські мітки «Місяць», «Квартал»."""
@@ -400,7 +383,7 @@ class TestKom001Enums(BeeOneTestCase):
         self.assertEqual(default_fn("rate_method"), "manual")
         self.assertEqual(default_fn("rate_source"), "manual")
 
-        # Перевірка всіх 15 значень за замовчуванням
+        # Перевірка всіх 14 значень за замовчуванням
         for name, expected_default in EXPECTED_DEFAULTS.items():
             self.assertEqual(
                 default_fn(name),
@@ -419,7 +402,7 @@ class TestKom001Enums(BeeOneTestCase):
         enums_dict = self._get_enums_dict()
         snake_case_pattern = re.compile(r"^[a-z][a-z0-9_]*$")
 
-        self.assertEqual(len(enums_dict), 15, "ENUMS must contain exactly 15 enumerations")
+        self.assertEqual(len(enums_dict), 14, "ENUMS must contain exactly 14 enumerations")
 
         for enum_name, pairs in enums_dict.items():
             ids = [ident for ident, _ in pairs]
@@ -468,13 +451,9 @@ class TestKom001Enums(BeeOneTestCase):
             self._normalize("Квартал"),
         )
 
-        # organization: bank_account_owner_type vs attribute_scope
+        # organization: bank_account_owner_type
         self.assertEqual(
             self._normalize(label_fn("bank_account_owner_type", "organization")),
-            self._normalize("Організація"),
-        )
-        self.assertEqual(
-            self._normalize(label_fn("attribute_scope", "organization")),
             self._normalize("Організація"),
         )
 
@@ -482,7 +461,7 @@ class TestKom001Enums(BeeOneTestCase):
     # 21. test_translations_uk_csv
     # -------------------------------------------------------------------------
     def test_translations_uk_csv(self):
-        """test_translations_uk_csv — файл translations/uk.csv містить кожну мітку з усіх 15 перерахувань (перевіряє frappe._ з мовою uk)."""
+        """test_translations_uk_csv — файл translations/uk.csv містить кожну мітку з усіх 14 перерахувань (перевіряє frappe._ з мовою uk)."""
         csv_path = (
             Path(__file__).resolve().parent.parent.parent
             / "company"
@@ -515,7 +494,7 @@ class TestKom001Enums(BeeOneTestCase):
             trans = row[1].strip()
             translations.setdefault(key, []).append(trans)
 
-        # Перевірка наявності перекладів для кожного значення кожного з 15 переліків
+        # Перевірка наявності перекладів для кожного значення кожного з 14 переліків
         for enum_name, expected_pairs in EXPECTED_ENUMS.items():
             for ident, expected_label in expected_pairs:
                 candidates = [

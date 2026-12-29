@@ -61,7 +61,6 @@ def ensure_seed_data():
     """
     from beeone_app.company.data import ensure_predefined_business_units
     from beeone_app.company.patches.create_uah import ensure_uah
-    from beeone_app.company.setup.attribute_sets import ensure_common_sets
     from beeone_app.finance.data.management_accounts import ensure_management_accounts
     from beeone_app.finance.patches.create_predefined_business_lines import ensure_predefined_business_lines
     from beeone_app.finance.patches.create_predefined_items import ensure_predefined_items
@@ -79,7 +78,6 @@ def ensure_seed_data():
     ensure_predefined_items()
     create_cash_flow_items()
     create_bank_exchange_formats()
-    ensure_common_sets()
     ensure_predefined_business_units()
     ensure_cash_limits()
     ensure_archive_job()

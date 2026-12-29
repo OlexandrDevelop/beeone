@@ -10,8 +10,7 @@
   "item_category",
   "variant_name",
   "description",
-  "disabled",
-  "attributes"
+  "disabled"
  ],
  "fields": [
   {
@@ -57,12 +56,6 @@
    "label": "Disabled",
    "default": "0",
    "no_copy": 1
-  },
-  {
-   "fieldname": "attributes",
-   "fieldtype": "Table",
-   "label": "Attributes",
-   "options": "Item Variant Attribute"
   }
  ],
  "index_web_pages_for_search": 1,
