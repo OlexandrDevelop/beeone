@@ -28,6 +28,20 @@ class TestBlanks(BeeOneTestCase):
         # the placeholders of 1С («0», empty dates) are not printed
         self.assertNotIn("00010101000000", html)
 
+    def test_portrait_forms_print_portrait_and_wide_ones_landscape(self):
+        page = '<div class="hf-blank-page"><table class="hf-blank" style="width:{}px"></table></div>'
+        # the VAT declaration is 930 px wide: a portrait form, only scaled to the sheet
+        self.assertNotIn("page:land;", values.fit_pages(page.format(930)))
+        self.assertIn(".hf-fit-0{zoom:0.788}", values.fit_pages(page.format(930)))
+        # the register of the annex 6 and the annexes of the notes are 1100 px and more
+        both = values.fit_pages(page.format(930) + page.format(1347))
+        self.assertNotIn(".hf-fit-0{page:land", both)
+        self.assertIn(".hf-fit-1{page:land", both)
+        for name, sheets in (("vat_return", (0, 1, 2, 3, 4, 5, 7)), ("fin_f1", (0,)), ("ep_fop", (0, 1)), ("ep_llc", (0,))):
+            for n in sheets:
+                html = render.html(render.fit(render.load(name)["sheets"][n]), {})
+                self.assertLess(values.page_width(html), values.LANDSCAPE, f"{name} {n}")
+
     def test_report_on_its_blank(self):
         from beeone_app.tax_reporting.page.regulated_reporting import regulated_reporting as rr
 

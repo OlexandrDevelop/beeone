@@ -802,7 +802,7 @@ def _free_stock(doc, item, variant):
             fields=["direction", "qty"])
         return sum(flt(r.qty) if r.direction == "receipt" else -flt(r.qty) for r in rows)
 
-    return balance("Stock In Warehouses") - balance("Stock To Ship")
+    return round(balance("Stock In Warehouses") - balance("Stock To Ship"), 3)
 
 
 def blank_parts(doc):
@@ -841,7 +841,7 @@ def blank_parts(doc):
     number, current_bin = 0, object()
     for key in sorted(groups, key=lambda k: (k[0], _item_title(k[1]))):
         g = groups[key]
-        if g.bin != current_bin:
+        if g.bin and g.bin != current_bin:  # no empty row for the items without a storage place
             current_bin = g.bin
             parts.append(("СписокГруппа", {"Измерение": g.bin, **{f"ЗначениеДопПоля_{j}": "" for j in range(len(BLANK_FIELDS))}}))
         number += 1
@@ -850,7 +850,7 @@ def blank_parts(doc):
             total_weight += weight
         else:
             weight_missing = True
-        values = [g.qty, g.uom, g.bin, _free_stock(doc, g.item, g.variant) if unit else 0.0, weight]
+        values = [g.qty, g.uom, g.bin, _free_stock(doc, g.item, g.variant) if unit else 0.0, round(weight, 3)]
         row = {"НомерСтроки": number, "Измерение": (frappe.db.get_value("Item", g.item, "item_name") or g.item).strip()}
         row.update({f"ЗначениеДопПоля_{j}": v for j, v in enumerate(values)})
         parts.append(("Список", row))

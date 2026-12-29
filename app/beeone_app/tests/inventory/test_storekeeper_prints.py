@@ -42,12 +42,13 @@ class TestStorekeeperPrints(BeeOneTestCase):
         self.assertIn("Видаткова накладна №", ttn)
         self.assertIn("landscape", ttn.replace("297mm 210mm", "landscape"))
 
-    def test_frappe_print_format_carries_pdf_page_options_for_landscape_only(self):
-        # T-2969: the server PDF reads orientation/margins from the .print-format rule, not from @page
+    def test_page_comes_from_the_page_rule_for_the_browser_and_the_pdf(self):
+        from frappe.utils.pdf import read_options_from_html
+
         doc = make_sales_shipment()
-        ttn = sp.storekeeper_print(doc, "ttn")
-        rule = ".print-format{orientation:Landscape;page-size:A4;margin-top:0mm;margin-right:5mm;margin-bottom:0mm;margin-left:5mm}"
-        self.assertIn(rule, ttn)
-        # the browser reset comes after it, so printing from the browser keeps margins from @page
-        self.assertLess(ttn.index(rule), ttn.index(".print-format{padding:0!important;margin:0!important"))
-        self.assertNotIn("orientation:", sp.storekeeper_print(doc, "skladska"))
+        _html, options = read_options_from_html(sp.storekeeper_print(doc, "ttn"))
+        self.assertEqual((options["page-size"], options["orientation"]), ("A4", "Landscape"))
+        # the template of 1С has zero margins: a printer would cut the edge of the form
+        self.assertEqual({options[f"margin-{side}"] for side in ("top", "right", "bottom", "left")}, {"5mm"})
+        _html, options = read_options_from_html(sp.storekeeper_print(doc, "skladska"))
+        self.assertEqual(options["orientation"], "Portrait")

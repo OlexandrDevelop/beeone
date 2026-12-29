@@ -296,7 +296,7 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 			doc.querySelectorAll(".hf-blank-page").forEach((page) => {
 				const t = page.querySelector("table") || page;
 				const width = Math.max(t.scrollWidth, t.offsetWidth);
-				const land = width > portrait * 1.25;
+				const land = width > landscape;  // the same rule as fit_pages() in blanks/values.py
 				if (land) page.classList.add("hf-land");
 				const room = land ? landscape : portrait;
 				if (width > room) page.style.zoom = String(room / width);

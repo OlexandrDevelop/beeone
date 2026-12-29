@@ -70,6 +70,9 @@ def build(filters):
         {"indicator": key, "label": label, "value": value, "fieldtype": fieldtype}
         for key, label, value, fieldtype in _pairs(filters.get("counterparty"))
     ]
+    for row in rows:
+        if row["indicator"] == "g_main_contract" and row["value"]:
+            row["value_title"] = frappe.db.get_value("Counterparty Contract", row["value"], "contract_name") or row["value"]
     return {
         "id": SECTION_ID,
         "title": dossier.SECTION_TITLES[SECTION_ID],

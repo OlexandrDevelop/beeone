@@ -4,7 +4,7 @@
 {%- set lessor = lessor or {} -%}
 {%- set asset_name = frappe.db.get_value("Fixed Asset", lease.asset, "title") if lease.asset else "" -%}
 {%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
-{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 <div class="lease-return-act">
   <h2 style="text-align:center">Акт повернення орендованого майна № {{ doc.number or doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">

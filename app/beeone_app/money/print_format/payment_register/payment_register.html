@@ -27,11 +27,11 @@
       {%- set ns.vat = ns.vat + (row.vat_amount or 0) -%}
       {%- set contract_name = frappe.db.get_value("Counterparty Contract", row.contract, "contract_name") if row.contract else None -%}
       {%- if row.settlement_document -%}
-        {%- set basis = (row.settlement_document_type or "") ~ " " ~ row.settlement_document -%}
+        {%- set basis = _(row.settlement_document_type or "") ~ " " ~ row.settlement_document -%}
       {%- elif row.order -%}
-        {%- set basis = (row.order_type or "") ~ " " ~ row.order -%}
+        {%- set basis = _(row.order_type or "") ~ " " ~ row.order -%}
       {%- elif row.invoice -%}
-        {%- set basis = (row.invoice_type or "") ~ " " ~ row.invoice -%}
+        {%- set basis = _(row.invoice_type or "") ~ " " ~ row.invoice -%}
       {%- else -%}
         {%- set basis = "" -%}
       {%- endif %}
@@ -40,7 +40,7 @@
         <td>{{ contract_name or row.contract or "" }}</td>
         <td>{{ basis }}</td>
         <td style="text-align:right">{{ "%.2f"|format(row.payment_amount or 0) }}</td>
-        <td>{{ row.vat_rate or "" }}</td>
+        <td>{{ (frappe.db.get_value("VAT Rate", row.vat_rate, "vat_name") or row.vat_rate) if row.vat_rate else "" }}</td>
         <td style="text-align:right">{{ "%.2f"|format(row.vat_amount or 0) }}</td>
       </tr>
       {%- endfor %}

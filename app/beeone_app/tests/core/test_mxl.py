@@ -14,6 +14,7 @@ from beeone_app.core import mxl
 
 TEMPLATES = os.path.join(os.path.dirname(__file__), "..", "..", "inventory", "print_templates")
 SKLADSKA = os.path.join(TEMPLATES, "skladska_vydatkova.mxl")
+ONEC_FORMS = os.path.join(os.path.dirname(__file__), "..", "..", "onec_forms", "templates")
 TTN = os.path.join(TEMPLATES, "ttn_2026.mxl")
 
 
@@ -102,6 +103,31 @@ class TestRender(unittest.TestCase):
 	def setUpClass(cls):
 		cls.skl = mxl.parse(SKLADSKA)
 		cls.ttn = mxl.parse(TTN)
+
+	def test_page_margins_are_not_smaller_than_a_printer_can_print(self):
+		page = mxl.Page(margins_mm=(0, 0, 7, 10))
+		self.assertEqual(mxl.print_margins(page), (5.0, 5.0, 7.0, 10.0))
+
+	def test_empty_columns_on_the_right_of_a_wide_form_are_dropped(self):
+		# П-1 of 1995: 105 columns, 1.7 m with the empty ones — the print was scaled down to 0.8 pt
+		tpl = mxl.parse(os.path.join(ONEC_FORMS, "p1_1995.xml"))
+		self.assertLess(max(mxl.width_mm(sum(cs.widths)) for cs in tpl.column_sets.values()), 400)
+
+	def test_rows_of_empty_boxes_have_the_height_of_a_line(self):
+		# П-5 of 1995: 40 empty rows of two tables had no height, their borders made a black strip
+		tpl = mxl.parse(os.path.join(ONEC_FORMS, "p5_1995.xml"))
+		row = tpl.areas["Форма"].bottom
+		self.assertIn('<tr style="height:', mxl._render_rows(tpl, row, row, {}, "uk")[0])
+
+	def test_text_is_cut_at_the_next_filled_cell_and_right_text_spills_to_the_left(self):
+		html = mxl.page_css(self.skl)
+		self.assertIn(".mxl-r{direction:rtl", html)
+		self.assertNotIn("flex", html)
+
+	def test_long_name_in_the_first_column_fits_its_cell(self):
+		css = "font-size:9pt;font-weight:bold"
+		self.assertEqual(mxl._fit_first_cell(css, "ТОВ", 60), css)
+		self.assertIn("font-size:6pt", mxl._fit_first_cell(css, "ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ" * 2, 60))
 
 	def test_area_fragment(self):
 		html = mxl.render_area(self.skl, "Заголовок", {"ТекстЗаголовка": "Складська видаткова № 1"})

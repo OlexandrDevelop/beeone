@@ -14,7 +14,7 @@ CORRESPONDING_ACCOUNT = {
 
 def format_amount(value) -> str:
     """1250.5 -> «1 250,50»."""
-    return f"{float(value or 0):,.2f}".replace(",", " ").replace(".", ",")
+    return f"{float(value or 0):,.2f}".replace(",", "\u00a0").replace(".", ",")
 
 
 def cash_payment_order_context(doc):

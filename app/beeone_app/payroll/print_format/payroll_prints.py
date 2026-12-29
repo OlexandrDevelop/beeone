@@ -25,7 +25,7 @@ def _check_right():
 
 
 def _money(value):
-    return f"{flt(value):,.2f}".replace(",", " ").replace(".", ",")
+    return f"{flt(value):,.2f}".replace(",", "\u00a0").replace(".", ",")
 
 
 def _signer(doc, kind):

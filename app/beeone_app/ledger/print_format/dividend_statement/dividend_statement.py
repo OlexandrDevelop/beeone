@@ -32,7 +32,7 @@ LABELS = {
 
 
 def _share(value):
-    return f"{flt(value, 4):,.4f}".replace(",", " ").replace(".", ",")
+    return f"{flt(value, 4):,.4f}".replace(",", "\u00a0").replace(".", ",")
 
 
 @frappe.whitelist()

@@ -3,8 +3,8 @@
 {%- set emp = frappe.db.get_value("Employee", doc.employee, "title") if doc.employee else "" -%}
 {%- set holder = emp or dept or doc.employee or doc.department or "" -%}
 {%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
-{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
-{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
 {%- macro item_name(r) -%}{{ frappe.db.get_value("Item", r.item, "item_name") or r.item }}{%- endmacro -%}
 {%- set costs = {} -%}
 {%- for a in doc.allocations or [] -%}

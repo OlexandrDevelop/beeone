@@ -32,7 +32,6 @@ __all__ = [
 	"render_areas",
 	"render_fragment",
 	"page_css",
-	"pdf_page_options",
 	"format_value",
 	"Template",
 	"Cell",
@@ -590,7 +589,34 @@ def _finish(tpl: Template, sets: list, sheet: Format | None) -> Template:
 			fmt = tpl.format(idx)
 			w = fmt.get("width") if fmt else None
 			s.widths.append(w if w else default_width)
+		_trim_columns(tpl, s)
 	return tpl
+
+
+TRIM_FROM_MM = 190.0  # printable width of A4 with 1C default margins
+
+
+def _trim_columns(tpl: Template, cs: ColumnSet):
+	"""Drop the empty columns to the right of the last used one when the set is wider than the page.
+
+	1C prints only the used cells; with the empty tail (105 columns, 1.7 m in П-1 of 1995) the form would be scaled
+	down to an unreadable size."""
+	if width_mm(sum(cs.widths)) <= TRIM_FROM_MM:
+		return
+	last = -1
+	borders = ("border_left", "border_top", "border_right", "border_bottom")
+	rows = {ri for ri in range(tpl.row_count) if tpl.column_set_for_row(ri).id == cs.id}
+	for ri in rows & set(tpl.rows):
+		for ci, cell in tpl.rows[ri].cells.items():
+			fmt = tpl.effective_format(ri, ci)
+			if cell.text or fmt.get("joined") == 1 or any(fmt.get(b) is not None for b in borders):
+				last = max(last, ci)
+	for left, top, right, _bottom in tpl.merges:
+		if top in rows and left <= last:
+			last = max(last, right)
+	if 0 <= last < cs.count - 1:
+		cs.count = last + 1
+		del cs.widths[last + 1 :]
 
 
 # ---------------------------------------------------------------------------
@@ -1058,6 +1084,37 @@ def _cell_style(tpl: Template, fmt: Format, borders: dict, is_num: bool) -> str:
 	return ";".join(parts)
 
 
+def _has_text(tpl: Template, ri: int, ci: int, ncols: int, params: dict, lang: str) -> bool:
+	cell = tpl.cell(ri, ci) if ci < ncols else None
+	if cell is None or not cell.text:
+		return False
+	return bool(_cell_value(tpl, cell, tpl.effective_format(ri, ci), params, lang)[0].strip())
+
+
+def _fit_first_cell(css: str, text: str, width: float) -> str:
+	"""A centred text of the first column that is longer than its cell (a full name of the organization) loses its first
+	letters behind the edge of the form: its font gets smaller, but not less than 6 pt."""
+	size = float(re.search(r"font-size:([\d.]+)pt", css).group(1))
+	need = sum(0.72 if ch.isupper() else 0.54 for ch in text) * size * 25.4 / 72
+	if need <= width:
+		return css
+	return re.sub(r"font-size:[\d.]+pt", f"font-size:{_num(max(6.0, size * width / need))}pt", css, count=1)
+
+
+def _blank_row_height(tpl: Template, ri: int, c0: int, ncols: int, params: dict, lang: str) -> int:
+	"""Height of a row of empty boxes without a height of its own: one line of its font, as in 1C (an HTML row without a
+	text has no height, the borders of such rows made a black strip); 0 for the other rows."""
+	size, boxes = 0.0, False
+	for ci in range(c0, ncols):
+		if _has_text(tpl, ri, ci, ncols, params, lang):
+			return 0
+		fmt = tpl.effective_format(ri, ci)
+		boxes = boxes or fmt.get("border_bottom") is not None
+		fi = fmt.get("font")
+		size = max(size, (tpl.fonts[fi] if fi is not None and 0 <= fi < len(tpl.fonts) else Font()).size)
+	return round(size * 1.25 * ROW_UNITS_PER_PT) if boxes else 0
+
+
 def _render_cells(tpl: Template, top: int, bottom: int, params: dict, lang: str, c0: int = 0, c1: int | None = None) -> list:
 	"""Render the columns [c0, c1] of template rows [top, bottom]: a list of (row style attribute, [td strings])."""
 	cs = tpl.column_set_for_row(top)
@@ -1099,7 +1156,7 @@ def _render_cells(tpl: Template, top: int, bottom: int, params: dict, lang: str,
 			ci = end + 1
 	out = []
 	for ri in range(top, bottom + 1):
-		h = tpl.row_height(ri)
+		h = tpl.row_height(ri) or _blank_row_height(tpl, ri, c0, ncols, params, lang)
 		style = f' style="height:{_num(height_pt(h))}pt"' if h else ""
 		tds = []
 		for ci in range(c0, ncols):
@@ -1130,7 +1187,12 @@ def _render_cells(tpl: Template, top: int, bottom: int, params: dict, lang: str,
 				# 1C lets unwrapped right/centre aligned text spill to the left
 				# (or both sides); a flex box overflows the same way.
 				inner = f'<div class="mxl-{align[0]}"><span>{inner}</span></div>'
-			tds.append(f'<td{attrs} style="{_cell_style(tpl, fmt, borders, is_num)}">{inner}</td>')
+			css = _cell_style(tpl, fmt, borders, is_num)
+			if text and ci == c0 and fmt.placement == "auto" and align == "center" and "\n" not in text:
+				css = _fit_first_cell(css, text, width_mm(sum(cs.widths[ci : ci + colspan])))
+			if text and fmt.placement == "auto" and align == "left" and _has_text(tpl, ri, ci + colspan, ncols, params, lang):
+				css += ";overflow:hidden"  # 1C cuts a text at the next cell that is not empty
+			tds.append(f'<td{attrs} style="{css}">{inner}</td>')
 		out.append((style, tds))
 	return out
 
@@ -1236,11 +1298,21 @@ def render_fragment(tpl: Template, parts, lang: str = "uk") -> str:
 	return "".join(html_parts)
 
 
+# a printer cannot print closer to the edge of the sheet; 1C templates with a zero margin rely on the 1C print driver
+MIN_MARGIN_MM = 5.0
+
+
+def print_margins(page: Page) -> tuple:
+	"""Margins of the page (left, top, right, bottom), none is smaller than the area a printer can print."""
+	return tuple(max(float(m), MIN_MARGIN_MM) for m in page.margins_mm)
+
+
 PAPER_MM = {9: (210.0, 297.0), 8: (297.0, 420.0), 11: (148.0, 210.0)}
 
 
 def page_css(tpl: Template, page: Page | None = None, content_width_mm: float | None = None) -> str:
-	"""CSS for printing: @page size/margins and table defaults.
+	"""CSS for printing: @page size/margins and table defaults. The browser and the server PDF both take the page from
+	`@page` (frappe.utils.pdf.get_page_rule_options).
 
 	With ``fit_to_width`` (1C АвтоМасштаб) or a scale other than 100 % the
 	content is zoomed so that it fits the printable width like 1C does.
@@ -1249,7 +1321,7 @@ def page_css(tpl: Template, page: Page | None = None, content_width_mm: float | 
 	w, h = PAPER_MM.get(page.paper, PAPER_MM[9])
 	if page.orientation == "landscape":
 		w, h = h, w
-	left, top, right, bottom = page.margins_mm
+	left, top, right, bottom = print_margins(page)
 	printable = w - left - right
 	if content_width_mm is None:
 		content_width_mm = max(width_mm(sum(cs.widths)) for cs in tpl.column_sets.values())
@@ -1267,24 +1339,11 @@ def page_css(tpl: Template, page: Page | None = None, content_width_mm: float | 
 		"table.mxl td{padding:0 1px;overflow:visible;line-height:normal;"
 		"font-family:Arial,'Liberation Sans',Helvetica,sans-serif;font-size:10pt;box-sizing:border-box}"
 		"table.mxl tr{page-break-inside:avoid;break-inside:avoid}"
-		".mxl-r,.mxl-c{display:flex;width:100%}.mxl-r{justify-content:flex-end}.mxl-c{justify-content:center}"
-		".mxl-r>span,.mxl-c>span{flex:none}"
+		# no flex: the server PDF (wkhtmltopdf) does not know it, and its old boxes spill only to the right. A line of
+		# right-to-left direction spills to the left; negative margins keep a text wider than its cell in the centre
+		".mxl-r{direction:rtl;text-align:right}.mxl-r>span{display:inline-block;direction:ltr;text-align:right}"
+		".mxl-c{text-align:center}.mxl-c>span{display:inline-block;margin:0 -100%}"
 		".mxl-page-break{break-after:page;page-break-after:always;height:0}"
-	)
-
-
-def pdf_page_options(page: Page | None) -> str:
-	"""`.print-format` rule with orientation/size/margins for the Frappe server PDF (wkhtmltopdf ignores @page).
-
-	Only landscape pages need it (portrait A4 is the default). Put it BEFORE the `.print-format{margin:0!important}`
-	reset: the PDF reader takes margin-* from here, while the browser still takes margins from @page only.
-	"""
-	if page is None or page.orientation != "landscape":
-		return ""
-	left, top, right, bottom = page.margins_mm
-	return (
-		".print-format{orientation:Landscape;page-size:A4;"
-		f"margin-top:{_num(top)}mm;margin-right:{_num(right)}mm;margin-bottom:{_num(bottom)}mm;margin-left:{_num(left)}mm}}"
 	)
 
 

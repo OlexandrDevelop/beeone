@@ -7,7 +7,7 @@
   ["III", "Розділ III. Підсумок: до сплати / від'ємне значення"]
 ] -%}
 {%- set d1_sections = [["supply", "Постачання"], ["purchase", "Придбання"]] -%}
-{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 {%- macro cell(v) -%}
   <span{% if (v or 0) < 0 %} style="color:#c00"{% endif %}>{{ money(v) }}</span>
 {%- endmacro -%}
@@ -44,7 +44,7 @@
     {%- for r in sec_rows %}
       <tr{% if r.is_manual %} class="manual"{% endif %}>
         <td>{{ r.row_code }}</td>
-        <td>{{ r.row_title or "" }}{% if r.is_manual %} <i>(змінено вручну)</i>{% endif %}</td>
+        <td>{{ _(r.row_title or "") }}{% if r.is_manual %} <i>(змінено вручну)</i>{% endif %}</td>
         <td class="num">{% if r.text_value %}{{ r.text_value }}{% else %}{{ cell(r.value) }}{% endif %}</td>
         <td class="note">{% if r.is_manual %}{{ r.source or "" }}{% endif %}</td>
       </tr>
@@ -67,7 +67,7 @@
       <thead><tr><th style="width:5%">№</th><th>Контрагент</th><th style="width:14%">ІПН</th><th style="width:20%">Документ</th><th style="width:15%">База, грн</th><th style="width:15%">ПДВ, грн</th></tr></thead>
       <tbody>
       {%- for ar in ap_rows %}
-        {%- set data = frappe.parse_json(ar.data or "{}") %}
+        {%- set data = frappe.utils.parse_json(ar.data or "{}") %}
         {%- if data.get("section") == ds[0] %}
         {%- set ns.any = true %}
         {%- set ns.base = ns.base + (data.get("base") or 0) %}
@@ -93,7 +93,7 @@
       <thead><tr><th style="width:5%">№</th><th>Показники</th><th style="width:25%">Документ</th></tr></thead>
       <tbody>
       {%- for ar in ap_rows %}
-        {%- set data = frappe.parse_json(ar.data or "{}") %}
+        {%- set data = frappe.utils.parse_json(ar.data or "{}") %}
         <tr>
           <td>{{ ar.line_no }}</td>
           <td>{% for k, v in data.items() %}{{ k }}: {% if v is number %}{{ cell(v) }}{% else %}{{ v }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</td>

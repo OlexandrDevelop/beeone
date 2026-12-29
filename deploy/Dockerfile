@@ -1,6 +1,9 @@
 # syntax=docker/dockerfile:1
 # Один образ BeeOne: ядро (core/) і облік (app/) з цього самого репозиторію. Контекст збірки — корінь репозиторію.
 FROM frappe/bench@sha256:c035a1de96da6766069a965617440fd2e0220b0702c5ee4fca611b55906c12ed AS build
+# Шрифт друкованих форм — Arial; Liberation Sans має ті самі ширини літер, без нього PDF бере ширший DejaVu Sans
+USER root
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends fonts-liberation && rm -rf /var/lib/apt/lists/*
 USER frappe
 # bench init бере ядро з git-репозиторію: core/ комітиться в тимчасовий локальний репозиторій
 COPY --chown=frappe:frappe core /tmp/beeone-core

@@ -1,4 +1,4 @@
-{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 {%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
 {%- set asset = frappe.db.get_value("Fixed Asset", doc.asset, ["title", "full_name", "inventory_number"], as_dict=True) or {} -%}
 {%- set rows = frappe.get_all("Asset Balance", filters={"organization": doc.organization, "asset": doc.asset, "registrar": ["!=", doc.name], "posting_date": ["<=", doc.posting_date]}, fields=["cost", "direction"], limit_page_length=0) -%}

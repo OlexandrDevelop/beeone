@@ -64,7 +64,7 @@ def get_print_context(name):
             frappe._dict(
                 title=f"{LABELS['loan']}: {loan_title}" + (f" ({currency})" if currency else ""),
                 runs=runs,
-                rate=f"{flt(row.annual_rate, 4):,.4f}".replace(",", " ").replace(".", ","),
+                rate=f"{flt(row.annual_rate, 4):,.4f}".replace(",", "\u00a0").replace(".", ","),
                 amount=money(row.amount_currency),
                 amount_uah=money(row.amount),
                 show_uah=bool(currency) and currency != get_setting("accounting_currency"),

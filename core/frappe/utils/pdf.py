@@ -5,6 +5,7 @@ import contextlib
 import io
 import mimetypes
 import os
+import re
 import subprocess
 from urllib.parse import parse_qs, urlparse
 
@@ -103,11 +104,23 @@ def pdf_footer_html(soup, head, content, styles, html_id, css, path=None):
 	)
 
 
-def get_pdf(html, options=None, output: PdfWriter | None = None, smart_shrinking: bool = False):
+# With smart shrinking wkhtmltopdf lays a page out in 1.25 of its width; the same zoom gives the content its real size back.
+FIT_WIDTH_ZOOM = "1.25"
+
+
+def get_pdf(
+	html,
+	options=None,
+	output: PdfWriter | None = None,
+	smart_shrinking: bool = False,
+	fit_width: bool = False,
+):
 	"""Render `html` to PDF.
 
 	:param smart_shrinking: scale content that is wider than the page down to fit it, instead of
 	        clipping the overflow.
+	:param fit_width: the same for a print form: content that fits keeps its real size, only a wider one
+	        is scaled down.
 	"""
 	html = scrub_urls(html)
 	html, options = prepare_options(html, options)
@@ -115,6 +128,9 @@ def get_pdf(html, options=None, output: PdfWriter | None = None, smart_shrinking
 	options.update({"disable-javascript": "", "disable-local-file-access": ""})
 
 	filedata = ""
+	if fit_width:
+		smart_shrinking = True
+		options.setdefault("zoom", FIT_WIDTH_ZOOM)
 	if not smart_shrinking and Version(get_wkhtmltopdf_version()) > Version("0.12.3"):
 		options.update({"disable-smart-shrinking": ""})
 
@@ -277,6 +293,7 @@ def read_options_from_html(html):
 	toggle_visible_pdf(soup)
 
 	valid_styles = get_print_format_styles(soup)
+	options.update(get_page_rule_options(soup))
 
 	attrs = (
 		"margin-top",
@@ -291,6 +308,57 @@ def read_options_from_html(html):
 	)
 	options |= {style.name: style.value for style in valid_styles if style.name in attrs}
 	return str(soup), options
+
+
+PAPER_NAMES = ("A3", "A4", "A5", "A6", "B4", "B5", "Letter", "Legal")
+
+
+def get_page_rule_options(soup: BeautifulSoup) -> dict:
+	"""Page size, orientation and margins of the `@page` rule of the form as wkhtmltopdf options.
+
+	wkhtmltopdf ignores `@page`, the browser prints by it: without this the PDF of a form and its print from the
+	browser have different pages. `.print-format { orientation / margin-* }` still wins over it."""
+	options = {}
+	css = "".join(cstr(tag.string) for tag in soup.find_all("style"))
+	for body in re.findall(r"@page\s*\{([^{}]*)\}", css):
+		for declaration in body.split(";"):
+			name, _, value = declaration.partition(":")
+			name, value = name.strip().lower(), value.replace("!important", "").strip()
+			if name == "size":
+				options.update(_page_size_options(value))
+			elif name == "margin" and value:
+				sides = value.split()
+				top = sides[0]
+				right = sides[1] if len(sides) > 1 else top
+				bottom = sides[2] if len(sides) > 2 else top
+				left = sides[3] if len(sides) > 3 else right
+				options.update(
+					{"margin-top": top, "margin-right": right, "margin-bottom": bottom, "margin-left": left}
+				)
+			elif name in ("margin-top", "margin-right", "margin-bottom", "margin-left") and value:
+				options[name] = value
+	return options
+
+
+def _page_size_options(value: str) -> dict:
+	options = {}
+	words = value.split()
+	for word in words:
+		if word.lower() in ("landscape", "portrait"):
+			options["orientation"] = word.capitalize()
+		for paper in PAPER_NAMES:
+			if word.lower() == paper.lower():
+				options["page-size"] = paper
+	lengths = [re.fullmatch(r"([\d.]+)mm", word) for word in words]
+	if len(words) == 2 and all(lengths):
+		width, height = (float(m.group(1)) for m in lengths)
+		short, long = sorted((width, height))
+		paper = {(210, 297): "A4", (297, 420): "A3", (148, 210): "A5"}.get((short, long))
+		if paper:
+			options.update({"page-size": paper, "orientation": "Landscape" if width > height else "Portrait"})
+		else:
+			options.update({"page-width": words[0], "page-height": words[1]})
+	return options
 
 
 def get_print_format_styles(soup: BeautifulSoup) -> list[cssutils.css.Property]:

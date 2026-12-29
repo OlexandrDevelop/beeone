@@ -118,6 +118,7 @@ REGISTER_EMPTY = "Не вибрано жодного доручення"
 REGISTER_ORGANIZATION = "Доручення різних організацій не можна друкувати одним реєстром"
 
 
+@frappe.whitelist()
 def register_data(names):
     """GRO-210: rows and totals of the register for the selected orders.
 

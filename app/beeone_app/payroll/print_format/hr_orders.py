@@ -30,7 +30,7 @@ def _date(value):
 
 
 def _money(value):
-    return f"{flt(value):,.2f}".replace(",", " ").replace(".", ",")
+    return f"{flt(value):,.2f}".replace(",", "\u00a0").replace(".", ",")
 
 
 def _title(table, name, field="title"):

@@ -1,6 +1,6 @@
 {%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
 {%- macro fmt_qty(v) -%}{{ ("%.3f" | format(v or 0)).rstrip("0").rstrip(".") }}{%- endmacro -%}
-{%- macro fmt_sum(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro fmt_sum(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 <div class="special-wear-monthly-statement">
   <h2 style="text-align:center">{{ _("Special Wear Cost Writeoff Statement") }}</h2>
   <p style="text-align:center">

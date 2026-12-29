@@ -60,6 +60,7 @@ def serial_list_parts(doc):
 # ------------------------------------------------------------------ Цінники на товари
 TAG_PARAMS = ("ОрганизацияНаименование", "НоменклатураНаименование", "ХарактеристикаНаименование",
               "НоменклатураСтранаПроисхождения", "Цена", "ДатаПечати", "ЕдиницаНаименование")
+TAG_NAME_LENGTH = 30
 TAGS_IN_ROW = 5  # 1С `ПечатьЦенника`: ТекСтолбец = 5 → нова смуга
 TAG_ROWS_ON_PAGE = 3  # ТекСтрока = 3 → горизонтальний роздільник сторінок
 
@@ -131,8 +132,10 @@ def _distinct_items(doc):
 def price_tag_parts(doc):
     """1С `ПечатьЦенников` документа + `ПечатьЦенника` обробки: по ценнику на номенклатуру з характеристикою
     (`Количество = 1`), п'ять ценників у смузі, три смуги на сторінці."""
-    organization = frappe.db.get_value("Organization", doc.get("organization"), "full_name") \
-        or frappe.db.get_value("Organization", doc.get("organization"), "title") or ""
+    organization = frappe.db.get_value("Organization", doc.get("organization"), "full_name") or ""
+    title = frappe.db.get_value("Organization", doc.get("organization"), "title") or ""
+    if not organization or len(organization) > TAG_NAME_LENGTH:  # the cell of the tag has one line, 62 mm
+        organization = title or organization
     tags = []
     for item, variant in _distinct_items(doc):
         unit = frappe.db.get_value("Item", item, "stock_uom")
@@ -173,9 +176,14 @@ def render_price_tags(doc, form):
             row.append(part)
     flush()
     tpl = c.template(TAG)
-    css = mxl.page_css(tpl, None)
+    # the strip of the tags, not one tag, is what has to fit the page
+    counts = [part[2] for part in parts if part != "\f"]
+    strip = max((mxl.width_mm(sum(_tag_template(n).column_sets[mxl.ZERO_UUID].widths)) for n in counts), default=None)
+    css = mxl.page_css(tpl, None, strip)
     reset = ".print-format{padding:0!important;margin:0!important;max-width:none!important;width:auto!important}"
-    return f'<style>{css}{reset}</style><div class="mxl-doc">{"".join(html)}</div>'
+    # a long name of the organization is cut at the edge of its tag, it does not run over the next one
+    clip = ".mxl-doc .mxl-c{overflow:hidden;max-width:58mm}"
+    return f'<style>{css}{clip}{reset}</style><div class="mxl-doc">{"".join(html)}</div>'
 
 
 def form_parts(doc, form):

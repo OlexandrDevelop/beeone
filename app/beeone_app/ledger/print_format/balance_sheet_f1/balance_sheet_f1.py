@@ -28,7 +28,7 @@ def amount(value, brackets=False):
     value = flt(value)
     shown = abs(value) if (brackets or value < 0) else value
     text = f"{shown:,.2f}" if value != int(value) else f"{int(shown):,}"
-    text = text.replace(",", " ").replace(".", ",")
+    text = text.replace(",", "\u00a0").replace(".", ",")
     return f"({text})" if (brackets and value) or value < 0 else text
 
 

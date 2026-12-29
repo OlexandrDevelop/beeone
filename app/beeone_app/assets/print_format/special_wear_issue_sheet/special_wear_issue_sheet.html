@@ -4,8 +4,8 @@
 {%- set emp = frappe.db.get_value("Employee", doc.employee, "title") if doc.employee else "" -%}
 {%- set methods = {"at_once": "100 % при передачі", "half": "50 % + 50 %", "even": "Рівномірно"} -%}
 {%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
-{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
-{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
 {%- macro item_name(r) -%}{{ frappe.db.get_value("Item", r.item, "item_name") or r.item }}{%- endmacro -%}
 {%- macro uom_name(r) -%}
   {%- if r.uom -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}{%- endif -%}

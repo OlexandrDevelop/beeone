@@ -1,4 +1,4 @@
-{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 {%- set org = frappe.db.get_value("Organization", doc.organization, "title") or doc.organization -%}
 {%- set asset = frappe.db.get_value("Fixed Asset", doc.asset, ["title", "inventory_number"], as_dict=True) or {} -%}
 {%- set old_residual = (doc.old_cost or 0) - (doc.old_depreciation or 0) -%}

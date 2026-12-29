@@ -117,6 +117,21 @@ class TestPdf(IntegrationTestCase):
 
 		self.assertTrue(get_report_pdf.call_args.kwargs["smart_shrinking"])
 
+	def test_page_rule_gives_the_page_of_the_pdf(self):
+		_html, options = pdfgen.read_options_from_html(
+			"<style>@page { size: A4 landscape; margin: 5mm 7mm; } @page wide { size: A3; }</style><p>x</p>"
+		)
+		self.assertEqual((options["page-size"], options["orientation"]), ("A4", "Landscape"))
+		self.assertEqual((options["margin-top"], options["margin-left"]), ("5mm", "7mm"))
+		_html, options = pdfgen.read_options_from_html("<style>@page{size:210mm 297mm;margin:5mm}</style><p>x</p>")
+		self.assertEqual((options["page-size"], options["orientation"]), ("A4", "Portrait"))
+
+	def test_print_format_rule_wins_over_the_page_rule(self):
+		_html, options = pdfgen.read_options_from_html(
+			"<style>@page{margin:5mm} .print-format{margin-top:20mm}</style><p>x</p>"
+		)
+		self.assertEqual((options["margin-top"], options["margin-left"]), ("20mm", "5mm"))
+
 	def test_pdf_generation_as_a_user(self):
 		frappe.set_user("Administrator")
 		pdf = pdfgen.get_pdf(self.html)

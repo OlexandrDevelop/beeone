@@ -230,8 +230,48 @@ def printable(doc):
     return f"<style>{render.CSS}</style>" + "".join(out)
 
 
+PORTRAIT, LANDSCAPE = 733, 1062  # px: A4 − 2 × 8 mm at 96 dpi, as «Друк» of the page «Регламентована звітність»
+DRAWN_WIDE = 1300  # px: the natural width of a page drawn by a form module with a table of many columns (Д1)
+PRINT_CSS = """
+@page { size: A4; margin: 8mm; }
+@page land { size: A4 landscape; margin: 8mm; }
+.print-format { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+"""
+
+
+def page_width(html):
+    """Width of a page of the blank, px: of its fixed table; a page the form module draws itself is as wide as the
+    sheet, a table with 16 and more columns needs more."""
+    fixed = [int(w) for w in re.findall(r'<table[^>]*style="[^"]*width:(\d+)px', html)]
+    if fixed:
+        return max(fixed)
+    columns = max((len(re.findall(r"<t[dh][\s>]", row)) for row in html.split("<tr")), default=0)
+    return DRAWN_WIDE if columns >= 16 else 0
+
+
+def fit_pages(html):
+    """Every page fits the sheet on its own: a wide one (Д1, the register of tax invoices) goes to a landscape sheet in
+    the browser; the server PDF has one orientation for the whole file, there it is scaled to the portrait width."""
+    mark = '<div class="hf-blank-page">'
+    head, *pages = html.split(mark)
+    rules, out = [], []
+    for n, page in enumerate(pages):
+        width = page_width(page)
+        if width <= PORTRAIT:
+            out.append(mark + page)
+            continue
+        # the portrait forms of 1С are 850–1010 px wide (scaled to the sheet), the landscape ones 1100 px and more
+        land = width > LANDSCAPE
+        rules.append(f".hf-fit-{n}{{zoom:{PORTRAIT / width:.3f}}}")
+        if land:
+            rules.append(f"@supports (page: land){{.hf-fit-{n}{{page:land;zoom:{min(1, LANDSCAPE / width):.3f}}}}}")
+        out.append(f'<div class="hf-blank-page hf-fit-{n}">' + page)
+    return f"<style>{PRINT_CSS}{''.join(rules)}</style>" + head + "".join(out)
+
+
 def print_html(doc):
     """The HTML of «Друк» for the print format «Бланк» (jinja): the blank, else the form of the screen."""
     from beeone_app.tax_reporting import view
 
-    return printable(doc) or view.render(doc)
+    blank = printable(doc)
+    return fit_pages(blank) if blank else view.render(doc)

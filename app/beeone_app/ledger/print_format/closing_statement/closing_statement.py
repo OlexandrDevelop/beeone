@@ -69,7 +69,7 @@ MONTHS_UK = (
 
 def money(value):
     """1000 -> '1 000,00'; thousands separated by a space (FND-009 format)."""
-    return f"{flt(value):,.2f}".replace(",", " ").replace(".", ",")
+    return f"{flt(value):,.2f}".replace(",", "\u00a0").replace(".", ",")
 
 
 def month_label(month):
