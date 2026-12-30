@@ -306,8 +306,11 @@ $.extend(frappe.meta, {
 
 		if (default_print_format && default_print_format != "Standard") {
 			var index = print_format_list.indexOf(default_print_format);
-			print_format_list.splice(index, 1).sort();
-			print_format_list.unshift(default_print_format);
+			// a default form disabled on the site is not in the list
+			if (index >= 0) {
+				print_format_list.splice(index, 1);
+				print_format_list.unshift(default_print_format);
+			}
 		}
 
 		return print_format_list;

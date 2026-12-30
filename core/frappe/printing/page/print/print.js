@@ -120,6 +120,7 @@ frappe.ui.form.PrintView = class {
 					filters: {
 						doc_type: this.frm.doctype,
 						print_format_for: ["in", ["DocType", ""]],
+						disabled: 0,
 					},
 				};
 			},
@@ -902,7 +903,7 @@ frappe.ui.form.PrintView = class {
 		if (
 			frappe.meta
 				.get_print_formats(this.frm.doctype)
-				.includes(this.print_format_selector.val())
+				.includes(this.print_format_field.get_input_value())
 		)
 			return;
 
@@ -918,7 +919,8 @@ frappe.ui.form.PrintView = class {
 	}
 
 	selected_format() {
-		return this.print_format_selector.val() || "Standard";
+		// the field shows the translated name of the form
+		return this.print_format_field?.get_input_value() || "Standard";
 	}
 
 	is_raw_printing(format) {

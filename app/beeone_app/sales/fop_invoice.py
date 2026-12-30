@@ -17,6 +17,7 @@ import frappe
 from frappe.utils import add_days, flt, get_url, getdate, nowdate, nowtime
 from frappe.utils.data import cint
 
+from beeone_app.company.printing import enabled_format
 from beeone_app.counterparties import contact_info
 from beeone_app.sales.doctype.customer_order import pricing
 from beeone_app.sales.doctype.sales_invoice_for_payment import sales_invoice_for_payment_basis as basis
@@ -323,7 +324,7 @@ def send_invoice(name, recipient=None, subject=None, message=None) -> dict:
     if not recipient:
         frappe.throw("Вкажіть email клієнта")
     number = doc.get("number") or doc.name
-    attachment = frappe.attach_print(INVOICE, doc.name, print_format=PRINT_FORMAT, doc=doc, file_name=f"Рахунок {number}")
+    attachment = frappe.attach_print(INVOICE, doc.name, print_format=enabled_format(PRINT_FORMAT, INVOICE), doc=doc, file_name=f"Рахунок {number}")
     frappe.sendmail(
         recipients=[recipient],
         subject=subject or f"Рахунок № {number}",
@@ -345,7 +346,7 @@ def share_link(name) -> str:
 def _link(doc, key) -> str:
     from urllib.parse import urlencode
 
-    query = urlencode({"doctype": INVOICE, "name": doc.name, "format": PRINT_FORMAT, "key": key})
+    query = urlencode({"doctype": INVOICE, "name": doc.name, "format": enabled_format(PRINT_FORMAT, INVOICE), "key": key})
     return get_url(f"/printview?{query}")
 
 

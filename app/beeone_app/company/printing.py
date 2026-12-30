@@ -81,13 +81,27 @@ def effective_setting(doctype, user=None):
 ONEC_SUFFIX = " (1С)"
 
 
+def is_enabled(name):
+    """The print form exists and is not disabled on the site."""
+    return bool(name) and frappe.db.get_value("Print Format", name, "disabled") == 0
+
+
+def enabled_format(name, doctype):
+    """The form a command prints by its fixed name; disabled on the site — the main form of the document type."""
+    return name if is_enabled(name) else (main_format(doctype) or name)
+
+
 def main_format(doctype):
-    """The main print form of the document type: declared by the apps (hook `print_main_formats`), else the enabled
-    «… (1С)» form of the document (docs/компанія/друковані-форми-1с.md, T-3064), else None."""
+    """The main print form of the document type: declared by the apps (hook `print_main_formats`), else the default form of
+    the DocType, else the enabled «… (1С)» form of the document (docs/компанія/друковані-форми-1с.md, T-3064), else None.
+    A form disabled on the site is never the main one."""
     for path in frappe.get_hooks("print_main_formats") or []:
         found = frappe.get_attr(path)() if isinstance(path, str) else path
-        if isinstance(found, dict) and found.get(doctype):
+        if isinstance(found, dict) and is_enabled(found.get(doctype)):
             return found[doctype]
+    default = frappe.get_meta(doctype).default_print_format
+    if is_enabled(default):
+        return default
     onec = frappe.get_all(
         "Print Format",
         filters={"doc_type": doctype, "standard": "Yes", "disabled": 0, "name": ["like", f"%{ONEC_SUFFIX}"]},

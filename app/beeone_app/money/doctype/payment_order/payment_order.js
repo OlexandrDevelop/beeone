@@ -56,8 +56,11 @@ frappe.ui.form.on("Payment Order", {
 		}
 		// GRO-211: «Друк» — the print form «Платіжне доручення» (payment_order_print, GRO-209)
 		frm.add_custom_button(__("Друк"), () => {
+			// disabled on the site: the main form of the document
+			const own = "payment_order_print";
+			const format = frappe.meta.get_print_formats(frm.doctype).includes(own) ? own : frm.meta.default_print_format;
 			const url = frappe.urllib.get_full_url(
-				"/printview?" + $.param({ doctype: frm.doctype, name: frm.doc.name, format: "payment_order_print", no_letterhead: 1 })
+				"/printview?" + $.param({ doctype: frm.doctype, name: frm.doc.name, format, no_letterhead: 1 })
 			);
 			window.open(url);
 		});

@@ -1,7 +1,7 @@
 // Copyright (c) 2026, BeeOne contributors
 // License: MIT. See LICENSE
 
-// GRO-195: form commands «Заповнити за авансами», «Провести», «Друк» (print format expense_report_form),
+// GRO-195: form commands «Заповнити за авансами», «Провести», «Друк» (the main print form),
 // «Створити на підставі» (ПКО, ВКО) for a posted report; a negative balance is red.
 const EXPENSE_REPORT_BASIS_TARGETS = ["Cash Receipt", "Cash Payment"];
 
@@ -19,10 +19,7 @@ frappe.ui.form.on("Expense Report", {
 			}
 		}
 		if (!frm.is_new()) {
-			frm.add_custom_button(__("Друк"), () => {
-				frm.meta.default_print_format = "expense_report_form";
-				frm.print_doc();
-			}, __("Команди"));
+			frm.add_custom_button(__("Друк"), () => frm.print_doc(), __("Команди"));
 		}
 		if (frm.doc.docstatus === 1 && window.beeone && beeone.basis) {
 			const group = __("Створити на підставі");

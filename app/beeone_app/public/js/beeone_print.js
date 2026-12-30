@@ -37,7 +37,7 @@ frappe.provide('beeone_app.print');
             if (win.closed) return;
             win.document.write('<!doctype html><html><head><meta charset="utf-8"></head><body>' + html + '</body></html>');
             win.document.close();
-            win.document.title = print_format + ' — ' + frm.doc.name;
+            win.document.title = __(print_format) + ' — ' + frm.doc.name;
             const style = win.document.createElement('style');
             style.textContent = '.hf-print-actions { padding: 12px; text-align: right; } @media print { .hf-print-actions { display: none; } }';
             win.document.head.appendChild(style);

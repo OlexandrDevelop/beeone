@@ -380,5 +380,6 @@
  "sort_order": "DESC",
  "states": [],
  "track_changes": 1,
- "image_field": "preview_image"
+ "image_field": "preview_image",
+ "translated_doctype": 1
 }
